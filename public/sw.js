@@ -6,7 +6,7 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './Assets/CSS/Game_Style.css',
-  './Assets/Game_Workings/index.js'
+  './Assets/JS/index.js'
 ];
 
 self.addEventListener('install', (event) => {

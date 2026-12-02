@@ -7,7 +7,7 @@ import { promisify } from 'util';
 const execPromise = promisify(exec);
 const rootDir = process.cwd();
 const publicDir = path.join(rootDir, 'public');
-const buildPath = path.join(rootDir, 'Poodle_Ride_Adventure_Build');
+const buildPath = path.join(rootDir, 'Poodle_Ride_Adventure');
 
 if (!fs.existsSync(publicDir)) {
   fs.mkdirSync(publicDir, { recursive: true });
@@ -55,7 +55,8 @@ async function run() {
         '.env.local', 
         '.DS_Store', 
         'npm-debug.log', 
-        'Poodle_Ride_Adventure_Build', 
+        'Poodle_Ride_Adventure',
+        'Poodle_Ride_Adventure_Build',
         'Poodle_Ride_Adventure_Production.zip',
         'Poodle_Ride_Adventure_Source.zip',
         'Poodle_Ride_Adventure_Backup_0.9.9.8.zip',

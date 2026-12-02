@@ -47,7 +47,7 @@ async function startServer() {
       const stats = fs.statSync(fullPath);
       
       // Exclude build artifacts, dependencies, and environment files
-      if (['node_modules', 'dist', '.git', '.env', '.env.local', '.DS_Store', 'npm-debug.log'].includes(item)) {
+      if (['node_modules', 'dist', 'Poodle_Ride_Adventure', 'Poodle_Ride_Adventure_Build', 'Poodle_Ride_Adventure_Temp_Build', '.git', '.env', '.env.local', '.DS_Store', 'npm-debug.log'].includes(item)) {
         return;
       }
       
@@ -103,7 +103,7 @@ async function startServer() {
     // Execute heavy Vite compilation in the background asynchronously
     (async () => {
       const folderName = "Poodle_Ride_Adventure";
-      const buildFolderName = "Poodle_Ride_Adventure_Build";
+      const buildFolderName = "Poodle_Ride_Adventure";
       const buildPath = path.join(process.cwd(), buildFolderName);
       const tempBuildFolderName = "Poodle_Ride_Adventure_Temp_Build";
       const tempBuildPath = path.join(process.cwd(), tempBuildFolderName);
@@ -277,7 +277,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const buildPath = path.join(process.cwd(), 'Poodle_Ride_Adventure_Build');
+    const buildPath = path.join(process.cwd(), 'Poodle_Ride_Adventure');
     app.use('/Poodle_Ride_Adventure', express.static(buildPath));
     app.use(express.static(buildPath));
     app.get('*', (req, res) => {
