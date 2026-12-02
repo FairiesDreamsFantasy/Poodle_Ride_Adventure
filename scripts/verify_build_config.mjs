@@ -79,12 +79,15 @@ function verifyConfigurations() {
     }
   }
 
-  // 4. server.ts locked build folder alignment
+  // 4. server.ts locked build folder & anti-truncation hydration guard alignment
   const serverTs = readText('server.ts');
   if (serverTs) {
     assertIncludes(serverTs, 'server.ts', "const buildFolderName = \"Poodle_Ride_Adventure\"", 'production packager build folder');
     assertIncludes(serverTs, 'server.ts', "path.join(process.cwd(), 'Poodle_Ride_Adventure')", 'production static serving folder');
+    assertIncludes(serverTs, 'server.ts', 'ensureWorkspaceHydrated', 'pre-Vite anti-truncation self-healing hydration hook');
   }
+
+  readText('scripts/ensure_workspace_integrity.mjs');
 
   // 5. public/sw.js locked precache assets
   const swJs = readText('public/sw.js');

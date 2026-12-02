@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
-    "build": "node scripts/verify_build_config.mjs && vite build && node scripts/verify_build_config.mjs --verify-output",
+    "build": "node scripts/ensure_workspace_integrity.mjs && node scripts/verify_build_config.mjs && vite build && node scripts/verify_build_config.mjs --verify-output",
     "preview": "vite preview",
     "clean": "rm -rf Poodle_Ride_Adventure Poodle_Ride_Adventure_Build",
     "lint": "tsc --noEmit",
-    "verify:config": "node scripts/verify_build_config.mjs"
+    "verify:config": "node scripts/verify_build_config.mjs",
+    "hydrate": "node scripts/ensure_workspace_integrity.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
