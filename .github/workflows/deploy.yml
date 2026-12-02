@@ -3,8 +3,7 @@ name: Build & Deploy Poodle Ride Adventure
 on:
   push:
     branches:
-      - main
-      - StableFallback
+      - Stable
   workflow_dispatch:
 
 permissions:
@@ -16,6 +15,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    name: Build & Publish Stable Release
     runs-on: ubuntu-latest
 
     steps:
@@ -27,11 +27,14 @@ jobs:
       - name: 🟢 Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
           cache: 'npm'
 
       - name: 📦 Install Dependencies
         run: npm ci
+
+      - name: 🔒 Verify Locked Build Configurations (Anti-Drift)
+        run: npm run verify:config
 
       - name: 🔍 Typecheck Source Code
         run: npm run lint
@@ -39,7 +42,8 @@ jobs:
       - name: 🏗️ Build Production Bundle
         run: npm run build
 
-      - name: 🚀 Commit & Publish Build Output to Triggering Branch
+      - name: 🚀 Commit & Publish Build Output to Stable Branch
+        if: github.ref_name == 'Stable'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -48,29 +52,34 @@ jobs:
 
           # Ensure .htaccess and sw.js are included in build directory
           if [ -f public/.htaccess ]; then
-            cp -f public/.htaccess Poodle_Ride_Adventure_Build/
+            cp -f public/.htaccess Poodle_Ride_Adventure/
           fi
           if [ -f public/sw.js ]; then
-            cp -f public/sw.js Poodle_Ride_Adventure_Build/
+            cp -f public/sw.js Poodle_Ride_Adventure/
+          fi
+
+          # Remove legacy Poodle_Ride_Adventure_Build if still tracked on Stable
+          if git ls-files --error-unmatch Poodle_Ride_Adventure_Build >/dev/null 2>&1; then
+            git rm -rf Poodle_Ride_Adventure_Build
           fi
 
           # Stage compiled build output (including deletions) and cPanel deployment scripts
-          git add -A -f Poodle_Ride_Adventure_Build .cpanel.yml scripts/
+          git add -A -f Poodle_Ride_Adventure .cpanel.yml scripts/
 
           if git diff --cached --quiet; then
             echo "No build output changes to commit."
             exit 0
           fi
 
-          TARGET_BRANCH="${GITHUB_REF_NAME}"
+          TARGET_BRANCH="Stable"
           git fetch origin "${TARGET_BRANCH}"
           if [ "$(git rev-parse "origin/${TARGET_BRANCH}")" != "${GITHUB_SHA}" ]; then
             echo "Remote branch ${TARGET_BRANCH} advanced while building; skipping stale push so the queued run publishes the latest commit."
             exit 0
           fi
 
-          # Commit linearly on top of existing repository history
+          # Commit linearly on top of existing Stable branch history (never main)
           git commit -m "Production release build ${{ github.sha }}"
 
-          # Push linearly back to the triggering branch (main or StableFallback)
+          # Push linearly back to the Stable branch only
           git push origin "HEAD:${TARGET_BRANCH}"

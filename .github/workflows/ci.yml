@@ -1,0 +1,44 @@
+name: CI Verification (main)
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-build:
+    name: Verify Build & Config Lock
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 📦 Install Dependencies
+        run: npm ci
+
+      - name: 🔒 Verify Locked Build Configurations (Anti-Drift)
+        run: npm run verify:config
+
+      - name: 🔍 Typecheck Source Code
+        run: npm run lint
+
+      - name: 🏗️ Verify Production Bundle Build
+        run: npm run build

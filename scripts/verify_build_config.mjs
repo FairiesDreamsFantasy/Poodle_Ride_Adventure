@@ -1,0 +1,186 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const rootDir = process.cwd();
+const verifyOutputOnly = process.argv.includes('--verify-output');
+const errors = [];
+
+function readText(relPath) {
+  const fullPath = path.join(rootDir, relPath);
+  if (!fs.existsSync(fullPath)) {
+    errors.push(`Missing required locked configuration file: ${relPath}`);
+    return '';
+  }
+  return fs.readFileSync(fullPath, 'utf8');
+}
+
+function assertIncludes(content, relPath, expected, reason) {
+  if (!content.includes(expected)) {
+    errors.push(`[DRIFT] ${relPath}: missing "${expected}" (${reason})`);
+  }
+}
+
+function assertNotIncludes(content, relPath, forbidden, reason) {
+  if (content.includes(forbidden)) {
+    errors.push(`[DRIFT] ${relPath}: contains forbidden "${forbidden}" (${reason})`);
+  }
+}
+
+function verifyConfigurations() {
+  // 1. vite.config.ts locked build structure
+  const viteConfig = readText('vite.config.ts');
+  if (viteConfig) {
+    assertIncludes(viteConfig, 'vite.config.ts', "base: './'", 'relative base path required');
+    assertIncludes(viteConfig, 'vite.config.ts', "outDir: 'Poodle_Ride_Adventure'", 'production build directory locked to Poodle_Ride_Adventure');
+    assertIncludes(viteConfig, 'vite.config.ts', 'emptyOutDir: true', 'stale build asset cleanup must remain enabled');
+    assertIncludes(viteConfig, 'vite.config.ts', "entryFileNames: 'Assets/JS/index.js'", 'deterministic non-hashed JS entry filename');
+    assertIncludes(viteConfig, 'vite.config.ts', "chunkFileNames: 'Assets/JS/[name].js'", 'deterministic non-hashed JS chunk filename');
+    assertIncludes(viteConfig, 'vite.config.ts', "'Assets/CSS/Game_Style.css'", 'deterministic CSS filename');
+    assertIncludes(viteConfig, 'vite.config.ts', "'Assets/Images/[name][extname]'", 'deterministic image filenames');
+    assertNotIncludes(viteConfig, 'vite.config.ts', '[hash]', 'random hashed filenames are forbidden in production build');
+    assertNotIncludes(viteConfig, 'vite.config.ts', "outDir: 'Poodle_Ride_Adventure_Build'", 'legacy build directory must not drift back');
+  }
+
+  // 2. package.json locked scripts
+  const pkgRaw = readText('package.json');
+  if (pkgRaw) {
+    try {
+      const pkg = JSON.parse(pkgRaw);
+      if (pkg.scripts?.start !== 'tsx server.ts') {
+        errors.push(`[DRIFT] package.json: scripts.start must be "tsx server.ts" (got "${pkg.scripts?.start}")`);
+      }
+      if (!pkg.scripts?.build || !pkg.scripts.build.includes('vite build')) {
+        errors.push('[DRIFT] package.json: scripts.build must execute vite build');
+      }
+      if (pkg.scripts?.lint !== 'tsc --noEmit') {
+        errors.push(`[DRIFT] package.json: scripts.lint must be "tsc --noEmit" (got "${pkg.scripts?.lint}")`);
+      }
+      if (!pkg.scripts?.clean || !pkg.scripts.clean.includes('Poodle_Ride_Adventure')) {
+        errors.push('[DRIFT] package.json: scripts.clean must target Poodle_Ride_Adventure');
+      }
+    } catch (err) {
+      errors.push(`[DRIFT] package.json: invalid JSON (${err.message})`);
+    }
+  }
+
+  // 3. tsconfig.json locked compiler paths & exclusions
+  const tsconfigRaw = readText('tsconfig.json');
+  if (tsconfigRaw) {
+    try {
+      const tsconfig = JSON.parse(tsconfigRaw);
+      if (!Array.isArray(tsconfig.include) || !tsconfig.include.includes('src')) {
+        errors.push('[DRIFT] tsconfig.json: include must contain "src"');
+      }
+      if (!tsconfig.compilerOptions?.paths?.['@/*']) {
+        errors.push('[DRIFT] tsconfig.json: compilerOptions.paths["@/*"] must remain configured');
+      }
+    } catch (err) {
+      errors.push(`[DRIFT] tsconfig.json: invalid JSON (${err.message})`);
+    }
+  }
+
+  // 4. server.ts locked build folder alignment
+  const serverTs = readText('server.ts');
+  if (serverTs) {
+    assertIncludes(serverTs, 'server.ts', "const buildFolderName = \"Poodle_Ride_Adventure\"", 'production packager build folder');
+    assertIncludes(serverTs, 'server.ts', "path.join(process.cwd(), 'Poodle_Ride_Adventure')", 'production static serving folder');
+  }
+
+  // 5. public/sw.js locked precache assets
+  const swJs = readText('public/sw.js');
+  if (swJs) {
+    assertIncludes(swJs, 'public/sw.js', "'./Assets/CSS/Game_Style.css'", 'service worker CSS path');
+    assertIncludes(swJs, 'public/sw.js', "'./Assets/JS/index.js'", 'service worker JS entry path');
+  }
+
+  // 6. .cpanel.yml and scripts/deploy_cpanel.sh alignment
+  const cpanelYml = readText('.cpanel.yml');
+  if (cpanelYml) {
+    assertIncludes(cpanelYml, '.cpanel.yml', 'DEPLOYPATH=/home/fairiesd/public_html/Arcade/Poodle_Ride_Adventure', 'cPanel deployment target');
+    assertIncludes(cpanelYml, '.cpanel.yml', '/bin/bash scripts/deploy_cpanel.sh', 'cPanel deployment script invocation');
+  }
+
+  const deploySh = readText('scripts/deploy_cpanel.sh');
+  if (deploySh) {
+    assertIncludes(deploySh, 'scripts/deploy_cpanel.sh', 'Poodle_Ride_Adventure/index.html', 'cPanel script must deploy from Poodle_Ride_Adventure/');
+  }
+
+  // 7. GitHub Actions workflow compatibility (main status checks vs Stable auto-builds)
+  const ciYml = readText('.github/workflows/ci.yml');
+  if (ciYml) {
+    assertIncludes(ciYml, '.github/workflows/ci.yml', 'pull_request:', 'main ruleset PR check trigger');
+    assertIncludes(ciYml, '.github/workflows/ci.yml', '- main', 'main branch status check coverage');
+    assertIncludes(ciYml, '.github/workflows/ci.yml', 'contents: read', 'CI status workflow must remain read-only on main');
+    assertIncludes(ciYml, '.github/workflows/ci.yml', 'name: Verify Build & Config Lock', 'stable status check job name');
+  }
+
+  const deployYml = readText('.github/workflows/deploy.yml');
+  if (deployYml) {
+    assertIncludes(deployYml, '.github/workflows/deploy.yml', '- Stable', 'automated build pipeline targets Stable branch');
+    assertIncludes(deployYml, '.github/workflows/deploy.yml', 'TARGET_BRANCH="Stable"', 'automated build commits locked to Stable branch');
+    assertNotIncludes(deployYml, '.github/workflows/deploy.yml', 'HEAD:main', 'deploy.yml must never push automated commits to main');
+    assertNotIncludes(deployYml, '.github/workflows/deploy.yml', '- main', 'deploy.yml push trigger must not run automated commits on main');
+  }
+
+  // 8. Check for leftover outdated zip or shadow build folder
+  if (fs.existsSync(path.join(rootDir, 'poodle-ride-adventure.zip'))) {
+    console.warn('⚠️ [WARNING] Outdated root archive poodle-ride-adventure.zip is present in workspace (delete from GitHub main to prevent re-sync).');
+  }
+  if (fs.existsSync(path.join(rootDir, 'Poodle_Ride_Adventure_Build'))) {
+    errors.push('[DRIFT] Legacy shadow folder Poodle_Ride_Adventure_Build must not exist.');
+  }
+}
+
+function verifyBuildOutput() {
+  const buildDir = path.join(rootDir, 'Poodle_Ride_Adventure');
+  const requiredOutputs = [
+    'Poodle_Ride_Adventure/index.html',
+    'Poodle_Ride_Adventure/Assets/JS/index.js',
+    'Poodle_Ride_Adventure/Assets/CSS/Game_Style.css',
+    'Poodle_Ride_Adventure/sw.js',
+    'Poodle_Ride_Adventure/.htaccess',
+  ];
+
+  for (const rel of requiredOutputs) {
+    if (!fs.existsSync(path.join(rootDir, rel))) {
+      errors.push(`[OUTPUT] Missing expected predictable build output: ${rel}`);
+    }
+  }
+
+  // Verify no hashed JS/CSS bundle files were emitted inside Poodle_Ride_Adventure/Assets
+  const assetsDir = path.join(buildDir, 'Assets');
+  if (fs.existsSync(assetsDir)) {
+    const stack = [assetsDir];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+        const full = path.join(current, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(full);
+        } else if (/\.(js|css)$/i.test(entry.name) && /-[a-zA-Z0-9_-]{8,}\.(js|css)$/i.test(entry.name)) {
+          errors.push(`[OUTPUT] Detected hashed filename in production build: ${path.relative(rootDir, full)}`);
+        }
+      }
+    }
+  }
+}
+
+if (verifyOutputOnly) {
+  verifyBuildOutput();
+} else {
+  verifyConfigurations();
+}
+
+if (errors.length > 0) {
+  console.error('❌ Build Configuration Drift Check Failed:');
+  for (const e of errors) {
+    console.error(`  - ${e}`);
+  }
+  process.exit(1);
+}
+
+console.log(
+  verifyOutputOnly
+    ? '✅ Production build output verified in Poodle_Ride_Adventure/ (non-hashed deterministic assets).'
+    : '✅ All locked production build & YAML workflow configurations verified (zero drift).'
+);
