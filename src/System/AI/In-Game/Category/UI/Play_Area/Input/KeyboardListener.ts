@@ -88,6 +88,7 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
       'KeyH',
       'KeyA',
       'KeyD',
+      'KeyU',
       'Digit0',
       'KeyE',
       'KeyZ',

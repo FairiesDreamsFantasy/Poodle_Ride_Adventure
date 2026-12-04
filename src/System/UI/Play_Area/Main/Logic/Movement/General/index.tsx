@@ -8,6 +8,14 @@ import {
 } from '../../../../../../AI/In-Game/Category/Arena';
 import { SoundManager } from '../../../../../../Sound/SoundManager';
 import { DiagnosticManager } from '../../../../../../Diagnostics/DiagnosticManager';
+import {
+  CourseGraphEngine,
+  clampLaneIndex,
+  getLaneCenterOffsetFeet,
+  laneToLabel,
+  laneToNumber,
+  type PathLaneIndex,
+} from '../../../../../../Engine/Computer_Science/Course_Graph';
 
 
 export interface MovementContext {
@@ -122,7 +130,33 @@ export function handleMoveForward(
     moveDirection = strafeDir === 'Right' ? DIRECTIONS[(idx + 2) % 8] : DIRECTIONS[(idx + 6) % 8];
   }
 
-  if (state.isPositioningEnabled || moveAngleOverride !== undefined) {
+  let nextLane: PathLaneIndex = clampLaneIndex(state.currentLane ?? 0);
+  let didShiftLane = false;
+
+  if (strafeDir && CourseGraphEngine.isTrackSegment(area)) {
+    const delta: -1 | 1 = strafeDir === 'Left' ? -1 : 1;
+    const shifted = CourseGraphEngine.shiftLaneRelativeToHeading(
+      area,
+      nextLane,
+      delta,
+      state.rotation
+    );
+    if (shifted !== nextLane) {
+      nextLane = shifted;
+      didShiftLane = true;
+      const laneMsg = `Lane ${laneToNumber(nextLane)} of 3, ${laneToLabel(nextLane)}.`;
+      speak(laneMsg, 'EN_US');
+      announceToScreenReader(laneMsg);
+    }
+    const targetCoords = CourseGraphEngine.resolveLaneWorldCoordinates(
+      area,
+      nextX,
+      nextY,
+      nextLane
+    );
+    nextX = targetCoords.x;
+    nextY = targetCoords.y;
+  } else if (state.isPositioningEnabled || moveAngleOverride !== undefined) {
     const travelRotation = moveAngleOverride !== undefined ? moveAngleOverride : state.rotation;
     const angleRad = travelRotation * Math.PI / 180;
     nextX += finalStepSize * Math.sin(angleRad);
@@ -149,6 +183,16 @@ export function handleMoveForward(
         nextX -= finalStepSize * 0.707;
         nextY += finalStepSize * 0.707;
         break;
+    }
+    if (CourseGraphEngine.isTrackSegment(area)) {
+      const targetCoords = CourseGraphEngine.resolveLaneWorldCoordinates(
+        area,
+        nextX,
+        nextY,
+        nextLane
+      );
+      nextX = targetCoords.x;
+      nextY = targetCoords.y;
     }
   }
 
@@ -337,6 +381,8 @@ export function handleMoveForward(
     direction: isReverseMode ? prev.direction : (collision.nextDirection || prev.direction),
     level: collision.nextLevel as any,
     doorwayStep: collision.nextDoorwayStep,
+    currentLane: didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? nextLane : (prev.currentLane ?? 0),
+    laneVisualOffset: didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? getLaneCenterOffsetFeet(nextLane) : (prev.laneVisualOffset ?? 0),
     isMiniatureMode: nextArea === 'Sidewalk' || nextArea === 'Street' || nextArea.startsWith('Mini'),
     isLevelComplete: collision.isLevelComplete || false
   }));

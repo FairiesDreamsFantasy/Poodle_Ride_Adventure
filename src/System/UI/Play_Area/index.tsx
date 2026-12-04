@@ -13,6 +13,8 @@ import {
   Direction, GAME_WIDTH, GAME_HEIGHT, TRUE_BLACK, SynthMode
 } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { evaluatePlayAreaActivity } from '@/src/System/AI/In-Game/Category/UI/Play_Area';
+import { evaluateOrientationAndStrafing } from '@/src/System/AI/In-Game/Category/UI/Play_Area/Input/OrientationPredictor';
+import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { getRelativePositionDescription, getAreaPerimeterDescription } from '@/src/System/Engine/Scientific_Imports/P/Positions';
 import { drawPoodleRiderView, drawPoodle3D } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
@@ -456,10 +458,9 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
     const state = gameStateRef.current;
     
-    // Disable turning on Adventure Path
-    const adventureAreas = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'];
-    if (adventureAreas.includes(state.area)) {
-      bark("Turning is disabled on this path.");
+    // Route turning inputs on active 3-lane tracks to calibrated 5ft lane switching
+    if (CourseGraphEngine.isTrackSegment(state.area)) {
+      moveForward(false, delta < 0 ? 'Left' : 'Right');
       return;
     }
 
@@ -539,7 +540,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       direction: nextDirection,
       rotation: newRotDegrees
     }));
-  }, [announceToScreenReader, bark]);
+  }, [announceToScreenReader, moveForward]);
 
   const jump = useCallback(() => {
     if (gameStateRef.current.showDiagnostics) DiagnosticManager.logInteraction('Jump');
@@ -676,7 +677,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       }
 
       // Prevent repeat for toggle and one-shot actions
-      const isOneShotKey = ['KeyH', 'KeyA', 'KeyD', 'Digit0', 'KeyE', 'KeyZ', 'KeyL', 'KeyC', 'KeyP', 'KeyG', 'KeyI', 'KeyQ', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code);
+      const isOneShotKey = ['KeyH', 'KeyA', 'KeyD', 'KeyU', 'Digit0', 'KeyE', 'KeyZ', 'KeyL', 'KeyC', 'KeyP', 'KeyG', 'KeyI', 'KeyQ', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code);
       if (e.repeat && isOneShotKey) return;
       
       if (!e.repeat) {
@@ -776,137 +777,24 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     }
   }, [gameState.area]);
 
-  // Lightweight Local Machine Learning for automatic arrow key turning prediction, strafing, and compass orientation
+  // Unified Graph-Based Automated Compass Steering & 3-Lane Orientation Predictor (default announcements OFF)
   useEffect(() => {
-    if (!gameState.isPlaying || !gameState.area) return;
-    
-    const currentArea = gameState.area;
-    const prevArea = prevAreaRef.current;
-    
-    const CONTINUOUS_TRACKS = [
-      'PoodleRideStoryBookInitialPath',
-      'PoodleRideStoryBookCourse1_Seg1',
-      'PoodleRideStoryBookCourse1_Seg2',
-      'PoodleRideStoryBookCourse1_Seg3',
-      'PoodleRideStoryBookCourse1_Seg4'
-    ];
-    
-    const WIDE_AREAS = [
-      'PinkHouseFoyer',
-      'PoodleRideStoryBookCourse1_Break1',
-      'PoodleRideStoryBookCourse1_Break2',
-      'PoodleRideStoryBookCourse1_Break3',
-      'PoodleRideStoryBookGoalZone',
-      'PoodleRideStoryBookDecisionZone'
-    ];
-    
-    const isTrack = CONTINUOUS_TRACKS.includes(currentArea);
-    const isWide = WIDE_AREAS.includes(currentArea);
-    
-    // 1. Detect environment-based turning mode
-    let targetMode = gameState.arrowKeyTurningMode || 'FourDirection';
-    
-    if (currentArea === 'WandasWarpHouse' || currentArea === 'WandaPlatform') {
-      targetMode = 'EightDirection';
-    } else if (
-      currentArea.includes('StoryBookCourse') || 
-      currentArea.includes('StoryBookDecision') || 
-      currentArea.includes('StoryBookInitialPath') ||
-      currentArea === 'TheGrandPlayground' || 
-      currentArea === 'SimulatedGardenArea'
-    ) {
-      // "This course with series of turns via any compass direction always have automated steering, 
-      // so the algorithm of switching to a full 360 rotation logic, or 8-directional turn system won't be activated."
-      if (!isTrack) {
-        targetMode = 'Full360';
-      }
-    } else {
-      targetMode = 'FourDirection';
-    }
-    
-    // 2. State update batching for performance & simplicity
-    let stateUpdates: Partial<GameState> = {};
-    
-    if (gameState.arrowKeyTurningMode !== targetMode) {
-      stateUpdates.arrowKeyTurningMode = targetMode;
-    }
-    
-    // 3. Automated Strafing activation/deactivation rules
-    if (isTrack && !gameState.isStrafingEnabled) {
-      stateUpdates.isStrafingEnabled = true;
-      const msg = "Continuous course track detected. Automated steering is active. Manual lane strafing is enabled. Use left and right arrow keys to glide between lanes.";
-      speak(msg, 'EN_US');
-      announceToScreenReader(msg);
-    } else if (isWide && gameState.isStrafingEnabled) {
-      stateUpdates.isStrafingEnabled = false;
-      const msg = "Wide zone reached. Auto-switching strafing off. Left and right arrow keys are restored for manual turning.";
-      speak(msg, 'EN_US');
-      announceToScreenReader(msg);
-    }
-    
-    // 4. Machine learning expert model for automated compass direction orientation
-    if (prevArea && prevArea !== currentArea) {
-      let autoHeading: { rotation: number, direction: Direction, msg: string } | null = null;
-      
-      // Case 1: South-bound transition
-      if (prevArea === 'PoodleRideStoryBookGoalZone' && currentArea === 'WandasWarpHouse') {
-        autoHeading = { rotation: 180, direction: 'South', msg: "Facing South entering Wandas Warp House." };
-      }
-      // Case 2: North-bound transition
-      else if (prevArea === 'PoodleRideStoryBookGoalZone' && currentArea === 'PoodleRideStoryBookCourse1_Seg4') {
-        autoHeading = { rotation: 0, direction: 'North', msg: "Facing North returning to course segment 4." };
-      }
-      // Case 3: East-bound transitions
-      else if (
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg1' && currentArea === 'PoodleRideStoryBookCourse1_Break1') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg2' && currentArea === 'PoodleRideStoryBookCourse1_Break2') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg3' && currentArea === 'PoodleRideStoryBookCourse1_Break3') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg4' && currentArea === 'PoodleRideStoryBookGoalZone') ||
-        (prevArea === 'PoodleRideStoryBookInitialPath' && currentArea === 'PinkHouseFoyer') ||
-        (prevArea === 'PoodleRideStoryBookDecisionZone' && currentArea === 'PoodleRideStoryBookInitialPath')
-      ) {
-        autoHeading = { rotation: 90, direction: 'East', msg: "Automatically oriented East along the course path." };
-      }
-      // Case 4: West-bound transitions
-      else if (
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg1' && currentArea === 'PinkHouseFoyer') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Break1' && currentArea === 'PoodleRideStoryBookCourse1_Seg1') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg2' && currentArea === 'PoodleRideStoryBookCourse1_Break1') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Break2' && currentArea === 'PoodleRideStoryBookCourse1_Seg2') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg3' && currentArea === 'PoodleRideStoryBookCourse1_Break2') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Break3' && currentArea === 'PoodleRideStoryBookCourse1_Seg3') ||
-        (prevArea === 'PoodleRideStoryBookCourse1_Seg4' && currentArea === 'PoodleRideStoryBookCourse1_Break3') ||
-        (prevArea === 'PoodleRideStoryBookGoalZone' && currentArea === 'PoodleRideStoryBookCourse1_Seg4') ||
-        (prevArea === 'PoodleRideStoryBookInitialPath' && currentArea === 'PoodleRideStoryBookDecisionZone')
-      ) {
-        autoHeading = { rotation: 270, direction: 'West', msg: "Automatically oriented West along the course path." };
-      }
-      
-      if (autoHeading) {
-        stateUpdates.rotation = autoHeading.rotation;
-        stateUpdates.direction = autoHeading.direction;
-        speak(autoHeading.msg, 'EN_US');
-        announceToScreenReader(autoHeading.msg);
-      }
-    }
-    
-    // Apply updates if any exist
-    if (Object.keys(stateUpdates).length > 0) {
-      setGameState(prev => ({ ...prev, ...stateUpdates }));
-    }
-    
-    // Update reference of previous area for the next change
-    prevAreaRef.current = currentArea;
+    evaluateOrientationAndStrafing({
+      gameState,
+      prevAreaRef,
+      setGameState,
+      speak,
+      announceToScreenReader,
+    });
   }, [gameState.area, gameState.isPlaying, speak, announceToScreenReader]);
 
-  // Time tracking for Adventure Path
+  // Time tracking for Active Course Tracks
   useEffect(() => {
     let interval: any;
     if (gameState.isPlaying) {
       interval = setInterval(() => {
         const state = gameStateRef.current;
-        const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'].includes(state.area);
-        if (isAdventurePathArea) {
+        if (CourseGraphEngine.isTrackSegment(state.area)) {
           setGameState(prev => ({ ...prev, timeElapsed: prev.timeElapsed + 1 }));
         }
       }, 1000);
@@ -1041,11 +929,13 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         lastRotateTime.current
       );
 
-      const { gridX: nextX, gridY: nextY, speed: newSpeed, rotation: newRotation, direction: currentDir, strafeSpeed, announcement } = update;
+      const { gridX: nextX, gridY: nextY, speed: newSpeed, rotation: newRotation, direction: currentDir, currentLane: nextLane, laneVisualOffset: nextLaneOffset, announcement } = update;
 
       if (announcement) {
         speak(announcement, 'EN_US');
         announceToScreenReader(announcement);
+        lastRotateTime.current = now;
+      } else if (nextLane !== undefined && nextLane !== (state.currentLane ?? 0)) {
         lastRotateTime.current = now;
       }
 
@@ -1114,6 +1004,8 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           speed: newSpeed,
           rotation: newRotation,
           direction: currentDir,
+          currentLane: nextLane ?? state.currentLane ?? 0,
+          laneVisualOffset: nextLaneOffset ?? state.laneVisualOffset ?? 0,
           doorwayStep: collision.nextDoorwayStep,
           isRampStep: collision.isRampStep || false,
           isDescending: collision.isDescending || false,
@@ -1238,7 +1130,8 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             newState.gridY !== state.gridY || 
             newState.rotation !== state.rotation || 
             newState.speed !== state.speed ||
-            newState.direction !== state.direction) {
+            newState.direction !== state.direction ||
+            newState.currentLane !== state.currentLane) {
           setGameState(newState);
         }
         lastReactUpdateTime.current = time;

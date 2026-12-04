@@ -381,4 +381,16 @@
 - **Sound Routing Harmonization**:
   - Synchronized `SoundManager`, `J_Sounds`, `F_Sounds`, and `playWithSynth` to fully respect active synthesizer modes (`Classic`, `Advanced Yamaha`, `Mix`) while preserving Babylonian character isolation and Classic White Poodle logic.
 
-
+## 38. Computer Science Engine, Calibrated 3-Lane Steering & Modular Accessibility (`Opossum Ride Adventure` Alignment)
+- **System Engine Computer Science Subsystem (`src/System/Engine/Computer_Science/`)**:
+  - Added formal Computer Science sub-modules protected with uppercase `AGENTS.md`: `Algorithms/` (sorting, binary search, A* / Dijkstra / BFS / DFS), `Automata/` (finite-state & pushdown automata), `Data_Structures/` (SpatialHashGrid, PriorityQueue, RingBuffer, Trie, DisjointSet), `Information_Theory/` (Shannon entropy, Huffman/LZW, Hamming bounds), and `Course_Graph/` (single-source-of-truth directed transition graph & 3-lane centerline geometry).
+- **Place Resolver Subsystem (`src/System/Engine/Resolver/Place/`)**:
+  - Consolidated area metadata, outdoor/manor classification, dimensions, and lane geometry queries inside `PlaceResolverGeneralEngine` (`Data/` + `General/`), replacing scattered hardcoded area arrays.
+- **Calibrated 3-Lane Path System (`5 ft/lane`, `15 ft` Total Path Width)**:
+  - Calibrated all path-based track arenas (`Soca_Path`, `Do_You_Remember_This`, `Pixel_Garden_Gallop` Seg1–Seg4, `Poodle_Ride_Story_Book`) to 3 lanes (`-1` Left, `0` Center, `+1` Right; `Lane 1..3 of 3`) at `LANE_WIDTH_FEET = 5` (`60 in`), clearing the widest crafted poodle (`Anninne-Amelia Rose Julisus`, `56 in`) while preserving all original character proportions, artwork, and synthesis.
+  - Updated continuous movement (`Movement.ts`), discrete movement (`Movement/General/index.tsx`), track collision (`SocaPathCollision.ts`), keyboard strafing (`Cedella`, `Arden_Denis`, `Standard`), HUD telemetry, and `Do_You_Remember_This` visuals to use relative 3-lane lateral offsets.
+  - Automated steering voice announcements (`notifications.automatedTurning`) are strictly **OFF (`false`) by default** and gated across `OrientationPredictor.ts` and `Play_Area/index.tsx`.
+- **Modular Accessibility Subsystems (`src/System/AI/In-Game/Category/Accessibility/`)**:
+  - Implemented `Narration/Position/`, `Narration/Arena/`, `Radar/` (`Shift+O` SpatialHashGrid + quickSort proximity scan), and `Key_Taps/Forward_Obstacle/`, uniting `a-a-a` (`KeyA` Cedella) and `u-u-u` (`KeyU` Arden Denis) double/triple-tap location and distance announcements.
+- **`AdventurePath` Deprecation (`@deprecated`, Zero-Deletion)**:
+  - Deprecated `AdventurePath` as an active level/course (`INITIAL_LEVEL_MEMORY.currentLevel` defaults to `'Foyer'`; `CourseManager.ts` transitions safely deprecated) while keeping legacy files intact under 2000% Ultra-Broad folder protections.

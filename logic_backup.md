@@ -116,3 +116,18 @@ In the event of automated script interference:
   - **Centralized Plugin Engine**: `src/System/Plugins/` and `src/System/Registry/Plugins/` implemented with paired `index.tsx` and `General/index.tsx` architecture, providing operational controller `PluginSystemController` for zero-pruning invariant assertions and plugin health evaluation.
   - **Essential Plugin Catalog**: Locks `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`, `move-script-to-body`, `lucide-react`, `archiver`, `adm-zip`, `express`, and `tsx`.
   - **Milestone Backup Snapshot**: `Poodle_Ride_Adventure_Backup_0.9.9.8.zip` generated and registered in `BackupRegistry` as the authoritative offline restoration archive.
+
+## 12. Computer Science Engine, Calibrated 3-Lane Steering & Accessibility Subsystem
+- **Computer Science Packaging (`src/System/Engine/Computer_Science/` & `src/System/Engine/Resolver/Place/`)**:
+  - `Algorithms/`, `Automata/`, `Data_Structures/` (`SpatialHashGrid`, `PriorityQueue`, `RingBuffer`, `Trie`, `DisjointSet`), `Information_Theory/`, and `Course_Graph/` (`CourseGraphEngine`), paired with `PlaceResolverGeneralEngine`.
+- **Calibrated 3-Lane Path Constants**:
+  - `PATH_LANE_COUNT = 3`, `LANE_WIDTH_FEET = 5`, `TOTAL_PATH_WIDTH_FEET = 15`, lane indices `{-1: Left, 0: Center, +1: Right}` (`laneToNumber`: `1 | 2 | 3`) at `-5 ft`, `0 ft`, `+5 ft` perpendicular centerline offsets (strictly accommodating widest crafted poodle `Anninne-Amelia Rose Julisus` at `56 in < 60 in`).
+  - `GoalZone -> Seg4` compass orientation stabilized at `West (270°)` via `CourseGraphEngine`.
+- **Automated Steering Default & Relative 3-Lane Strafing**:
+  - `notifications.automatedTurning` defaults strictly to `false` (`OFF` by default).
+  - Track left/right input switches discrete 3-lane indices (`-1 | 0 | +1`) relative to heading with smooth lateral interpolation (`laneVisualOffset`) and `5 ft`-calibrated `SocaPathCollision`.
+- **Accessibility Narration, Radar & Multi-Tap (`src/System/AI/In-Game/Category/Accessibility/`)**:
+  - `Narration/Position/`, `Narration/Arena/`, `Radar/` (`InGameRadarScanner`, triggered via `Shift+O`), and `Key_Taps/Forward_Obstacle/`.
+  - Both `a-a-a` (Cedella) and `u-u-u` (Arden Denis) resolve identical double-tap arena descriptions and triple-tap forward target/distance announcements.
+- **Course Deprecation Boundary**:
+  - `AdventurePath` marked `@deprecated` (`INITIAL_LEVEL_MEMORY.currentLevel = 'Foyer'`; `CourseManager` guarded) without deleting protected directory trees.

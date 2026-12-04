@@ -224,7 +224,7 @@ export const handleGlobalHotkeys = (e: KeyboardEvent, ctx: InputContext): boolea
     return true;
   }
 
-  // 8. Choice Selection (Digit 1-5)
+  // 7. Choice Selection (Digit 1-5)
   if (state.choices && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
     const choiceIndex = parseInt(e.code.slice(-1)) - 1;
     if (choiceIndex >= 0 && choiceIndex < state.choices.length) {

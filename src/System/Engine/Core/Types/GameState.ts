@@ -81,6 +81,8 @@ export interface GameState {
   isLookingAround: boolean;
   lookRotation: number; // offset in degrees
   isStrafingEnabled: boolean;
+  currentLane?: -1 | 0 | 1;
+  laneVisualOffset?: number;
   targetSpeed: number;
   keyboardLayout: 'Cedella' | 'Standard' | 'Arden Denis';
   // Adventure Path Update State
@@ -190,4 +192,5 @@ export interface GameState {
   poodleY?: number;
   poodleRotation?: number;
   poodleSpeed?: number;
+  announceDegreeAngleWithinPosition?: boolean;
 }

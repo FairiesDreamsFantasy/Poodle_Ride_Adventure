@@ -2,6 +2,7 @@ import { InputContext, InputHandlerResult } from '../../../InputTypes';
 import { handleCommonInventoryKeys } from '../Common';
 import { handleWorldInteraction } from '../Common/Interactions';
 import { getWallInteractionDescription } from '../../../Engine/Scientific_Imports/I/InputDescriptions';
+import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
 
 /**
  * Standard Keyboard Layout Logic
@@ -62,25 +63,27 @@ export const handleStandardMovement = (ctx: InputContext): InputHandlerResult =>
   const isLeftArrow = keysPressed.has('ArrowLeft');
   const isRightArrow = keysPressed.has('ArrowRight');
 
-  const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'].includes(gameState.area);
+  const isTrackSegment = CourseGraphEngine.isTrackSegment(gameState.area);
 
-  if (isLeftArrow) {
-    if (isAdventurePathArea) {
-      if (time - (ctx.lastRotateTime || 0) > 1000) {
-        announceToScreenReader("Turning is disabled on the Adventure Path.");
+  if (gameState.isStrafingEnabled || isTrackSegment) {
+    if (time - (ctx.lastRotateTime || 0) > 260) {
+      if (isLeftArrow) {
+        moveForward(false, 'Left');
         results.lastRotateTime = time;
+        results.lastMoveTime = time;
+      } else if (isRightArrow) {
+        moveForward(false, 'Right');
+        results.lastRotateTime = time;
+        results.lastMoveTime = time;
       }
-    } else if (time - (ctx.lastRotateTime || 0) > 300) {
+    }
+  } else if (isLeftArrow) {
+    if (time - (ctx.lastRotateTime || 0) > 300) {
       rotate(-1);
       results.lastRotateTime = time;
     }
   } else if (isRightArrow) {
-    if (isAdventurePathArea) {
-      if (time - (ctx.lastRotateTime || 0) > 1000) {
-        announceToScreenReader("Turning is disabled on the Adventure Path.");
-        results.lastRotateTime = time;
-      }
-    } else if (time - (ctx.lastRotateTime || 0) > 300) {
+    if (time - (ctx.lastRotateTime || 0) > 300) {
       rotate(1);
       results.lastRotateTime = time;
     }
