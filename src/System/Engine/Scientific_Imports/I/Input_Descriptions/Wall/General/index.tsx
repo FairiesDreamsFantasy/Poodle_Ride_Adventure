@@ -8,6 +8,7 @@ import {
   getManorsvilleSidewalkInfoDescription,
   getManorsvilleStreetInfoDescription
 } from '../../../../../../../Arena/Manorsville/Description/General';
+import { resolveManorsvilleInputNarration } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Accessibility';
 
 const SW_RECT_X_MAX = 20;
 const SW_RECT_Y_MAX = 1320;
@@ -162,8 +163,8 @@ export function getWallInteractionDescription(state: GameState): string {
       desc = getManorsvilleStreetInfoDescription(); // Fallback to general street desc if facing North/South
     }
   } else {
-    desc = getWallDescription(direction, area, gridX, gridY, level);
+    desc = resolveManorsvilleInputNarration(state);
   }
-  
+
   return desc;
 }
