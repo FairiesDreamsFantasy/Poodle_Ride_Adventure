@@ -44,10 +44,11 @@ export const handleCellarRampTransitions = (
         isDescending: false
       };
     } else {
+      const stepY = CELLAR_FLOOR_WARP_Y_MIN + (doorwayStep * 5);
       return {
         nextArea: 'Foyer' as any,
         nextX: safeClampedX,
-        nextY: 1365, // Hold in center of 50-foot Floor->Cellar Tarcist zone
+        nextY: stepY,
         nextLevel: 'Floor',
         nextDoorwayStep: doorwayStep + 1,
         msg: "",
@@ -105,10 +106,11 @@ export const handleCellarRampTransitions = (
         isDescending: false
       };
     } else {
+      const stepY = CELLAR_B1_WARP_Y_MAX - (doorwayStep * 5);
       return {
-        nextArea: 'Foyer' as any,
+        nextArea: 'Cellar' as any,
         nextX: safeClampedX,
-        nextY: 1955, // Hold in center of 50-foot Cellar->Floor Tarcist zone
+        nextY: stepY,
         nextLevel: 'Cellar',
         nextDoorwayStep: doorwayStep + 1,
         msg: "",
