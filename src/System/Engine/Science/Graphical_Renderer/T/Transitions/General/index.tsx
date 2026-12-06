@@ -2,7 +2,7 @@ import { Direction } from '@/src/types';
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { AREA_DIMENSIONS, SW_RECT_Y_MAX, CELLAR_LANDING_X_MIN, CELLAR_LANDING_X_MAX, CELLAR_LANDING_Y_MIN, CELLAR_LANDING_Y_MAX } from '@/src/System/Engine/Core/Constants';
 import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
-import { handleRastaManorTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/RastaManorTransitions';
+import { handleRastaManorTransitions } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions';
 import { handleWandaTransitions } from '@/src/Warp_Houses/Wandas_Warp_House/WandaTransitions';
 import { handleMariaTransitions } from '@/src/Warp_Houses/Marias_Warp_Castle/MariaTransitions';
 import { handleStoryBookCourseTransitions } from '@/src/Courses/Poodle_Ride_Story_Book/StoryBookTransitions';

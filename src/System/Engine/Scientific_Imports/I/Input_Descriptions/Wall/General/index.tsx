@@ -8,6 +8,7 @@ import {
   getManorsvilleSidewalkInfoDescription,
   getManorsvilleStreetInfoDescription
 } from '../../../../../../../Arena/Manorsville/Description/General';
+import { resolveManorsvilleInputNarration } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Accessibility';
 
 const SW_RECT_X_MAX = 20;
 const SW_RECT_Y_MAX = 1320;
@@ -22,19 +23,36 @@ export function getWallInteractionDescription(state: GameState): string {
   let desc = "";
   
   if (area === 'Foyer') {
+    if (level === 'Cellar') {
+      return `${FOYER_DESCRIPTIONS.CELLAR_RAMP} Currently inside the deepened 50-foot Cellar Ramp Tarcist zone (Y1930-1980) beneath the Foyer, facing ${direction}.`;
+    }
+
     // Check for specific directional features first
-    if (gridY === 1980 && gridX <= 20 && direction === 'South') {
+    if (gridY >= 1978 && gridY <= 1985 && gridX <= 20 && direction === 'South') {
       desc += `${FOYER_DESCRIPTIONS.RHINO_BARRIER}. `;
-    } else if (level === 'Sky' && gridX === 1 && gridY >= 1320 && gridY <= 1340 && direction === 'West') {
+    } else if (level === 'Sky' && gridX <= 2 && gridY >= 1320 && gridY <= 1340 && direction === 'West') {
       desc += `${FOYER_DESCRIPTIONS.PLAYGROUND_ARCHWAY}. `;
+    }
+
+    // Exterior wall square mirror & Cellar Door (Floor level Y=1340..1360 on blue/black triangular wall)
+    if (!isUpper && gridX >= 18 && gridX <= 30 && gridY >= 1340 && gridY <= 1360 && !desc) {
+      desc += `${FOYER_DESCRIPTIONS.CELLAR_RAMP_EXTERIOR_MIRROR} `;
+    }
+    if (!isUpper && gridX <= SW_RECT_X_MAX && gridY >= 1315 && gridY <= 1345 && !desc) {
+      desc += `Cellar Door: ${FOYER_DESCRIPTIONS.CELLAR_DOOR} `;
+    }
+    if (!isUpper && gridX <= SW_RECT_X_MAX && gridY > 1345 && gridY <= 1390 && !desc) {
+      desc += `Cellar Ramp Tarcist: ${FOYER_DESCRIPTIONS.CELLAR_RAMP} `;
     }
     
     // West wall logic
     if (gridX <= 10 && !desc) {
       if (gridY >= 1 && gridY <= 7) {
         desc += `West wall: ${FOYER_DESCRIPTIONS.LIONS_PICTURE}. `;
+      } else if (level === 'Sky') {
+        desc += "West wall of the Sky Foyer bordering the perimeter walkway. ";
       } else {
-        desc += level === 'Sky' ? "West wall of the Sky Foyer. " : "West wall of the Floor Foyer. ";
+        desc += "West wall featuring a massive high-quality silver mirror with an ornate frame carved from rare iridescent wood that reflects the rainbow walls of the foyer, creating a kaleidoscopic effect of light and color, alongside the Sky Ramp (19.5ft Tarcist) and the Cellar Ramp exterior wall featuring a blue and black triangular pattern with a mounted 20-foot by 20-foot square mirror (X20, Y1340-1360). ";
       }
     }
     
@@ -43,7 +61,7 @@ export function getWallInteractionDescription(state: GameState): string {
       desc += isUpper ? `East wall: ${FOYER_DESCRIPTIONS.TAPESTRY}. ` : "East wall. ";
     }
     
-    if (gridX <= SW_RECT_X_MAX && gridY >= 1 && gridY <= 1320 && !desc) {
+    if (gridX <= SW_RECT_X_MAX && gridY >= 1 && gridY < 1315 && !desc) {
       desc += `You are in the Southwest Rectangle. ${FOYER_DESCRIPTIONS.SOUTHWEST_RECTANGLE}. `;
     }
     
@@ -69,14 +87,10 @@ export function getWallInteractionDescription(state: GameState): string {
       }
     }
     
-    if (gridX <= SW_RECT_X_MAX && gridY >= 1820 && gridY <= 1835 && !desc) {
-      desc += `Cellar Door: ${FOYER_DESCRIPTIONS.CELLAR_DOOR}. `;
-    }
-    
     if (!desc) {
       if (level === 'Sky') {
         const isNearInnerEdge = (gridX === 90 || gridX === currentDims.width - 90 || gridY === 90 || gridY === currentDims.height - 90);
-        const isNearRhinoBarrier = (gridY === RAMP_Y_MAX && gridX >= 1 && gridX <= 8) || (gridX === 8 && gridY >= RAMP_Y_MIN && gridY <= RAMP_Y_MAX);
+        const isNearRhinoBarrier = (gridY === RAMP_Y_MAX && gridX >= 1 && gridX <= 20) || (gridX === 20 && gridY >= 1340 && gridY <= RAMP_Y_MAX);
         
         if (isNearRhinoBarrier) {
           desc = FOYER_DESCRIPTIONS.RHINO_BARRIER;
@@ -162,8 +176,8 @@ export function getWallInteractionDescription(state: GameState): string {
       desc = getManorsvilleStreetInfoDescription(); // Fallback to general street desc if facing North/South
     }
   } else {
-    desc = getWallDescription(direction, area, gridX, gridY, level);
+    desc = resolveManorsvilleInputNarration(state);
   }
-  
+
   return desc;
 }

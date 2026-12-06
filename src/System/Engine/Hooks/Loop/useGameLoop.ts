@@ -5,6 +5,7 @@ import { checkCollision } from '../../Core/C/Collision';
 import { AREA_DIMENSIONS } from '../../Core/Constants';
 import { generateObstacles, checkObstacleCollision } from '../../../Building_Blocks/Obstacles/ObstacleManager';
 import { DiagnosticManager } from '../../../Diagnostics/DiagnosticManager';
+import { CourseGraphEngine } from '../../Computer_Science/Course_Graph';
 
 export function useGameLoop(
   gameState: GameState,
@@ -97,15 +98,20 @@ export function useGameLoop(
             lastMoveTime.current = time;
           }
 
-          const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench'].includes(state.area);
-          const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 51 && state.gridY <= 1990 && state.gridX >= 1 && state.gridX <= 20;
+          const isTrackSegment = CourseGraphEngine.isTrackSegment(state.area);
+          const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 1320 && state.gridY <= 1990 && state.gridX >= 0 && state.gridX <= 20;
           
-          if (isAdventurePathArea || isOnCellarRamp) {
+          if (isOnCellarRamp) {
             if (isLeft || isRight || isUpLeft || isUpRight || isDownLeft || isDownRight) {
               if (time - lastRotateTime.current > 1000) {
-                announceToScreenReader(isOnCellarRamp ? "Turning is disabled on the cellar ramp." : "Turning is disabled on the Adventure Path.");
+                announceToScreenReader("Turning is disabled on the cellar ramp.");
                 lastRotateTime.current = time;
               }
+            }
+          } else if (isTrackSegment) {
+            if ((isLeft || isRight) && time - lastRotateTime.current > 260) {
+              rotate(isLeft ? -1 : 1);
+              lastRotateTime.current = time;
             }
           } else {
             if (isLeft || isUpLeft || isDownLeft) {
@@ -199,13 +205,13 @@ export function useGameLoop(
       newSpeed = Math.max(-maxSpeed/2, Math.min(maxSpeed, newSpeed));
 
       // Rotation
-      const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench'].includes(state.area);
-      const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 51 && state.gridY <= 1990 && state.gridX >= 1 && state.gridX <= 20;
+      const isTrackSegment = CourseGraphEngine.isTrackSegment(state.area);
+      const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 1320 && state.gridY <= 1990 && state.gridX >= 0 && state.gridX <= 20;
 
-      if (isAdventurePathArea || isOnCellarRamp) {
-        if (isLeft || isRight) {
+      if (isTrackSegment || isOnCellarRamp) {
+        if ((isLeft || isRight) && isOnCellarRamp) {
           if (now - lastRotateTime.current > 1000) {
-            announceToScreenReader(isOnCellarRamp ? "Turning is disabled on the cellar ramp." : "Turning is disabled on the Adventure Path.");
+            announceToScreenReader("Turning is disabled on the cellar ramp.");
             lastRotateTime.current = now;
           }
         }

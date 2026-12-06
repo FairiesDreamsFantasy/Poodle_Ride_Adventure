@@ -154,12 +154,16 @@ export function handlePreciseKinematics(
     speed: newSpeed,
     rotation: newRotation,
     direction: currentDir,
+    currentLane: nextLane,
+    laneVisualOffset: nextLaneOffset,
     announcement
   } = update;
 
   if (announcement) {
     speak(announcement, 'EN_US');
     announceToScreenReader(announcement);
+    lastRotateTime.current = now;
+  } else if (nextLane !== undefined && nextLane !== (state.currentLane ?? 0)) {
     lastRotateTime.current = now;
   }
 
@@ -240,6 +244,8 @@ export function handlePreciseKinematics(
       speed: newSpeed,
       rotation: newRotation,
       direction: currentDir,
+      currentLane: nextLane ?? state.currentLane ?? 0,
+      laneVisualOffset: nextLaneOffset ?? state.laneVisualOffset ?? 0,
       doorwayStep: collision.nextDoorwayStep,
       isRampStep: collision.isRampStep || false,
       isDescending: collision.isDescending || false,
@@ -392,7 +398,8 @@ export function handlePreciseKinematics(
       newState.gridY !== state.gridY ||
       newState.rotation !== state.rotation ||
       newState.speed !== state.speed ||
-      newState.direction !== state.direction
+      newState.direction !== state.direction ||
+      newState.currentLane !== state.currentLane
     ) {
       setGameState(newState);
     }

@@ -5,10 +5,12 @@ import fs from "fs";
 import archiver from "archiver";
 import { exec } from "child_process";
 import { promisify } from "util";
+import { ensureWorkspaceHydrated } from "./scripts/ensure_workspace_integrity.mjs";
 
 const execPromise = promisify(exec);
 
 async function startServer() {
+  await ensureWorkspaceHydrated(process.cwd());
   const app = express();
   const PORT = 3000;
 

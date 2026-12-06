@@ -6,8 +6,8 @@ import { REGISTERED_WEST_WALL_INFORMATION } from './information';
  */
 export const REGISTERED_WEST_WALL_DESCRIPTION = {
   id: 'Foyer_West_Wall',
-  name: 'Foyer West Wall with Mirror',
-  text: 'West wall featuring a massive high-quality silver mirror.',
+  name: 'Foyer West Wall with Mirrors & Ramp Structures',
+  text: 'West wall featuring a massive high-quality silver mirror alongside the Sky Ramp (19.5ft Tarcist) and the Cellar Ramp exterior wall featuring a blue and black triangular pattern with a mounted 20-foot by 20-foot square mirror (X20, Y1340-1360).',
   dimensions: REGISTERED_WEST_WALL_DIMENSIONS,
   information: REGISTERED_WEST_WALL_INFORMATION,
 };

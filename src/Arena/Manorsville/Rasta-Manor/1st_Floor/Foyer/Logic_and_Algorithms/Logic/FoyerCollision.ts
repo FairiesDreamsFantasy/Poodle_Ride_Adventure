@@ -47,12 +47,14 @@ export const handleFoyerCollision = (
                         (level === 'Floor' && nextX >= 0 && nextX <= SKY_TARCIST_WIDTH && nextY >= FOYER_FLOOR_WARP_Y_MIN && nextY <= FOYER_FLOOR_WARP_Y_MAX) ||
                         (state?.doorwayStep > 0 && nextX >= 0 && nextX <= SKY_TARCIST_WIDTH);
   
-  // Cellar Tarcist Footprint
+  // Cellar Tarcist Footprint (50-foot horizontal depth on both Floor and Cellar ends)
   const onCellarTarcist = (level === 'Floor' && gridX >= 0 && gridX <= CELLAR_TARCIST_WIDTH && gridY >= CELLAR_FLOOR_WARP_Y_MIN && gridY <= CELLAR_FLOOR_WARP_Y_MAX) ||
-                          (level === 'Cellar' && gridX >= 0 && gridX <= CELLAR_TARCIST_WIDTH && gridY >= CELLAR_B1_WARP_Y_MIN && gridY <= CELLAR_B1_WARP_Y_MAX);
+                          (level === 'Cellar' && gridX >= 0 && gridX <= CELLAR_TARCIST_WIDTH && gridY >= CELLAR_B1_WARP_Y_MIN && gridY <= CELLAR_B1_WARP_Y_MAX) ||
+                          (state?.doorwayStep > 0 && gridX >= 0 && gridX <= CELLAR_TARCIST_WIDTH && ((level === 'Floor' && gridY >= 1320 && gridY <= 1420) || (level === 'Cellar' && gridY >= 1890 && gridY <= 2000)));
 
   const nextOnCellarTarcist = (level === 'Floor' && nextX >= 0 && nextX <= CELLAR_TARCIST_WIDTH && nextY >= CELLAR_FLOOR_WARP_Y_MIN && nextY <= CELLAR_FLOOR_WARP_Y_MAX) ||
-                              (level === 'Cellar' && nextX >= 0 && nextX <= CELLAR_TARCIST_WIDTH && nextY >= CELLAR_B1_WARP_Y_MIN && nextY <= CELLAR_B1_WARP_Y_MAX);
+                              (level === 'Cellar' && nextX >= 0 && nextX <= CELLAR_TARCIST_WIDTH && nextY >= CELLAR_B1_WARP_Y_MIN && nextY <= CELLAR_B1_WARP_Y_MAX) ||
+                              (state?.doorwayStep > 0 && nextX >= 0 && nextX <= CELLAR_TARCIST_WIDTH && ((level === 'Floor' && nextY >= 1320 && nextY <= 1420) || (level === 'Cellar' && nextY >= 1890 && nextY <= 2000)));
   
   const onCellarRamp = (level === 'Cellar' && gridX >= CELLAR_RAMP_X_MIN && gridX <= CELLAR_RAMP_X_MAX && gridY >= CELLAR_RAMP_Y_MIN && gridY <= CELLAR_RAMP_Y_MAX);
   const nextOnCellarRamp = (level === 'Cellar' && nextX >= CELLAR_RAMP_X_MIN && nextX <= CELLAR_RAMP_X_MAX && nextY >= CELLAR_RAMP_Y_MIN && nextY <= CELLAR_RAMP_Y_MAX);
@@ -95,13 +97,14 @@ export const handleFoyerCollision = (
       }
     }
 
-    // Entering Cellar Ramp from Floor Landing (South end of ramp, moving North to descend)
-    if (level === 'Floor' && onCellarLanding) {
+    // Entering Cellar Ramp approach from Floor Landing (South end of ramp, moving North toward 50ft Tarcist zone)
+    // Preserve nextLevel = 'Floor' until CellarRamp Tarcist step 10 completes descent to Cellar.
+    if (level === 'Floor' && (onCellarLanding || (gridX >= 0 && gridX <= RAMP_X_MAX && gridY >= CELLAR_LANDING_Y_MAX && gridY < CELLAR_FLOOR_WARP_Y_MIN))) {
       const enteringCellarRamp = (nextX >= 0 && nextX <= RAMP_X_MAX && nextY > CELLAR_LANDING_Y_MAX);
       if (enteringCellarRamp) {
-        isRampStep = true;
-        isDescending = true; // North is descending into cellar
-        nextLevel = 'Cellar';
+        isRampStep = direction === 'North';
+        isDescending = true;
+        nextLevel = 'Floor';
       }
     }
 
@@ -135,17 +138,17 @@ export const handleFoyerCollision = (
     // Ramp walls (restricted to archway/landing clearances)
     if (obs.id === 'ramp_wall_right' || obs.id === 'ramp_wall_left') {
       const isNWLanding = clampedY > 1980 && clampedY <= 2000;
-      const isSkyArchway = clampedY >= 1320 && clampedY < 1341;
+      const isSkyArchway = level === 'Sky' && clampedY >= 1320 && clampedY < 1341;
       if (isNWLanding || isSkyArchway) return;
     }
     
     // Cellar Door Passage (Precisely 16 feet wide at y1320)
     if (obs.id === 'cellar_door_wall') {
-      if (clampedX >= 3 && clampedX <= 18) {
+      if (clampedX >= 2 && clampedX <= 18) {
         // Allow passage through the 16-foot wide door
         return;
       }
-      // Otherwise, hit the wall segments on the left/right (x1-2 and x19-20)
+      // Otherwise, hit the wall segments on the left/right (x0-2 and x18-20)
     }
 
     if (obs.isWall) {
@@ -225,9 +228,9 @@ export const handleFoyerCollision = (
             }
             
             if (clampedY < 1980) {
-              wallDesc = "A solid 1980-foot wall borders the West side of the Floor Foyer.";
+              wallDesc = "West wall featuring a massive high-quality silver mirror with an ornate frame carved from rare iridescent wood that reflects the rainbow walls of the foyer, creating a kaleidoscopic effect of light and color, alongside the Sky Ramp (19.5ft Tarcist) and the Cellar Ramp exterior wall featuring a blue and black triangular pattern with a mounted 20-foot by 20-foot square mirror (X20, Y1340-1360).";
             } else {
-              wallDesc = "You have reached the West wall.";
+              wallDesc = "You have reached the West wall near the Northwest corner ramp structures.";
             }
           }
         } else if (nextX >= dims.width) {

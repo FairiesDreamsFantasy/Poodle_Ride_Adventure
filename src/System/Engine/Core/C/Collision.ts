@@ -356,10 +356,10 @@ export const checkCollision = (
       isBlocked = pathResult.isBlocked;
       wallDesc = pathResult.wallDesc;
     } else if (area === 'Soca_Path' && nextArea === area) {
-      const socaResult = (checkSocaPathCollision as any)(nextX, nextY);
+      const socaResult = checkSocaPathCollision(nextX, nextY, state.currentLane ?? 0);
       isBlocked = socaResult.isBlocked;
       wallDesc = socaResult.wallDesc;
-      nextX = socaResult.nextX; // Apply automatic centering
+      nextX = socaResult.nextX; // Apply automatic snaking centering + 5ft lane offset
       isRampStep = socaResult.isRampStep;
       isDescending = socaResult.isDescending;
     } else if (area === 'WesternWarpRoom' && nextArea === 'WesternWarpRoom') {

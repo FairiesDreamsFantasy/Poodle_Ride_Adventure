@@ -4,6 +4,7 @@ import { handleWorldInteraction } from '../Common/Interactions';
 import { getWallInteractionDescription } from '../../../Engine/Scientific_Imports/I/InputDescriptions';
 import { MovementMode } from '../../../Engine/Core/Types';
 import { handleRegularMultiTap, handleShiftMultiTap } from '../Multitap';
+import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
 
 /**
  * Cedella Keyboard Layout Logic
@@ -70,7 +71,7 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
   // W Key: Toggle Movement Mode
   if (e.code === 'KeyW' && !isShift) {
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
-    if (state.ridingAnimal === 'Classic White Poodle') {
+    if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
       // Classic White Poodle is locked to Gallop movement mode; W key is inactive
       return true;
     }
@@ -307,52 +308,15 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
 };
 
 export const handleCedellaMovement = (ctx: InputContext): InputHandlerResult => {
-  const { gameState, keysPressed, moveForward, moveReverse, rotate, announceToScreenReader, time } = ctx;
+  const { gameState, keysPressed, moveForward, moveReverse, rotate, time } = ctx;
   const results: InputHandlerResult = {};
   
-  const isJoystickUp = keysPressed.has('Numpad8');
-  const isJoystickDown = keysPressed.has('Numpad2');
-  
-  const isJoystickUpLeft = keysPressed.has('Numpad7');
-  const isJoystickUpRight = keysPressed.has('Numpad9');
-  const isJoystickDownLeft = keysPressed.has('Numpad1');
-  const isJoystickDownRight = keysPressed.has('Numpad3');
-
-  // Standard Arrow Keys Support (Independence)
+  // Standard Arrow Keys Support (Numpad freed up for future use)
   const isArrowUp = keysPressed.has('ArrowUp');
   const isArrowDown = keysPressed.has('ArrowDown');
   const isArrowLeft = keysPressed.has('ArrowLeft');
   const isArrowRight = keysPressed.has('ArrowRight');
 
-  // 1. Directional Movement (Non-Snapping Numpad - Continuous)
-  if (isJoystickUp) {
-    moveForward();
-    results.lastMoveTime = time;
-  }
-  if (isJoystickDown) {
-    moveReverse();
-    results.lastMoveTime = time;
-  }
-
-  // Diagonal Support (Continuous)
-  if (isJoystickUpLeft) {
-    moveForward(false, undefined, (gameState.rotation - 45 + 360) % 360);
-    results.lastMoveTime = time;
-  }
-  if (isJoystickUpRight) {
-    moveForward(false, undefined, (gameState.rotation + 45) % 360);
-    results.lastMoveTime = time;
-  }
-  if (isJoystickDownLeft) {
-    moveForward(false, undefined, (gameState.rotation - 135 + 360) % 360, true);
-    results.lastMoveTime = time;
-  }
-  if (isJoystickDownRight) {
-    moveForward(false, undefined, (gameState.rotation + 135) % 360, true);
-    results.lastMoveTime = time;
-  }
-
-  // 2. Standard Arrow Keys (Discrete / Independence)
   if (isArrowUp) {
     moveForward();
     results.lastMoveTime = time;
@@ -362,11 +326,7 @@ export const handleCedellaMovement = (ctx: InputContext): InputHandlerResult => 
     results.lastMoveTime = time;
   }
 
-  // 3. Cruise Control Support (When no manual directional movement keys are pressed)
-  const hasManualMove = isJoystickUp || isJoystickDown || 
-                        isJoystickUpLeft || isJoystickUpRight || 
-                        isJoystickDownLeft || isJoystickDownRight || 
-                        isArrowUp || isArrowDown;
+  const hasManualMove = isArrowUp || isArrowDown;
 
   if (!hasManualMove) {
     if (gameState.targetSpeed > 0) {
@@ -378,117 +338,29 @@ export const handleCedellaMovement = (ctx: InputContext): InputHandlerResult => 
     }
   }
 
-  // 3. Strafing Logic (If enabled) vs Discrete Turning (If disabled)
-  if (gameState.isStrafingEnabled) {
-    const isJoystickLeft = keysPressed.has('Numpad4');
-    const isJoystickRight = keysPressed.has('Numpad6');
-    if (isJoystickLeft || isArrowLeft) {
-      moveForward(false, 'Left');
-      results.lastMoveTime = time;
-    }
-    if (isJoystickRight || isArrowRight) {
-      moveForward(false, 'Right');
-      results.lastMoveTime = time;
+  const isTrackSegment = CourseGraphEngine.isTrackSegment(gameState.area);
+  if (gameState.isStrafingEnabled || isTrackSegment) {
+    if (time - (ctx.lastRotateTime || 0) > 260) {
+      if (isArrowLeft) {
+        moveForward(false, 'Left');
+        results.lastRotateTime = time;
+        results.lastMoveTime = time;
+      } else if (isArrowRight) {
+        moveForward(false, 'Right');
+        results.lastRotateTime = time;
+        results.lastMoveTime = time;
+      }
     }
   } else {
-    // Standard discrete turns if not strafing
-    const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'].includes(gameState.area);
     if (time - (ctx.lastRotateTime || 0) > 300) {
       if (isArrowLeft) {
-        if (isAdventurePathArea) {
-          announceToScreenReader("Turning is disabled on the Adventure Path.");
-        } else {
-          rotate(-1);
-        }
+        rotate(-1);
         results.lastRotateTime = time;
       } else if (isArrowRight) {
-        if (isAdventurePathArea) {
-          announceToScreenReader("Turning is disabled on the Adventure Path.");
-        } else {
-          rotate(1);
-        }
+        rotate(1);
         results.lastRotateTime = time;
       }
     }
-  }
-
-  return results;
-};
-
-export const handleCedellaJoystick = (ctx: InputContext, lastReactUpdateTime: number): InputHandlerResult => {
-  const { 
-    gameState, 
-    keysPressed, 
-    time, 
-    lastJoystickRotationTime, 
-    lastAnnouncedJoystickAngle, 
-    audio, 
-    speak, 
-    announceToScreenReader,
-    setGameState 
-  } = ctx;
-
-  const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'].includes(gameState.area);
-  const isJoystickLeft = keysPressed.has('Numpad4');
-  const isJoystickRight = keysPressed.has('Numpad6');
-  
-  const results: InputHandlerResult = {};
-
-  if ((isJoystickLeft || isJoystickRight) && !gameState.isStrafingEnabled) {
-    if (isAdventurePathArea) {
-      if (time - (ctx.lastRotateTime || 0) > 1000) {
-        announceToScreenReader("Turning is disabled on the Adventure Path.");
-        results.lastRotateTime = time;
-      }
-    } else {
-      const isShift = keysPressed.has('ShiftLeft') || keysPressed.has('ShiftRight');
-      const baseRotationSpeed = 180;
-      const rotationSpeed = isShift ? baseRotationSpeed / 4 : baseRotationSpeed; 
-      const dt = lastJoystickRotationTime ? Math.min(0.1, (time - lastJoystickRotationTime) / 1000) : 0.016;
-      results.lastJoystickRotationTime = time;
-      
-      let rotationDelta = 0;
-      if (isJoystickLeft) rotationDelta -= rotationSpeed * dt;
-      if (isJoystickRight) rotationDelta += rotationSpeed * dt;
-
-      if (rotationDelta !== 0) {
-        const oldRotation = gameState.rotation;
-        const newRotation = (oldRotation + rotationDelta + 360) % 360;
-        
-        const oldInt = Math.floor(oldRotation);
-        const newInt = Math.floor(newRotation);
-        if (oldInt !== newInt) {
-          const isMajor = newInt % 15 === 0;
-          audio.playRotationTick(isMajor);
-        }
-
-        const points = [
-          { angle: 0 }, { angle: 45 }, { angle: 90 },
-          { angle: 135 }, { angle: 180 }, { angle: 225 },
-          { angle: 270 }, { angle: 315 }, { angle: 360 }
-        ];
-
-        const match = points.find(p => Math.abs(newRotation - p.angle) < 2.5);
-        if (match) {
-          const announcedAngle = lastAnnouncedJoystickAngle;
-          const normalizedAngle = match.angle === 360 ? 0 : match.angle;
-          if (announcedAngle !== normalizedAngle) {
-            const msg = `${normalizedAngle} degrees`;
-            speak(msg);
-            announceToScreenReader(msg);
-            results.lastAnnouncedJoystickAngle = normalizedAngle;
-          }
-        }
-
-        gameState.rotation = newRotation;
-        if (time - lastReactUpdateTime > 33) {
-          setGameState(prev => ({ ...prev, rotation: newRotation }));
-          results.lastReactUpdateTime = time;
-        }
-      }
-    }
-  } else {
-    results.lastJoystickRotationTime = time;
   }
 
   return results;

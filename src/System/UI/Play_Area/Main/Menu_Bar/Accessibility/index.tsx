@@ -130,6 +130,23 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
                   </button>
                 );
               })}
+
+              <div className="px-3 py-1 mt-2 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">Primary Radar & Position</div>
+              <button
+                id="menu-toggle-degree-angle-position"
+                onClick={() => {
+                  onUpdateGameState && onUpdateGameState(prev => ({
+                    ...prev,
+                    announceDegreeAngleWithinPosition: !prev.announceDegreeAngleWithinPosition
+                  }));
+                }}
+                className="w-full text-left px-3 py-2 hover:bg-zinc-900 text-xs font-mono flex justify-between items-center uppercase tracking-wide text-zinc-400 hover:text-zinc-200"
+              >
+                <span>Announce Degree Angle Within Position Information</span>
+                <span className={gameState.announceDegreeAngleWithinPosition ? 'text-emerald-500 font-bold' : 'text-zinc-600'}>
+                  {gameState.announceDegreeAngleWithinPosition ? 'ON' : 'OFF'}
+                </span>
+              </button>
             </>
           )}
         </div>

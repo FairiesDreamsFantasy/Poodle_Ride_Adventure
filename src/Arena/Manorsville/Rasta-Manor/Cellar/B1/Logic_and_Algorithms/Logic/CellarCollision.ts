@@ -15,8 +15,8 @@ export const handleCellarCollision = (
   // Entry from ramp is at the north-west corner.
   const isAtLanding = nextX <= 20 && nextY >= 1980;
   
-  if (isAtLanding) {
-    msg = CELLAR_DESCRIPTIONS.RAMP;
+  if (isAtLanding && gridY < 1980) {
+    msg = "You step onto the indigo checked landing square at the northwest corner of the Cellar, where the ramp leads north back up to the Foyer.";
   }
 
   // Boiler Room Door (B2 at B1 level visually)
@@ -41,14 +41,9 @@ export const handleCellarCollision = (
   if (nextX < 0 || nextX > dims.width || nextY < 0 || nextY > dims.height) {
     isBlocked = true;
     if (nextX <= 0) {
-      if (isAtLanding) {
-        // Let Transitions.ts handle going back to CellarRamp
-        isBlocked = false;
-      } else {
-        wallDesc = "You have reached the West wall of the cellar.";
-      }
+      wallDesc = "You have reached the West wall of the cellar.";
     }
-    else if (nextY >= dims.height) wallDesc = "You have reached the North wall of the cellar.";
+    else if (nextY >= dims.height) wallDesc = "You have reached the North wall of the Cellar. To ascend back to the Floor Foyer, please travel South.";
     else if (nextY <= 0) wallDesc = "You have reached the South wall of the cellar.";
     else if (nextX >= dims.width) wallDesc = "You have reached the East wall of the cellar.";
   }

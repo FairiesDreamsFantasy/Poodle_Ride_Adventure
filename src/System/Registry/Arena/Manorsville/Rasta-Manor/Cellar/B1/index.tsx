@@ -13,7 +13,15 @@ export const CellarB1Registry = {
   dimensions: {
     width: 2000,
     height: 2000,
-  }
+  },
+  tarcistExit: {
+    xMin: 0.5,
+    xMax: 20,
+    yMin: 1930,
+    yMax: 1980,
+    depthFeet: 50,
+    landingYMax: 2000,
+  },
 };
 
 export default CellarB1Registry;

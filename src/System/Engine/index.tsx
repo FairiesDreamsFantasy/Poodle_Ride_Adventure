@@ -31,4 +31,5 @@ export * from './OS';
 export * from './DRM-Free';
 export * from './Codec';
 export * from './Mathematics';
-
+export * from './Computer_Science';
+export * from './Resolver';

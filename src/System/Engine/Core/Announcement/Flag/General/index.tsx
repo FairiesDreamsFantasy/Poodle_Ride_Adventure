@@ -84,7 +84,7 @@ export const checkAnnouncementFlags = (state: GameState, area: string, x: number
     }
   }
 
-  if (area === 'Cellar' && x <= 20 && y <= 40) {
+  if (area === 'Cellar' && x <= 20 && y >= 1940) {
     if (!state.hasAnnouncedCellarRampLanding && !sessionAnnouncedKeys.has('cellar_ramp_landing')) {
       updates.hasAnnouncedCellarRampLanding = true;
       sessionAnnouncedKeys.add('cellar_ramp_landing');
