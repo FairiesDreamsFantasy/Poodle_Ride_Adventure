@@ -18,6 +18,16 @@ import {
 import { SortingAndSearching } from '@/src/System/Engine/Computer_Science/Algorithms';
 import { SpatialHashGrid } from '@/src/System/Engine/Computer_Science/Data_Structures';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { evaluateObstacleProximityAI } from '@/src/System/AI/In-Game/Category/Building_Blocks/Obstacles/General';
+import {
+  CELLAR_DOOR_Y,
+  CELLAR_EXTERIOR_MIRROR_X,
+  CELLAR_EXTERIOR_MIRROR_Y_MIN,
+  CELLAR_EXTERIOR_MIRROR_Y_MAX,
+  CELLAR_B1_WARP_Y_MAX,
+  FOYER_FLOOR_WARP_Y_MIN,
+  FOYER_FLOOR_WARP_Y_MAX,
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
 
 export type RadarHorizon = 'Immediate' | 'Near' | 'Mid-Range' | 'Far';
 
@@ -133,6 +143,76 @@ export class InGameRadarScanner {
         etaSeconds: safeSpeed ? Number((dist / safeSpeed).toFixed(1)) : null,
       };
       spatialGrid.insert(detection);
+    }
+
+    // 2b. Index architectural obstacles & Tarcist landmarks via Building_Blocks AI
+    const obstacleAI = evaluateObstacleProximityAI(state, rangeFeet);
+    for (const det of obstacleAI.nearbyObstacles) {
+      const cx = (det.obstacle.xMin + det.obstacle.xMax) / 2;
+      const cy = (det.obstacle.yMin + det.obstacle.yMax) / 2;
+      spatialGrid.insert({
+        id: `bb-${det.obstacle.id}`,
+        kind: 'Obstacle',
+        label:
+          det.obstacle.id === 'cellar_entrance_square_mirror'
+            ? 'Cellar Entrance Exterior 20x20 Square Mirror on Blue/Black Triangular Wall (X20, Y1340-1360)'
+            : `${det.obstacle.id.replace(/_/g, ' ')} (${det.relativeDirection})`,
+        x: cx,
+        y: cy,
+        distanceFeet: Math.round(det.distanceFeet),
+        bearingDeg: bearingBetween(cx - gridX, cy - gridY),
+        horizon: classifyHorizon(det.distanceFeet),
+        etaSeconds: safeSpeed ? Number((det.distanceFeet / safeSpeed).toFixed(1)) : null,
+      });
+    }
+
+    if (area === 'Foyer' && (!state.level || state.level === 'Floor')) {
+      const landmarks = [
+        { id: 'foyer-cellar-door', label: 'Cellar Ramp Entrance Doorway (16ft, 50ft Tarcist ahead)', x: 10, y: CELLAR_DOOR_Y },
+        {
+          id: 'foyer-cellar-mirror',
+          label: 'Exterior 20x20 Square Mirror on Blue/Black Triangular Cellar Ramp Wall',
+          x: CELLAR_EXTERIOR_MIRROR_X,
+          y: (CELLAR_EXTERIOR_MIRROR_Y_MIN + CELLAR_EXTERIOR_MIRROR_Y_MAX) / 2,
+        },
+        {
+          id: 'foyer-sky-ramp',
+          label: 'Sky Ramp 19.5ft Tarcist Entrance',
+          x: 10,
+          y: (FOYER_FLOOR_WARP_Y_MIN + FOYER_FLOOR_WARP_Y_MAX) / 2,
+        },
+      ];
+      for (const lm of landmarks) {
+        const d = Math.hypot(lm.x - gridX, lm.y - gridY);
+        if (d <= rangeFeet) {
+          spatialGrid.insert({
+            id: lm.id,
+            kind: 'Milestone',
+            label: lm.label,
+            x: lm.x,
+            y: lm.y,
+            distanceFeet: Math.round(d),
+            bearingDeg: bearingBetween(lm.x - gridX, lm.y - gridY),
+            horizon: classifyHorizon(d),
+            etaSeconds: safeSpeed ? Number((d / safeSpeed).toFixed(1)) : null,
+          });
+        }
+      }
+    } else if (area === 'Cellar') {
+      const d = Math.hypot(10 - gridX, CELLAR_B1_WARP_Y_MAX - gridY);
+      if (d <= rangeFeet) {
+        spatialGrid.insert({
+          id: 'cellar-ramp-exit',
+          kind: 'Milestone',
+          label: 'Indigo Cellar Ramp Landing (50ft Tarcist to Floor Foyer)',
+          x: 10,
+          y: CELLAR_B1_WARP_Y_MAX,
+          distanceFeet: Math.round(d),
+          bearingDeg: bearingBetween(10 - gridX, CELLAR_B1_WARP_Y_MAX - gridY),
+          horizon: classifyHorizon(d),
+          etaSeconds: safeSpeed ? Number((d / safeSpeed).toFixed(1)) : null,
+        });
+      }
     }
 
     const nearby = spatialGrid.queryRadius(gridX, gridY, rangeFeet);

@@ -71,7 +71,7 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
   // W Key: Toggle Movement Mode
   if (e.code === 'KeyW' && !isShift) {
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
-    if (state.ridingAnimal === 'Classic White Poodle') {
+    if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
       // Classic White Poodle is locked to Gallop movement mode; W key is inactive
       return true;
     }

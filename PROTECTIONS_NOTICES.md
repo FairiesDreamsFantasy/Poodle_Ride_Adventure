@@ -394,3 +394,22 @@
   - Implemented `Narration/Position/`, `Narration/Arena/`, `Radar/` (`Shift+O` SpatialHashGrid + quickSort proximity scan), and `Key_Taps/Forward_Obstacle/`, uniting `a-a-a` (`KeyA` Cedella) and `u-u-u` (`KeyU` Arden Denis) double/triple-tap location and distance announcements.
 - **`AdventurePath` Deprecation (`@deprecated`, Zero-Deletion)**:
   - Deprecated `AdventurePath` as an active level/course (`INITIAL_LEVEL_MEMORY.currentLevel` defaults to `'Foyer'`; `CourseManager.ts` transitions safely deprecated) while keeping legacy files intact under 2000% Ultra-Broad folder protections.
+
+## 39. Cellar Ramp 50-Foot Tarcist, Exterior Square Mirror & Building Blocks Architecture
+- **Cellar Ramp Tarcist Stabilization & Standardized Consistent Ramp Orientation (`FoyerConstants.ts`, `CellarRamp.ts`, `FoyerCollision.ts`, `CellarTransitions.ts`, `CellarCollision.ts`, `RastaManorTransitions.ts`, `useGameLoop.ts`, `Announcement/Flag/General/index.tsx`)**:
+  - **Ramp Traversal Orientation Invariant (True Science & Consistency)**:
+    - Sky Ramp: Ascending travels **South** from the North wall area (`Y = 1920..1980`); Descending travels **North** from the Sky Foyer (`Y = 1340..1400`) leading back to the Floor Foyer.
+    - Cellar Ramp: Ascending travels **South** from the Cellar B1 Northwest landing (`Y = 1930..1980`) leading back to the Floor Foyer landing; Descending travels **North** from the Floor Foyer cellar landing (`Y = 1340..1390`) leading down to Cellar B1.
+    - Both ramps strictly obey: **Ascend travels South; Descend travels North**.
+    - Preserved Sky Ramp 19.5-foot Tarcist width (`SKY_TARCIST_WIDTH = 19.5`, Floor `Y1920..1980`, Sky `Y1340..1400`) and Sky Foyer Tarcist functions 100% untouched.
+  - Deepened Cellar Ramp horizontal Tarcist teleportation depth from `16` feet to **`50` feet** on both Floor Foyer (`Y1340..1390`) and Cellar B1 (`Y1930..1980`) ends (`CELLAR_TARCIST_DEPTH = 50`), preventing velocity-step overshoot and clamping lateral travel safely within `X = 2..18` when stepping between Floor Foyer and Cellar B1.
+  - Corrected Cellar hold-state levels during `doorwayStep < 10`, fixed Floor Cellar Landing approach (`Y1300..1339`), added explicit `CellarRamp` branch in `RastaManorTransitions`, fixed Cellar landing flag (`y >= 1940`), aligned `useGameLoop` cellar step sounds (`gridY >= 1320`), and synchronized Classic `'White Poodle'` `'Gallop'` lock across `Cedella` and `Animal_Selection`.
+- **20ft × 20ft Exterior Wall Square Mirror on Blue and Black Triangular Pattern (`X20, Y1340..1360`)**:
+  - Modeled, rendered (`FoyerRenderer.tsx`), registered (`FOYER_DESCRIPTIONS`, `FOYER_OBSTACLES`, `CELLAR_ENTRANCE_SQUARE_MIRROR`, `CRAFTED_WALLS`, `Cellar_Ramp/Description`, `West/Description`), and integrated into Wall Input (`Wall/General/index.tsx`), `Rasta-Manor/Accessibility`, and `InGameRadarScanner`.
+  - Wall backing features an embossed light-blue (`#add8e6`) and black (`#000000`) triangular geometric pattern, preserving artistic craftsmanship.
+- **Decoupled Transition Orchestration (`src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/`)**:
+  - Housed in `System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/` under localized `AGENTS.md` protection, decoupling transition logic and spatial calculations from the visual rendering subsystem in `Arena/`.
+- **Building Blocks & Obstacles Consolidation (`System/Building_Blocks/` & `System/AI/Category/Building_Blocks/`)**:
+  - Populated `System/Building_Blocks/General/index.tsx`, `Doorways/General/`, `Ramps/General/`, and `System/Building_Blocks/Obstacles/{General,Areas/*}` (fixing `RampBarrier.ts` to canonical `2000x2000` bounds), decluttering `System/Engine/Core/O/Obstacles.ts` via clean re-exports.
+  - Implemented working AI code in `System/AI/Category/Building_Blocks/` and `System/AI/In-Game/Category/Building_Blocks/{Obstacles,Ramps}`, upgraded `System/AI/In-Game/Category/Accessibility/Narration/Arena/Registry.tsx` for full multi-level/multi-area narrations, and protected all new folders with uppercase `AGENTS.md`.
+

@@ -99,7 +99,7 @@ export function useGameLoop(
           }
 
           const isTrackSegment = CourseGraphEngine.isTrackSegment(state.area);
-          const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 51 && state.gridY <= 1990 && state.gridX >= 1 && state.gridX <= 20;
+          const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 1320 && state.gridY <= 1990 && state.gridX >= 0 && state.gridX <= 20;
           
           if (isOnCellarRamp) {
             if (isLeft || isRight || isUpLeft || isUpRight || isDownLeft || isDownRight) {
@@ -206,7 +206,7 @@ export function useGameLoop(
 
       // Rotation
       const isTrackSegment = CourseGraphEngine.isTrackSegment(state.area);
-      const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 51 && state.gridY <= 1990 && state.gridX >= 1 && state.gridX <= 20;
+      const isOnCellarRamp = state.area === 'Foyer' && state.level === 'Cellar' && state.gridY >= 1320 && state.gridY <= 1990 && state.gridX >= 0 && state.gridX <= 20;
 
       if (isTrackSegment || isOnCellarRamp) {
         if ((isLeft || isRight) && isOnCellarRamp) {

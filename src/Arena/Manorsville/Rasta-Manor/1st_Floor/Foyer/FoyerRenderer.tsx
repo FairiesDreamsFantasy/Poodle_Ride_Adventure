@@ -296,6 +296,68 @@ export function drawFoyer(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.restore();
   }
 
+  // Exterior Wall of Cellar Ramp Entrance with Square Mirror (X=20, Y=1340..1360) on blue/black triangular design wall
+  if (!isUpper && !isCellar && state.gridX <= 45 && state.gridY >= 1300 && state.gridY <= 1420) {
+    ctx.save();
+    const dist = Math.max(5, Math.hypot(state.gridX - 20, state.gridY - 1350));
+    const mirrorScale = Math.min(1.6, 45 / dist);
+    const mirrorSize = Math.round(96 * mirrorScale);
+    const mirrorX = state.direction === 'West' ? width * 0.5 - mirrorSize / 2 : width * 0.16;
+    const mirrorY = horizon - mirrorSize / 2;
+
+    // Exterior ramp structure wall backing with embossed light-blue and black triangles
+    const backingX = mirrorX - 22 * mirrorScale;
+    const backingY = mirrorY - 26 * mirrorScale;
+    const backingW = mirrorSize + 44 * mirrorScale;
+    const backingH = mirrorSize + 52 * mirrorScale;
+
+    ctx.fillStyle = isNight ? '#1e2530' : '#4b5563';
+    ctx.fillRect(backingX, backingY, backingW, backingH);
+
+    // Embossed light-blue (#add8e6) and black triangular pattern along the wall structure
+    const triangleStep = Math.max(12, 16 * mirrorScale);
+    const triangleRows = Math.ceil(backingH / triangleStep);
+    for (let r = 0; r < triangleRows; r++) {
+      const ty = backingY + r * triangleStep;
+      ctx.fillStyle = r % 2 === 0 ? '#add8e6' : '#000000';
+      ctx.beginPath();
+      ctx.moveTo(backingX, ty);
+      ctx.lineTo(backingX + 16 * mirrorScale, ty + triangleStep / 2);
+      ctx.lineTo(backingX, ty + triangleStep);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(backingX + backingW, ty);
+      ctx.lineTo(backingX + backingW - 16 * mirrorScale, ty + triangleStep / 2);
+      ctx.lineTo(backingX + backingW, ty + triangleStep);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Ornate silver/chrome 20ft x 20ft square frame
+    ctx.strokeStyle = isNight ? '#94a3b8' : '#e2e8f0';
+    ctx.lineWidth = Math.max(3, 5 * mirrorScale);
+    ctx.strokeRect(mirrorX, mirrorY, mirrorSize, mirrorSize);
+
+    // Reflective glass surface
+    const mirrorGrad = ctx.createLinearGradient(mirrorX, mirrorY, mirrorX + mirrorSize, mirrorY + mirrorSize);
+    mirrorGrad.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+    mirrorGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.92)');
+    mirrorGrad.addColorStop(1, 'rgba(186, 230, 253, 0.78)');
+    ctx.fillStyle = mirrorGrad;
+    ctx.fillRect(mirrorX, mirrorY, mirrorSize, mirrorSize);
+
+    // Diagonal shine streak across square mirror
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = Math.max(2, 3 * mirrorScale);
+    ctx.beginPath();
+    ctx.moveTo(mirrorX + 10 * mirrorScale, mirrorY + mirrorSize - 10 * mirrorScale);
+    ctx.lineTo(mirrorX + mirrorSize - 10 * mirrorScale, mirrorY + 10 * mirrorScale);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Upper Foyer Perimeter Walkway (Sky Level)
   if (isUpper) {
     drawSkyFoyerMezzanine(ctx, width, height, state, time, horizon, isNight, isEvening);

@@ -26,7 +26,8 @@ export const RAMP_WALL_Y_MAX = 2000;
 
 // Tarcist Teleportation Zones
 export const SKY_TARCIST_WIDTH = 19.5;
-export const CELLAR_TARCIST_WIDTH = 16;
+export const CELLAR_TARCIST_WIDTH = 19.5;
+export const CELLAR_TARCIST_DEPTH = 50;
 
 export const FOYER_FLOOR_WARP_Y_MIN = 1920;
 export const FOYER_FLOOR_WARP_Y_MAX = 1980;
@@ -39,8 +40,16 @@ export const PLAYGROUND_WARP_Y_LOW_MAX = 1360.5;
 export const PLAYGROUND_WARP_Y_HIGH_MIN = 1959.5;
 export const PLAYGROUND_WARP_Y_HIGH_MAX = 1979;
 
-// Cellar Tarcist Teleportation Zones
-export const CELLAR_FLOOR_WARP_Y_MIN = 1341;
-export const CELLAR_FLOOR_WARP_Y_MAX = 1357;
-export const CELLAR_B1_WARP_Y_MIN = 1963;
-export const CELLAR_B1_WARP_Y_MAX = 1979;
+// Cellar Tarcist Teleportation Zones (50-foot horizontal North-South depth)
+export const CELLAR_FLOOR_WARP_Y_MIN = 1340;
+export const CELLAR_FLOOR_WARP_Y_MAX = 1390;
+export const CELLAR_B1_WARP_Y_MIN = 1930;
+export const CELLAR_B1_WARP_Y_MAX = 1980;
+
+// Cellar Doorway & Square Mirror on Exterior Wall of Cellar Ramp Entrance
+export const CELLAR_DOOR_Y = 1320;
+export const CELLAR_DOOR_X_MIN = 2;
+export const CELLAR_DOOR_X_MAX = 18;
+export const CELLAR_EXTERIOR_MIRROR_X = 20;
+export const CELLAR_EXTERIOR_MIRROR_Y_MIN = 1340;
+export const CELLAR_EXTERIOR_MIRROR_Y_MAX = 1360;

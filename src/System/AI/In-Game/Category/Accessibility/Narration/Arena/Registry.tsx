@@ -36,8 +36,15 @@ export interface ArenaDescriptionContext {
 export type ArenaDescriptionBuilder = (ctx: ArenaDescriptionContext) => string;
 
 const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
-  Foyer: ({ width, height }) =>
-    `You are in a massive ${width}x${height} foyer with high ceilings and a pink and white checked floor. To the North are the high blue doors leading to the street, and to the South is the green and gold striped archway leading to the Rugged Play Field.`,
+  Foyer: ({ state, width, height }) => {
+    if (state.level === 'Sky') {
+      return `You are in the elevated Sky Foyer (${width}x${height} feet, 25 feet above the Floor Foyer). A 90-foot perimeter walkway with glass barriers and brass rails overlooks the checked floor below, with the 19.5-foot Sky Ramp at the Northwest corner (Y1340-1400).`;
+    }
+    if (state.level === 'Cellar') {
+      return `You are inside the Cellar Ramp Tarcist corridor beneath the Foyer (19.5 feet wide, deepened 50-foot North-South warp zone Y1930-1980). Ascend South through Y1930-1980 to return to the Floor Foyer landing, or step North into Cellar B1.`;
+    }
+    return `You are in the massive ${width}x${height} Floor Foyer with 45-foot ceilings and a pink and white checked ceramic floor. To the North are the high blue doors to the street; to the South is the green and gold striped archway to the Rugged Play Field; and along the West wall stand the Sky Ramp (NW Y1920-1980) and the Cellar Ramp entrance (Y1320, deepened 50-foot Tarcist Y1340-1390) with a 20-foot by 20-foot square mirror mounted on its exterior blue and black triangular wall (X20, Y1340-1360).`;
+  },
   RuggedPlayField: ({ state }) =>
     getRuggedPlayFieldDescription(state.gridX, state.gridY, state.direction),
   SimulatedGardenArea: ({ state }) =>
@@ -67,6 +74,12 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
     `You are on the grand white porch of Allison's Manor. The entrance to the foyer is to the North.`,
   AllisonsFoyer: ({ width, height }) =>
     `You are in the grand ${width}x${height} foyer of Allison's Manor. The floor is polished marble and the ceilings are 35 feet high. To the West is Allison's Store and the Northwest Corner Ramps. To the East is the Southeast Warp Room and the Restaurant Communal Dining Facility.`,
+  Allisons2ndFloor: ({ width, height }) =>
+    `You are on the 2nd Floor gallery of Allison's Manor (${width}x${height} feet), featuring polished oak railings and grand overlooks.`,
+  Allisons3rdFloor: ({ width, height }) =>
+    `You are on the 3rd Floor loft of Allison's Manor (${width}x${height} feet), with vaulted ceilings and peaceful skylight corridors.`,
+  AllisonsRooftop: ({ width, height }) =>
+    `You are on Allison's Rooftop terrace (${width}x${height} feet), open to the Manorsville sky with panoramic perimeter railings.`,
   WesternWarpRoom: () =>
     `You are in the Western Specific Warp Station. A barn-themed room with a pink rocking pony and mural walls. To the East is a warp picture of Pablo's Pony Field with a barn frame and a mirror nearby.`,
   AllisonsStore: ({ width, height }) =>
@@ -89,8 +102,48 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
     `You are on a bridge hallway over a town, with 12-foot high safety barriers. You can hear the sounds of the town below through the open windows.`,
   AdventureHouseTrenchHallway: () =>
     `You are in a functional trench hallway with 3 lanes. Gardens are visible above. The floors are ceramic with white and green squares, and the walls and ceiling are blue. You can hear the barks of a Bulldog and a Yellow Poodle from a distance.`,
-  Cellar: () =>
-    `You are in the Manor Cellar. It is a large, cool space with stone walls and a dusty floor. Shelves of supplies line the perimeter.`,
+  Cellar: ({ width, height }) =>
+    `You are in the Rasta-Manor Cellar (Basement B1, ${width}x${height} feet). It is a cool stone-and-concrete level lined with supply shelves. The indigo Cellar Ramp landing at the Northwest corner (X1-20, Y1930-2000) ascends via a deepened 50-foot Tarcist back to the Floor Foyer, while the Boiler Room entrance lies to the North.`,
+  CellarRamp: () =>
+    `You are on the Rasta-Manor Cellar Ramp (19.5 feet wide with a deepened 50-foot Tarcist warp zone on both ends). At the upper Floor Foyer entrance (Y1320), a 20-foot by 20-foot square mirror hangs on the exterior ramp wall featuring a blue and black triangular pattern (X20, Y1340-1360).`,
+  BoilerRoom: ({ width, height }) =>
+    `You are in the Rasta-Manor Boiler Room (${width}x${height} feet) adjacent to Cellar B1. Warm copper piping and steady steam pressure fill the stone-walled mechanical bay.`,
+  Kitchen: ({ width, height }) =>
+    `You are in the Rasta-Manor Kitchen (${width}x${height} feet), equipped with stone counters, gleaming cookware, and access toward the Dishwasher Room.`,
+  DishWasherArea: ({ width, height }) =>
+    `You are in the Rasta-Manor Dishwasher Room (${width}x${height} feet). Insulated hot-water pipes run neatly along the North wall to each dishwasher with a red supply valve set to ON.`,
+  GrandBallroom: ({ width, height }) =>
+    `You are in the Rasta-Manor Grand Ballroom (${width}x${height} feet), gleaming with polished parquet flooring and sweeping acoustic chandeliers.`,
+  GrandDiningRoom: ({ width, height }) =>
+    `You are in the Rasta-Manor Grand Dining Room (${width}x${height} feet), centered by a ceremonial banquet table beneath warm manor lighting.`,
+  CommunalStore: ({ width, height }) =>
+    `You are in the Communal Store (${width}x${height} feet), stocked with riding gear, treats, and manor provisions.`,
+  EastGrandArcade: ({ width, height }) =>
+    `You are in the East Grand Arcade (${width}x${height} feet) flanking the Rugged Play Field with bright arcade cabinets and brass-trimmed portals.`,
+  WestGrandArcade: ({ width, height }) =>
+    `You are in the West Grand Arcade (${width}x${height} feet) flanking the Rugged Play Field with classic rhythm machines and echoing acoustics.`,
+  EastCommunalSpace: ({ width, height }) =>
+    `You are in the East Communal Space (${width}x${height} feet), a bright lounge overlooking the manor's indoor play grounds.`,
+  WestCommunalSpace: ({ width, height }) =>
+    `You are in the West Communal Space (${width}x${height} feet), a calm gathering hall connected to the west wing.`,
+  TheGrandGym: ({ width, height }) =>
+    `You are in The Grand Gym (${width}x${height} feet), featuring sprung hardwood floors and equestrian dressage training lanes.`,
+  NarrowDressageGym: ({ width, height }) =>
+    `You are in the Narrow Dressage Gym (${width}x${height} feet), tailored for crisp poodle trotting and canter precision drills.`,
+  EmployeesLivingQuarters: ({ width, height }) =>
+    `You are in the Employees' Living Quarters (${width}x${height} feet), a quiet residential corridor of the manor.`,
+  RastaManor2ndFloor: ({ width, height }) =>
+    `You are on the 2nd Floor of Rasta-Manor (${width}x${height} feet), connected to the Northeast lobby elevator and upper manor chambers.`,
+  RastaManor3rdFloor: ({ width, height }) =>
+    `You are on the 3rd Floor of Rasta-Manor (${width}x${height} feet), featuring high dormer ceilings and sunlit manor overlooks.`,
+  WestManorPath: ({ width, height }) =>
+    `You are on the West Manor Path (${width}x${height} feet), bordered by neatly trimmed hedges along Rasta-Manor's western flank.`,
+  EastManorPath: ({ width, height }) =>
+    `You are on the East Manor Path (${width}x${height} feet), linking the eastern grounds of Rasta-Manor toward neighboring estates.`,
+  WandasWarpHouse: ({ width, height }) =>
+    `You are inside Wanda's Warp House (${width}x${height} feet), a vibrant hub lined with calibrated warp portals leading across domains and storybooks.`,
+  MariasWarpCastle: ({ width, height }) =>
+    `You are inside Maria's Warp Castle (${width}x${height} feet), with stone towers and glowing archway portals.`,
   MeditationHallLibrary: ({ width, height }) =>
     `You are in the Meditation Hall's Library, a ${width}x${height} space filled with knowledge and peaceful energy. Polished wood shelves line the North wall. At the West end is an archway leading back toward the Lobby, and at the East end is an archway back to the Meditation Hall. A special librarian door with double steel doors and an LED light is at the South center.`,
   LobbyStairwayAndRamps: () =>
@@ -100,7 +153,7 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
 };
 
 export function resolveArenaDescription(state: GameState): string {
-  const { area, gridX, gridY, direction } = state;
+  const { area, gridX, gridY, direction, level } = state;
   const dims = AREA_DIMENSIONS[area] || { width: GRID_SIZE, height: GRID_SIZE };
 
   const exactBuilder = EXACT_AREA_BUILDERS[area];
@@ -130,11 +183,11 @@ export function resolveArenaDescription(state: GameState): string {
     return `You are in ${seg.name} (${seg.widthFeet} by ${seg.lengthFeet} feet, ${seg.surface} surface). Manual steering is active across this open zone.`;
   }
 
-  // Unified PlaceResolver fallback for any other manor/exploratory space
+  // Unified PlaceResolver guarantee so every Arena always has a full spatial narration
   const place = PlaceResolverGeneralEngine.resolve(area);
   if (place) {
-    return `You are in ${place.name} (${place.width} by ${place.height} feet, ${place.material} surface).`;
+    return `You are in ${place.name} on the ${level || 'Floor'} level (${place.width} by ${place.height} feet, ${place.material} surface, facing ${direction} at X ${Math.round(gridX)}, Y ${Math.round(gridY)}).`;
   }
 
-  return `You are exploring ${area} (${dims.width} by ${dims.height} feet).`;
+  return `You are exploring ${area} on the ${level || 'Floor'} level (${dims.width} by ${dims.height} feet, facing ${direction} at X ${Math.round(gridX)}, Y ${Math.round(gridY)}).`;
 }

@@ -131,3 +131,28 @@ In the event of automated script interference:
   - Both `a-a-a` (Cedella) and `u-u-u` (Arden Denis) resolve identical double-tap arena descriptions and triple-tap forward target/distance announcements.
 - **Course Deprecation Boundary**:
   - `AdventurePath` marked `@deprecated` (`INITIAL_LEVEL_MEMORY.currentLevel = 'Foyer'`; `CourseManager` guarded) without deleting protected directory trees.
+
+## 13. Rasta-Manor Cellar Ramp 50ft Tarcist, Exterior Square Mirror, Consistent Ramp Orientations & System AI Transitions
+- **Consistent Ramp Traversal Orientation (True Science Invariant)**:
+  - Both Rasta-Manor ramps strictly follow the identical consistent orientation: **Ascending travels South; Descending travels North**.
+  - **Sky Ramp**:
+    - Ascending: Player travels **South** from the North wall area of the Floor Foyer (`Y = 1920..1980`, heading `South`) onto the 19.5-foot Tarcist ramp to ascend to the Sky Foyer (`Y = 1325`).
+    - Descending: Player travels **North** from the Sky Foyer (`Y = 1340..1400`, heading `North`) onto the ramp to descend back to the Floor Foyer (`Y = 1990`).
+    - Sky Ramp and Sky Foyer Tarcist mechanics, widths (`19.5 ft`), and timings remain 100% untouched and preserved.
+  - **Cellar Ramp**:
+    - Descending: Player enters through the double cellar doors at `Y = 1320`, moves across the Floor landing (`Y = 1300..1340`), and travels **North** into the 50-foot Tarcist zone (`Y = 1340..1390`, heading `North`) to descend down into Cellar B1 (`Y = 1950`, `level = 'Cellar'`).
+    - Ascending: Player on Cellar B1 Northwest Indigo landing (`Y = 1960..2000`) travels **South** into the 50-foot Tarcist zone (`Y = 1930..1980`, heading `South`) to ascend back up to the Floor Foyer landing (`Y = 1315`, `level = 'Floor'`).
+- **20ft × 20ft Exterior Wall Square Mirror on Blue and Black Triangular Pattern (`X20, Y1340-1360`)**:
+  - Mounted on the exterior wall of the Cellar Ramp at `X = 20, Y = 1340..1360` (`widthFeet: 20, heightFeet: 20`).
+  - Features an embossed light-blue (`#add8e6`) and black (`#000000`) triangular geometric pattern backing surrounding a silver-framed mirror, rendered with high craftsmanship in `FoyerRenderer.tsx`.
+  - Fully cataloged across `CELLAR_ENTRANCE_SQUARE_MIRROR`, `FOYER_DESCRIPTIONS`, `FOYER_OBSTACLES`, `CRAFTED_WALLS`, `System/Building_Blocks/Obstacles/Areas/Foyer/`, `Walls_and_Barriers/Crafted/`, `Wall/General/`, `Rasta-Manor/Accessibility/`, `InGameRadarScanner`, and `System/Registry/`.
+- **Decoupled Transition Orchestration (`System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/`)**:
+  - Central transition switch engine moved to `src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/RastaManorTransitions.ts` under localized `AGENTS.md` protection.
+  - Keeps the root `Arena/` directory strictly focused on graphical rendering, decluttering rendering modules while providing clean transition orchestration.
+  - Graphical renderer transition engine (`src/System/Engine/Science/Graphical_Renderer/T/Transitions/General/index.tsx`) imports directly from the System AI In-Game module.
+- **Crafted West Wall Description Restored**:
+  - Restored crafted text across collisions, narrations, radar, and input descriptions: *"West wall featuring a massive high-quality silver mirror with an ornate frame carved from rare iridescent wood that reflects the rainbow walls of the foyer, creating a kaleidoscopic effect of light and color, alongside the Sky Ramp (19.5ft Tarcist) and the Cellar Ramp exterior wall featuring a blue and black triangular pattern with a mounted 20-foot by 20-foot square mirror (X20, Y1340-1360)."*
+- **System Building Blocks & AI Orchestration**:
+  - `System/Building_Blocks/General/`, `Obstacles/Areas/*`, `Ramps/General/`, `Doorways/General/` populated cleanly; `Core/O/Obstacles.ts` delegates to `System/Building_Blocks/Obstacles/General/`.
+  - `System/AI/Category/Building_Blocks/` & `System/AI/In-Game/Category/Building_Blocks/{Obstacles,Ramps}` provide live architectural proximity, Tarcist warp, and mirror spatial telemetry; `Narration/Arena/Registry.tsx` guarantees narrations for all areas/levels with zero vague fallbacks.
+
