@@ -25,18 +25,15 @@ export const handleCellarTransitions = (
   let isDescending = false;
   let handled = false;
 
-  // North Exit to Foyer (via Cellar Ramp)
+  // North Exit / Direction check in Cellar (Ascending requires traveling South)
   if (direction === 'North') {
     const isAtLanding = nextX <= 20 && nextY >= 1980;
     if (nextY >= 2000 && isAtLanding) {
-      msg = "You leave the indigo square and enter the cellar ramp.";
-      nextArea = 'Foyer';
-      nextY_out = 1985;
-      nextX_out = Math.min(18, Math.max(2, nextX));
-      nextLevel = 'Cellar';
+      msg = "You have reached the North limit of the Cellar. To ascend back to the Floor Foyer, you must travel South.";
+      isBlocked = true;
       handled = true;
     } else if (nextY >= 2000) {
-      msg = "You must reach the indigo landing square to exit the cellar.";
+      msg = "You have reached the North wall of the Cellar.";
       isBlocked = true;
       handled = true;
     }

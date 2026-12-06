@@ -43,7 +43,7 @@ export const handleCellarCollision = (
     if (nextX <= 0) {
       wallDesc = "You have reached the West wall of the cellar.";
     }
-    else if (nextY >= dims.height) wallDesc = "You have reached the North wall of the cellar.";
+    else if (nextY >= dims.height) wallDesc = "You have reached the North wall of the Cellar. To ascend back to the Floor Foyer, please travel South.";
     else if (nextY <= 0) wallDesc = "You have reached the South wall of the cellar.";
     else if (nextX >= dims.width) wallDesc = "You have reached the East wall of the cellar.";
   }
