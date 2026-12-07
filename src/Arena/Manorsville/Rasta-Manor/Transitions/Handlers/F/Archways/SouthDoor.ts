@@ -11,8 +11,8 @@ export const handleSouthDoorTransition = (
   currentDims: { width: number, height: number },
   nextDoorwayStep: number
 ): TransitionResult | null => {
-  // Allow transitions from Floor or Sky (if they reached the south end)
-  if (isSouthward(direction) && (level === 'Floor' || level === 'Sky') && isAtSouthDoor) {
+  // Only allow South Door transitions on Floor level (Sky Foyer sits above the rainbow glass doors)
+  if (isSouthward(direction) && level === 'Floor' && isAtSouthDoor) {
     if (nextDoorwayStep === 8) {
       const relX = nextX / currentDims.width;
       return {

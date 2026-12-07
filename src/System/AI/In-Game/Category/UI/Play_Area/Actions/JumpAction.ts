@@ -198,7 +198,7 @@ export function executePoodleJump(context: JumpActionContext): void {
   const jumpDuration = isRunning ? 800 : 500;
 
   setTimeout(() => {
-    audio.playPoodleThump(area); // Land thump
+    audio.playPoodleThump(area, 0, 0, 0, state.ridingAnimal); // Land thump
     setGameState(prev => ({ ...prev, isJumping: false, isRunningJump: false }));
   }, jumpDuration);
 }

@@ -156,3 +156,14 @@ In the event of automated script interference:
   - `System/Building_Blocks/General/`, `Obstacles/Areas/*`, `Ramps/General/`, `Doorways/General/` populated cleanly; `Core/O/Obstacles.ts` delegates to `System/Building_Blocks/Obstacles/General/`.
   - `System/AI/Category/Building_Blocks/` & `System/AI/In-Game/Category/Building_Blocks/{Obstacles,Ramps}` provide live architectural proximity, Tarcist warp, and mirror spatial telemetry; `Narration/Arena/Registry.tsx` guarantees narrations for all areas/levels with zero vague fallbacks.
 
+## 14. Play Area Category Modularization, Registry Sync & Swept Cellar Ramp Physics
+- **Modular Play Area Pages (`src/System/AI/In-Game/Category/UI/Play_Area/`)**:
+  - Extracted `Actions/{JumpAction,RotateAction}.ts`, `Movement/MovementLoop.ts`, `Input/{KeyboardListener,OrientationPredictor}.ts`, `Toys/ToyManager.ts`, and `Lifecycle/SessionEffects.ts` alongside `Visuals/Canvas/CanvasRenderer.ts`; updated `Play_Area/Main/Logic/Movement/General/index.tsx` so blocked wall clamps sync immediately to `gameStateRef.current` and React state.
+- **Registry Synchronization & Stub Completion**:
+  - Registered `Canvas` and `Resolution` under `src/System/Registry/AI/Visuals/`, deduplicated `System/Registry/Play_Area/` via `Registry/UI/Play_Area/`, cataloged `PlayAreaModuleCatalog`, linked `RASTA_MANOR_RAMPS` in `Registry/AI/In-Game/Category/Arena/General/`, and populated all empty/stub `System/` modules.
+- **Swept Cellar Tarcist & Boundary Constants (`FoyerConstants.ts`, `CellarRamp.ts`, `CellarDoor.ts`, `RastaManorTransitions.ts`, `Collision.ts`)**:
+  - Canonical constants: `CELLAR_TARCIST_TOTAL_STEPS = 10`, `CELLAR_FLOOR_LANDING_Y = 1315`, `CELLAR_B1_LANDING_Y = 1950`, `CELLAR_TARCIST_X_MIN = 0`, `CELLAR_TARCIST_X_MAX = 19.5`.
+  - Swept segment checks prevent high-speed tunneling across `CELLAR_DOOR_Y = 1320` and Tarcist zones `[1340, 1390]` / `[1930, 1980]`; `case 'Cellar':` invokes `handleCellarRampTransitions` prior to `handleCellarTransitions` so traveling **South** from `(8, 1980)` ascends without clipping, while traveling **North** clamps cleanly at `Y <= 1999` (`currentDims.height - WALL_CLEARANCE_FEET`) with `speed = 0`.
+  - Sky Foyer `FrontDoor`/`SouthDoor` restricted to `level === 'Floor'`; `FoyerCollision.ts` Floor West wall barrier and `Collision.ts` prior-block preservation enforced without touching Sky Ramp mechanics.
+
+

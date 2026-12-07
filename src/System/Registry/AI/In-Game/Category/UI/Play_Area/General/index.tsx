@@ -65,3 +65,61 @@ export const PlayAreaRegistryConfig: PlayAreaRegistryDefinition = {
     muteOnAds: true,
   },
 };
+
+export interface PlayAreaModuleCatalogEntry {
+  id: string;
+  bookPath: string;
+  exports: string[];
+  purpose: string;
+}
+
+export const PlayAreaModuleCatalog: PlayAreaModuleCatalogEntry[] = [
+  {
+    id: 'General',
+    bookPath: 'src/System/AI/In-Game/Category/UI/Play_Area/General/index.tsx',
+    exports: ['evaluatePlayAreaActivity', 'clampPlayAreaCoordinates', 'handlePlayAreaLifecycleAnnouncement'],
+    purpose: 'Play Area lifecycle overlay gating and viewport clamping'
+  },
+  {
+    id: 'Actions',
+    bookPath: 'src/System/AI/In-Game/Category/UI/Play_Area/Actions/',
+    exports: ['executePoodleJump', 'executePoodleRotate'],
+    purpose: 'Standing/running jump maneuvers, elevator button triggers, and 4/8/360 rotation'
+  },
+  {
+    id: 'Movement',
+    bookPath: 'src/System/AI/In-Game/Category/UI/Play_Area/Movement/MovementLoop.ts',
+    exports: ['runPlayAreaMovementTick', 'runStandardMovementFrame', 'runPreciseMovementFrame'],
+    purpose: 'Continuous 60Hz precise & standard movement loops, ramp step audio, and transition sync'
+  },
+  {
+    id: 'Input',
+    bookPath: 'src/System/AI/In-Game/Category/UI/Play_Area/Input/',
+    exports: ['attachGameKeyboardListeners', 'evaluateOrientationAndStrafing'],
+    purpose: 'Keyboard routing with UI focus isolation and automated compass predictor'
+  },
+  {
+    id: 'Toys',
+    bookPath: 'src/System/AI/In-Game/Category/UI/Play_Area/Toys/ToyManager.ts',
+    exports: [
+      'evaluateStoryBookProximity',
+      'syncToyAndBookAnnouncements',
+      'syncStoryBookPoodleAutoSwitch',
+      'executeToyRideChoice',
+      'executeToyInput'
+    ],
+    purpose: 'Story Book pedestal/rocker proximity, reading controls, and Dymond course auto-switch'
+  },
+  {
+    id: 'Lifecycle',
+    bookPath: 'src/System/AI/In-Game/Category/UI/Play_Area/Lifecycle/SessionEffects.ts',
+    exports: ['startPlayAreaSession', 'syncCoinsForArea', 'pollObstacleProximityBeep', 'scheduleAutomationSequenceStep'],
+    purpose: 'Session bootstrap, area coin seeding, obstacle proximity beeps, and automation sequence'
+  },
+  {
+    id: 'CanvasRenderer',
+    bookPath: 'src/System/AI/In-Game/Category/Visuals/Canvas/CanvasRenderer.ts',
+    exports: ['renderCanvasFrame'],
+    purpose: 'Hardware-aware DPR/FPS canvas pipeline and character/environment dispatch'
+  }
+];

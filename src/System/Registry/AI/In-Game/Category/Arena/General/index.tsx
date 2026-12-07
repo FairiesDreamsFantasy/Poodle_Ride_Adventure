@@ -6,6 +6,14 @@
  * eliminate scattered magic numbers.
  */
 
+import {
+  SKY_RAMP_SPEC,
+  CELLAR_RAMP_SPEC,
+  RASTA_MANOR_RAMPS
+} from '@/src/System/Building_Blocks/Ramps/General';
+
+export { SKY_RAMP_SPEC, CELLAR_RAMP_SPEC, RASTA_MANOR_RAMPS };
+
 export interface AreaRegistryDefinition {
   id: string;
   name: string;

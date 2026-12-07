@@ -1,0 +1,167 @@
+/**
+ * System/AI/In-Game/Category/UI/Play_Area/Lifecycle/SessionEffects.ts
+ *
+ * Imprint: Fairies Dreams & Fantasy
+ * Dedicated Lifecycle & Session Management Page for Play Area.
+ * Handles game initialization, area coin generation, obstacle proximity beeps,
+ * and the 4-step Foyer demonstration automation sequence.
+ */
+
+import { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import {
+  GameState,
+  INITIAL_STATE,
+  SW_RECT_Y_MAX
+} from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
+import { generateObstacles, getObstacleBeepInterval } from '@/src/System/Building_Blocks/Obstacles/ObstacleManager';
+import { generateCoins } from '@/src/System/Items/Coins';
+import { getDynamicWelcomeMessage } from '@/src/System/Engine/Scientific_Imports/W/Welcome';
+import { SynthMode } from '@/src/types';
+
+export interface StartSessionParams {
+  isPositioning: boolean;
+  viewMode: 'Rider' | 'POV';
+  selectedSynth: SynthMode;
+  currentState: GameState;
+  setGameState: Dispatch<SetStateAction<GameState>>;
+  setShowLanding: Dispatch<SetStateAction<boolean>>;
+  audio: any;
+  speak: (text: string, locale?: any) => void;
+  announceToScreenReader: (msg: string) => void;
+}
+
+export function startPlayAreaSession(params: StartSessionParams): void {
+  const {
+    isPositioning,
+    viewMode,
+    selectedSynth,
+    currentState,
+    setGameState,
+    setShowLanding,
+    audio,
+    speak,
+    announceToScreenReader
+  } = params;
+
+  audio.init();
+  const foyerMetrics = formulateAreaMetrics('Foyer');
+  const foyerDims = { width: foyerMetrics.width, height: foyerMetrics.height };
+  const initialObstacles = generateObstacles('Foyer', foyerDims.height);
+
+  setGameState({
+    ...INITIAL_STATE,
+    isPlaying: true,
+    isGameOver: false,
+    isPositioningEnabled: isPositioning,
+    gridX: foyerDims.width / 2,
+    gridY: foyerDims.height,
+    direction: 'South',
+    hasAnnouncedWelcome: true,
+    obstacles: initialObstacles,
+    isStarted: true,
+    viewMode,
+    synthMode: selectedSynth
+  });
+
+  audio.setSynthMode(selectedSynth);
+  setShowLanding(false);
+
+  const welcomeMsg = getDynamicWelcomeMessage(
+    currentState.characterName || 'Fairy-Rider',
+    currentState.ridingAnimal || 'Abigay Rose Kone'
+  );
+  speak(welcomeMsg, 'EN_US');
+  announceToScreenReader(welcomeMsg);
+  audio.playPoodleBark();
+}
+
+export function syncCoinsForArea(
+  area: string,
+  currentCoins: GameState['coins'],
+  setGameState: Dispatch<SetStateAction<GameState>>
+): void {
+  const areaMetrics = formulateAreaMetrics(area);
+  const dims = { width: areaMetrics.width, height: areaMetrics.height };
+  const hasCoinsForArea = currentCoins.some(c => c.area === area);
+  if (!hasCoinsForArea) {
+    const newCoins = generateCoins(area, dims.height);
+    if (newCoins.length > 0) {
+      setGameState(prev => ({
+        ...prev,
+        coins: [...prev.coins, ...newCoins]
+      }));
+    }
+  }
+}
+
+export function pollObstacleProximityBeep(state: GameState, audio: any): void {
+  const beepInterval = getObstacleBeepInterval(state, state.obstacles);
+  if (beepInterval) {
+    audio.playAscendingBeep(1);
+  }
+}
+
+export function scheduleAutomationSequenceStep(
+  area: string,
+  automationStep: number,
+  setGameState: Dispatch<SetStateAction<GameState>>,
+  keysPressed: MutableRefObject<Set<string>>,
+  speak: (text: string, locale?: string) => void
+): (() => void) | undefined {
+  if (automationStep === 0) return undefined;
+
+  const currentAreaMetrics = formulateAreaMetrics(area);
+  const currentDims = { width: currentAreaMetrics.width, height: currentAreaMetrics.height };
+  let timeout: any;
+
+  if (automationStep === 1) {
+    timeout = setTimeout(() => {
+      speak(`Poodle begins moving North from 1x1 towards the turn point at 1x${SW_RECT_Y_MAX}.`, 'EN_US');
+      setGameState(prev => ({
+        ...prev,
+        gridX: 1,
+        gridY: SW_RECT_Y_MAX,
+        direction: 'North',
+        automationStep: 2
+      }));
+    }, 5000);
+  } else if (automationStep === 2) {
+    timeout = setTimeout(() => {
+      speak(`Turning right at 1x${SW_RECT_Y_MAX}. Now facing East towards the grand tapestry.`, 'EN_US');
+      setGameState(prev => ({
+        ...prev,
+        direction: 'East',
+        automationStep: 3
+      }));
+    }, 5000);
+  } else if (automationStep === 3) {
+    timeout = setTimeout(() => {
+      speak(`Moving East, passing 8x${SW_RECT_Y_MAX}. The grand tapestry is ahead.`, 'EN_US');
+      setGameState(prev => ({
+        ...prev,
+        gridX: 8,
+        gridY: SW_RECT_Y_MAX,
+        automationStep: 4
+      }));
+    }, 5000);
+  } else if (automationStep === 4) {
+    timeout = setTimeout(() => {
+      speak(
+        `Reached the grand tapestry at ${currentDims.width}x${SW_RECT_Y_MAX}! The performance is complete. Automatically returning to the North door.`,
+        'EN_US'
+      );
+      setGameState(prev => ({
+        ...prev,
+        gridX: currentDims.width / 2,
+        gridY: currentDims.height,
+        direction: 'South',
+        isAutomated: false,
+        automationStep: 0
+      }));
+      keysPressed.current.clear();
+    }, 5000);
+  }
+
+  return () => clearTimeout(timeout);
+}

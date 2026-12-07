@@ -5,9 +5,11 @@ import { resolveArenaDescription } from '../../../../AI/In-Game/Category/Accessi
 import { buildPositionReport } from '../../../../AI/In-Game/Category/Accessibility/Narration/Position';
 import { computeForwardNavigationTarget } from '../../../../AI/In-Game/Category/Accessibility/Key_Taps/Forward_Obstacle';
 
-const SW_RECT_Y_MAX = 1320;
-const RAMP_Y_MIN = 1000;
-const RAMP_Y_MAX = 2000;
+import {
+  SW_RECT_Y_MAX,
+  RAMP_Y_MIN,
+  RAMP_Y_MAX
+} from '../../../../../Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
 
 /**
  * Multi-tap activation logic (e.g., A-A-A on Cedella or U-U-U on Arden Denis).

@@ -413,3 +413,14 @@
   - Populated `System/Building_Blocks/General/index.tsx`, `Doorways/General/`, `Ramps/General/`, and `System/Building_Blocks/Obstacles/{General,Areas/*}` (fixing `RampBarrier.ts` to canonical `2000x2000` bounds), decluttering `System/Engine/Core/O/Obstacles.ts` via clean re-exports.
   - Implemented working AI code in `System/AI/Category/Building_Blocks/` and `System/AI/In-Game/Category/Building_Blocks/{Obstacles,Ramps}`, upgraded `System/AI/In-Game/Category/Accessibility/Narration/Arena/Registry.tsx` for full multi-level/multi-area narrations, and protected all new folders with uppercase `AGENTS.md`.
 
+## 40. Play Area Modularization, System Stub Elimination, Registry Sync & Cellar Boundary Hardening
+- **Play Area Book-and-Pages Modularization (`src/System/AI/In-Game/Category/UI/Play_Area/` & `Category/Visuals/Canvas/`)**:
+  - Decomposed `src/System/UI/Play_Area/index.tsx` cleanly into flat `.ts` pages under `Actions/` (`JumpAction.ts`, `RotateAction.ts`), `Movement/` (`MovementLoop.ts`), `Input/` (`KeyboardListener.ts`, `OrientationPredictor.ts`), `Toys/` (`ToyManager.ts`), and `Lifecycle/` (`SessionEffects.ts`), wired with `CanvasRenderer.ts`.
+- **System Stub Elimination & Registry Synchronization (`src/System/Registry/`)**:
+  - Populated every empty (`0`-byte) and placeholder module across `Walls_and_Barriers/General/`, `Sound/General/`, `Sound/BGM/Ambience/General/`, `Sound/TTS/{Gemini,Native}/General/`, `AI/In-Game/Algorithms/General/`, `AI/In-Game/Category/Components/{General,Menu_Bars/General}/`, and `UI/Play_Area/Main/Input/Keyboard/General/`.
+  - Synchronized `System/Registry/UI/`, `System/Registry/Play_Area/`, `System/Registry/AI/In-Game/Category/{UI/Play_Area,Arena}/`, and `System/Registry/AI/Visuals/{Canvas,Resolution}/`.
+- **Rasta-Manor Cellar Ramp Ascent & Boundary Sweep Stabilization**:
+  - Routed `case 'Cellar':` in `RastaManorTransitions.ts` directly through `handleCellarRampTransitions` first so ascending **South** from `(8, 1980)` cleanly enters the 10-step Cellar Ramp Tarcist (`Y1930..1980`) and lands on Floor Foyer `(8, 1315)` without Cellar clipping.
+  - Upgraded `CellarRamp.ts` and `CellarDoor.ts` to swept segment intersection (`Math.min/max`) driven by canonical `FoyerConstants.ts` constants (`CELLAR_TARCIST_TOTAL_STEPS`, `CELLAR_FLOOR_LANDING_Y`, `CELLAR_B1_LANDING_Y`), removed the dead `nextY >= 2000` loopback branch and `±50` overshoot hacks, fixed North->South landing descriptions in `CellarCollision.ts`, clamped North Cellar wall strictly to `currentDims.height - WALL_CLEARANCE_FEET` (`1999`), prevented `Collision.ts` from overwriting prior `isBlocked` flags or clamping past walls, restricted `FrontDoor`/`SouthDoor` to `level === 'Floor'`, tightened `FoyerCollision.ts` West wall boundaries, and eliminated shadow `RAMP_Y_MIN = 1000` constants in `Multitap` and `Wall/General`.
+
+

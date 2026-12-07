@@ -292,7 +292,10 @@ export function handleMoveForward(
   }
 
   if (collision.isBlocked) {
-    setGameState(prev => ({ ...prev, speed: 0 }));
+    const clampedX = collision.nextArea === area ? collision.nextX : state.gridX;
+    const clampedY = collision.nextArea === area ? collision.nextY : state.gridY;
+    gameStateRef.current = { ...state, gridX: clampedX, gridY: clampedY, speed: 0 };
+    setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
       audio.playWallHit(area);
@@ -478,7 +481,10 @@ export function handleMoveReverse(ctx: MovementContext) {
   }
 
   if (collision.isBlocked) {
-    setGameState(prev => ({ ...prev, speed: 0 }));
+    const clampedX = collision.nextArea === area ? collision.nextX : state.gridX;
+    const clampedY = collision.nextArea === area ? collision.nextY : state.gridY;
+    gameStateRef.current = { ...state, gridX: clampedX, gridY: clampedY, speed: 0 };
+    setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
       audio.playWallHit(area);
