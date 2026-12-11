@@ -383,6 +383,7 @@ export class SoundManager {
         topSurface: layeredParams.topSurfaceId,
         substrateSurface: layeredParams.substrateSurfaceId,
         substrateCoupling: layeredParams.substrateCoupling,
+        substrateResonanceFreq: layeredParams.substrateResonanceFreq,
         bitDepth,
         fiberTextureGain: layeredParams.fiberTextureGain,
         substrateThudGain: layeredParams.substrateThudGain,

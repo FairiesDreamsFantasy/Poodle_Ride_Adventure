@@ -14,6 +14,7 @@ export interface LayeredAcousticParameters {
   topSurfaceId: string;
   substrateSurfaceId?: string;
   substrateCoupling: number;
+  substrateResonanceFreq?: number;
   fiberTextureGain: number;
   substrateThudGain: number;
   effectivePitchScalar: number;
@@ -27,6 +28,10 @@ export class LayeredSurfaceAI {
   ): LayeredAcousticParameters {
     const intensity = AcousticStabilizer.clampFinite(gaitIntensity, 0.25, 1.35, 0.65);
     const topProfile = SurfaceImpactResonance.getProfile(surface.primarySurfaceId);
+    const subProfile = surface.substrateSurfaceId
+      ? SurfaceImpactResonance.getProfile(surface.substrateSurfaceId)
+      : undefined;
+
     const coupled = surface.substrateSurfaceId
       ? SurfaceImpactResonance.getLayeredProfile(
           surface.primarySurfaceId,
@@ -36,20 +41,21 @@ export class LayeredSurfaceAI {
       : topProfile;
 
     const fiberTextureGain = AcousticStabilizer.clampFinite(
-      0.11 * intensity * (0.55 + coupled.highTransientGain * 0.45),
+      0.12 * intensity * (0.58 + coupled.highTransientGain * 0.42),
       0.03,
       0.24,
-      0.10
+      0.11
     );
 
+    // Realistic audible substrate transmission: paw force through viscoelastic pile reaches solid floor
     const substrateThudGain = surface.substrateSurfaceId
       ? AcousticStabilizer.clampFinite(
-          0.14 * intensity * surface.substrateCoupling * (0.6 + coupled.restitution * 0.6),
-          0.02,
-          0.22,
-          0.08
+          (0.12 + 0.24 * surface.substrateCoupling) * intensity * (0.65 + coupled.restitution * 0.55),
+          0.05,
+          0.32,
+          0.14
         )
-      : AcousticStabilizer.clampFinite(0.10 * intensity * coupled.baseGain, 0.03, 0.18, 0.09);
+      : AcousticStabilizer.clampFinite(0.08 * intensity * coupled.baseGain, 0.03, 0.18, 0.08);
 
     const effectivePitchScalar = AcousticStabilizer.clampFinite(
       0.85 + coupled.restitution * 0.45,
@@ -64,6 +70,7 @@ export class LayeredSurfaceAI {
       topSurfaceId: surface.primarySurfaceId,
       substrateSurfaceId: surface.substrateSurfaceId,
       substrateCoupling: surface.substrateCoupling,
+      substrateResonanceFreq: subProfile?.fundamentalFreqHz,
       fiberTextureGain,
       substrateThudGain,
       effectivePitchScalar,

@@ -447,3 +447,8 @@
 - **Flat Sound Profile Modularization & Stub Elimination (`Special_Effects/General/`, `Flooring_Specific/`)**:
   - Expanded `PHYSICAL_SURFACE_PROFILES` (`SurfaceProfiles.ts`) and `FLOORING_SFX_REGISTRY` (`Registry.ts`) across all physical materials from `SurfaceImpactResonance` (`ceramic`, `tile`, `deck`, `wood`, `slate`, `basalt`, `limestone`, `granite`, `stone`, `metal_grate`, `moss`, `peat`, `silt`, `dirt`, `sand`, `snow`, `ice`), completely eliminating sound profile stubs.
   - Decomposed monolithic multi-purpose modules into clean flat files (`Types.ts`, `SurfaceProfiles.ts`, `SpecialEffectsEngine.ts`, `Registry.ts`) linked via clean re-export barrels.
+
+## 44. Audible Subfloor Substrate Layering Physics & Center Carpet Calibration
+- **Audible Substrate Layering Science (`SpecialEffectsEngine.ts`, `LayeredSurfaceAI.ts`, `AREA_SURFACE_BLUEPRINTS`)**:
+  - Calibrated center carpet zones in `SimulatedGardenArea` (`simulated_garden_center_carpet`, radius `350 ft` at `X: 1000, Y: 1000`, `topSurfaceId: 'carpet'`) and `RuggedPlayField` (`rugged_center_rug`, radius `300 ft` at `X: 1000, Y: 1000`, `topSurfaceId: 'rug'`) over solid `ceramic_tile` subfloors with `0.36–0.38` coupling.
+  - Elevated substrate layer transmission (`substrateThudGain` to `0.12–0.18`) and coupled subfloor resonance synthesis (`0.72 * targetSubFreq` thud + mechanical firmness pulse for hard subfloors) so the solid tile beneath the carpet is audibly present on every stride without distorting core poodle synth timbres.

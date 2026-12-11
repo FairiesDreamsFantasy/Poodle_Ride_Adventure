@@ -134,29 +134,53 @@ export class SpecialEffectsEngine {
       options.substrateCoupling ?? 0.24
     );
 
-    const fiberGainAmt = AcousticStabilizer.clampFinite(options.fiberTextureGain ?? 0.09, 0.02, 0.22, 0.09);
-    const substrateGainAmt = AcousticStabilizer.clampFinite(options.substrateThudGain ?? 0.07, 0.02, 0.20, 0.07);
+    const fiberGainAmt = AcousticStabilizer.clampFinite(options.fiberTextureGain ?? 0.11, 0.02, 0.28, 0.11);
+    const substrateGainAmt = AcousticStabilizer.clampFinite(options.substrateThudGain ?? 0.14, 0.03, 0.35, 0.14);
 
-    // 1. Subfloor / Substrate Resonance Thud (e.g., ceramic tile or wood beneath a rug)
+    // 1. Subfloor / Substrate Resonance Thud (e.g., solid ceramic tile or hardwood beneath a rug)
     if (options.substrateSurface || !coupled.isHardSurface) {
       const subOsc = ctx.createOscillator();
       const subGain = ctx.createGain();
+      const targetSubFreq = options.substrateResonanceFreq ?? coupled.fundamentalFreqHz;
       const subFreq = AcousticStabilizer.clampNyquistFrequency(
-        coupled.fundamentalFreqHz * 0.45,
+        targetSubFreq * 0.72,
         ctx.sampleRate
       );
       subOsc.type = bitDepth <= 16 ? 'triangle' : 'sine';
       subOsc.frequency.setValueAtTime(subFreq, now);
-      subOsc.frequency.exponentialRampToValueAtTime(Math.max(28, subFreq * 0.48), now + 0.055);
+      subOsc.frequency.exponentialRampToValueAtTime(Math.max(28, subFreq * 0.42), now + 0.07);
 
-      subGain.gain.setValueAtTime(0.0008, now);
+      subGain.gain.setValueAtTime(0.001, now);
       subGain.gain.linearRampToValueAtTime(substrateGainAmt, now + 0.006);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
 
       subOsc.connect(subGain);
       subGain.connect(target);
       subOsc.start(now);
-      subOsc.stop(now + 0.07);
+      subOsc.stop(now + 0.085);
+
+      // Substrate solid mechanical firmness reaction for hard subfloors (ceramic_tile, hardwood, stone)
+      if (options.substrateSurface && coupled.restitution > 0.32) {
+        const clickOsc = ctx.createOscillator();
+        const clickGain = ctx.createGain();
+        const clickFreq = AcousticStabilizer.clampNyquistFrequency(
+          (options.substrateResonanceFreq ?? 265) * 1.2,
+          ctx.sampleRate
+        );
+        clickOsc.type = 'triangle';
+        clickOsc.frequency.setValueAtTime(clickFreq, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(Math.max(40, clickFreq * 0.32), now + 0.025);
+
+        const clickGainAmt = substrateGainAmt * 0.32;
+        clickGain.gain.setValueAtTime(0.0005, now);
+        clickGain.gain.linearRampToValueAtTime(clickGainAmt, now + 0.003);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+        clickOsc.connect(clickGain);
+        clickGain.connect(target);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.03);
+      }
     }
 
     // 2. Top Surface Micro-Friction Brush (woven rug fibers, grass blades, or tile transient)

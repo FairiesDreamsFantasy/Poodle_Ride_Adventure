@@ -23,6 +23,7 @@ export interface LayeredSurfaceFXOptions {
   topSurface: string;
   substrateSurface?: string;
   substrateCoupling?: number;
+  substrateResonanceFreq?: number;
   time?: number;
   bitDepth?: BitDepthMode;
   fiberTextureGain?: number;
