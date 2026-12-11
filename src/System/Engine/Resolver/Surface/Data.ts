@@ -232,8 +232,8 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   ManorTransitionPlaceholder: { areaId: 'ManorTransitionPlaceholder', primarySurfaceId: 'stone', isOutdoor: false },
 
   // Gardens, Paths & Farm
-  Garden: { areaId: 'Garden', primarySurfaceId: 'grass', substrateSurfaceId: 'soil', substrateCoupling: 0.22, isOutdoor: true },
-  Adventure_Garden: { areaId: 'Adventure_Garden', primarySurfaceId: 'grass', substrateSurfaceId: 'soil', substrateCoupling: 0.22, isOutdoor: true },
+  Garden: { areaId: 'Garden', primarySurfaceId: 'dirt', substrateSurfaceId: 'soil', substrateCoupling: 0.35, isOutdoor: true },
+  Adventure_Garden: { areaId: 'Adventure_Garden', primarySurfaceId: 'dirt', substrateSurfaceId: 'soil', substrateCoupling: 0.35, isOutdoor: true },
   AdventurePath: { areaId: 'AdventurePath', primarySurfaceId: 'dirt', isOutdoor: true },
   HedgePath: { areaId: 'HedgePath', primarySurfaceId: 'grass', substrateSurfaceId: 'soil', substrateCoupling: 0.20, isOutdoor: true },
   RastafariCave: { areaId: 'RastafariCave', primarySurfaceId: 'stone', isOutdoor: false },
