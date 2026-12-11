@@ -84,7 +84,7 @@ const POACHING_WHITELIST = [
 const SAFETY_PATTERNS = [
   {
     category: "Sexual/Erotic Content",
-    pattern: /\b(?:porn|pornography|erotic|nsfw|sexuality|sexualized|hentai|xxx|bestiality|fetish|fetishism|sensual|nude|naked|intercourse|orgasm|climax|ejacULATION)\b/i
+    pattern: /\b(?:sex|sexual|erotica|porn|pornography|erotic|nsfw|sexuality|sexualized|hentai|xxx|bestiality|fetish|fetishism|fetishized|sensual|nude|naked|intercourse|orgasm|climax|ejaculation)\b/i
   },
   {
     category: "Profanity & Obscenity",
@@ -191,7 +191,8 @@ export class AISafetyFilter {
       }
     }
 
-    // 5. Zion Category Checks
+    // General low-memory, low-overhead compiled regular expressions representing limits
+    // Strictly blocks all sex, erotica, pornography, and fetishism across Fiction & Arena prompts.
     for (const safelist of SAFETY_PATTERNS) {
       // Skip checking poaching rules if the anti-poaching whitelist is active
       if (safelist.category === "Animal Poaching & Harm" && bypassPoachingChecks) {
@@ -210,5 +211,23 @@ export class AISafetyFilter {
     }
 
     return { safe: true };
+  }
+
+  /**
+   * Validates generated text or arena JSON payloads (including Fiction/Fantasy & Science_Fiction output)
+   * to guarantee zero sexual, erotic, pornographic, fetishistic, or unsafe content slips through.
+   */
+  static validateOutput(text: string, sourceModule: string = "GEMINI_OUTPUT"): {
+    violationDetected: boolean;
+    reasons: string[];
+  } {
+    const check = this.evaluate(text);
+    if (!check.safe) {
+      return {
+        violationDetected: true,
+        reasons: [`[${sourceModule}] ${check.category || "Safety"}: ${check.reason || "Blocked"}`]
+      };
+    }
+    return { violationDetected: false, reasons: [] };
   }
 }

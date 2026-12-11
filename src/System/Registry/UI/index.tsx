@@ -7,3 +7,4 @@ export * from './Animal_Selection';
 export * from './Inventory';
 export * from './PoodleSelection';
 export * from './Ads';
+export * from './Play_Area';

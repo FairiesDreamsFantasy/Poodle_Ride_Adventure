@@ -10,10 +10,12 @@ import {
 } from '../../../../../../../Arena/Manorsville/Description/General';
 import { resolveManorsvilleInputNarration } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Accessibility';
 
-const SW_RECT_X_MAX = 20;
-const SW_RECT_Y_MAX = 1320;
-const RAMP_Y_MIN = 1000;
-const RAMP_Y_MAX = 2000;
+import {
+  SW_RECT_X_MAX,
+  SW_RECT_Y_MAX,
+  RAMP_Y_MIN,
+  RAMP_Y_MAX
+} from '../../../../../../../Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
 
 export function getWallInteractionDescription(state: GameState): string {
   const { area, gridX, gridY, direction, level } = state;

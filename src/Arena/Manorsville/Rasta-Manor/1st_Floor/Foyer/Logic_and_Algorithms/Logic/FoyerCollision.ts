@@ -220,13 +220,6 @@ export const handleFoyerCollision = (
               wallDesc = "You have reached the West wall near the archway to the playground's perimeter walkway.";
             }
           } else {
-            // Check if we are in the Tarcist zone (Sky Ramp Floor end)
-            const inSkyRampZone = clampedY >= 1320 && clampedY <= 2000;
-            if (inSkyRampZone) {
-               // The wall is open here for the Tarcist teleportation/ramp
-               return { isBlocked: false, wallDesc: "", nextLevel, isRampStep: true, isDescending: direction === 'South', msg };
-            }
-            
             if (clampedY < 1980) {
               wallDesc = "West wall featuring a massive high-quality silver mirror with an ornate frame carved from rare iridescent wood that reflects the rainbow walls of the foyer, creating a kaleidoscopic effect of light and color, alongside the Sky Ramp (19.5ft Tarcist) and the Cellar Ramp exterior wall featuring a blue and black triangular pattern with a mounted 20-foot by 20-foot square mirror (X20, Y1340-1360).";
             } else {

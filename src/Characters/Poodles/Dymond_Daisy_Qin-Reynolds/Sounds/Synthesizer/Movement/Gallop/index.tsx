@@ -2,10 +2,13 @@
  * Dymond Daisy Qin-Reynolds: Gallop Synthesizer
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playDymondGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean,
   area: string
 ) {
@@ -29,6 +32,10 @@ export function playDymondGallop(
     playThump(now, 0.25, 48); // Slightly deeper than Abigay
     playThump(now + 0.08, 0.3, 45);
     playThump(now + 0.2, 0.5, 42);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.22, 48, hasReverb, 0.09);
+    playCarpetStep(ctx, sfxConnector, now + 0.08, 0.26, 45, hasReverb, 0.09);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.42, 42, hasReverb, 0.10);
   } else {
     const bufferSize = ctx.sampleRate * 0.2;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);

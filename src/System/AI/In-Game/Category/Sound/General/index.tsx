@@ -22,3 +22,8 @@ export const checkInternalReverbStatusAI = (area: string): boolean => {
 export const getDynamicEchoToggleAI = (area: string, baseDisableInternalEcho: boolean): boolean => {
   return getEffectiveEchoState(area, baseDisableInternalEcho);
 };
+
+export { SurfaceProfilesAI } from '../SurfaceProfilesAI';
+export { LayeredSurfaceAI } from '../LayeredSurfaceAI';
+export { MovementAcousticsAI } from '../MovementAcousticsAI';
+export { ReverbProfileAI } from '../ReverbProfileAI';

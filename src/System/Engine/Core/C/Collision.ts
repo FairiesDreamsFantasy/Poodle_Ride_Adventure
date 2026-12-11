@@ -145,13 +145,24 @@ export const checkCollision = (
     currentDims, doorMin, doorMax, doorCenterX, state
   );
 
+  const hasTransitionChange =
+    transitionResult.nextArea !== area ||
+    transitionResult.nextLevel !== level ||
+    transitionResult.nextDoorwayStep !== doorwayStep;
+
   nextArea = transitionResult.nextArea;
   nextX = transitionResult.nextX;
   nextY = transitionResult.nextY;
   nextLevel = transitionResult.nextLevel;
   nextDoorwayStep = transitionResult.nextDoorwayStep;
   msg = transitionResult.msg || msg;
-  isBlocked = transitionResult.isBlocked;
+  if (transitionResult.isBlocked) {
+    isBlocked = true;
+    wallDesc = wallDesc || transitionResult.msg || "";
+  } else if (!hasTransitionChange && isBlocked) {
+    nextX = gridX;
+    nextY = gridY;
+  }
   shouldBark = transitionResult.shouldBark;
   barkMsg = transitionResult.barkMsg;
   barkCount = transitionResult.barkCount || barkCount;
@@ -181,7 +192,7 @@ export const checkCollision = (
   }
 
   // Obstacles and Walls
-  if (nextDoorwayStep === 0 && !isTransitioning) {
+  if (!isBlocked && nextDoorwayStep === 0 && !isTransitioning) {
     if (area === 'Foyer' && nextArea === 'Foyer') {
       const foyerResult = handleFoyerCollision(gridX, gridY, nextX, nextY, level as any, direction, currentDims, state);
       isBlocked = foyerResult.isBlocked;
@@ -223,8 +234,6 @@ export const checkCollision = (
       isBlocked = medResult.isBlocked;
       wallDesc = medResult.wallDesc;
       msg = medResult.msg || msg;
-      const setAnnouncedLanding = medResult.setAnnouncedLanding;
-      const setAnnouncedSkyLanding = medResult.setAnnouncedSkyLanding;
       if (medResult.nextArea) {
         nextArea = medResult.nextArea;
         nextX = medResult.nextX_out ?? nextX;
@@ -439,7 +448,7 @@ export const checkCollision = (
   }
 
   // Final Boundary Capping (Accuracy Refinement: Wall Clearance)
-  if (!isBlocked && nextArea === area && nextDoorwayStep === 0) {
+  if (nextArea === area && nextDoorwayStep === 0) {
     const clearance = WALL_CLEARANCE_FEET;
     if (nextX < clearance) { 
       nextX = clearance; 

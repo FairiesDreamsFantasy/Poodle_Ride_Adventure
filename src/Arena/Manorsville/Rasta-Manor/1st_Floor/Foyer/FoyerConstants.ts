@@ -45,6 +45,11 @@ export const CELLAR_FLOOR_WARP_Y_MIN = 1340;
 export const CELLAR_FLOOR_WARP_Y_MAX = 1390;
 export const CELLAR_B1_WARP_Y_MIN = 1930;
 export const CELLAR_B1_WARP_Y_MAX = 1980;
+export const CELLAR_TARCIST_TOTAL_STEPS = 10;
+export const CELLAR_FLOOR_LANDING_Y = 1315;
+export const CELLAR_B1_LANDING_Y = 1950;
+export const CELLAR_TARCIST_X_MIN = 0;
+export const CELLAR_TARCIST_X_MAX = CELLAR_TARCIST_WIDTH;
 
 // Cellar Doorway & Square Mirror on Exterior Wall of Cellar Ramp Entrance
 export const CELLAR_DOOR_Y = 1320;

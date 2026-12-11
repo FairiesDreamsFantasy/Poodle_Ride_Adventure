@@ -16,7 +16,11 @@ import { Dispatch, SetStateAction, MutableRefObject } from 'react';
 import { GameState, MOVE_COOLDOWN } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { DOMEngine } from '@/src/System/DOM';
 import { routeKeyboardEvent } from '@/src/System/Engine/Scientific_Imports/K/Keyboard';
-import { executeToyInput, executeToyRideChoice } from '@/src/System/AI/In-Game/Category/UI/Play_Area/Toys/ToyManager';
+import {
+  evaluateStoryBookProximity,
+  executeToyInput,
+  executeToyRideChoice
+} from '@/src/System/AI/In-Game/Category/UI/Play_Area/Toys/ToyManager';
 
 export interface KeyboardListenerActions {
   bark: (msg?: string, isCore?: boolean, count?: number, area?: string) => void;
@@ -43,7 +47,7 @@ export interface KeyboardListenerParams {
   aTapTimeout: MutableRefObject<any>;
   aShiftTapCount: MutableRefObject<number>;
   aShiftTapTimeout: MutableRefObject<any>;
-  isNearToy: boolean;
+  isNearToy?: boolean;
 }
 
 export function attachGameKeyboardListeners(params: KeyboardListenerParams): () => void {
@@ -60,8 +64,7 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
     aTapCount,
     aTapTimeout,
     aShiftTapCount,
-    aShiftTapTimeout,
-    isNearToy
+    aShiftTapTimeout
   } = params;
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,6 +77,7 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
 
     const now = Date.now();
     const isShift = e.shiftKey;
+    const { isNearToy } = evaluateStoryBookProximity(state);
 
     // Register key press immediately for the kinematic movement loop
     keysPressed.current.add(e.code);
@@ -197,5 +201,9 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
   return () => {
     window.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('keyup', handleKeyUp);
+    if (barkIntervalRef.current) {
+      clearInterval(barkIntervalRef.current);
+      barkIntervalRef.current = null;
+    }
   };
 }

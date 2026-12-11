@@ -1,0 +1,446 @@
+/**
+ * System/AI/In-Game/Category/UI/Play_Area/Movement/MovementLoop.ts
+ *
+ * Imprint: Fairies Dreams & Fantasy
+ * Dedicated Movement & Physics Loop Page for Play Area.
+ * Handles standard grid/step movement, continuous 60Hz precise movement,
+ * ramp step acoustics, spatial audio cues, and coin collection.
+ */
+
+import { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import {
+  Direction,
+  FOYER_DESCRIPTIONS,
+  GameState,
+  MOVE_COOLDOWN
+} from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
+import { calculateMovement } from '@/src/System/Engine/Movement/M/Movement';
+import { checkCollision } from '@/src/System/Engine/Core/C/Collision';
+import { checkAnnouncementFlags } from '@/src/System/Engine/Core/Announcement';
+import { checkCoinCollection } from '@/src/System/Items/Coins';
+import { handleMovementInput } from '@/src/System/InputHandler';
+import { InputContext } from '@/src/System/InputTypes';
+import { ScreenReader } from '@/src/System/Sound/TTS/ScreenReader';
+import { AudioManager } from '@/src/System/Audio/AudioManager';
+import { ActionDispatcher } from '@/src/System/State/ActionDispatcher';
+import { GeminiService } from '@/src/System/AI/External';
+import { AutomationManager } from '@/src/System/Automation/AutomationManager';
+import { DiagnosticManager } from '@/src/System/Diagnostics/DiagnosticManager';
+
+export interface MovementLoopContext {
+  gameStateRef: MutableRefObject<GameState>;
+  setGameState: Dispatch<SetStateAction<GameState>>;
+  keysPressed: MutableRefObject<Set<string>>;
+  lastFrameTime: MutableRefObject<number>;
+  lastMoveTime: MutableRefObject<number>;
+  lastRotateTime: MutableRefObject<number>;
+  lastJoystickRotationTime: MutableRefObject<number>;
+  lastAnnouncedJoystickAngle: MutableRefObject<number | null>;
+  lastReactUpdateTime: MutableRefObject<number>;
+  audio: any;
+  speak: (text: string, locale?: any) => void;
+  announceToScreenReader: (msg: string) => void;
+  mt: (text: string) => string;
+  moveForward: (
+    isTappedOverride?: boolean,
+    strafeDir?: 'Left' | 'Right',
+    moveAngleOverride?: number,
+    isReverseMode?: boolean
+  ) => void;
+  moveReverse: () => void;
+  rotate: (delta: number) => void;
+  bark: (msg?: string, isCore?: boolean, count?: number, area?: string) => void;
+}
+
+export function getMovementStepSize(mode: string, isShift: boolean): number {
+  let base = 4;
+  switch (mode) {
+    case 'Very Slow Walk':
+      base = 1;
+      break;
+    case 'Slow Walk':
+      base = 2;
+      break;
+    case 'Walk':
+      base = 4;
+      break;
+    case 'Trot':
+      base = 8;
+      break;
+    case 'Canter':
+      base = 12;
+      break;
+    case 'Gallop':
+      base = 16;
+      break;
+  }
+  return isShift ? base * 1.5 : base;
+}
+
+export function runStandardMovementFrame(ctx: MovementLoopContext): void {
+  const {
+    gameStateRef,
+    setGameState,
+    keysPressed,
+    lastMoveTime,
+    lastRotateTime,
+    lastJoystickRotationTime,
+    lastAnnouncedJoystickAngle,
+    lastReactUpdateTime,
+    audio,
+    speak,
+    announceToScreenReader,
+    moveForward,
+    moveReverse,
+    rotate
+  } = ctx;
+
+  const state = gameStateRef.current;
+
+  const inputCtx: InputContext = {
+    gameState: state,
+    keysPressed: keysPressed.current,
+    time: Date.now(),
+    lastMoveTime: lastMoveTime.current,
+    lastRotateTime: lastRotateTime.current,
+    lastJoystickRotationTime: lastJoystickRotationTime.current,
+    lastAnnouncedJoystickAngle: lastAnnouncedJoystickAngle.current || 0,
+    audio,
+    systems: {
+      screenReader: ScreenReader,
+      audio: AudioManager,
+      state: ActionDispatcher,
+      ai: GeminiService,
+      automation: AutomationManager,
+      diagnostics: DiagnosticManager
+    },
+    speak,
+    announceToScreenReader,
+    moveForward,
+    moveReverse,
+    rotate,
+    setGameState
+  };
+
+  const results = handleMovementInput(inputCtx, lastReactUpdateTime.current);
+
+  // If no move command was issued and we were previously moving, reset speed to 0
+  const now = Date.now();
+  if (
+    results.lastMoveTime === undefined &&
+    state.speed !== 0 &&
+    now - lastMoveTime.current > MOVE_COOLDOWN + 50
+  ) {
+    setGameState(prev => ({ ...prev, speed: 0 }));
+  }
+
+  if (results.lastMoveTime !== undefined) lastMoveTime.current = results.lastMoveTime;
+  if (results.lastRotateTime !== undefined) lastRotateTime.current = results.lastRotateTime;
+  if (results.lastJoystickRotationTime !== undefined) {
+    lastJoystickRotationTime.current = results.lastJoystickRotationTime;
+  }
+  if (results.lastAnnouncedJoystickAngle !== undefined) {
+    lastAnnouncedJoystickAngle.current = results.lastAnnouncedJoystickAngle;
+  }
+  if (results.lastReactUpdateTime !== undefined) {
+    lastReactUpdateTime.current = results.lastReactUpdateTime;
+  }
+}
+
+export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext): void {
+  const {
+    gameStateRef,
+    setGameState,
+    keysPressed,
+    lastFrameTime,
+    lastMoveTime,
+    lastRotateTime,
+    lastReactUpdateTime,
+    audio,
+    speak,
+    announceToScreenReader,
+    mt,
+    bark
+  } = ctx;
+
+  const state = gameStateRef.current;
+  const now = Date.now();
+  if (state.isAutomated) return;
+
+  if (!lastFrameTime.current) {
+    lastFrameTime.current = time;
+    return;
+  }
+  let dt = (time - lastFrameTime.current) / 1000;
+  if (dt > 0.1) dt = 0.1;
+  lastFrameTime.current = time;
+
+  const update = calculateMovement(
+    state,
+    keysPressed.current,
+    dt,
+    now,
+    lastRotateTime.current
+  );
+
+  const {
+    gridX: nextX,
+    gridY: nextY,
+    speed: newSpeed,
+    rotation: newRotation,
+    direction: currentDir,
+    currentLane: nextLane,
+    laneVisualOffset: nextLaneOffset,
+    announcement
+  } = update;
+
+  if (announcement) {
+    speak(announcement, 'EN_US');
+    announceToScreenReader(announcement);
+    lastRotateTime.current = now;
+  } else if (nextLane !== undefined && nextLane !== (state.currentLane ?? 0)) {
+    lastRotateTime.current = now;
+  }
+
+  const isUp =
+    keysPressed.current.has('ArrowUp') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.current.has('KeyW'));
+  const isDown =
+    keysPressed.current.has('ArrowDown') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.current.has('KeyS'));
+
+  if (isUp || isDown) {
+    if (now - lastMoveTime.current > 1000) {
+      if (state.notifications.announceDirection) {
+        const msg = isUp ? 'Moving forward.' : 'Backing up.';
+        announceToScreenReader(msg);
+      }
+      lastMoveTime.current = now;
+    }
+  }
+
+  const collision = checkCollision(
+    state.gridX,
+    state.gridY,
+    nextX,
+    nextY,
+    state.level as any,
+    state.area,
+    currentDir,
+    state.doorwayStep,
+    state
+  );
+
+  if (collision.shouldBark) {
+    bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
+  }
+
+  const announcementUpdates = checkAnnouncementFlags(
+    state,
+    collision.nextArea,
+    collision.nextX,
+    collision.nextY
+  );
+
+  let newState: GameState = { ...state, ...announcementUpdates };
+
+  if (collision.isBlocked) {
+    DiagnosticManager.logCollision(collision.nextX, collision.nextY, state.area, collision.wallDesc);
+    newState = {
+      ...newState,
+      gridX: collision.nextX,
+      gridY: collision.nextY,
+      speed: 0,
+      rotation: newRotation,
+      direction: currentDir as Direction,
+      doorwayStep: collision.nextDoorwayStep,
+      isRampStep: collision.isRampStep || false,
+      isDescending: collision.isDescending || false,
+      area: collision.nextArea as any,
+      level: collision.nextLevel as any,
+      isLevelComplete: collision.isLevelComplete || false
+    };
+    if (collision.wallDesc) {
+      const desc = mt(collision.wallDesc);
+      speak(desc, 'EN_US');
+      announceToScreenReader(desc);
+      audio.playWallHit(state.area);
+    }
+  } else {
+    if (Math.abs(newSpeed) > 1) {
+      DiagnosticManager.logMovement(collision.nextX, collision.nextY, state.area, newSpeed);
+    }
+    newState = {
+      ...newState,
+      gridX: collision.nextX,
+      gridY: collision.nextY,
+      speed: newSpeed,
+      rotation: newRotation,
+      direction: currentDir as Direction,
+      currentLane: nextLane ?? state.currentLane ?? 0,
+      laneVisualOffset: nextLaneOffset ?? state.laneVisualOffset ?? 0,
+      doorwayStep: collision.nextDoorwayStep,
+      isRampStep: collision.isRampStep || false,
+      isDescending: collision.isDescending || false,
+      area: collision.nextArea as any,
+      level: collision.nextLevel as any,
+      isLevelComplete: collision.isLevelComplete || false
+    };
+    if (collision.msg) {
+      speak(mt(collision.msg), 'EN_US');
+      announceToScreenReader(mt(collision.msg));
+    }
+  }
+
+  if (announcementUpdates.hasAnnouncedSouthwestRectangle) {
+    speak(FOYER_DESCRIPTIONS.SOUTHWEST_RECTANGLE, 'EN_US');
+  }
+  if (announcementUpdates.hasAnnouncedSkyRampAscent) {
+    speak('You are starting your ascent up the Sky Ramp towards the Mezzanine.', 'EN_US');
+  }
+  if (announcementUpdates.hasAnnouncedSkyRampDescent) {
+    speak('You are starting your descent down the Sky Ramp towards the floor foyer.', 'EN_US');
+  }
+
+  // Step & Ramp Audio Logic
+  const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
+  const stepDist = getMovementStepSize(state.movementMode, isShift);
+  const moveDist = Math.sqrt(
+    Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2)
+  );
+  let nextAccumulated = state.accumulatedDistance + moveDist;
+  let nextRampStepCount = state.rampStepCount;
+
+  if (nextAccumulated >= stepDist && !collision.isBlocked) {
+    const stepsToProcess = Math.floor(nextAccumulated / stepDist);
+    nextAccumulated %= stepDist;
+
+    for (let i = 0; i < stepsToProcess; i++) {
+      if (state.movementMode === 'Walk') audio.playPoodleWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
+      else if (state.movementMode === 'Slow Walk') audio.playPoodleSlowWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
+      else if (state.movementMode === 'Very Slow Walk') audio.playPoodleVerySlowWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
+      else audio.playPoodleGallop(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
+
+      if (collision.isRampStep) {
+        nextRampStepCount++;
+        const beepStep = nextRampStepCount % 5 || 5;
+        audio.playRampBeep(beepStep, collision.isDescending);
+        if (nextRampStepCount % 5 === 0) {
+          bark('The Poodle Barks Elegantly (5-beep indicator)');
+        }
+      }
+    }
+  }
+
+  if (collision.nextLevel !== state.level) {
+    nextRampStepCount = 0;
+  }
+
+  newState = {
+    ...newState,
+    accumulatedDistance: nextAccumulated,
+    rampStepCount: nextRampStepCount
+  };
+
+  // Spatial audio cues for Precise Movement
+  const nextAreaMetrics = formulateAreaMetrics(collision.nextArea);
+  const nextDims = { width: nextAreaMetrics.width, height: nextAreaMetrics.height };
+  if (collision.nextArea === 'Garden') {
+    if (currentDir === 'North' && collision.nextY > Math.floor(nextDims.height * 0.8)) {
+      if (announcementUpdates.hasAnnouncedWindChimes) {
+        speak('The wind chimes from the garden are hanging here, tinkling softly in the breeze.', 'EN_US');
+      }
+    }
+  } else if (collision.nextArea === 'Foyer') {
+    if (announcementUpdates.hasAnnouncedStreetSounds && currentDir === 'North') {
+      speak('The street sounds grow louder to the North.', 'EN_US');
+    }
+  } else if (collision.nextArea === 'MeditationHall') {
+    if (collision.nextY === Math.floor(nextDims.height * 0.2) && currentDir === 'South') {
+      if (announcementUpdates.hasAnnouncedWindChimes) {
+        speak('The wind chimes from the garden are clearer now.', 'EN_US');
+      }
+    }
+  }
+
+  if (collision.nextArea === 'ElevatedPath') {
+    const elevatedPathMetrics = formulateAreaMetrics('ElevatedPath');
+    const pathLength = elevatedPathMetrics.height;
+    const progress = collision.nextY / pathLength;
+
+    if (announcementUpdates.hasAnnouncedElevatedPathEntry) {
+      bark('The Poodle Barks Elegantly (Entry)', true, 3);
+    } else if (progress > 0.4 && progress < 0.5 && announcementUpdates.hasAnnouncedElevatedPathHalf1) {
+      bark('The Poodle Barks Elegantly (Halfway Approach)', true, 4);
+    } else if (progress > 0.5 && progress < 0.6 && announcementUpdates.hasAnnouncedElevatedPathHalf2) {
+      bark('The Poodle Barks Elegantly (Halfway Passed)', true, 4);
+    }
+  }
+
+  // Update ref synchronously for physics
+  gameStateRef.current = newState;
+
+  // Immediate commit on area/level/doorway transitions or wall blocks; otherwise 30fps throttle
+  const criticalTransition =
+    collision.isBlocked ||
+    newState.area !== state.area ||
+    newState.level !== state.level ||
+    newState.doorwayStep !== state.doorwayStep;
+
+  if (criticalTransition || time - lastReactUpdateTime.current > 33) {
+    if (
+      criticalTransition ||
+      newState.gridX !== state.gridX ||
+      newState.gridY !== state.gridY ||
+      newState.rotation !== state.rotation ||
+      newState.speed !== state.speed ||
+      newState.direction !== state.direction ||
+      newState.currentLane !== state.currentLane
+    ) {
+      setGameState(newState);
+    }
+    lastReactUpdateTime.current = time;
+  }
+}
+
+export function runPlayAreaMovementTick(time: number, ctx: MovementLoopContext): void {
+  const { gameStateRef, lastFrameTime, audio, speak } = ctx;
+  const state = gameStateRef.current;
+
+  if (lastFrameTime.current) {
+    DiagnosticManager.recordFrame(time - lastFrameTime.current);
+  }
+  lastFrameTime.current = time;
+
+  if (state.isInventoryOpen || state.isPaused) {
+    return;
+  }
+
+  if (time % 1000 < 20) {
+    const integrity = DiagnosticManager.checkStateIntegrity(state);
+    if (!integrity.healthy) {
+      integrity.issues.forEach(issue => DiagnosticManager.log(`Integrity Issue: ${issue}`, 'warning'));
+    }
+  }
+
+  if (state.isPositioningEnabled) {
+    runPreciseMovementFrame(time, ctx);
+  } else {
+    runStandardMovementFrame(ctx);
+  }
+
+  const finalState = gameStateRef.current;
+  if (finalState.coins && finalState.coins.length > 0) {
+    const { collected, updatedCoins, points } = checkCoinCollection(finalState, finalState.coins);
+    if (collected) {
+      gameStateRef.current = {
+        ...gameStateRef.current,
+        coins: updatedCoins,
+        score: finalState.score + points
+      };
+      audio.playPointDing(points);
+      speak(`Collected coin! Points: ${finalState.score + points}`, 'EN_US');
+    }
+  }
+}

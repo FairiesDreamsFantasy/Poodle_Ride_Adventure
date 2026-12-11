@@ -12,6 +12,7 @@ import { handleFrontPorchTransitions } from '@/src/Arena/Manorsville/Rasta-Manor
 import { handleAnimalRideMeditationRoomTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/M/AnimalRideMeditationRoomTransitions';
 import { handleLobbyTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/L/LobbyTransitions';
 import { handleCellarTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/C/CellarTransitions';
+import { handleCellarRampTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/F/Ramps/CellarRamp';
 import { handleKitchenTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/K/KitchenTransitions';
 import { handleDishWasherTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/D/DishWasherTransitions';
 import { handlePlaceholderTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/P/PlaceholderTransitions';
@@ -117,8 +118,11 @@ export const handleRastaManorTransitions = (
         };
       }
       return null;
-    case 'Cellar':
+    case 'Cellar': {
+      const cellarRampRes = handleCellarRampTransitions(direction, level, gridX, gridY, nextX, nextY, doorwayStep, state);
+      if (cellarRampRes) return cellarRampRes;
       return handleCellarTransitions(gridX, gridY, nextX, nextY, level, direction, doorwayStep, currentDims);
+    }
     case 'Kitchen':
       return handleKitchenTransitions(gridX, gridY, nextX, nextY, level, direction, doorwayStep, currentDims, state);
     case 'DishWasherArea':

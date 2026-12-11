@@ -3,11 +3,14 @@
  * Consolidates Gallop, Canter, Trot, Walk, Jump, etc.
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 // --- Abigay Rose Kone ---
 export function playAbigayGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -53,6 +56,10 @@ export function playAbigayGallop(
     playThump(now, 0.25, 55);
     playThump(now + 0.08, 0.3, 50);
     playThump(now + 0.2, 0.5, 45);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.22, 55, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.08, 0.26, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.42, 45, hasReverb);
   } else {
     playGrassSwish(now, 0.6);
   }
@@ -62,7 +69,7 @@ export function playAbigayGallop(
 export function playAnninneAmeliaGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   // Similar logic but possibly different timings/frequencies based on craft
@@ -85,6 +92,10 @@ export function playAnninneAmeliaGallop(
     playThump(now, 0.25, 58);
     playThump(now + 0.08, 0.3, 53);
     playThump(now + 0.2, 0.5, 48);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.22, 58, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.08, 0.26, 53, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.42, 48, hasReverb);
   }
 }
 
@@ -92,7 +103,7 @@ export function playAnninneAmeliaGallop(
 export function playAbigailGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -113,6 +124,10 @@ export function playAbigailGallop(
     playThump(now, 0.28, 62);
     playThump(now + 0.06, 0.33, 57);
     playThump(now + 0.15, 0.55, 52); 
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.24, 62, hasReverb, 0.075);
+    playCarpetStep(ctx, sfxConnector, now + 0.06, 0.28, 57, hasReverb, 0.075);
+    playCarpetStep(ctx, sfxConnector, now + 0.15, 0.44, 52, hasReverb, 0.085);
   }
 }
 
@@ -120,7 +135,7 @@ export function playAbigailGallop(
 export function playDymondGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -141,6 +156,10 @@ export function playDymondGallop(
     playThump(now, 0.3, 45);
     playThump(now + 0.1, 0.35, 40);
     playThump(now + 0.25, 0.55, 35);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.25, 45, hasReverb, 0.095);
+    playCarpetStep(ctx, sfxConnector, now + 0.1, 0.29, 40, hasReverb, 0.095);
+    playCarpetStep(ctx, sfxConnector, now + 0.25, 0.44, 36, hasReverb, 0.105);
   }
 }
 
@@ -148,7 +167,7 @@ export function playDymondGallop(
 export function playTrot(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -167,13 +186,16 @@ export function playTrot(
     };
     playThump(now, 0.28, 66);
     playThump(now + 0.35, 0.24, 62);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.24, 64, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.35, 0.20, 60, hasReverb);
   }
 }
 
 export function playCanter(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -193,13 +215,17 @@ export function playCanter(
     playThump(now, 0.25, 60);
     playThump(now + 0.2, 0.22, 56);
     playThump(now + 0.45, 0.28, 52);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.22, 58, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.19, 54, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.45, 0.24, 50, hasReverb);
   }
 }
 
 export function playWalk(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -218,6 +244,9 @@ export function playWalk(
     };
     playThump(now, 0.2, 50);
     playThump(now + 0.25, 0.25, 45);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.18, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.25, 0.22, 45, hasReverb);
   }
 }
 

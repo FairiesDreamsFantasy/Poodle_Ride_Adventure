@@ -1,4 +1,5 @@
-import { ISynth } from "../I_Synth";
+import { ISynth, SynthSurfaceType } from "../I_Synth";
+import { playCarpetStep, playCarpetSlide } from "../CarpetAcoustics";
 
 /**
  * Advanced Yamaha Synthesizer
@@ -58,7 +59,34 @@ export class AdvancedSynth implements ISynth {
   }
 
   /**
-   * Authentic Grass Swish Noise Synthesizer (for outdoor/soft terrain)
+   * Damped Yamaha FM + Lowpass Pile Contact for indoor carpets & rugs (zero grass swish)
+   */
+  public playCarpetFMStep(
+    ctx: AudioContext,
+    time: number,
+    freq: number,
+    duration: number,
+    modRatio: number,
+    modDepth: number,
+    hasReverb: boolean,
+    volScale: number = 0.65
+  ): void {
+    // Low-index damped FM body representing subfloor-coupled pile compression
+    this.playFMSound(
+      ctx,
+      time,
+      Math.max(32, freq * 0.86),
+      Math.min(0.16, duration),
+      modRatio,
+      modDepth * 0.24,
+      hasReverb,
+      volScale * 0.68
+    );
+    playCarpetStep(ctx, this.sfxConnector, time, 0.28 * volScale, freq, hasReverb, Math.min(0.11, duration * 0.6));
+  }
+
+  /**
+   * Authentic Grass Swish Noise Synthesizer (strictly for outdoor/botanical soft terrain)
    */
   public playGrassSwish(ctx: AudioContext, time: number, vol: number): void {
     const bufferSize = ctx.sampleRate * 0.15;
@@ -91,13 +119,13 @@ export class AdvancedSynth implements ISynth {
   playPoodleGallop(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.68 : 0.6;
 
     if (surfaceType === 'hard') {
       if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
@@ -121,8 +149,27 @@ export class AdvancedSynth implements ISynth {
         this.playFMSound(ctx, now + 0.08, 55, 0.20, 1.4, 300 * volScale, hasReverb);
         this.playFMSound(ctx, now + 0.20, 50, 0.25, 1.4, 600 * volScale, hasReverb);
       }
+    } else if (surfaceType === 'carpet') {
+      // Indoor Carpet/Rug: Damped viscoelastic FM steps matching each poodle's exact rhythm (zero grass swish)
+      if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
+        this.playCarpetFMStep(ctx, now, 65, 0.12, 1.4, 240, hasReverb, volScale * 0.72);
+        this.playCarpetFMStep(ctx, now + 0.06, 60, 0.12, 1.4, 190, hasReverb, volScale * 0.78);
+        this.playCarpetFMStep(ctx, now + 0.15, 55, 0.15, 1.4, 300, hasReverb, volScale);
+      } else if (animal === 'Anninne-Amelia Rose Julisus') {
+        this.playCarpetFMStep(ctx, now, 62, 0.14, 1.4, 240, hasReverb, volScale * 0.72);
+        this.playCarpetFMStep(ctx, now + 0.08, 57, 0.14, 1.4, 190, hasReverb, volScale * 0.78);
+        this.playCarpetFMStep(ctx, now + 0.20, 52, 0.16, 1.4, 300, hasReverb, volScale);
+      } else if (animal === 'Dymond Daisy Qin-Reynolds') {
+        this.playCarpetFMStep(ctx, now, 58, 0.14, 1.4, 220, hasReverb, volScale * 0.72);
+        this.playCarpetFMStep(ctx, now + 0.08, 53, 0.14, 1.4, 180, hasReverb, volScale * 0.78);
+        this.playCarpetFMStep(ctx, now + 0.20, 48, 0.16, 1.4, 280, hasReverb, volScale);
+      } else {
+        this.playCarpetFMStep(ctx, now, 60, 0.14, 1.4, 240, hasReverb, volScale * 0.72);
+        this.playCarpetFMStep(ctx, now + 0.08, 55, 0.14, 1.4, 180, hasReverb, volScale * 0.78);
+        this.playCarpetFMStep(ctx, now + 0.20, 50, 0.16, 1.4, 300, hasReverb, volScale);
+      }
     } else {
-      // Soft surface: Grassy swish layered with mellow FM thumps
+      // Outdoor soft terrain: Grassy swish layered with mellow FM thumps
       this.playGrassSwish(ctx, now, 0.3 * volScale);
       this.playFMSound(ctx, now, 60, 0.15, 1.4, 240 * volScale, false);
       this.playFMSound(ctx, now + 0.08, 55, 0.15, 1.4, 180 * volScale, false);
@@ -133,16 +180,19 @@ export class AdvancedSynth implements ISynth {
   playPoodleWalk(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
     if (surfaceType === 'hard') {
       this.playFMSound(ctx, now, 50, 0.25, 1.2, 200 * volScale, hasReverb);
       this.playFMSound(ctx, now + 0.25, 45, 0.25, 1.2, 250 * volScale, hasReverb);
+    } else if (surfaceType === 'carpet') {
+      this.playCarpetFMStep(ctx, now, 50, 0.14, 1.2, 120, hasReverb, volScale * 0.75);
+      this.playCarpetFMStep(ctx, now + 0.25, 45, 0.14, 1.2, 140, hasReverb, volScale * 0.85);
     } else {
       this.playGrassSwish(ctx, now, 0.2 * volScale);
       this.playGrassSwish(ctx, now + 0.25, 0.25 * volScale);
@@ -152,16 +202,19 @@ export class AdvancedSynth implements ISynth {
   playPoodleSlowWalk(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
     if (surfaceType === 'hard') {
       this.playFMSound(ctx, now, 48, 0.35, 1.15, 180 * volScale, hasReverb);
       this.playFMSound(ctx, now + 0.40, 43, 0.35, 1.15, 220 * volScale, hasReverb);
+    } else if (surfaceType === 'carpet') {
+      this.playCarpetFMStep(ctx, now, 48, 0.16, 1.15, 100, hasReverb, volScale * 0.72);
+      this.playCarpetFMStep(ctx, now + 0.40, 43, 0.16, 1.15, 120, hasReverb, volScale * 0.80);
     } else {
       this.playGrassSwish(ctx, now, 0.18 * volScale);
       this.playGrassSwish(ctx, now + 0.40, 0.22 * volScale);
@@ -171,16 +224,19 @@ export class AdvancedSynth implements ISynth {
   playPoodleVerySlowWalk(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
     if (surfaceType === 'hard') {
       this.playFMSound(ctx, now, 45, 0.45, 1.1, 160 * volScale, hasReverb);
       this.playFMSound(ctx, now + 0.55, 40, 0.45, 1.1, 200 * volScale, hasReverb);
+    } else if (surfaceType === 'carpet') {
+      this.playCarpetFMStep(ctx, now, 45, 0.16, 1.1, 90, hasReverb, volScale * 0.68);
+      this.playCarpetFMStep(ctx, now + 0.55, 40, 0.16, 1.1, 110, hasReverb, volScale * 0.76);
     } else {
       this.playGrassSwish(ctx, now, 0.15 * volScale);
       this.playGrassSwish(ctx, now + 0.55, 0.18 * volScale);
@@ -190,17 +246,21 @@ export class AdvancedSynth implements ISynth {
   playPoodleCanter(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.68 : 0.6;
     if (surfaceType === 'hard') {
       this.playFMSound(ctx, now, 65, 0.18, 1.6, 350 * volScale, hasReverb);
       this.playFMSound(ctx, now + 0.12, 58, 0.18, 1.6, 280 * volScale, hasReverb);
       this.playFMSound(ctx, now + 0.24, 52, 0.22, 1.6, 500 * volScale, hasReverb);
+    } else if (surfaceType === 'carpet') {
+      this.playCarpetFMStep(ctx, now, 65, 0.13, 1.4, 200, hasReverb, volScale * 0.78);
+      this.playCarpetFMStep(ctx, now + 0.12, 58, 0.13, 1.4, 160, hasReverb, volScale * 0.74);
+      this.playCarpetFMStep(ctx, now + 0.24, 52, 0.15, 1.4, 240, hasReverb, volScale * 0.92);
     } else {
       this.playGrassSwish(ctx, now, 0.25 * volScale);
       this.playGrassSwish(ctx, now + 0.12, 0.25 * volScale);
@@ -211,16 +271,19 @@ export class AdvancedSynth implements ISynth {
   playPoodleTrot(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.66 : 0.6;
     if (surfaceType === 'hard') {
       this.playFMSound(ctx, now, 58, 0.16, 1.3, 300 * volScale, hasReverb);
       this.playFMSound(ctx, now + 0.18, 52, 0.16, 1.3, 300 * volScale, hasReverb);
+    } else if (surfaceType === 'carpet') {
+      this.playCarpetFMStep(ctx, now, 58, 0.12, 1.3, 160, hasReverb, volScale * 0.80);
+      this.playCarpetFMStep(ctx, now + 0.18, 52, 0.12, 1.3, 160, hasReverb, volScale * 0.80);
     } else {
       this.playGrassSwish(ctx, now, 0.25 * volScale);
       this.playGrassSwish(ctx, now + 0.18, 0.25 * volScale);
@@ -230,16 +293,21 @@ export class AdvancedSynth implements ISynth {
   playPoodleScoot(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
     const now = ctx.currentTime;
 
     if (surfaceType === 'soft') {
       this.playGrassSwish(ctx, now, 0.4 * volScale);
+      return;
+    }
+
+    if (surfaceType === 'carpet') {
+      playCarpetSlide(ctx, this.sfxConnector, now, 0.36, hasReverb);
       return;
     }
 
@@ -275,7 +343,7 @@ export class AdvancedSynth implements ISynth {
   playRunningJumpSound(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
@@ -315,7 +383,7 @@ export class AdvancedSynth implements ISynth {
   playJumpSound(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
@@ -328,14 +396,18 @@ export class AdvancedSynth implements ISynth {
   playPoodleThump(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
-    const volScale = surfaceType === 'hard' ? 1.0 : 0.6;
+    const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.68 : 0.6;
     if (surfaceType === 'soft') {
       this.playGrassSwish(ctx, ctx.currentTime, 0.4 * volScale);
+      return;
+    }
+    if (surfaceType === 'carpet') {
+      this.playCarpetFMStep(ctx, ctx.currentTime, 44, 0.16, 0.5, 220, hasReverb, volScale * 0.9);
       return;
     }
     // Solid Yamaha FM impact
@@ -345,7 +417,7 @@ export class AdvancedSynth implements ISynth {
   playElegantBark(
     ctx: AudioContext,
     destination: AudioNode,
-    surfaceType: 'hard' | 'soft',
+    surfaceType: SynthSurfaceType,
     hasReverb: boolean,
     area: string,
     disableInternalEcho: boolean,

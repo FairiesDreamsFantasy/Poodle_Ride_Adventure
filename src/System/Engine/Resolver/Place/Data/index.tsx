@@ -55,7 +55,7 @@ function resolveDefaultTurningMode(areaId: string, steeringMode: CourseSteeringM
   return 'FourDirection';
 }
 
-function buildPlaceEntry(def: AreaRegistryDefinition): ResolvedPlaceMetadata {
+export function buildPlaceEntry(def: AreaRegistryDefinition): ResolvedPlaceMetadata {
   const seg = CourseGraphEngine.getSegment(def.id);
   const isDeprecated = isDeprecatedAdventurePathArea(def.id);
   const isPathCourse = !isDeprecated && Boolean(seg?.isTrackSegment);
@@ -92,3 +92,5 @@ function buildPlaceEntry(def: AreaRegistryDefinition): ResolvedPlaceMetadata {
 export const MASTER_PLACE_REGISTRY: ReadonlyMap<string, ResolvedPlaceMetadata> = new Map(
   ArenaRegistryConfig.areas.map((def) => [def.id, buildPlaceEntry(def)])
 );
+
+export const DYNAMIC_PLACE_REGISTRY: Map<string, ResolvedPlaceMetadata> = new Map();

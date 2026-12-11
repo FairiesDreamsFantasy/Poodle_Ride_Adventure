@@ -3,11 +3,18 @@
  * Located in src/Sound/SoundManager.ts
  */
 
-import { GoogleGenAI } from "@google/genai";
 import { TTSLanguage, BitMode, SynthMode } from '../../types';
 import { TTSManager } from './TTS/General/TTSManager';
 import { ClassicSynth, AdvancedSynth, ISynth } from "./Synths";
 import { VoiceManager } from "./Synth_Voices/VoiceManager";
+import {
+  SurfaceProfilesAI,
+  LayeredSurfaceAI,
+  MovementAcousticsAI,
+  ReverbProfileAI,
+} from '@/src/System/AI/In-Game/Category/Sound';
+import { specialEffectsEngine, BitDepthMode } from './SFX/Special_Effects/General';
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 
 import { A_Sounds } from './SFX/Alphabetical/A/A_Sounds';
 import { B_Sounds } from './SFX/Alphabetical/B/B_Sounds';
@@ -31,17 +38,6 @@ import { Y_Sounds } from './SFX/Alphabetical/Y/Y_Sounds';
 import { AmbienceRegistry } from './BGM/Ambience';
 import { InstrumentSampleRegistry } from './BGM/Instrument_Sample';
 import { CaribbeanRegistry } from './BGM/Caribbean';
-
-import { 
-  GENERIC_REVERB, HALLWAY_REVERB, STONE_ROOM_REVERB, STONE_CORRIDOR_REVERB, 
-  CAVE_REVERB, CITIES_REVERB, FORESTS_REVERB, MOUNTAINS_REVERB, 
-  PARKING_LOT_REVERB, ALLEY_REVERB, HANGER_REVERB, NO_REVERB 
-} from "./Reverberation_Effects_List";
-
-const GARDEN_WARP_ROOM_CONSTANTS = {
-  RUG: { X: 100, Y: 100, WIDTH: 200, HEIGHT: 200 }
-};
-
 import { E_Sounds } from './SFX/Alphabetical/E/ElevatorSounds';
 
 export class SoundManager {
@@ -55,7 +51,6 @@ export class SoundManager {
   private reverbFilter!: BiquadFilterNode;
   private reverbFeedback!: GainNode;
   private listener!: AudioListener;
-  private ai!: GoogleGenAI;
   private musicInterval: any = null;
   private currentBitMode: BitMode = '64-bit';
   private currentSynthMode: SynthMode = 'Classic';
@@ -124,15 +119,6 @@ export class SoundManager {
     this.playRuggedEastArcadeDoorOpenSound = this.playRuggedEastArcadeDoorOpenSound.bind(this);
     this.playRuggedEastArcadeDoorCloseSound = this.playRuggedEastArcadeDoorCloseSound.bind(this);
     this.playDymondElegantBark = this.playDymondElegantBark.bind(this);
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey) {
-      this.ai = new GoogleGenAI({ apiKey });
-    } else {
-      console.warn("GEMINI_API_KEY is missing. AI features will be disabled.");
-      // @ts-ignore
-      this.ai = null;
-    }
   }
 
   init() {
@@ -346,115 +332,25 @@ export class SoundManager {
     this.init();
     const [
       area = 'Foyer',
-      _x = 0,
-      _y = 0,
+      x = 0,
+      y = 0,
       _z = 0,
       animal = 'Abigay Rose Kone'
     ] = args;
-    
-    // Map areas to reverb profiles
-    const reverbMap: Record<string, any> = {
-      'Foyer': GENERIC_REVERB,
-      'AdventureHouseFoyer': HALLWAY_REVERB,
-      'AdventureHouseHallway': HALLWAY_REVERB,
-      'Cellar': STONE_ROOM_REVERB,
-      'CellarRamp': STONE_CORRIDOR_REVERB,
-      'RastafariCave': CAVE_REVERB,
-      'Street': CITIES_REVERB,
-      'Forest': FORESTS_REVERB,
-      'Mountains': MOUNTAINS_REVERB,
-      'ParkingLot': PARKING_LOT_REVERB,
-      'Alley': ALLEY_REVERB,
-      'Hanger': HANGER_REVERB,
-      'GrandBallroom': HANGER_REVERB,
-      'TheGrandPlayground': HALLWAY_REVERB,
-      'GrandDiningRoom': HALLWAY_REVERB,
-      'RastaManor2ndFloor': HALLWAY_REVERB,
-      'RastaManor3rdFloor': HALLWAY_REVERB,
-      'Barn': HANGER_REVERB,
-      'Barn2ndFloor': HANGER_REVERB,
-      'GrandDiningRoomExtra': HALLWAY_REVERB,
-      'GrandDiningRoomEast': HALLWAY_REVERB,
-      'RecyclingRoom': HALLWAY_REVERB,
-      'MeditationRoomPlaceholder': HALLWAY_REVERB,
-      'GrandPlaygroundPlaceholder1': HALLWAY_REVERB,
-      'GrandPlaygroundPlaceholder2': HALLWAY_REVERB,
-      'CommunalStore': HALLWAY_REVERB,
-      'RuggedPlayFieldPlaceholderEast': HALLWAY_REVERB,
-      'RuggedPlayFieldPlaceholderWest': HALLWAY_REVERB,
-      'ManorTransitionPlaceholder': HALLWAY_REVERB,
-      'EastGrandArcade': HALLWAY_REVERB,
-      'EastCommunalSpace': HALLWAY_REVERB,
-      'WestCommunalSpace': HALLWAY_REVERB,
-      'GrandArcadeExtension': HALLWAY_REVERB,
-      'VendingMachineRoomEast': HALLWAY_REVERB,
-      'VendingMachineRoomWest': HALLWAY_REVERB,
-      'TheGrandGym': CAVE_REVERB,
-      'NarrowDressageGym': HALLWAY_REVERB,
-      'MeditationHall': HALLWAY_REVERB,
-      'MeditationHallWest': NO_REVERB,
-      'MeditationHallEast': NO_REVERB,
-      'MeditationHallLibrary': NO_REVERB,
-      'MeditationHallLibraryArch': NO_REVERB,
-      'MeditationHallMeditationRoomArch': NO_REVERB,
-    };
 
-    const profile = reverbMap[area] || null;
-    if (profile) {
-      this.setReverbProfile(profile);
-    } else {
-      // If no profile, we might want to disable reverb or use a default
-      // For now, let's keep the current reverb if it's not explicitly mapped
-    }
+    const coordX = typeof x === 'number' && Number.isFinite(x) ? x : 0;
+    const coordY = typeof y === 'number' && Number.isFinite(y) ? y : 0;
 
-    const hardSurfaces = [
-      'Foyer', 'FoyerWest1', 'FoyerWest2', 'FoyerEast1', 'FoyerEast2', 
-      'FrontPorch', 'BackPorch', 'Porch', 'Sidewalk', 'Street', 
-      'AdventureHouseFoyer', 'AdventureHouseHallway', 'AdventureHouseTeaRoom', 
-      'AdventureHouseMusicRoom', 'AdventureHouseBridgeHallway', 'AdventureHouseTrenchHallway', 
-      'AdventureHouseNarrowHallway', 'Cellar', 'CellarRamp', 
-      'MeditationHall', 'MeditationHallWest', 'MeditationHallEast', 'RastafariCave', 
-      'PlaceholderRoom', 'Soca_Path', 'AllisonsPorch', 'AllisonsFoyer', 
-      'Allisons2ndFloor', 'Allisons3rdFloor', 'AllisonsRooftop', 'Kitchen', 'DishWasherArea',
-      'GrandBallroom', 'TheGrandPlayground', 'GrandDiningRoom', 'GrandDiningRoomExtra', 
-      'GrandDiningRoomEast', 'RecyclingRoom', 'MeditationRoomPlaceholder', 
-      'GrandPlaygroundPlaceholder1', 'GrandPlaygroundPlaceholder2', 'CommunalStore', 
-      'RastaManor2ndFloor', 'RastaManor3rdFloor', 'ManorTransitionPlaceholder',
-      'Barn', 'Barn2ndFloor', 'AllisonsAmusementParkHouse',
-      'EastGrandArcade', 'WestGrandArcade', 'EastCommunalSpace', 'WestCommunalSpace', 
-      'GrandArcadeExtension', 'VendingMachineRoomEast', 'VendingMachineRoomWest',
-      'SimulatedGardenArea', 'NarrowDressageGym', 'TheGrandGym', 'MeditationHallLibrary',
-      'LobbyStairwayAndRamps', 'SouthwestMezzanineStairwayAndRamps',
-      'WesternWarpRoom', 'WesternTarsisEffect', 'PablotsFarm', 'PablotsPonyField',
-      'WestManorPath', 'EastManorPath', 'MiniWestManorPath', 'MiniEastManorPath',
-      'GardenSpecificWarpRoom', 'RuggedPlayField', 'RuggedPlayFieldWest1', 'RuggedPlayFieldWest2',
-      'RuggedPlayFieldEast1', 'RuggedPlayFieldEast2', 'RuggedPlayFieldPlaceholderEast',
-      'RuggedPlayFieldPlaceholderWest', 'PortalTunnel', 'WandasWarpHouse',
-      'WandaEastBrickHallway', 'WandaEastSquareHouse',
-      'PixelGardenGallopDecisionZone',
-      'PixelGardenGallop_Course_1', 'PixelGardenGallop_Course_2', 'PixelGardenGallop_Course_3',
-      'PixelGardenGallop_Course_4', 'PixelGardenGallop_Course_5', 'PixelGardenGallop_Course_6',
-      'PixelGardenGallop_Course_7', 'PixelGardenGallop_Course_8',
-      'PoodleRideStoryBookCourse', 'PinkHouseFoyer', 'PinkHouseTeaRoom',
-      'PinkHouseDiningRoom', 'PinkHouseKitchen', 'Garden', 'MiniGarden', 'Staging Garden',
-      'PoodleRideStoryBookInitialPath', 'PoodleRideStoryBookCourse1_Seg1', 'PoodleRideStoryBookCourse1_Seg2',
-      'PoodleRideStoryBookCourse1_Seg3', 'PoodleRideStoryBookCourse1_Seg4', 'PoodleRideStoryBookGoalZone',
-      'PoodleRideStoryBookDecisionZone'
-    ];
-    let surfaceType: 'hard' | 'soft' = hardSurfaces.includes(area) ? 'hard' : 'soft';
+    // Resolve authentic dynamic surface & coordinate-based rug/subfloor layers in O(1)
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, coordX, coordY);
+    const surfaceType: SynthSurfaceType = surfaceDecision.synthSurfaceType;
 
-    // Check for Rug in GardenSpecificWarpRoom
-    if (area === 'GardenSpecificWarpRoom') {
-      const x = args[1] || 0;
-      const y = args[2] || 0;
-      const rug = GARDEN_WARP_ROOM_CONSTANTS.RUG;
-      if (x >= rug.X && x <= rug.X + rug.WIDTH && y >= rug.Y && y <= rug.Y + rug.HEIGHT) {
-        surfaceType = 'soft'; // Ride on rug
-      }
-    }
+    // Resolve area reverberation via Eyring-Norris RT60 physics
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, coordX, coordY);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
 
-    const hasReverb = !!profile;
-
+    // Crafted poodle synths & Babylonian voices remain 100% intact
     if (this.currentSynthMode === 'Classic' || this.currentSynthMode === 'Mix') {
       // @ts-ignore
       this.classicSynth[method](this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
@@ -462,6 +358,36 @@ export class SoundManager {
     if (this.currentSynthMode === 'Advanced' || this.currentSynthMode === 'Advanced Yamaha' || this.currentSynthMode === 'ADVANCED' || this.currentSynthMode === 'Mix') {
       // @ts-ignore
       this.advancedSynth[method](this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+    }
+
+    // Add subtle 64-bit layered surface coupling (rug/carpet fibers over tile/wood/stone/grass)
+    // ONLY for movement steps of non-Babylonian characters so barks and Babylonian voices stay isolated.
+    const movementDecision = MovementAcousticsAI.evaluateStep(String(method), String(animal));
+    if (movementDecision.allowLayeredSurfaceFX && this.ctx && this.sfxGain) {
+      const bitStr = String(this.currentBitMode);
+      const bitDepth: BitDepthMode =
+        bitStr === '8-bit'
+          ? 8
+          : bitStr === '16-bit'
+          ? 16
+          : bitStr === '32-bit'
+          ? 32
+          : 64;
+
+      const layeredParams = LayeredSurfaceAI.computeLayerParameters(
+        surfaceDecision.surfaceContext,
+        movementDecision.gaitIntensity
+      );
+
+      specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
+        topSurface: layeredParams.topSurfaceId,
+        substrateSurface: layeredParams.substrateSurfaceId,
+        substrateCoupling: layeredParams.substrateCoupling,
+        substrateResonanceFreq: layeredParams.substrateResonanceFreq,
+        bitDepth,
+        fiberTextureGain: layeredParams.fiberTextureGain,
+        substrateThudGain: layeredParams.substrateThudGain,
+      });
     }
   }
 
