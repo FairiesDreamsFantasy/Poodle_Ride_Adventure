@@ -3,10 +3,13 @@
  * [PRESERVED ARTISTIC CRAFT: 3-beat rocking rhythm]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playAnninneAmeliaCanter(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -28,6 +31,10 @@ export function playAnninneAmeliaCanter(
     playThump(now, 0.35, 75);
     playThump(now + 0.2, 0.32, 70);
     playThump(now + 0.45, 0.38, 65);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.35 * 0.78, 72, hasReverb, 0.09);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.32 * 0.78, 68, hasReverb, 0.09);
+    playCarpetStep(ctx, sfxConnector, now + 0.45, 0.38 * 0.78, 63, hasReverb, 0.09);
   } else {
     const playSwish = (time: number, volume: number) => {
       const bufferSize = ctx.sampleRate * 0.15;

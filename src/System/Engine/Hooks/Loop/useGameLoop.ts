@@ -273,9 +273,9 @@ export function useGameLoop(
       if (Math.abs(newSpeed) > 10) {
         if (now - (lastSoundTimeRef.current || 0) > MOVE_COOLDOWN) {
           if (isShift) {
-            audio.playPoodleWalk(state.area);
+            audio.playPoodleWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
           } else {
-            audio.playPoodleGallop(state.area);
+            audio.playPoodleGallop(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
           }
           lastSoundTimeRef.current = now;
         }

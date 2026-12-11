@@ -9,6 +9,7 @@ import { handleStoryBookCourseTransitions } from '@/src/Courses/Poodle_Ride_Stor
 import { handlePinkHouseTransitions } from '@/src/Courses/Poodle_Ride_Story_Book/Pink_House/PinkHouseTransitions';
 import { isNorthward, isSouthward, isEastward, isWestward } from '@/src/System/Engine/Core/Utils/Direction';
 import { MANORSVILLE_STREET_DESCRIPTION } from '@/src/Arena/Manorsville/Description';
+import { SmartArenas } from '@/src/System/AI/External/Gemini/Smart_Arenas';
 
 export interface TransitionResult {
   nextArea: string;
@@ -364,11 +365,18 @@ export const handleTransitions = (
     }
     // West Gate 2 to AI-Generated Level
     if (direction === 'West' && nextX <= 20 && nextY >= 480 && nextY <= 520) {
-      const hasAIKey = !!(localStorage.getItem('GEMINI_API_KEY') || (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY);
+      const hasAIKey = !!(
+        localStorage.getItem('GEMINI_API_KEY') ||
+        localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
+        (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY
+      );
       if (hasAIKey) {
-        msg = "West Gate 2 unlocks and slides open. You enter the AI-Generated level!";
+        const activeArena = SmartArenas.ensureActiveArena(1);
+        const primarySector = activeArena.sectors[0];
+        const spawnWidth = primarySector?.widthFeet || 1600;
+        msg = `West Gate 2 unlocks and slides open. You enter ${activeArena.name} (${spawnWidth}ft by ${primarySector?.lengthFeet || 1200}ft)!`;
         nextArea = 'AIGeneratedLevel';
-        nextX_out = 1000;
+        nextX_out = Math.round(spawnWidth / 2);
         nextY_out = 20;
         isBlocked = false;
         return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };

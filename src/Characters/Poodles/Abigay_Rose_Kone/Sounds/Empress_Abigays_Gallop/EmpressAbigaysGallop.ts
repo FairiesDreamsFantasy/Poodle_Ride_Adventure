@@ -4,10 +4,13 @@
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playEmpressAbigaysGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean,
   area: string
 ) {
@@ -72,6 +75,11 @@ export function playEmpressAbigaysGallop(
     playThump(now, 0.25, 55);
     playThump(now + 0.08, 0.3, 50);
     playThump(now + 0.2, 0.5, 45);
+  } else if (surfaceType === 'carpet') {
+    // Indoor carpet/rug: Iconic 1-2-3 (400ms) cadence with viscoelastic pile damping
+    playCarpetStep(ctx, sfxConnector, now, 0.22, 55, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.08, 0.26, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.42, 45, hasReverb);
   } else {
     // Single grass swish per 400ms gallop movement/rhythm
     playGrassSwish(now, 0.6);

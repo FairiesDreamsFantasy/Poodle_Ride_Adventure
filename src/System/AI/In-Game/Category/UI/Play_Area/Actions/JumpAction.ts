@@ -92,7 +92,7 @@ export function executePoodleJump(context: JumpActionContext): void {
   const jumpingStateProps = { isJumping: true, isRunningJump: isRunning };
 
   if (isRunning) {
-    audio.playRunningJumpSound(area, 0, 0, 0, state.ridingAnimal);
+    audio.playRunningJumpSound(area, gridX, gridY, 0, state.ridingAnimal);
 
     // Forward translation during jump using rotation for continuous angle travel
     const jumpDistance = 35; // Calibrated to ensure 10ft range obstacles are fully cleared
@@ -181,7 +181,7 @@ export function executePoodleJump(context: JumpActionContext): void {
     }
   } else {
     setGameState(prev => ({ ...prev, ...jumpingStateProps }));
-    audio.playJumpSound(area, 0, 0, 0, state.ridingAnimal);
+    audio.playJumpSound(area, gridX, gridY, 0, state.ridingAnimal);
     if (state.notifications.jump) {
       announceToScreenReader('Jump Notification');
     }
@@ -198,7 +198,8 @@ export function executePoodleJump(context: JumpActionContext): void {
   const jumpDuration = isRunning ? 800 : 500;
 
   setTimeout(() => {
-    audio.playPoodleThump(area, 0, 0, 0, state.ridingAnimal); // Land thump
+    const latest = gameStateRef.current;
+    audio.playPoodleThump(latest.area || area, latest.gridX ?? gridX, latest.gridY ?? gridY, 0, state.ridingAnimal); // Land thump
     setGameState(prev => ({ ...prev, isJumping: false, isRunningJump: false }));
   }, jumpDuration);
 }

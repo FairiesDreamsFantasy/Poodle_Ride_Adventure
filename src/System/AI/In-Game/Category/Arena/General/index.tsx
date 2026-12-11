@@ -6,7 +6,9 @@
  * environmental acoustics based on registry blueprints.
  */
 
-import { ArenaRegistryConfig, AreaRegistryDefinition } from '@/src/System/Registry/AI/In-Game/Category/Arena';
+import { ArenaRegistryConfig } from '@/src/System/Registry/AI/In-Game/Category/Arena';
+import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place/General';
+import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound/ReverbProfileAI';
 
 export interface AreaMetrics {
   width: number;
@@ -24,50 +26,41 @@ export interface AcousticProfile {
 }
 
 /**
- * Formulates detailed area metrics from raw dimensions.
- * Calculates safety margins and render distance thresholds.
+ * Formulates detailed area metrics from PlaceResolverGeneralEngine (static + dynamic Smart Arenas).
+ * Eliminates hardcoded 2000x2000 generic fallbacks.
  */
 export const formulateAreaMetrics = (areaId: string): AreaMetrics => {
-  const area = ArenaRegistryConfig.areas.find(a => a.id === areaId);
-  
-  if (!area) {
-    // Zero-Fallback Policy: Return standard manor defaults if area is missing
-    return {
-      width: 2000,
-      height: 2000,
-      collisionMargin: 20,
-      renderThreshold: 5000,
-      isOutdoor: false,
-      material: 'Hardwood'
-    };
-  }
+  const place = PlaceResolverGeneralEngine.resolve(areaId);
+  const collisionMargin = Math.min(20, Math.max(4, Math.floor(Math.min(place.width, place.height) * 0.05)));
 
   return {
-    width: area.width,
-    height: area.height,
-    collisionMargin: 20, // Standardized safety buffer
-    renderThreshold: Math.max(area.width, area.height) * 1.5,
-    isOutdoor: area.isOutdoor,
-    material: area.material
+    width: place.width,
+    height: place.height,
+    collisionMargin,
+    renderThreshold: Math.max(place.width, place.height) * 1.5,
+    isOutdoor: place.isOutdoor,
+    material: place.material
   };
 };
 
 /**
- * Calculates environmental acoustic parameters based on area volume and material.
+ * Calculates environmental acoustic parameters based on dynamic area material and Eyring-Norris RT60 physics.
  */
 export const getEnvironmentalAcoustics = (areaId: string): AcousticProfile => {
-  const area = ArenaRegistryConfig.areas.find(a => a.id === areaId);
-  
-  if (!area) {
-    return { echoDelay: 150, reverbGain: 0.2, spatialPresence: 'Medium' };
-  }
+  const place = PlaceResolverGeneralEngine.resolve(areaId);
+  const dynamicSpec = ReverbProfileAI.resolveAreaSpec(areaId, place.width * 0.5, place.height * 0.5);
 
-  // Formulation based on material properties
-  switch (area.material) {
+  switch (place.material) {
     case 'Stone':
-      return { echoDelay: 300, reverbGain: 0.5, spatialPresence: 'High' };
+      return { echoDelay: Math.round(dynamicSpec.reverbProfile.delayTime * 1000) || 300, reverbGain: 0.5, spatialPresence: 'High' };
+    case 'Marble':
+    case 'CeramicTile':
+      return { echoDelay: Math.round(dynamicSpec.reverbProfile.delayTime * 1000) || 240, reverbGain: 0.45, spatialPresence: 'High' };
     case 'Hardwood':
       return { echoDelay: 150, reverbGain: 0.3, spatialPresence: 'Medium' };
+    case 'Carpet':
+    case 'Rug':
+      return { echoDelay: 75, reverbGain: 0.1, spatialPresence: 'Low' };
     case 'Grass':
     case 'Dirt':
       return { echoDelay: 50, reverbGain: 0.05, spatialPresence: 'Low' };
@@ -110,7 +103,8 @@ export const formulateWallDescription = (
   direction: 'North' | 'South' | 'East' | 'West'
 ): string => {
   const metrics = formulateAreaMetrics(areaId);
-  const areaName = ArenaRegistryConfig.areas.find(a => a.id === areaId)?.name || areaId;
+  const resolved = PlaceResolverGeneralEngine.resolve(areaId);
+  const areaName = ArenaRegistryConfig.areas.find(a => a.id === areaId)?.name || resolved.name || areaId;
   
   let distance = 0;
   switch (direction) {

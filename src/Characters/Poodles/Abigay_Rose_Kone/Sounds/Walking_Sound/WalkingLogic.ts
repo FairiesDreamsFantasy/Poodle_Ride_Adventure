@@ -4,10 +4,13 @@
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playNyhabinghiWalk(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -29,6 +32,9 @@ export function playNyhabinghiWalk(
 
     playThump(now, 0.2, 50);
     playThump(now + 0.25, 0.25, 45);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.18, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.25, 0.22, 45, hasReverb);
   } else {
     // Grass swish sounds
     const playSwish = (time: number, volume: number) => {

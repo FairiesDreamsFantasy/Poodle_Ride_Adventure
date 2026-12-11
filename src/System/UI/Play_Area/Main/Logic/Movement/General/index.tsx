@@ -67,19 +67,19 @@ export function handleMoveForward(
   const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
   const isTapped = isTappedOverride ?? false;
 
-  // Sound logic
+  // Sound logic (passing authentic player coordinates for coordinate-aware surface & rug acoustics)
   if (state.movementMode === 'Walk') {
-    audio.playPoodleWalk(state.area, 0, 0, 0, state.ridingAnimal);
+    audio.playPoodleWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
   } else if (state.movementMode === 'Slow Walk') {
-    audio.playPoodleSlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
+    audio.playPoodleSlowWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
   } else if (state.movementMode === 'Very Slow Walk') {
-    audio.playPoodleVerySlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
+    audio.playPoodleVerySlowWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
   } else if (state.movementMode === 'Trot' || state.movementMode === 'Canter' || isShift || state.movementMode === 'Gallop') {
-    audio.playPoodleGallop(state.area, 0, 0, 0, state.ridingAnimal);
+    audio.playPoodleGallop(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
   } else if (isTapped) {
-    audio.playPoodleScoot(state.area, 0, 0, 0, state.ridingAnimal);
+    audio.playPoodleScoot(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
   } else {
-    audio.playPoodleGallop(state.area, 0, 0, 0, state.ridingAnimal);
+    audio.playPoodleGallop(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
     if (state.isPositioningEnabled && state.area === 'Garden' && state.gridY < 100) {
       audio.playAmbientChimes(0, 0, 1);
     }
@@ -396,10 +396,10 @@ export function handleMoveReverse(ctx: MovementContext) {
   const state = gameStateRef.current;
   if (state.isJumping || !state.isPlaying) return;
 
-  if (state.movementMode === 'Walk') audio.playPoodleWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  else if (state.movementMode === 'Slow Walk') audio.playPoodleSlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  else if (state.movementMode === 'Very Slow Walk') audio.playPoodleVerySlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  else audio.playPoodleThump(state.area, 0, 0, 0, state.ridingAnimal);
+  if (state.movementMode === 'Walk') audio.playPoodleWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
+  else if (state.movementMode === 'Slow Walk') audio.playPoodleSlowWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
+  else if (state.movementMode === 'Very Slow Walk') audio.playPoodleVerySlowWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
+  else audio.playPoodleThump(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
 
   let { gridX, gridY, direction, area, doorwayStep, level } = state;
   let nextX = gridX;

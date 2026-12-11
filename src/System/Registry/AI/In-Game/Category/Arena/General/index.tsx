@@ -19,7 +19,7 @@ export interface AreaRegistryDefinition {
   name: string;
   width: number;
   height: number;
-  material: 'Hardwood' | 'Grass' | 'Carpet' | 'Stone' | 'Dirt' | 'Concrete';
+  material: 'Hardwood' | 'Grass' | 'Carpet' | 'Stone' | 'Dirt' | 'Concrete' | 'CeramicTile' | 'Marble' | 'Rug';
   isOutdoor: boolean;
 }
 
@@ -95,7 +95,7 @@ export const ArenaRegistryConfig: ArenaRegistryConfigType = {
     { id: 'AllisonsAmusementParkHouse', name: "Allison's Amusement Park House", width: 3000, height: 3000, material: 'Hardwood', isOutdoor: false },
     { id: 'GrandBallroom', name: 'Grand Ballroom', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
     { id: 'TheGrandPlayground', name: 'The Grand Playground', width: 2000, height: 2000, material: 'Grass', isOutdoor: true },
-    { id: 'SimulatedGardenArea', name: 'Simulated Garden Area', width: 2000, height: 2000, material: 'Grass', isOutdoor: true },
+    { id: 'SimulatedGardenArea', name: 'Simulated Garden Area', width: 2000, height: 2000, material: 'CeramicTile', isOutdoor: false },
     { id: 'GrandDiningRoom', name: 'Grand Dining Room', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
     { id: 'GrandDiningRoomExtra', name: 'Grand Dining Room Extra', width: 1000, height: 1000, material: 'Hardwood', isOutdoor: false },
     { id: 'GrandDiningRoomEast', name: 'Grand Dining Room East', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
@@ -153,8 +153,8 @@ export const ArenaRegistryConfig: ArenaRegistryConfigType = {
     { id: 'PixelGardenGallop_Course_7', name: 'Pixel Garden Gallop Course 7', width: 100, height: 1000, material: 'Grass', isOutdoor: true },
     { id: 'PixelGardenGallop_Course_8', name: 'Pixel Garden Gallop Course 8', width: 100, height: 1000, material: 'Grass', isOutdoor: true },
     { id: 'Adventure_Garden', name: 'Adventure Garden', width: 1000, height: 1000, material: 'Grass', isOutdoor: true },
-    { id: 'SelectorHouse', name: 'Selector House', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
-    { id: 'Selector_House', name: 'Selector House (Alt)', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
+    { id: 'SelectorHouse', name: 'Selector House', width: 2000, height: 2000, material: 'CeramicTile', isOutdoor: false },
+    { id: 'Selector_House', name: 'Selector House (Alt)', width: 2000, height: 2000, material: 'CeramicTile', isOutdoor: false },
     { id: 'Do_You_Remember_This', name: 'Do You Remember This', width: 15000, height: 400, material: 'Concrete', isOutdoor: true },
     { id: 'AIGeneratedLevel', name: 'AI Generated Level', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
     { id: 'MariasWarpCastle', name: "Maria's Warp Castle", width: 1000, height: 1000, material: 'Stone', isOutdoor: false },

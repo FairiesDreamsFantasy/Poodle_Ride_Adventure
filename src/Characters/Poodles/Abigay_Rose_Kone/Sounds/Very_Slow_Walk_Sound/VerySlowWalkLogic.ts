@@ -4,10 +4,13 @@
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playVerySlowWalk(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -42,6 +45,10 @@ export function playVerySlowWalk(
     sfxConnector(gain, hasReverb);
     osc.start(now + 0.3);
     osc.stop(now + 0.4);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.24, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.15, 0.24, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.3, 0.32, 46, hasReverb);
   } else {
     // Soft grass sound
     const bufferSize = ctx.sampleRate * 0.1;
