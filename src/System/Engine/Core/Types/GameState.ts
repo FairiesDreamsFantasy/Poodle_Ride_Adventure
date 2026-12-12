@@ -76,7 +76,7 @@ export interface GameState {
     automatedTurning: boolean;
     turningGranularity: '4-Direction' | '8-Direction' | '16-Direction' | 'Full';
   };
-  visualPrefs: 'Auto' | '2D' | 'Simulated3D' | '3D' | 'Hybrid' | '3DPlus' | 'Super3D' | 'Active3D';
+  visualPrefs: 'Auto' | '2D' | 'Simulated3D' | '3D' | 'Hybrid' | '3DPlus' | 'Super3D' | 'Active3D' | 'ThreeJS';
   // Look around state
   isLookingAround: boolean;
   lookRotation: number; // offset in degrees
@@ -122,7 +122,7 @@ export interface GameState {
   characterName: string;
   ridingAnimal: string;
   previousRidingAnimal: string;
-  poodleBarkType: 'Generic' | 'BOW';
+  poodleBarkType: 'Generic' | 'BOW' | 'Classic_A' | 'Classic' | string;
   // Poodle Selection Menu State
   isPoodleSelectionOpen: boolean;
   selectedPoodleIndex: number;

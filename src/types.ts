@@ -12,6 +12,52 @@ export const GAME_WIDTH = 1500;
 export const GAME_HEIGHT = 1000;
 export const TRUE_BLACK = '#000000';
 
+export interface RiderPOVSpec {
+  id?: string;
+  name?: string;
+  skinTone?: string;
+  sleeveColor?: string;
+  attireDescription?: string;
+  hasTiaraOrHeadgear?: boolean;
+  handOffsetX?: number;
+  handOffsetY?: number;
+  cameraHeightOffset?: number;
+  eyeLevelOffset?: number;
+  fieldOfView?: number;
+  handsSkinColor?: string;
+  handsSkinShadow?: string;
+  sleevesColor?: string;
+  sleevesShadow?: string;
+  sleevePattern?: string;
+  accentColor?: string;
+  hairColor?: string;
+  headgearType?: string;
+  outfitBaseColor?: string;
+  shoeColor?: string;
+  heightInches?: number;
+  isCompactRider?: boolean;
+}
+
+export interface RiderCharacter {
+  id: string;
+  name: string;
+  description?: string;
+  category: 'Babylon-Free' | 'Not_Yet_Categorized' | 'primary' | string;
+  skinTone?: string;
+  attire?: string;
+  height?: string;
+  ethnicity?: string;
+  heritage?: string;
+  hair?: string;
+  outfit?: string;
+  shoes?: string;
+  gender?: string;
+  skinColor?: string;
+  isBabylonFree?: boolean;
+  isCompactRider?: boolean;
+  povSpec?: RiderPOVSpec;
+}
+
 export interface GameState {
   score: number;
   enemiesKilled: number;
@@ -23,6 +69,11 @@ export interface GameState {
   viewMode: 'POV' | 'Rider';
   isExploring: boolean;
   activeQuestionId: string | null;
+  ridingAnimal?: string;
+  previousRidingAnimal?: string;
+  poodleBarkType?: 'BOW' | 'Classic_A' | 'Generic' | 'Classic' | string;
+  characterName?: string;
+  movementMode?: 'Gallop' | 'Walk' | 'Very Slow Walk';
   // Legacy properties for linter
   area?: string;
   hasSharedRabbit?: boolean;

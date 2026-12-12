@@ -49,8 +49,20 @@ export function startPlayAreaSession(params: StartSessionParams): void {
   const foyerDims = { width: foyerMetrics.width, height: foyerMetrics.height };
   const initialObstacles = generateObstacles('Foyer', foyerDims.height);
 
-  setGameState({
+  const chosenCharacter = currentState.characterName || 'Fairy-Rider';
+  const chosenAnimal = currentState.ridingAnimal || 'Abigay Rose Kone';
+  const isClassic = chosenAnimal.includes('Classic') || chosenAnimal === 'White Poodle';
+  const chosenBarkType = currentState.poodleBarkType || (isClassic ? 'Classic_A' : 'BOW');
+  const chosenMovementMode = isClassic ? 'Gallop' : (currentState.movementMode || 'Gallop');
+
+  setGameState(prev => ({
     ...INITIAL_STATE,
+    ...prev,
+    characterName: chosenCharacter,
+    ridingAnimal: chosenAnimal,
+    previousRidingAnimal: chosenAnimal,
+    poodleBarkType: chosenBarkType as any,
+    movementMode: chosenMovementMode,
     isPlaying: true,
     isGameOver: false,
     isPositioningEnabled: isPositioning,
@@ -62,18 +74,15 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     isStarted: true,
     viewMode,
     synthMode: selectedSynth
-  });
+  }));
 
   audio.setSynthMode(selectedSynth);
   setShowLanding(false);
 
-  const welcomeMsg = getDynamicWelcomeMessage(
-    currentState.characterName || 'Fairy-Rider',
-    currentState.ridingAnimal || 'Abigay Rose Kone'
-  );
+  const welcomeMsg = getDynamicWelcomeMessage(chosenCharacter, chosenAnimal);
   speak(welcomeMsg, 'EN_US');
   announceToScreenReader(welcomeMsg);
-  audio.playPoodleBark();
+  audio.playPoodleBark(0, 0, 0, 'Foyer', chosenAnimal, chosenBarkType);
 }
 
 export function syncCoinsForArea(

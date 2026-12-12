@@ -47,6 +47,8 @@ import { InventoryMenu } from '@/src/System/Registry/UI/Inventory';
 import { generateCoins, checkCoinCollection } from '@/src/System/Items/Coins';
 import { getWallDescription } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PoodleLandingPage } from '@/src/System/UI/Landing_Page';
+import { RiderSelectionScreen } from '@/src/System/UI/Rider_Selection_Screen';
+import { InitialMountSelectionScreen } from '@/src/System/UI/Initial_Mount_Selection_Screen';
 import { FinalScore } from '@/src/System/UI/Play_Area/Final_Score';
 import { triggerAmbientSounds } from '@/src/System/Engine/Scientific_Imports/A/Ambient';
 import { handleGoatSchedule } from '@/src/System/Engine/Scientific_Imports/G/Goat';
@@ -100,6 +102,10 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   }, [m, mt, speak]);
 
   const [showLanding, setShowLanding] = useState(true);
+  const [showRiderSelection, setShowRiderSelection] = useState(false);
+  const [showMountSelection, setShowMountSelection] = useState(false);
+  const [selectedRider, setSelectedRider] = useState<any>(null);
+  const [selectedMountOption, setSelectedMountOption] = useState<any>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [selectedBitMode] = useState<BitMode>('64-bit');
   const [isKeyboardModalOpen, setIsKeyboardModalOpen] = useState(false);
@@ -578,14 +584,14 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     );
   }
 
-  if (showLanding && !isEmbedded) {
+  if (showLanding && !isEmbedded && !showRiderSelection && !showMountSelection) {
     return (
       <>
         <PoodleLandingPage
           onStart={(selectedViewMode) => {
             setShowLanding(false);
-            setPendingState({ type: 'START_GAME', isBeta: false, viewMode: selectedViewMode });
-            setShowAd(true);
+            setShowRiderSelection(true);
+            setPendingState(prev => ({ ...(prev || {}), viewMode: selectedViewMode }));
           }}
           onBack={onBack}
           onOpenKeyboardModal={() => setIsKeyboardModalOpen(true)}
@@ -597,6 +603,53 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           onClose={() => setIsKeyboardModalOpen(false)}
         />
       </>
+    );
+  }
+
+  if (showRiderSelection && !isEmbedded) {
+    return (
+      <RiderSelectionScreen
+        initialSelectedRider={selectedRider}
+        onSelectRider={(rider) => {
+          setSelectedRider(rider);
+          setGameState(prev => ({ ...prev, characterName: rider.name }));
+          setShowRiderSelection(false);
+          setShowMountSelection(true);
+        }}
+        onBack={() => {
+          setShowRiderSelection(false);
+          setShowLanding(true);
+        }}
+      />
+    );
+  }
+
+  if (showMountSelection && !isEmbedded) {
+    return (
+      <InitialMountSelectionScreen
+        selectedRider={selectedRider}
+        onSelectMount={(mount) => {
+          setSelectedMountOption(mount);
+          setGameState(prev => ({
+            ...prev,
+            ridingAnimal: mount.name,
+            previousRidingAnimal: mount.name,
+            poodleBarkType: mount.barkType,
+            movementMode: mount.movementMode
+          }));
+          setShowMountSelection(false);
+          setPendingState(prev => ({
+            type: 'START_GAME',
+            isBeta: false,
+            viewMode: prev?.viewMode || 'Rider'
+          }));
+          setShowAd(true);
+        }}
+        onBack={() => {
+          setShowMountSelection(false);
+          setShowRiderSelection(true);
+        }}
+      />
     );
   }
 
