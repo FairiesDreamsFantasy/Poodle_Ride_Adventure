@@ -134,6 +134,17 @@ function verifyConfigurations() {
     assertNotIncludes(deployYml, '.github/workflows/deploy.yml', '- main', 'deploy.yml push trigger must not run automated commits on main');
   }
 
+  const actionsLock = readText('.github/workflows/actions.lock');
+  if (actionsLock) {
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "version: 'v0.0.3'", 'actions.lock schema version must remain v0.0.3');
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "'.github/workflows/ci.yml':", 'actions.lock must track ci.yml');
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "'.github/workflows/deploy.yml':", 'actions.lock must track deploy.yml');
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "'actions/checkout@v4':", 'actions.lock must pin actions/checkout@v4');
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'", 'actions/checkout@v4 immutable SHA pin');
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "'actions/setup-node@v4':", 'actions.lock must pin actions/setup-node@v4');
+    assertIncludes(actionsLock, '.github/workflows/actions.lock', "commit: 'sha1-49933ea5288caeca8642d1e84afbd3f7d6820020'", 'actions/setup-node@v4 immutable SHA pin');
+  }
+
   // 8. package.json <-> package-lock.json sync guard (prevents npm ci EUSAGE failures)
   const lockRaw = readText('package-lock.json');
   if (pkgRaw && lockRaw) {
