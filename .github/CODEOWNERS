@@ -3,6 +3,7 @@
 
 /.github/                                  @FairiesDreamsFantasy
 /.github/workflows/                        @FairiesDreamsFantasy
+/.github/workflows/actions.lock            @FairiesDreamsFantasy
 /package.json                              @FairiesDreamsFantasy
 /package-lock.json                         @FairiesDreamsFantasy
 /bun.lock                                  @FairiesDreamsFantasy
