@@ -10,8 +10,11 @@ export * from '../Arena/Template';
 import { SmartArenaAIgenerator } from './Generator';
 import { SmartArenaOfflineGenerator } from './Offline';
 
+export { SmartArenaAIgenerator as SmartArenaAIGenerator };
+
 export class SmartArenas extends SmartArenaAIgenerator {
   public static generateOfflineProceduralArena = SmartArenaOfflineGenerator.generateOfflineProceduralArena;
+  public static generateFromTemplate = SmartArenaOfflineGenerator.generateFromTemplate;
 }
 
 export default SmartArenas;

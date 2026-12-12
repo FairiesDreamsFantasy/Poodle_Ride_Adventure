@@ -47,24 +47,45 @@ function isPointInsideShape(x: number, y: number, shape: SurfaceShapeSpec): bool
 }
 
 function mapMaterialToSurfaceId(material?: string, areaId?: string): string {
-  const mat = (material || '').toLowerCase();
-  if (mat === 'ceramictile' || mat === 'ceramic_tile') return 'ceramic_tile';
+  const mat = (material || '').toLowerCase().replace(/[\s-]+/g, '_');
+  if (mat === 'ceramictile' || mat === 'ceramic_tile' || mat === 'ceramic' || mat === 'tile') return 'ceramic_tile';
   if (mat === 'marble') return 'marble';
+  if (mat === 'cowhide_rug') return 'cowhide_rug';
+  if (mat === 'tatami') return 'tatami';
   if (mat === 'rug') return 'rug';
   if (mat === 'carpet') return 'carpet';
   if (mat === 'hardwood') return 'hardwood';
+  if (mat === 'wood') return 'wood';
+  if (mat === 'deck') return 'deck';
+  if (mat === 'slate') return 'slate';
+  if (mat === 'basalt') return 'basalt';
+  if (mat === 'limestone') return 'limestone';
+  if (mat === 'granite') return 'granite';
   if (mat === 'stone') return 'stone';
-  if (mat === 'grass') return 'grass';
-  if (mat === 'dirt') return 'dirt';
+  if (mat === 'cobblestone' || mat === 'brick') return 'cobblestone';
+  if (mat === 'asphalt') return 'asphalt';
   if (mat === 'concrete') return 'concrete';
+  if (mat === 'metal_grate') return 'metal_grate';
+  if (mat === 'grass') return 'grass';
+  if (mat === 'soil') return 'soil';
+  if (mat === 'dirt') return 'dirt';
+  if (mat === 'gravel') return 'gravel';
+  if (mat === 'mulch') return 'mulch';
+  if (mat === 'moss') return 'moss';
+  if (mat === 'peat') return 'peat';
+  if (mat === 'silt') return 'silt';
+  if (mat === 'sand') return 'sand';
+  if (mat === 'snow') return 'snow';
+  if (mat === 'ice') return 'ice';
 
   const id = (areaId || '').toLowerCase();
   if (id === 'simulatedgardenarea' || id === 'simulated_garden_area') return 'ceramic_tile';
   if (id.includes('pixelgardengallop')) return 'grass';
-  if (id.includes('garden') && !id.includes('simulated')) return 'grass';
+  if (id.includes('garden') && !id.includes('simulated')) return 'dirt';
   if (id.includes('storybook')) return 'hardwood';
   if (id.includes('cave') || id.includes('castle')) return 'stone';
   if (id.includes('street') || id.includes('asphalt')) return 'asphalt';
+  if (id.includes('sidewalk') || id.includes('concrete')) return 'concrete';
   return 'hardwood';
 }
 

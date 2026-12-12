@@ -1,0 +1,18 @@
+# Locked Build, Workflow, Dependency & Architecture Protection (Anti-Drift)
+# Prevents unreviewed edits to GitHub workflows, lockfiles, and core build configs.
+
+/.github/                                  @FairiesDreamsFantasy
+/.github/workflows/                        @FairiesDreamsFantasy
+/package.json                              @FairiesDreamsFantasy
+/package-lock.json                         @FairiesDreamsFantasy
+/bun.lock                                  @FairiesDreamsFantasy
+/vite.config.ts                            @FairiesDreamsFantasy
+/tsconfig.json                             @FairiesDreamsFantasy
+/server.ts                                 @FairiesDreamsFantasy
+/public/sw.js                              @FairiesDreamsFantasy
+/.cpanel.yml                               @FairiesDreamsFantasy
+/scripts/verify_build_config.mjs           @FairiesDreamsFantasy
+/scripts/ensure_workspace_integrity.mjs    @FairiesDreamsFantasy
+/scripts/deploy_cpanel.sh                  @FairiesDreamsFantasy
+/AGENTS.md                                 @FairiesDreamsFantasy
+/PROTECTIONS_NOTICES.md                    @FairiesDreamsFantasy

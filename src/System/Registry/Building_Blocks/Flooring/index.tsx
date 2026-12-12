@@ -37,6 +37,24 @@ const MATERIAL_SPECS: Record<string, FlooringMaterialSpec> = {
     restitution: 0.72,
     resonanceProfile: SurfaceImpactResonance.getProfile('marble'),
   },
+  wood: {
+    id: 'wood',
+    label: 'Finished Timber Planks',
+    category: 'wood',
+    isHardSurface: true,
+    frictionCoefficient: 0.77,
+    restitution: 0.45,
+    resonanceProfile: SurfaceImpactResonance.getProfile('wood'),
+  },
+  deck: {
+    id: 'deck',
+    label: 'Solid Wood Porch Decking',
+    category: 'wood',
+    isHardSurface: true,
+    frictionCoefficient: 0.79,
+    restitution: 0.42,
+    resonanceProfile: SurfaceImpactResonance.getProfile('deck'),
+  },
   hardwood: {
     id: 'hardwood',
     label: 'Oak Hardwood Flooring',
@@ -99,6 +117,33 @@ const MATERIAL_SPECS: Record<string, FlooringMaterialSpec> = {
     frictionCoefficient: 0.80,
     restitution: 0.64,
     resonanceProfile: SurfaceImpactResonance.getProfile('slate'),
+  },
+  basalt: {
+    id: 'basalt',
+    label: 'Dense Volcanic Basalt',
+    category: 'stone',
+    isHardSurface: true,
+    frictionCoefficient: 0.83,
+    restitution: 0.66,
+    resonanceProfile: SurfaceImpactResonance.getProfile('basalt'),
+  },
+  limestone: {
+    id: 'limestone',
+    label: 'Sedimentary Limestone',
+    category: 'stone',
+    isHardSurface: true,
+    frictionCoefficient: 0.81,
+    restitution: 0.61,
+    resonanceProfile: SurfaceImpactResonance.getProfile('limestone'),
+  },
+  granite: {
+    id: 'granite',
+    label: 'Crystalline Granite',
+    category: 'stone',
+    isHardSurface: true,
+    frictionCoefficient: 0.79,
+    restitution: 0.70,
+    resonanceProfile: SurfaceImpactResonance.getProfile('granite'),
   },
   concrete: {
     id: 'concrete',
@@ -172,6 +217,60 @@ const MATERIAL_SPECS: Record<string, FlooringMaterialSpec> = {
     restitution: 0.22,
     resonanceProfile: SurfaceImpactResonance.getProfile('mulch'),
   },
+  moss: {
+    id: 'moss',
+    label: 'Velvet Forest Moss',
+    category: 'outdoor',
+    isHardSurface: false,
+    frictionCoefficient: 0.91,
+    restitution: 0.16,
+    resonanceProfile: SurfaceImpactResonance.getProfile('moss'),
+  },
+  peat: {
+    id: 'peat',
+    label: 'Compressed Peat Substrate',
+    category: 'outdoor',
+    isHardSurface: false,
+    frictionCoefficient: 0.90,
+    restitution: 0.18,
+    resonanceProfile: SurfaceImpactResonance.getProfile('peat'),
+  },
+  silt: {
+    id: 'silt',
+    label: 'Fine Riverbed Silt',
+    category: 'outdoor',
+    isHardSurface: false,
+    frictionCoefficient: 0.84,
+    restitution: 0.22,
+    resonanceProfile: SurfaceImpactResonance.getProfile('silt'),
+  },
+  sand: {
+    id: 'sand',
+    label: 'Granular Coastal Sand',
+    category: 'outdoor',
+    isHardSurface: false,
+    frictionCoefficient: 0.79,
+    restitution: 0.15,
+    resonanceProfile: SurfaceImpactResonance.getProfile('sand'),
+  },
+  snow: {
+    id: 'snow',
+    label: 'Fresh Powder Snow',
+    category: 'outdoor',
+    isHardSurface: false,
+    frictionCoefficient: 0.74,
+    restitution: 0.10,
+    resonanceProfile: SurfaceImpactResonance.getProfile('snow'),
+  },
+  ice: {
+    id: 'ice',
+    label: 'Glacial Packed Ice',
+    category: 'outdoor',
+    isHardSurface: true,
+    frictionCoefficient: 0.18,
+    restitution: 0.68,
+    resonanceProfile: SurfaceImpactResonance.getProfile('ice'),
+  },
   metal_grate: {
     id: 'metal_grate',
     label: 'Steel Walkway Grate',
@@ -188,7 +287,9 @@ export function resolveFlooringMaterialSpec(surfaceId: string): FlooringMaterial
   if (MATERIAL_SPECS[key]) return MATERIAL_SPECS[key];
   if (key.includes('ceramic') || key.includes('tile')) return MATERIAL_SPECS.ceramic_tile;
   if (key.includes('marble')) return MATERIAL_SPECS.marble;
-  if (key.includes('wood') || key.includes('oak') || key.includes('parquet')) return MATERIAL_SPECS.hardwood;
+  if (key.includes('deck')) return MATERIAL_SPECS.deck;
+  if (key.includes('hardwood') || key.includes('oak') || key.includes('parquet')) return MATERIAL_SPECS.hardwood;
+  if (key.includes('wood')) return MATERIAL_SPECS.wood;
   if (key.includes('cowhide')) return MATERIAL_SPECS.cowhide_rug;
   if (key.includes('rug')) return MATERIAL_SPECS.rug;
   if (key.includes('carpet')) return MATERIAL_SPECS.carpet;
@@ -196,10 +297,20 @@ export function resolveFlooringMaterialSpec(surfaceId: string): FlooringMaterial
   if (key.includes('asphalt') || key.includes('street')) return MATERIAL_SPECS.asphalt;
   if (key.includes('concrete') || key.includes('sidewalk')) return MATERIAL_SPECS.concrete;
   if (key.includes('cobble') || key.includes('brick')) return MATERIAL_SPECS.cobblestone;
-  if (key.includes('slate') || key.includes('stone') || key.includes('basalt')) return MATERIAL_SPECS.stone;
+  if (key.includes('slate')) return MATERIAL_SPECS.slate;
+  if (key.includes('basalt')) return MATERIAL_SPECS.basalt;
+  if (key.includes('limestone')) return MATERIAL_SPECS.limestone;
+  if (key.includes('granite')) return MATERIAL_SPECS.granite;
+  if (key.includes('stone')) return MATERIAL_SPECS.stone;
   if (key.includes('grass') || key.includes('clover') || key.includes('turf')) return MATERIAL_SPECS.grass;
   if (key.includes('gravel')) return MATERIAL_SPECS.gravel;
   if (key.includes('mulch') || key.includes('pine')) return MATERIAL_SPECS.mulch;
+  if (key.includes('moss')) return MATERIAL_SPECS.moss;
+  if (key.includes('peat')) return MATERIAL_SPECS.peat;
+  if (key.includes('silt')) return MATERIAL_SPECS.silt;
+  if (key.includes('sand')) return MATERIAL_SPECS.sand;
+  if (key.includes('snow')) return MATERIAL_SPECS.snow;
+  if (key.includes('ice')) return MATERIAL_SPECS.ice;
   if (key.includes('dirt')) return MATERIAL_SPECS.dirt;
   if (key.includes('metal') || key.includes('grate')) return MATERIAL_SPECS.metal_grate;
   return MATERIAL_SPECS.soil;

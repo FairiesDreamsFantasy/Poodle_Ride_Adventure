@@ -108,24 +108,56 @@ function verifyConfigurations() {
     assertIncludes(deploySh, 'scripts/deploy_cpanel.sh', 'Poodle_Ride_Adventure/index.html', 'cPanel script must deploy from Poodle_Ride_Adventure/');
   }
 
-  // 7. GitHub Actions workflow compatibility (main status checks vs Stable auto-builds)
+  // 7. GitHub Actions workflow compatibility & CODEOWNERS (anti-drift)
+  const codeowners = readText('.github/CODEOWNERS');
+  if (codeowners) {
+    assertIncludes(codeowners, '.github/CODEOWNERS', '/.github/', 'CODEOWNERS must protect .github directory');
+    assertIncludes(codeowners, '.github/CODEOWNERS', '/package-lock.json', 'CODEOWNERS must protect package-lock.json');
+  }
+
   const ciYml = readText('.github/workflows/ci.yml');
   if (ciYml) {
     assertIncludes(ciYml, '.github/workflows/ci.yml', 'pull_request:', 'main ruleset PR check trigger');
     assertIncludes(ciYml, '.github/workflows/ci.yml', '- main', 'main branch status check coverage');
     assertIncludes(ciYml, '.github/workflows/ci.yml', 'contents: read', 'CI status workflow must remain read-only on main');
     assertIncludes(ciYml, '.github/workflows/ci.yml', 'name: Verify Build & Config Lock', 'stable status check job name');
+    assertIncludes(ciYml, '.github/workflows/ci.yml', "node-version: '22'", 'ci.yml Node.js version locked to 22');
   }
 
   const deployYml = readText('.github/workflows/deploy.yml');
   if (deployYml) {
     assertIncludes(deployYml, '.github/workflows/deploy.yml', '- Stable', 'automated build pipeline targets Stable branch');
     assertIncludes(deployYml, '.github/workflows/deploy.yml', 'TARGET_BRANCH="Stable"', 'automated build commits locked to Stable branch');
+    assertIncludes(deployYml, '.github/workflows/deploy.yml', "node-version: '22'", 'deploy.yml Node.js version locked to 22');
+    assertIncludes(deployYml, '.github/workflows/deploy.yml', 'Setup Node.js 22', 'deploy.yml Node.js step label aligned with Node 22');
     assertNotIncludes(deployYml, '.github/workflows/deploy.yml', 'HEAD:main', 'deploy.yml must never push automated commits to main');
     assertNotIncludes(deployYml, '.github/workflows/deploy.yml', '- main', 'deploy.yml push trigger must not run automated commits on main');
   }
 
-  // 8. Check for leftover outdated zip or shadow build folder
+  // 8. package.json <-> package-lock.json sync guard (prevents npm ci EUSAGE failures)
+  const lockRaw = readText('package-lock.json');
+  if (pkgRaw && lockRaw) {
+    try {
+      const pkg = JSON.parse(pkgRaw);
+      const lock = JSON.parse(lockRaw);
+      const rootPkgDeps = lock.packages?.['']?.dependencies || {};
+      const rootPkgDevDeps = lock.packages?.['']?.devDependencies || {};
+      for (const [dep, spec] of Object.entries(pkg.dependencies || {})) {
+        if (rootPkgDeps[dep] !== spec) {
+          errors.push(`[DRIFT] package-lock.json out of sync for dependency "${dep}": package.json="${spec}", package-lock.json="${rootPkgDeps[dep]}"`);
+        }
+      }
+      for (const [dep, spec] of Object.entries(pkg.devDependencies || {})) {
+        if (rootPkgDevDeps[dep] !== spec) {
+          errors.push(`[DRIFT] package-lock.json out of sync for devDependency "${dep}": package.json="${spec}", package-lock.json="${rootPkgDevDeps[dep]}"`);
+        }
+      }
+    } catch (err) {
+      errors.push(`[DRIFT] package-lock.json: invalid JSON (${err.message})`);
+    }
+  }
+
+  // 9. Check for leftover outdated zip or shadow build folder
   if (fs.existsSync(path.join(rootDir, 'poodle-ride-adventure.zip'))) {
     console.warn('⚠️ [WARNING] Outdated root archive poodle-ride-adventure.zip is present in workspace (delete from GitHub main to prevent re-sync).');
   }
