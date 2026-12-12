@@ -17,8 +17,6 @@ export const KeyboardCommandsModal: React.FC<KeyboardCommandsModalProps> = ({ is
     { keys: ['Space'], action: 'Jump' },
     { keys: ['P'], action: 'Pet Poodle' },
     { keys: ['T'], action: 'View Mode (Rider/POV)' },
-    { keys: ['R'], action: 'Mount Description' },
-    { keys: ['Shift', 'R'], action: 'Rider Description' },
     { keys: ['L'], action: 'Lean Forward' },
     { keys: ['C'], action: 'Grasp Collar' },
     { keys: ['H'], action: 'Show Love' },

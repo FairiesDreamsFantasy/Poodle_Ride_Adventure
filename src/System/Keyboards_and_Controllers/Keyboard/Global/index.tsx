@@ -1,9 +1,6 @@
 import { InputContext } from '../../../InputTypes';
 import { getSystemStatusDescription } from '../../../Engine/Scientific_Imports/S/SystemStatus';
 import { handleWorldInteraction } from '../Common/Interactions';
-import { RIDER_CHARACTERS, FAIRY_RIDER } from '@/src/Characters/Riders/Index';
-import { RiderNarrationEngine } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Riders';
-import { getPoodleNarration } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Animal/Poodle';
 
 /**
  * Global keyboard shortcuts and toggles.
@@ -47,27 +44,6 @@ export const handleGlobalHotkeys = (e: KeyboardEvent, ctx: InputContext): boolea
     setGameState(prev => ({ ...prev, viewMode: nextMode }));
     speak(`View mode toggled to ${nextMode === 'Rider' ? 'Rider View' : 'POV View'}`);
     return true;
-  }
-
-  // Key R: Mount (r) and Rider (Shift-R) Accessibility Narration
-  if (e.code === 'KeyR') {
-    if (state.isInventoryOpen || state.isPaused) return true;
-    if (isShift) {
-      const matchedRider = RIDER_CHARACTERS.find(
-        r => r.name.toLowerCase() === (state.characterName || '').toLowerCase() ||
-             (r.id && r.id.toLowerCase() === (state.characterName || '').toLowerCase())
-      ) || FAIRY_RIDER;
-      const spoken = RiderNarrationEngine.compileRiderPersonProfile(matchedRider);
-      speak(spoken);
-      announceToScreenReader(spoken);
-      return true;
-    } else {
-      const profile = getPoodleNarration(state.ridingAnimal);
-      const spoken = profile ? profile.fullBio : `You are currently riding ${state.ridingAnimal}.`;
-      speak(spoken);
-      announceToScreenReader(spoken);
-      return true;
-    }
   }
 
   // Key L: Lean (Standardized)

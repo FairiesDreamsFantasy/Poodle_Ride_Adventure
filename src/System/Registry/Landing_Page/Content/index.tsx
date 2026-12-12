@@ -48,8 +48,8 @@ export const LandingPageContent: React.FC = () => {
       <section className="space-y-4">
         <h2 className="text-xl font-bold text-pink-400 uppercase italic">Rider's Perspective</h2>
         <div className="bg-stone-900/50 p-4 rounded-xl border border-white/5 text-stone-300 space-y-2">
-          <p>As you ride atop your poodle partner, you'll feel the rhythmic gallop that defines majestic movement. From your high vantage point perched in the saddle, the world takes on an expansive, sovereign scale. Each mount features handcrafted tiaras, gemstones, and collars that shimmer with authentic mirror shines.</p>
-          <p>Your hands are securely placed on thick fur, or grasping the collar adorned with horizontal diamonds. The fused appearance of your legs with the poodle fur ensures a stable, honorable ride as you navigate expansive foyers, gardens, and adventure paths.</p>
+          <p>As you ride atop Abigay, you'll feel the rhythmic 1-2-3 gallop that defines her majestic movement. From your high vantage point, 10 feet in the air, the world takes on a new scale. You can see the intricate details of her pink tiara and the shimmering heart-shaped gem that catches the light.</p>
+          <p>Your hands are securely placed on her soft, thick fur, or grasping her pink collar with its horizontal white diamonds. The fused appearance of your legs with her fur ensures a stable and comfortable ride as you navigate the expansive foyer and garden.</p>
         </div>
       </section>
 
@@ -57,7 +57,7 @@ export const LandingPageContent: React.FC = () => {
         <h2 className="text-xl font-bold text-pink-400 uppercase italic">Environmental Immersion</h2>
         <div className="bg-stone-900/50 p-4 rounded-xl border border-white/5 text-stone-300 space-y-2">
           <p>The environment is designed to be as immersive as the ride itself. The pink and white checked ceramic flooring of the foyer provides a striking contrast to the lush green of the garden. At night, the sky transforms into an "Ultra Black" canvas, dotted with vibrant stars and illuminated by a large, glowing moon.</p>
-          <p>The ambient sounds of the street to the north and the gentle rustle of the garden plants create a living, breathing world. Every detail is crafted for a high-quality, accessible, keyboard-first experience.</p>
+          <p>The ambient sounds of the street to the north and the gentle rustle of the garden plants create a living, breathing world. Whether you're exploring the grand tapestry in the foyer or galloping through the garden, every detail is crafted for a high-quality, accessible experience.</p>
         </div>
       </section>
 
@@ -65,17 +65,19 @@ export const LandingPageContent: React.FC = () => {
         <h2 className="text-xl font-bold text-pink-400 uppercase italic">Core Developer's Comments</h2>
         <div className="bg-stone-900/50 p-4 rounded-xl border border-white/5 italic text-stone-300 space-y-2">
           <p>"{POODLE_CORE.developerComments.dream}"</p>
-          <p>"This game has evolved into a sovereign universe featuring multiple crafted poodles, vintage classic mounts, and a diverse family of Babylon-Free riders. Quality craftsmanship and computer science remain our highest priority."</p>
-          <p className="text-right text-pink-500 font-bold">— Fairy-Rider (Core Developer & Artist)</p>
+          <p>"{POODLE_CORE.developerComments.status}"</p>
+          <p className="text-right text-pink-500 font-bold">— {POODLE_CORE.developerComments.role}</p>
         </div>
       </section>
 
       <div className="space-y-4">
+        <p>{POODLE_CORE.developerComments.gameDescription}</p>
         <p>
-          Poodle Ride Adventure welcomes you into an expansive world where riders choose their own sovereign path. Select from diverse Babylon-Free riders—including Fairy-Rider, Mary, Edward, George Blake, Angela Blake, Sean White, Shannon White, and Femmy—and pair up with your chosen steed from our Crafted registry (Abigay Rose Kone, Anninne-Amelia Rose Julisus, Abigail Marigold Kenyatta, Dymond Daisy Qin-Reynolds) or the classic vintage White Poodle.
+          This path allows you to start an adventure within "Poodle Ride Adventure" and practice your poodle riding skills. 
+          Typically, you go through the Adventure house first, an expansive house that is designed to be extensive, and get started with an adventure as you, the Fairy-Rider, ride <a href="https://wiki.fairiesdreamsfantasy.com/abigay_kone" target="_blank" rel="noopener noreferrer" className="text-pink-500 hover:underline font-bold">Abigay Rose Kone</a>, a massive white poodle standing 6 feet tall at the shoulder, with her head perched on top of her neck reaching 9 feet, and 10 feet tall at the tip of her tiara. She is a massive 8 feet long and 50 inches wide, providing a sturdy and majestic ride.
         </p>
         <p>
-          Take your time exploring the Grand Foyer, navigating the expansive house, or practicing precision courses along the adventure paths.
+          However; this path is going to have expansive places where you can go through as a course, and you can use these paths that are fun to gallop along.
         </p>
       </div>
 
