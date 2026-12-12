@@ -20,6 +20,7 @@ export function hasPlayerGeminiKey(): boolean {
   return getPlayerGeminiKey().length > 0;
 }
 
+export const isPlayerGeminiAvailable = (): boolean => hasPlayerGeminiKey();
 export const isGeminiAvailable = hasPlayerGeminiKey();
 
 function getOptionalUserKeyHeader(): Record<string, string> {

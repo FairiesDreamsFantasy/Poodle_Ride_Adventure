@@ -59,13 +59,19 @@ async function startServer() {
       if (systemInstruction) config.systemInstruction = String(systemInstruction);
       if (responseMimeType) config.responseMimeType = String(responseMimeType);
 
-      if (thinkingLevel === "LOW") config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+      const targetModel = String(model || "gemini-4-hydrogen");
+      const isGemini4Series = /^gemini-4-(?:hydrogen|neon|argon|carbon)\b/i.test(targetModel);
+      if (thinkingLevel === "MINIMAL") {
+        config.thinkingConfig = {
+          thinkingLevel: isGemini4Series ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL,
+        };
+      } else if (thinkingLevel === "LOW") config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
       else if (thinkingLevel === "MEDIUM") config.thinkingConfig = { thinkingLevel: ThinkingLevel.MEDIUM };
       else if (thinkingLevel === "HIGH") config.thinkingConfig = { thinkingLevel: ThinkingLevel.HIGH };
       else if (thinkingLevel === "XHIGH") config.thinkingConfig = { thinkingLevel: ThinkingLevel.XHIGH };
 
       const response = await client.models.generateContent({
-        model: String(model || "gemini-4-hydrogen"),
+        model: targetModel,
         contents: activeContents,
         ...(Object.keys(config).length > 0 ? { config } : {}),
       });
@@ -130,14 +136,15 @@ async function startServer() {
         },
       });
 
-      const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      const audioPart = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      const base64Audio = audioPart?.data;
       if (!base64Audio) {
         return res.status(502).json({ error: "No audio data returned by Gemini TTS." });
       }
 
       return res.json({
         audioBase64: base64Audio,
-        mimeType: "audio/wav",
+        mimeType: audioPart?.mimeType || "audio/wav",
         model: ttsModel,
       });
     } catch (err: any) {

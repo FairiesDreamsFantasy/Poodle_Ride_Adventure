@@ -15,7 +15,10 @@ export class SpecialEffectsEngine {
   public resolveSurfaceProfile(surfaceName: string): SurfaceAcousticProfile {
     const key = (surfaceName || 'soil').toLowerCase().replace(/[\s-]/g, '_');
     if (PHYSICAL_SURFACE_PROFILES[key]) return PHYSICAL_SURFACE_PROFILES[key];
-    for (const [id, profile] of Object.entries(PHYSICAL_SURFACE_PROFILES)) {
+    const sortedProfiles = Object.entries(PHYSICAL_SURFACE_PROFILES).sort(
+      ([a], [b]) => b.length - a.length
+    );
+    for (const [id, profile] of sortedProfiles) {
       if (key.includes(id)) return profile;
     }
     if (key.includes('cowhide')) return PHYSICAL_SURFACE_PROFILES.cowhide_rug;
@@ -26,7 +29,11 @@ export class SpecialEffectsEngine {
     if (key.includes('tile') || key.includes('foyer')) return PHYSICAL_SURFACE_PROFILES.ceramic_tile;
     if (key.includes('wood') || key.includes('deck')) return PHYSICAL_SURFACE_PROFILES.hardwood;
     if (key.includes('street') || key.includes('road')) return PHYSICAL_SURFACE_PROFILES.asphalt;
-    if (key.includes('stone') || key.includes('rock')) return PHYSICAL_SURFACE_PROFILES.slate;
+    if (key.includes('slate')) return PHYSICAL_SURFACE_PROFILES.slate;
+    if (key.includes('basalt')) return PHYSICAL_SURFACE_PROFILES.basalt;
+    if (key.includes('limestone')) return PHYSICAL_SURFACE_PROFILES.limestone;
+    if (key.includes('granite')) return PHYSICAL_SURFACE_PROFILES.granite;
+    if (key.includes('stone') || key.includes('rock')) return PHYSICAL_SURFACE_PROFILES.stone;
     if (key.includes('dirt') || key.includes('loam')) return PHYSICAL_SURFACE_PROFILES.dirt;
     return PHYSICAL_SURFACE_PROFILES.soil;
   }

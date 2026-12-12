@@ -452,3 +452,13 @@
 - **Audible Substrate Layering Science (`SpecialEffectsEngine.ts`, `LayeredSurfaceAI.ts`, `AREA_SURFACE_BLUEPRINTS`)**:
   - Calibrated center carpet zones in `SimulatedGardenArea` (`simulated_garden_center_carpet`, radius `350 ft` at `X: 1000, Y: 1000`, `topSurfaceId: 'carpet'`) and `RuggedPlayField` (`rugged_center_rug`, radius `300 ft` at `X: 1000, Y: 1000`, `topSurfaceId: 'rug'`) over solid `ceramic_tile` subfloors with `0.36–0.38` coupling.
   - Elevated substrate layer transmission (`substrateThudGain` to `0.12–0.18`) and coupled subfloor resonance synthesis (`0.72 * targetSubFreq` thud + mechanical firmness pulse for hard subfloors) so the solid tile beneath the carpet is audibly present on every stride without distorting core poodle synth timbres.
+
+
+## 45. CI/CD Lockfile Integrity, `.github/CODEOWNERS` & Anti-Drift Safeguards
+- **Dependency & Workflow Anti-Drift (`package-lock.json`, `.github/CODEOWNERS`, `scripts/verify_build_config.mjs`)**:
+  - Regenerated `package-lock.json` to match `package.json` (`@google/genai@^3.9.0` and transitive dependencies), resolving GitHub Actions `npm ci` (`EUSAGE`) failures on `main` and `Stable`.
+  - Added `.github/CODEOWNERS` protecting `.github/`, `.github/workflows/`, `package.json`, `package-lock.json`, `bun.lock`, `vite.config.ts`, `tsconfig.json`, `server.ts`, `public/sw.js`, `.cpanel.yml`, `scripts/*`, `AGENTS.md`, and `PROTECTIONS_NOTICES.md`.
+  - Extended `scripts/verify_build_config.mjs` to enforce `.github/CODEOWNERS`, Node.js `22` alignment across `ci.yml` and `deploy.yml`, and `package.json` <-> `package-lock.json` dependency synchronization.
+- **Runtime & Surface Resolver Safeguards (`Flooring/index.tsx`, `Surface/General.ts`, `SpecialEffectsEngine.ts`, `SoundManager.ts`, `Smart_Arenas/index.tsx`, `server.ts`, `Insert_AI`)**:
+  - Completed `MATERIAL_SPECS`, `resolveFlooringMaterialSpec`, and `mapMaterialToSurfaceId` with explicit branches for every physical material (`basalt`, `limestone`, `granite`, `slate`, `wood`, `deck`, `moss`, `peat`, `silt`, `sand`, `snow`, `ice`, etc.), eliminating `slate`/`hardwood` collapse and routing un-blueprinted outdoor gardens to compacted `'dirt'`.
+  - Added function existence guards in `SoundManager.playWithSynth`, exported `SmartArenaAIGenerator` and `SmartArenas.generateFromTemplate`, propagated `inlineData.mimeType` and safe `ThinkingLevel.MINIMAL` handling in `server.ts`, and synchronized both Insert AI modals (`GEMINI_API_KEY` and `GEMINI_API_KEY_OVERRIDE`) while preserving the player BYOK key field for AI-Generated arenas.

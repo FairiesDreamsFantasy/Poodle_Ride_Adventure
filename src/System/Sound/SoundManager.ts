@@ -352,12 +352,16 @@ export class SoundManager {
 
     // Crafted poodle synths & Babylonian voices remain 100% intact
     if (this.currentSynthMode === 'Classic' || this.currentSynthMode === 'Mix') {
-      // @ts-ignore
-      this.classicSynth[method](this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      const classicFn = (this.classicSynth as any)?.[method];
+      if (typeof classicFn === 'function') {
+        classicFn.call(this.classicSynth, this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      }
     }
     if (this.currentSynthMode === 'Advanced' || this.currentSynthMode === 'Advanced Yamaha' || this.currentSynthMode === 'ADVANCED' || this.currentSynthMode === 'Mix') {
-      // @ts-ignore
-      this.advancedSynth[method](this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      const advancedFn = (this.advancedSynth as any)?.[method];
+      if (typeof advancedFn === 'function') {
+        advancedFn.call(this.advancedSynth, this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      }
     }
 
     // Add subtle 64-bit layered surface coupling (rug/carpet fibers over tile/wood/stone/grass)
