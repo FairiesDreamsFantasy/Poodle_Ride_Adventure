@@ -10,6 +10,8 @@ import { handlePinkHouseTransitions } from '@/src/Courses/Poodle_Ride_Story_Book
 import { isNorthward, isSouthward, isEastward, isWestward } from '@/src/System/Engine/Core/Utils/Direction';
 import { MANORSVILLE_STREET_DESCRIPTION } from '@/src/Arena/Manorsville/Description';
 import { SmartArenas } from '@/src/System/AI/External/Gemini/Smart_Arenas';
+import { resolveSelectorHouseExit } from '@/src/World/General';
+import { useLevelLogic } from '@/src/Levels/Logic/LevelLogic';
 
 export interface TransitionResult {
   nextArea: string;
@@ -336,28 +338,34 @@ export const handleTransitions = (
       isBlocked = true;
       return { nextArea, nextX, nextY, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
     }
-    // East Gate to Arena
+    // East Gate to World 1, Level 1 of the Arena-Based Game
     if (direction === 'East' && nextX >= currentDims.width - 20 && nextY >= 980 && nextY <= 1020) {
-      msg = "You step through the East Gate into the Do You Remember This arena!";
-      nextArea = 'Do_You_Remember_This';
+      const route = resolveSelectorHouseExit('East');
+      useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 1, route.levelNumber ?? 1, route.gameMode);
+      msg = "You step through the East Gate into World 1, Level 1 of the arena-based game: Do You Remember This!";
+      nextArea = route.entryArea;
       nextX_out = 10;
       nextY_out = 200;
       isBlocked = false;
       return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
     }
-    // North Gate to Staging Tunnel
+    // North Gate to Main Game via North End Staging Tunnel
     if (direction === 'North' && nextY >= currentDims.height - 20 && nextX >= 980 && nextX <= 1020) {
-      msg = "The North Gate slides open to reveal the staging tunnel. Ahead lies a path to Level 1!";
-      nextArea = 'PortalTunnel';
+      const route = resolveSelectorHouseExit('North');
+      useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 1, route.levelNumber ?? 1, route.gameMode);
+      msg = "The North Gate slides open to reveal the staging tunnel. Ahead lies the Main Game!";
+      nextArea = route.entryArea;
       nextX_out = 5;
       nextY_out = 10;
       isBlocked = false;
       return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
     }
-    // West Gate 1 to Rasta-Manor
+    // West Gate 1 to Rasta-Manor (World 0, Level 0 Official Start)
     if (direction === 'West' && nextX <= 20 && nextY >= 1480 && nextY <= 1520) {
+      const route = resolveSelectorHouseExit('West_1');
+      useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 0, route.levelNumber ?? 0, route.gameMode);
       msg = "You are back to the Rasta-Manor. A gentle fall onto a center rug at 1000 feet by 1000 feet.";
-      nextArea = 'RuggedPlayField';
+      nextArea = route.entryArea;
       nextX_out = 1000;
       nextY_out = 1000;
       isBlocked = false;
@@ -371,11 +379,13 @@ export const handleTransitions = (
         (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY
       );
       if (hasAIKey) {
+        const route = resolveSelectorHouseExit('West_2');
+        useLevelLogic.getState().setWorldAndLevel(-1, 1, route.gameMode);
         const activeArena = SmartArenas.ensureActiveArena(1);
         const primarySector = activeArena.sectors[0];
         const spawnWidth = primarySector?.widthFeet || 1600;
         msg = `West Gate 2 unlocks and slides open. You enter ${activeArena.name} (${spawnWidth}ft by ${primarySector?.lengthFeet || 1200}ft)!`;
-        nextArea = 'AIGeneratedLevel';
+        nextArea = route.entryArea;
         nextX_out = Math.round(spawnWidth / 2);
         nextY_out = 20;
         isBlocked = false;

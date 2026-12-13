@@ -130,8 +130,8 @@ export function drawSelectorHouse(ctx: CanvasRenderingContext2D, width: number, 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `${Math.max(10, Math.floor(11 * scaleX))}px sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText("EAST GATE: ARENA", (2000 - 60) * scaleX, 1000 * scaleY);
-  ctx.fillText("NORTH GATE: STAGING", 1000 * scaleX, 40 * scaleY);
+  ctx.fillText("EAST GATE: WORLD 1 LEVEL 1 (ARENA)", (2000 - 115) * scaleX, 1000 * scaleY);
+  ctx.fillText("NORTH GATE: MAIN GAME", 1000 * scaleX, 40 * scaleY);
   ctx.fillText("WEST GATE 1: MANOR", 70 * scaleX, 1500 * scaleY);
   ctx.fillText(hasAIKey ? "WEST GATE 2: AI (UNLOCKED)" : "WEST GATE 2: AI (LOCKED)", 90 * scaleX, 500 * scaleY);
 }

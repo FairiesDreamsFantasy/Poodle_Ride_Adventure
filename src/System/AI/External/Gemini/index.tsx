@@ -9,6 +9,7 @@ export * from '@/src/System/AI/External/Gemini/Safety';
 export * from '@/src/System/AI/External/Gemini/Components';
 export * from '@/src/System/AI/External/Gemini/Arena';
 export * from '@/src/System/AI/External/Gemini/Smart_Arenas';
+export * from '@/src/System/AI/External/Gemini/World';
 
 /**
  * GeminiService handles server-proxied AI interactions for Poodle Ride Adventure.
