@@ -480,3 +480,22 @@
 - **Evolved Landing Page & Cleanliness**:
   - Updated `Landing_Page/Content/index.tsx` to preserve `GraphicsDisplay` (`Rider View` / `POV View` toggles), Black-developed statement, action controls, and licensing while removing outdated single-poodle-only and real-name remarks.
 
+## 47. Root `src/World/`, `Gemini/World/{Smart_World,Smart_Levels}/` & Selector House Routing
+- **Root `src/World/` Hierarchy (Outside `src/Main_Game/`)**:
+  - `src/World/0/` (`Level_0/`) preserves Rasta-Manor Level 0 as the official starting world/level (`exploratory`).
+  - `src/World/1/` (`Level_1/` through `Level_20/`) contains 20 block-sorted arena-based levels alternating deliberately between `path-based` and `exploratory` modes, each documented via `README.md` and protected by `AGENTS.md`.
+  - `src/World/N/` acts as the multi-world delimiter and expansion module (`WORLD_N_DELIMITER = 'N'`).
+  - `src/World/AI-Generated/` houses the authoritative `drawAIGeneratedLevel` module and AI-Generated world metadata, bridged cleanly through root `src/Levels/` (`src/Levels/index.tsx` sentinel preserved).
+- **Gemini `Smart_World/` & `Smart_Levels/` (`src/System/AI/External/Gemini/World/`)**:
+  - `Smart_Levels/` (`SmartLevelsSorter`) sorts generated arenas (`SmartArenaRamDisk` + `GeminiLocalArenaStore`), classifies `exploratory` vs `path-based` modes, and assigns deterministic world/level slots (`World 1` slots `1..20` and `World N` overflow).
+  - `Smart_World/` (`SmartWorldManager`) organizes sorted arenas into world blocks and exposes Selector House routing metadata.
+## 48. Root `src/Levels/` Anti-Spaghetti Modular Architecture
+- **Mono-File Deconstruction (`src/Levels/`)**:
+  - Eliminated mono-file flat structures in `src/Levels/` by implementing full sub-modules with paired `index.tsx` and `General/index.tsx` patterns.
+  - **`Index/`**: Cataloged via `LevelsIndex` and `getLevelsIndexSummary()` tracking all registered sub-worlds.
+  - **`General/`**: Decoupled into `Types.ts` (`LevelsConfiguration`) and `Config.ts` (`LEVELS_CONFIG`).
+  - **`Logic/`**: Decoupled into `Types.ts` (`LevelState`, `ActiveGameMode`), `Store.ts` (`useLevelLogic`), `General/` (`LevelLogicDisplay`), and backward-compatible `LevelLogic.ts`.
+  - **`Resolver/`**: Modularized world-to-level dispatchers (`resolveLevelForWorld`, `resolveLevelName`).
+  - **`AI-Generated_Levels/`**: Standardized parallel alias alongside `AI-Generated/` matching Opossum Ride Adventure architecture.
+  - All new directories protected by dedicated uppercase `AGENTS.md` notices under 20000% Ultra-Broad Protections.
+
