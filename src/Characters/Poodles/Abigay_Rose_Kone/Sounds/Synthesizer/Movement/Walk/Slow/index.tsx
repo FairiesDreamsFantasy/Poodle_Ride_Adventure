@@ -3,10 +3,13 @@
  * [PRESERVED ARTISTIC CRAFT: Nyhabinghi Rhythm]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playSlowWalk(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -39,6 +42,10 @@ export function playSlowWalk(
     sfxConnector(gain, hasReverb);
     osc.start(now + 0.24);
     osc.stop(now + 0.34);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.28, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.12, 0.28, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.24, 0.32, 46, hasReverb);
   } else {
     const bufferSize = ctx.sampleRate * 0.1;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);

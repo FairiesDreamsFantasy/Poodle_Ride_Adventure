@@ -3,10 +3,13 @@
  * [PRESERVED ARTISTIC CRAFT: 2-beat steady rhythm]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playTrot(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -27,6 +30,9 @@ export function playTrot(
 
     playThump(now, 0.28, 66);
     playThump(now + 0.35, 0.24, 62);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.24, 64, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.35, 0.20, 60, hasReverb);
   } else {
     const playSwish = (time: number, volume: number) => {
       const bufferSize = ctx.sampleRate * 0.15;

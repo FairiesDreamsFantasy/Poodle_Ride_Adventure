@@ -2,3 +2,7 @@ import { GeminiSoundGeneral } from '@/src/System/AI/External/Gemini/Components/S
 
 export { GeminiSoundGeneral as GeminiSound };
 export * from '@/src/System/AI/External/Gemini/Components/Sound/General';
+export * from '@/src/System/AI/External/Gemini/Components/Sound/GeminiAcousticMapper';
+export * from '@/src/System/AI/External/Gemini/Components/Sound/GeminiSoundSynthesis';
+export * from '@/src/System/AI/External/Gemini/Components/Sound/GeminiSpeechNarration';
+export * from '@/src/System/AI/External/Gemini/Components/Sound/GeminiSoundDispatch';

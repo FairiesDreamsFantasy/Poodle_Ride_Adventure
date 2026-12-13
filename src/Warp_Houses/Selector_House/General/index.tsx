@@ -118,7 +118,11 @@ export function drawSelectorHouse(ctx: CanvasRenderingContext2D, width: number, 
   ctx.fillRect(0, 1470 * scaleY, 15 * scaleX, 60 * scaleY);
 
   // West Gate 2 (AI-Generated Level at 500ft from North wall -> Y = 500)
-  const hasAIKey = !!(localStorage.getItem('GEMINI_API_KEY') || (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY);
+  const hasAIKey = !!(
+    localStorage.getItem('GEMINI_API_KEY') ||
+    localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
+    (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY
+  );
   ctx.fillStyle = hasAIKey ? '#00E676' : '#FF1744'; // Green if unlocked, Red if locked
   ctx.fillRect(0, 470 * scaleY, 15 * scaleX, 60 * scaleY);
 

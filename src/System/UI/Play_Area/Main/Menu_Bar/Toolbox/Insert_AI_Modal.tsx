@@ -12,7 +12,11 @@ export const InsertAIModal: React.FC<InsertAIModalProps> = ({ isOpen, onClose })
 
   useEffect(() => {
     if (isOpen) {
-      const existingKey = localStorage.getItem('GEMINI_API_KEY') || '';
+      const existingKey =
+        localStorage.getItem('GEMINI_API_KEY') ||
+        localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
+        (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY ||
+        '';
       setApiKey(existingKey);
       setSaved(false);
     }
@@ -21,11 +25,14 @@ export const InsertAIModal: React.FC<InsertAIModalProps> = ({ isOpen, onClose })
   if (!isOpen) return null;
 
   const handleSave = () => {
-    if (apiKey.trim()) {
-      localStorage.setItem('GEMINI_API_KEY', apiKey.trim());
-      (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY = apiKey.trim();
+    const trimmed = apiKey.trim();
+    if (trimmed) {
+      localStorage.setItem('GEMINI_API_KEY', trimmed);
+      localStorage.setItem('GEMINI_API_KEY_OVERRIDE', trimmed);
+      (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY = trimmed;
     } else {
       localStorage.removeItem('GEMINI_API_KEY');
+      localStorage.removeItem('GEMINI_API_KEY_OVERRIDE');
       delete (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY;
     }
     setSaved(true);
@@ -48,7 +55,9 @@ export const InsertAIModal: React.FC<InsertAIModalProps> = ({ isOpen, onClose })
         <div className="flex items-center gap-2 mb-4 text-emerald-400">
           <Key size={20} />
           <h2 className="text-sm font-mono font-bold uppercase tracking-wider">
-            {localStorage.getItem('GEMINI_API_KEY') ? 'Edit AI API Key' : 'Insert AI API Key'}
+            {(localStorage.getItem('GEMINI_API_KEY') || localStorage.getItem('GEMINI_API_KEY_OVERRIDE'))
+              ? 'Edit AI API Key'
+              : 'Insert AI API Key'}
           </h2>
         </div>
 

@@ -334,6 +334,149 @@
   - `src/Roads_and_Tunnels/`: Dedicated root directory housing `Portal_Tunnel/` and `Soca_Path/`.
   - `src/Warp_Houses/`: Dedicated root directory housing `Selector_House/`, `Wandas_Warp_House/`, `Allisons_Manor/`, and `Marias_Warp_Castle/`.
   - `src/Courses/`: Dedicated root directory housing `Poodle_Ride_Story_Book/` and `Pixel_Garden_Gallop/`.
-- **Shadow File & Folder Cleanup**: Removed 933 duplicate lowercase `agents.md` shadow files, stale `dist/` build artifacts, `scripts/__pycache__/`, and empty migration stubs (`src/0/`, `src/1/`, `src/index.tsx`).
+- **Shadow File & Folder Cleanup**: Removed legacy pre-refactoring nested shadow directory `src/World/` (199 directories, 216 shadow/stub files), stale `scripts/__pycache__/` (including its remaining lowercase `agents.md` and `.pyc` cache), leftover `scripts/legacy_patches/` (13 `.cjs` patch scripts), and all lowercase `agents.md` collisions; restored 1,031 empty `AGENTS.md` files across the 3,692 canonical directories (`missing=0`, `zero_byte=0`, `lowercase=0`).
 - **Protected_Play_Area Restoration (`977c4a2`)**: Restored all missing `src/System/`, `src/Characters/`, `src/tts/`, `src/Index/`, `src/Courses/`, `src/Main_Game/`, `src/Warp_Houses/`, `src/Roads_and_Tunnels/`, `vite.config.ts`, `tsconfig.json`, and `scripts/` modules from the `Protected_Play_Area` backup branch directly into the flattened layout, with all 3,692 directories verified with uppercase `AGENTS.md`.
 - **Integrity Shield Synchronization**: `src/System/Integrity/active_integrity_shield.sh` is synchronized to scan and restore uppercase `AGENTS.md` across all protected subsystems including the restructured root directories.
+
+## 34. Multi-Domain Assembly & Python Scientific Stabilization (`main` Workspace Sync)
+- **Expanded `Assembly/{C, CPP, CSharp, Web_Assembly}` & `Python/{Num-Py, Sci-Py}` Subsystems**:
+  - **`src/System/Sound/Engine/Assembly/`**: Upgraded with IEEE-754 16/24-bit PCM buffer codecs, DMA ring pointers, zero-crossing alignment, RAII PolyBLEP/ADSR voice synthesis, multi-bus dB/constant-power/ducking events, and Butterworth IIR biquad + WebAssembly MVP gain bytecode generation.
+  - **`src/System/Visuals/Engine/Assembly/`**: Upgraded with 32-bit Porter-Duff RGBA compositing, Rec. 709 luma, bilinear scanline interpolation, frustum AABB culling, Z-material draw batching, v0.9.9.7 HUD-above-canvas layout solver, and 2D/3D affine matrix inversion + perspective projection.
+  - **`src/System/Theme/Engine/`**: Established full `Assembly` and `Python` modules for WCAG 2.1 luminance & binary-search contrast optimization, Golden Ratio harmonic typography tokens, IEC 61966-2-1 sRGB linearization, Night Mode (16:00–03:00) blue-light curves, CIE XYZ / L* color space tensors, and WebAssembly contrast kernels.
+  - **`src/System/Visuals/{Animations, HD, Index, Resolution, SD}/`**: Established domain-specific `Assembly` and `Python` pipelines covering Catmull-Rom/Hermite splines, Bayer 4x4 dithering, Savitzky-Golay smoothing, 10-bit RGB10A2/ACES Filmic/SMPTE ST 2084 PQ EOTF/BT.2020/Lanczos HDR math, FNV-1a pipeline checksums/EMA frame pacing, mipmap VRAM/Mitchell-Netravali DPI scaling, and RGB565/BT.601 YCbCr/SD scanline anti-flicker filters.
+  - **`src/System/Building_Blocks/`**: Established `Assembly` and `Python` architectural geometry and acoustics modules (Q16.16 AABB doorway bitmasks, 2D ray-wall segment intersections, surface friction/absorption tables, shoelace polygon areas, Sabine RT60 reverberation time, and WebAssembly perimeter kernels).
+- **TypeScript Stability Fixes**:
+  - `src/System/AI/In-Game/Category/UI/Play_Area/Toys/ToyManager.ts`: Fixed `GameLogic` import path (`@/src/System/AI/In-Game/Logic/GameLogic`).
+  - `src/System/AI/In-Game/Drift_Guard/Kinematics/MovementDispatcher.ts`: Aligned `moveForward` signature with `InputContext`.
+  - `src/System/Visuals/Resolution/index.tsx`: Imported `RESOLUTION_MATRIX` and resolution helpers into local module scope for `ResolutionSystem`.
+- **Total Verified Protected Directories**: All **3,804 / 3,804** directories across `src/`, `public/`, `scripts/`, `Architecture_Listing/`, and `P00DLE_RIDE_ADVENTURE/` are verified with non-empty uppercase `AGENTS.md` files (`missing=0`, `zero_byte=0`, `lowercase=0`).
+
+## 35. cPanel & GitHub Actions Deployment Pipeline Hardening
+- **`.cpanel.yml` Streamlined Delegation**:
+  - Removed redundant pre-script `cp -rf Poodle_Ride_Adventure_Build/*` and `.htaccess` copies that failed whenever `Poodle_Ride_Adventure_Build/` was absent, delegating cleanly to `/bin/bash scripts/deploy_cpanel.sh`.
+- **`scripts/deploy_cpanel.sh` Resilient Asset & Permission Deployment**:
+  - Standardized `DEPLOYPATH` fallback (`${DEPLOYPATH:-/home/fairiesd/public_html/Arcade/Poodle_Ride_Adventure}`), verified `Poodle_Ride_Adventure_Build/index.html` presence before build-dir copy, added `public/.htaccess` and `public/sw.js` fallbacks in both build-dir and root-deploy branches, enforced `755`/`644` permissions, and marked executable (`100755`).
+- **`.github/workflows/deploy.yml` Branch-Safe CI/CD Publishing**:
+  - Added per-branch `concurrency` serialization (`deploy-${{ github.ref }}`, `cancel-in-progress: false`) to prevent parallel push races.
+  - Added explicit `npm run lint` (`tsc --noEmit`) gate before `npm run build`.
+  - Staged `.htaccess`, `sw.js`, `.cpanel.yml`, `scripts/`, and `Poodle_Ride_Adventure_Build` with `git add -A -f` so deleted/renamed build files are tracked cleanly, skipping empty commits via `git diff --cached --quiet`.
+  - Replaced hardcoded `git push origin HEAD:main` with dynamic `git push origin "HEAD:${TARGET_BRANCH}"` and a stale-HEAD safety check so `StableFallback` and `main` never cross-push or overwrite newer commits.
+- **Workflow Directory Protection**: Added uppercase `AGENTS.md` files to `.github/` and `.github/workflows/` under **20000% Ultra-Broad Protections**.
+
+## 36. Authentic Yamaha FM Synthesizer Restoration & Craftsmanship Safeguards
+- **Yamaha 2-Operator Frequency Modulation (FM) Restoration (`src/System/Sound/Synths/Advanced_Synth/`)**:
+  - Restored authentic Yamaha FM sound engine (`playFMSound`) utilizing mathematical carrier and modulator dual sine oscillators, dynamic exponential modulation index decay, and 3D panner spatial positioning.
+  - Implemented authentic acoustic presets: Solid FM Impact (`45 Hz`, `modRatio: 0.5`, `modDepth: 800`), FM Step with Chime (`50 Hz`, `modRatio: 3.5`, `modDepth: 200`), Classic FM Bell-Like Jump (`200 Hz`, Euler harmonic ratio `2.71828`, `modDepth: 500`), Slidey FM Scoot (`150 Hz`, `modRatio: 0.8`, `modDepth: 400`), and Shimmering Dual-Operator FM Whoosh (`100–800 Hz` ramp with `250 Hz` modulator).
+  - Preserved multi-character acoustic branching for Empress Abigay Rose Kone, Anninne-Amelia Rose Julisus, Dymond Daisy Qin-Reynolds, and Abigail Marigold Kenyatta under strict zero-generic-fallback rules.
+- **Classic Synthesizer Absolute Invariance (`src/System/Sound/Synths/Classic_Synth/`)**:
+  - Preserved the working `ClassicSynth` module 100% untouched and unchanged, guaranteeing complete backward compatibility for classical 8-bit sound paths.
+- **Synthesizer Mode Union & Audio Routing Harmonization**:
+  - Synchronized `SynthMode` in `src/types.ts` to include `'Advanced Yamaha'`, aligning the Menu Bar selection (`Advanced Yamaha Engine`) directly with `SoundManager.playWithSynth` routing and eliminating silent routing dropouts.
+- **High-Definition Synthesizer Mathematical Hardening (`src/System/Sound/HD/Synths/`)**:
+  - Upgraded HD synthesizers with Yamaha OPL/DX 4-algorithm topologies and Bessel function sideband expansion calculations ($J_n(\beta)$) to eliminate stubs and ensure mathematical rigor.
+
+## 37. Acoustics Science Subsystem & Sound Routing Synchronization (`src/System/Engine/Science/Acoustics/`)
+- **Dedicated Acoustics Engine (`src/System/Engine/Science/Acoustics/`)**:
+  - Decouples mathematical acoustic computations, reverb profile resolution (`resolveAcousticReverbProfile`), carrier frequency calculations, and exponential decay models from UI layers into a dedicated scientific module.
+- **Sound Routing Harmonization**:
+  - Synchronized `SoundManager`, `J_Sounds`, `F_Sounds`, and `playWithSynth` to fully respect active synthesizer modes (`Classic`, `Advanced Yamaha`, `Mix`) while preserving Babylonian character isolation and Classic White Poodle logic.
+
+## 38. Computer Science Engine, Calibrated 3-Lane Steering & Modular Accessibility (`Opossum Ride Adventure` Alignment)
+- **System Engine Computer Science Subsystem (`src/System/Engine/Computer_Science/`)**:
+  - Added formal Computer Science sub-modules protected with uppercase `AGENTS.md`: `Algorithms/` (sorting, binary search, A* / Dijkstra / BFS / DFS), `Automata/` (finite-state & pushdown automata), `Data_Structures/` (SpatialHashGrid, PriorityQueue, RingBuffer, Trie, DisjointSet), `Information_Theory/` (Shannon entropy, Huffman/LZW, Hamming bounds), and `Course_Graph/` (single-source-of-truth directed transition graph & 3-lane centerline geometry).
+- **Place Resolver Subsystem (`src/System/Engine/Resolver/Place/`)**:
+  - Consolidated area metadata, outdoor/manor classification, dimensions, and lane geometry queries inside `PlaceResolverGeneralEngine` (`Data/` + `General/`), replacing scattered hardcoded area arrays.
+- **Calibrated 3-Lane Path System (`5 ft/lane`, `15 ft` Total Path Width)**:
+  - Calibrated all path-based track arenas (`Soca_Path`, `Do_You_Remember_This`, `Pixel_Garden_Gallop` Seg1–Seg4, `Poodle_Ride_Story_Book`) to 3 lanes (`-1` Left, `0` Center, `+1` Right; `Lane 1..3 of 3`) at `LANE_WIDTH_FEET = 5` (`60 in`), clearing the widest crafted poodle (`Anninne-Amelia Rose Julisus`, `56 in`) while preserving all original character proportions, artwork, and synthesis.
+  - Updated continuous movement (`Movement.ts`), discrete movement (`Movement/General/index.tsx`), track collision (`SocaPathCollision.ts`), keyboard strafing (`Cedella`, `Arden_Denis`, `Standard`), HUD telemetry, and `Do_You_Remember_This` visuals to use relative 3-lane lateral offsets.
+  - Automated steering voice announcements (`notifications.automatedTurning`) are strictly **OFF (`false`) by default** and gated across `OrientationPredictor.ts` and `Play_Area/index.tsx`.
+- **Modular Accessibility Subsystems (`src/System/AI/In-Game/Category/Accessibility/`)**:
+  - Implemented `Narration/Position/`, `Narration/Arena/`, `Radar/` (`Shift+O` SpatialHashGrid + quickSort proximity scan), and `Key_Taps/Forward_Obstacle/`, uniting `a-a-a` (`KeyA` Cedella) and `u-u-u` (`KeyU` Arden Denis) double/triple-tap location and distance announcements.
+- **`AdventurePath` Deprecation (`@deprecated`, Zero-Deletion)**:
+  - Deprecated `AdventurePath` as an active level/course (`INITIAL_LEVEL_MEMORY.currentLevel` defaults to `'Foyer'`; `CourseManager.ts` transitions safely deprecated) while keeping legacy files intact under 2000% Ultra-Broad folder protections.
+
+## 39. Cellar Ramp 50-Foot Tarcist, Exterior Square Mirror & Building Blocks Architecture
+- **Cellar Ramp Tarcist Stabilization & Standardized Consistent Ramp Orientation (`FoyerConstants.ts`, `CellarRamp.ts`, `FoyerCollision.ts`, `CellarTransitions.ts`, `CellarCollision.ts`, `RastaManorTransitions.ts`, `useGameLoop.ts`, `Announcement/Flag/General/index.tsx`)**:
+  - **Ramp Traversal Orientation Invariant (True Science & Consistency)**:
+    - Sky Ramp: Ascending travels **South** from the North wall area (`Y = 1920..1980`); Descending travels **North** from the Sky Foyer (`Y = 1340..1400`) leading back to the Floor Foyer.
+    - Cellar Ramp: Ascending travels **South** from the Cellar B1 Northwest landing (`Y = 1930..1980`) leading back to the Floor Foyer landing; Descending travels **North** from the Floor Foyer cellar landing (`Y = 1340..1390`) leading down to Cellar B1.
+    - Both ramps strictly obey: **Ascend travels South; Descend travels North**.
+    - Preserved Sky Ramp 19.5-foot Tarcist width (`SKY_TARCIST_WIDTH = 19.5`, Floor `Y1920..1980`, Sky `Y1340..1400`) and Sky Foyer Tarcist functions 100% untouched.
+  - Deepened Cellar Ramp horizontal Tarcist teleportation depth from `16` feet to **`50` feet** on both Floor Foyer (`Y1340..1390`) and Cellar B1 (`Y1930..1980`) ends (`CELLAR_TARCIST_DEPTH = 50`), preventing velocity-step overshoot and clamping lateral travel safely within `X = 2..18` when stepping between Floor Foyer and Cellar B1.
+  - Corrected Cellar hold-state levels during `doorwayStep < 10`, fixed Floor Cellar Landing approach (`Y1300..1339`), added explicit `CellarRamp` branch in `RastaManorTransitions`, fixed Cellar landing flag (`y >= 1940`), aligned `useGameLoop` cellar step sounds (`gridY >= 1320`), and synchronized Classic `'White Poodle'` `'Gallop'` lock across `Cedella` and `Animal_Selection`.
+- **20ft × 20ft Exterior Wall Square Mirror on Blue and Black Triangular Pattern (`X20, Y1340..1360`)**:
+  - Modeled, rendered (`FoyerRenderer.tsx`), registered (`FOYER_DESCRIPTIONS`, `FOYER_OBSTACLES`, `CELLAR_ENTRANCE_SQUARE_MIRROR`, `CRAFTED_WALLS`, `Cellar_Ramp/Description`, `West/Description`), and integrated into Wall Input (`Wall/General/index.tsx`), `Rasta-Manor/Accessibility`, and `InGameRadarScanner`.
+  - Wall backing features an embossed light-blue (`#add8e6`) and black (`#000000`) triangular geometric pattern, preserving artistic craftsmanship.
+- **Decoupled Transition Orchestration (`src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/`)**:
+  - Housed in `System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/` under localized `AGENTS.md` protection, decoupling transition logic and spatial calculations from the visual rendering subsystem in `Arena/`.
+- **Building Blocks & Obstacles Consolidation (`System/Building_Blocks/` & `System/AI/Category/Building_Blocks/`)**:
+  - Populated `System/Building_Blocks/General/index.tsx`, `Doorways/General/`, `Ramps/General/`, and `System/Building_Blocks/Obstacles/{General,Areas/*}` (fixing `RampBarrier.ts` to canonical `2000x2000` bounds), decluttering `System/Engine/Core/O/Obstacles.ts` via clean re-exports.
+  - Implemented working AI code in `System/AI/Category/Building_Blocks/` and `System/AI/In-Game/Category/Building_Blocks/{Obstacles,Ramps}`, upgraded `System/AI/In-Game/Category/Accessibility/Narration/Arena/Registry.tsx` for full multi-level/multi-area narrations, and protected all new folders with uppercase `AGENTS.md`.
+
+## 40. Play Area Modularization, System Stub Elimination, Registry Sync & Cellar Boundary Hardening
+- **Play Area Book-and-Pages Modularization (`src/System/AI/In-Game/Category/UI/Play_Area/` & `Category/Visuals/Canvas/`)**:
+  - Decomposed `src/System/UI/Play_Area/index.tsx` cleanly into flat `.ts` pages under `Actions/` (`JumpAction.ts`, `RotateAction.ts`), `Movement/` (`MovementLoop.ts`), `Input/` (`KeyboardListener.ts`, `OrientationPredictor.ts`), `Toys/` (`ToyManager.ts`), and `Lifecycle/` (`SessionEffects.ts`), wired with `CanvasRenderer.ts`.
+- **System Stub Elimination & Registry Synchronization (`src/System/Registry/`)**:
+  - Populated every empty (`0`-byte) and placeholder module across `Walls_and_Barriers/General/`, `Sound/General/`, `Sound/BGM/Ambience/General/`, `Sound/TTS/{Gemini,Native}/General/`, `AI/In-Game/Algorithms/General/`, `AI/In-Game/Category/Components/{General,Menu_Bars/General}/`, and `UI/Play_Area/Main/Input/Keyboard/General/`.
+  - Synchronized `System/Registry/UI/`, `System/Registry/Play_Area/`, `System/Registry/AI/In-Game/Category/{UI/Play_Area,Arena}/`, and `System/Registry/AI/Visuals/{Canvas,Resolution}/`.
+- **Rasta-Manor Cellar Ramp Ascent & Boundary Sweep Stabilization**:
+  - Routed `case 'Cellar':` in `RastaManorTransitions.ts` directly through `handleCellarRampTransitions` first so ascending **South** from `(8, 1980)` cleanly enters the 10-step Cellar Ramp Tarcist (`Y1930..1980`) and lands on Floor Foyer `(8, 1315)` without Cellar clipping.
+  - Upgraded `CellarRamp.ts` and `CellarDoor.ts` to swept segment intersection (`Math.min/max`) driven by canonical `FoyerConstants.ts` constants (`CELLAR_TARCIST_TOTAL_STEPS`, `CELLAR_FLOOR_LANDING_Y`, `CELLAR_B1_LANDING_Y`), removed the dead `nextY >= 2000` loopback branch and `±50` overshoot hacks, fixed North->South landing descriptions in `CellarCollision.ts`, clamped North Cellar wall strictly to `currentDims.height - WALL_CLEARANCE_FEET` (`1999`), prevented `Collision.ts` from overwriting prior `isBlocked` flags or clamping past walls, restricted `FrontDoor`/`SouthDoor` to `level === 'Floor'`, tightened `FoyerCollision.ts` West wall boundaries, and eliminated shadow `RAMP_Y_MIN = 1000` constants in `Multitap` and `Wall/General`.
+
+## 41. Dynamic 64-Bit Surface Acoustics, Smart Arena Templates & Gemini 3.x/4.x Server Proxy
+- **64-Bit Acoustics Science Kernel & Surface Resolver (`src/System/Engine/Science/Acoustics/`, `src/System/Engine/Resolver/Surface/`, `src/System/Registry/Building_Blocks/Flooring/`, `src/System/Registry/Sound/SFX/Flooring_Specific/`)**:
+  - Eliminated hardcoded terrain arrays (`hardSurfaces`) and binary `'hard' | 'soft'` collapse in `SoundManager.ts`, wiring real player coordinates `(gridX, gridY, 0)` across all movement and jump callers into `SurfaceProfilesAI`, `LayeredSurfaceAI`, `MovementAcousticsAI`, `ReverbProfileAI`, and `SpecialEffectsEngine.playLayeredSurfaceInteraction(...)`.
+  - Preserved all crafted poodle synthesizers (`ClassicSynth`, `AdvancedSynth`), `BarkLogic`, 1-2-3 gallop rhythms (`400ms`/`300ms`), Nyhabinghi slow walks, Level 0 Rasta-Manor solid surfaces, and complete acoustic isolation for Babylonian characters (`Olga-Olivia`, `Chloe Joseph Gray-Michaels`, `Priscilla`).
+  - Mathematically and architecturally locked `SelectorHouse` and `Selector_House` to `ceramic_tile` (`CeramicTile`), while enabling authentic coordinate-resolved layered rugs/carpets across `RuggedPlayField`, `EmployeesLivingQuarters`, `GardenSpecificWarpRoom`, `SimulatedGardenArea`, `AnimalRideMeditationRoom`, `Cellar`, `TheGrandPlayground`, `WesternWarpRoom`, `BabylonIsFinallyFallen`, and `SouthwestMezzanineStairwayAndRamps`.
+- **Poodle Smart Arenas & Custom `Template/` Hierarchy (`src/System/AI/External/Gemini/Arena/Template/`, `src/System/AI/External/Gemini/Smart_Arenas/`, `src/Levels/AI-Generated/General/`)**:
+  - Eliminated hardcoded `2000×2000` fallbacks via `PlaceResolverGeneralEngine`, `DYNAMIC_PLACE_REGISTRY`, `SmartArenaRamDisk` (2-slot / 256 KB compact UTF-8 cap), and `GeminiLocalArenaStore`.
+  - Created custom Poodle Ride Adventure templates organized into `Simple/` (`Pixelated/`, `2-D/`, `Simulated_3-D/`, `3-D/`, `Rainbow/`, `Hybrid/`, `Sky/`, `Flooring/`), `Fiction/` (`Science_Fiction/`, `Fantasy/` — strictly free of sex, erotica, pornography, and fetishism), `Inspirations/` (`Anime/`, `Japanese/`, `Idrens_Literature/`, `Games/`, `Child-Inspired/`), plus `Garden/`, `Urban/`, `Weather/`, `Sky/`, `Exploratory/`, `Hybrid/`, `Path/`, and `Popular_Culture/`.
+- **Gemini 3.x/4.x Server-Proxied Architecture (`server.ts`, `src/System/AI/External/Gemini/Models.ts`, `Defaults/`, `Components/Sound/`, `System/Sound/TTS/Gemini/`)**:
+  - Upgraded to active `@google/genai` (`3.9.0`) models (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-argon`, `gemini-4-carbon`, `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite-tts`, `gemini-3.8-flash-tts`, `gemini-4-live`, `gemini-4-live-translate`, `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`, `gemini-3.1-flash-lite-image`, `gemini-nano-banana-3`, `gemini-3-pro-image`, `gemini-omni-1.2-flash`, `gemini-embedding-2`, `gemini-decision-1`) routed via server-side `/api/gemini/generate` and `/api/gemini/tts` (`apiVersion: "v1beta"`).
+
+## 42. Indoor Viscoelastic Carpet & Rug Acoustics Separation (`SynthSurfaceType = 'hard' | 'soft' | 'carpet'`)
+- **Anti-Pseudoscience Textile Isolation (`src/System/Sound/Synths/CarpetAcoustics.ts`, `SurfaceImpactResonance.ts`, `Special_Effects/General/index.tsx`, `RoomReverbAcoustics.ts`)**:
+  - Separated indoor textile surfaces (`carpet`, `rug`, `cowhide_rug`, `tatami`) cleanly from outdoor `'soft'` grass/botanical terrains into `'carpet'` across `SurfaceResolverEngine`, `SurfaceProfilesAI`, `SoundManager`, `ClassicSynth`, `AdvancedSynth`, `SFX/Poodle/Movement`, and all 4 crafted poodle character synthesizers (`Abigay Rose Kone`, `Anninne-Amelia Rose Julisus`, `Dymond Daisy Qin-Reynolds`, `Abigail Marigold Kenyatta`).
+  - Synthesizes padded low-frequency pile compression (`40–62 Hz` sine thump) paired with strictly `lowpass`-filtered matte textile contact (`<= 320–380 Hz`), capped in `SurfaceImpactResonance.getLayeredProfile` via `isTextile: true` so subfloor `ceramic_tile` or `hardwood` cannot bleed `2600 Hz` bandpass grass-swish hiss through layered rugs.
+  - Preserves all crafted `'hard'` and outdoor `'soft'` synthesis curves, `1-2-3` gallop cadences (`400ms` / `300ms`), Nyhabinghi walks, Rasta-Manor Level 0 invariants (`SelectorHouse` `ceramic_tile` lock), HUD v0.9.9.7 placement, and Babylonian character isolation (`Olga-Olivia`, `Priscilla`, `Chloe Joseph Gray-Michaels`) 100% intact.
+
+## 43. Simulated Garden Area Indoor Architecture & Flat Sound Profiles Expansion
+- **Simulated Garden Area Solid Floor & Rug Architecture (`ArenaRegistryConfig`, `AREA_SURFACE_BLUEPRINTS`, `SurfaceResolverEngine`)**:
+  - Architecturally corrected `SimulatedGardenArea` to indoor solid floor (`material: 'CeramicTile'`, `isOutdoor: false`) with a decorative area rug inside (`primarySurfaceId: 'ceramic_tile'`, `substrateSurfaceId: 'concrete'`, inner `simulated_garden_rug` with `topSurfaceId: 'rug'` over `ceramic_tile`).
+  - Prevents outdoor grass-swish pseudoscience by recognizing that the Simulated Garden Area is not an outdoor garden, but an indoor simulated environment inside Rasta-Manor 1st Floor.
+- **Flat Sound Profile Modularization & Stub Elimination (`Special_Effects/General/`, `Flooring_Specific/`)**:
+  - Expanded `PHYSICAL_SURFACE_PROFILES` (`SurfaceProfiles.ts`) and `FLOORING_SFX_REGISTRY` (`Registry.ts`) across all physical materials from `SurfaceImpactResonance` (`ceramic`, `tile`, `deck`, `wood`, `slate`, `basalt`, `limestone`, `granite`, `stone`, `metal_grate`, `moss`, `peat`, `silt`, `dirt`, `sand`, `snow`, `ice`), completely eliminating sound profile stubs.
+  - Decomposed monolithic multi-purpose modules into clean flat files (`Types.ts`, `SurfaceProfiles.ts`, `SpecialEffectsEngine.ts`, `Registry.ts`) linked via clean re-export barrels.
+
+## 44. Audible Subfloor Substrate Layering Physics & Center Carpet Calibration
+- **Audible Substrate Layering Science (`SpecialEffectsEngine.ts`, `LayeredSurfaceAI.ts`, `AREA_SURFACE_BLUEPRINTS`)**:
+  - Calibrated center carpet zones in `SimulatedGardenArea` (`simulated_garden_center_carpet`, radius `350 ft` at `X: 1000, Y: 1000`, `topSurfaceId: 'carpet'`) and `RuggedPlayField` (`rugged_center_rug`, radius `300 ft` at `X: 1000, Y: 1000`, `topSurfaceId: 'rug'`) over solid `ceramic_tile` subfloors with `0.36–0.38` coupling.
+  - Elevated substrate layer transmission (`substrateThudGain` to `0.12–0.18`) and coupled subfloor resonance synthesis (`0.72 * targetSubFreq` thud + mechanical firmness pulse for hard subfloors) so the solid tile beneath the carpet is audibly present on every stride without distorting core poodle synth timbres.
+
+
+## 45. CI/CD Lockfile Integrity, `.github/CODEOWNERS` & Anti-Drift Safeguards
+- **Dependency & Workflow Anti-Drift (`package-lock.json`, `.github/CODEOWNERS`, `scripts/verify_build_config.mjs`)**:
+  - Regenerated `package-lock.json` to match `package.json` (`@google/genai@^3.9.0` and transitive dependencies), resolving GitHub Actions `npm ci` (`EUSAGE`) failures on `main` and `Stable`.
+  - Added `.github/CODEOWNERS` protecting `.github/`, `.github/workflows/`, `.github/workflows/actions.lock`, `package.json`, `package-lock.json`, `bun.lock`, `vite.config.ts`, `tsconfig.json`, `server.ts`, `public/sw.js`, `.cpanel.yml`, `scripts/*`, `AGENTS.md`, and `PROTECTIONS_NOTICES.md`.
+  - Added `.github/workflows/actions.lock` (`v0.0.3` schema) pinning `actions/checkout@v4` (`sha1-11d5960a326750d5838078e36cf38b85af677262`, `owner_id: 44036562`, `repo_id: 197814629`) and `actions/setup-node@v4` (`sha1-49933ea5288caeca8642d1e84afbd3f7d6820020`, `owner_id: 44036562`, `repo_id: 189476904`) across `.github/workflows/ci.yml` and `.github/workflows/deploy.yml`.
+  - Extended `scripts/verify_build_config.mjs` to enforce `.github/CODEOWNERS`, `.github/workflows/actions.lock`, Node.js `22` alignment across `ci.yml` and `deploy.yml`, and `package.json` <-> `package-lock.json` dependency synchronization.
+- **Runtime & Surface Resolver Safeguards (`Flooring/index.tsx`, `Surface/General.ts`, `SpecialEffectsEngine.ts`, `SoundManager.ts`, `Smart_Arenas/index.tsx`, `server.ts`, `Insert_AI`)**:
+  - Completed `MATERIAL_SPECS`, `resolveFlooringMaterialSpec`, and `mapMaterialToSurfaceId` with explicit branches for every physical material (`basalt`, `limestone`, `granite`, `slate`, `wood`, `deck`, `moss`, `peat`, `silt`, `sand`, `snow`, `ice`, etc.), eliminating `slate`/`hardwood` collapse and routing un-blueprinted outdoor gardens to compacted `'dirt'`.
+  - Added function existence guards in `SoundManager.playWithSynth`, exported `SmartArenaAIGenerator` and `SmartArenas.generateFromTemplate`, propagated `inlineData.mimeType` and safe `ThinkingLevel.MINIMAL` handling in `server.ts`, and synchronized both Insert AI modals (`GEMINI_API_KEY` and `GEMINI_API_KEY_OVERRIDE`) while preserving the player BYOK key field for AI-Generated arenas.
+
+## 46. Rider & Mount Evolution, Calibrated POVs & Silent Selection Screens (v0.9.9.9.1)
+- **Adopted Babylon-Free Riders (`src/Characters/Riders/` & `src/System/Registry/Characters/Riders/`)**:
+  - Carried over all 7 Babylon-Free riders from `Opossum-Ride-Adventure` (`Mary`, `Edward`, `George_Blake`, `Angela_Blake`, `Sean_White`, `Shannon_White`, `Femmy`) as-is alongside `Fairy-Rider` (8 Babylon-Free riders total), while keeping `Philip` sorted in `Uncategorized/` and `Priscilla` isolated.
+  - Added full `README.md`, `General/`, `Description/`, `Animations/`, calibrated `POV/`, and `AGENTS.md` files across every rider folder and subfolder.
+- **POV Calibration & Multi-Engine Rendering (`src/Characters/Riders/Fairy-Rider/POV/index.tsx`, `src/System/AI/In-Game/Category/Visuals/Canvas/CanvasRenderer.ts`)**:
+  - Calibrated `drawRiderPOV` and `drawPoodlePOV` with per-rider `povSpec` skin gradients, sleeve gradients, cuff motifs, and camera height offsets across all riders and mounts (`Crafted` + `Classic White Poodle` + `Olga-Olivia` isolation).
+  - Connected `3-D` and `Active3D` rendering paths across all crafted poodles and `Classic White Poodle` while preserving `T` view toggling (`Rider` <-> `POV`).
+- **Accessibility Narration & Keyboard Controls**:
+  - Modularized `Narration/Rider/` (singular), `Narration/Animal/Poodle/{Crafted,Classic}/`, and dynamic `WelcomeMessageEngine` / `getDynamicWelcomeMessage`.
+  - Wired lowercase `r` in `Cedella` for mount description (`MountNarrationEngine.compileMountProfile`) and `Shift + R` in `Global` for active rider description (`RiderNarrationEngine.compileRiderPersonProfile`).
+- **Silent Selection Screens (`src/System/UI/Rider_Selection_Screen/`, `src/System/UI/Initial_Mount_Selection_Screen/`)**:
+  - Built exact Opossum-Ride-Adventure HTML structure (`<header id="header"><h1><button>Poodle Ride Adventure</button></h1></header>`, `<main id="Main">`, `<footer id="Footer">`) with push-button tabs (`aria-pressed`), pagination, full description panels, zero auto TTS speech, `Next>` on Rider Selection, and `< Go Back` + `Ride Now` on Initial Mount Selection.
+  - Activating a poodle button on `Initial_Mount_Selection_Screen` triggers `'BOW'` for modern crafted poodles and `'Classic_A'` for Classic White Poodle (while strictly excluding `Olga-Olivia` / `Priscilla` in `playPoodleBark`).
+- **Evolved Landing Page & Cleanliness**:
+  - Updated `Landing_Page/Content/index.tsx` to preserve `GraphicsDisplay` (`Rider View` / `POV View` toggles), Black-developed statement, action controls, and licensing while removing outdated single-poodle-only and real-name remarks.
+

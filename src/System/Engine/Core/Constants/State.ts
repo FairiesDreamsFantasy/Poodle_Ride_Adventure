@@ -70,6 +70,8 @@ export const INITIAL_STATE: GameState = {
   isLookingAround: false,
   lookRotation: 0,
   isStrafingEnabled: false,
+  currentLane: 0,
+  laneVisualOffset: 0,
   targetSpeed: 0,
   keyboardLayout: 'Cedella',
   score: 0,
@@ -174,4 +176,5 @@ export const INITIAL_STATE: GameState = {
   wandaWestDoorUnlocked: false,
   wandaEastDoorUnlocked: true,
   measurementSystem: 'Imperial',
+  announceDegreeAngleWithinPosition: false,
 };

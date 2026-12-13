@@ -12,18 +12,33 @@ export default defineConfig(({mode}) => {
     ],
     base: './',
     build: {
-      outDir: 'Poodle_Ride_Adventure_Build',
+      outDir: 'Poodle_Ride_Adventure',
+      emptyOutDir: true,
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
         output: {
           inlineDynamicImports: true,
-          entryFileNames: 'Assets/Game_Workings/index.js',
-          chunkFileNames: 'Assets/Game_Workings/[name].js',
+          entryFileNames: 'Assets/JS/index.js',
+          chunkFileNames: 'Assets/JS/[name].js',
           assetFileNames: (assetInfo) => {
-            if (assetInfo.name && assetInfo.name.endsWith('.css')) {
-              return 'Assets/CSS/Game_Style.css';
+            const name = assetInfo.name || '';
+            const lower = name.toLowerCase();
+            if (lower.endsWith('.css')) {
+              if (lower === 'index.css' || lower === 'game_style.css') {
+                return 'Assets/CSS/Game_Style.css';
+              }
+              return 'Assets/CSS/[name][extname]';
             }
-            return 'Assets/Images/[name].[ext]';
+            if (/\.(png|jpe?g|gif|svg|webp|ico|avif|bmp)$/i.test(lower)) {
+              return 'Assets/Images/[name][extname]';
+            }
+            if (/\.(woff2?|ttf|otf|eot)$/i.test(lower)) {
+              return 'Assets/Fonts/[name][extname]';
+            }
+            if (/\.(mp3|wav|ogg|m4a|flac|mp4|webm)$/i.test(lower)) {
+              return 'Assets/Media/[name][extname]';
+            }
+            return 'Assets/[name][extname]';
           }
         }
       }

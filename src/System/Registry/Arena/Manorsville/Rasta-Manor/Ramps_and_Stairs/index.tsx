@@ -1,2 +1,9 @@
-export const RampsAndStairsRegistry = { name: "Ramps and Stairs" };
-const RampsAndStairs = () => { return null; }; export default RampsAndStairs;
+import { RampsRegistry } from './Ramp';
+
+export const RampsAndStairsRegistry = {
+  name: 'Ramps and Stairs',
+  ramps: RampsRegistry,
+};
+
+const RampsAndStairs = () => { return null; };
+export default RampsAndStairs;

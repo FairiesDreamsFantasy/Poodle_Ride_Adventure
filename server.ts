@@ -5,15 +5,156 @@ import fs from "fs";
 import archiver from "archiver";
 import { exec } from "child_process";
 import { promisify } from "util";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { ensureWorkspaceHydrated } from "./scripts/ensure_workspace_integrity.mjs";
 
 const execPromise = promisify(exec);
 
+function resolveServerClient(userKey: string | undefined, isTts: boolean): GoogleGenAI | null {
+  const playerKey = typeof userKey === "string" ? userKey.trim() : "";
+  if (!playerKey) {
+    return null;
+  }
+  return new GoogleGenAI({
+    apiKey: playerKey,
+    ...(isTts ? { apiVersion: "v1beta" } : {}),
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+  });
+}
+
 async function startServer() {
+  await ensureWorkspaceHydrated(process.cwd());
   const app = express();
   const PORT = 3000;
 
   // Express Router for API routes supporting both root and /Poodle_Ride_Adventure/ prefix
   const apiRouter = express.Router();
+  apiRouter.use(express.json({ limit: "2mb" }));
+
+  apiRouter.post("/gemini/generate", async (req, res) => {
+    try {
+      const userKey = req.header("x-gemini-user-key");
+      const client = resolveServerClient(userKey, false);
+      if (!client) {
+        return res.status(400).json({
+          error: "No player Gemini API key found. Please enter your own key in the Insert AI modal.",
+        });
+      }
+
+      const {
+        model = "gemini-4-hydrogen",
+        prompt,
+        contents,
+        systemInstruction,
+        responseMimeType,
+        thinkingLevel,
+      } = req.body || {};
+
+      const activeContents = contents || prompt;
+      if (!activeContents) {
+        return res.status(400).json({ error: "Request body must provide prompt or contents." });
+      }
+
+      const config: Record<string, any> = {};
+      if (systemInstruction) config.systemInstruction = String(systemInstruction);
+      if (responseMimeType) config.responseMimeType = String(responseMimeType);
+
+      const targetModel = String(model || "gemini-4-hydrogen");
+      const isGemini4Series = /^gemini-4-(?:hydrogen|neon|argon|carbon)\b/i.test(targetModel);
+      if (thinkingLevel === "MINIMAL") {
+        config.thinkingConfig = {
+          thinkingLevel: isGemini4Series ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL,
+        };
+      } else if (thinkingLevel === "LOW") config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+      else if (thinkingLevel === "MEDIUM") config.thinkingConfig = { thinkingLevel: ThinkingLevel.MEDIUM };
+      else if (thinkingLevel === "HIGH") config.thinkingConfig = { thinkingLevel: ThinkingLevel.HIGH };
+      else if (thinkingLevel === "XHIGH") config.thinkingConfig = { thinkingLevel: ThinkingLevel.XHIGH };
+
+      const response = await client.models.generateContent({
+        model: targetModel,
+        contents: activeContents,
+        ...(Object.keys(config).length > 0 ? { config } : {}),
+      });
+
+      return res.json({
+        text: response.text ?? "",
+        model: String(model || "gemini-4-hydrogen"),
+      });
+    } catch (err: any) {
+      const status = typeof err?.status === "number" ? err.status : 500;
+      console.error("[/api/gemini/generate] Error:", err?.message || err);
+      return res.status(status).json({
+        error: err?.message || "Gemini content generation failed.",
+      });
+    }
+  });
+
+  apiRouter.post("/gemini/tts", async (req, res) => {
+    try {
+      const userKey = req.header("x-gemini-user-key");
+      const client = resolveServerClient(userKey, true);
+      if (!client) {
+        return res.status(400).json({
+          error: "No player Gemini API key found. Please enter your own key in the Insert AI modal.",
+        });
+      }
+
+      const {
+        text,
+        voiceName = "Kore",
+        accentStyle = "Friendly, clear storyteller",
+        model = "gemini-3.8-flash-lite-tts",
+      } = req.body || {};
+
+      if (!text || !String(text).trim()) {
+        return res.status(400).json({ error: "Request body must include non-empty text for speech synthesis." });
+      }
+
+      const ttsModel = String(model || "gemini-3.8-flash-lite-tts");
+      const response = await client.models.generateContent({
+        model: ttsModel,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: String(text),
+                speechMetadata: {
+                  style: String(accentStyle),
+                },
+              } as any,
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: String(voiceName || "Kore") },
+            },
+          },
+        },
+      });
+
+      const audioPart = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      const base64Audio = audioPart?.data;
+      if (!base64Audio) {
+        return res.status(502).json({ error: "No audio data returned by Gemini TTS." });
+      }
+
+      return res.json({
+        audioBase64: base64Audio,
+        mimeType: audioPart?.mimeType || "audio/wav",
+        model: ttsModel,
+      });
+    } catch (err: any) {
+      const status = typeof err?.status === "number" ? err.status : 500;
+      console.error("[/api/gemini/tts] Error:", err?.message || err);
+      return res.status(status).json({
+        error: err?.message || "Gemini TTS synthesis failed.",
+      });
+    }
+  });
 
   // API Route to download the SOURCE code
   apiRouter.get("/download-source", (req, res) => {
@@ -47,7 +188,7 @@ async function startServer() {
       const stats = fs.statSync(fullPath);
       
       // Exclude build artifacts, dependencies, and environment files
-      if (['node_modules', 'dist', '.git', '.env', '.env.local', '.DS_Store', 'npm-debug.log'].includes(item)) {
+      if (['node_modules', 'dist', 'Poodle_Ride_Adventure', 'Poodle_Ride_Adventure_Build', 'Poodle_Ride_Adventure_Temp_Build', '.git', '.env', '.env.local', '.DS_Store', 'npm-debug.log'].includes(item)) {
         return;
       }
       
@@ -103,7 +244,7 @@ async function startServer() {
     // Execute heavy Vite compilation in the background asynchronously
     (async () => {
       const folderName = "Poodle_Ride_Adventure";
-      const buildFolderName = "Poodle_Ride_Adventure_Build";
+      const buildFolderName = "Poodle_Ride_Adventure";
       const buildPath = path.join(process.cwd(), buildFolderName);
       const tempBuildFolderName = "Poodle_Ride_Adventure_Temp_Build";
       const tempBuildPath = path.join(process.cwd(), tempBuildFolderName);
@@ -277,7 +418,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const buildPath = path.join(process.cwd(), 'Poodle_Ride_Adventure_Build');
+    const buildPath = path.join(process.cwd(), 'Poodle_Ride_Adventure');
     app.use('/Poodle_Ride_Adventure', express.static(buildPath));
     app.use(express.static(buildPath));
     app.get('*', (req, res) => {

@@ -1,12 +1,12 @@
 // Service Worker for Poodle Ride Adventure
-// Version 0.9.9.9 - Network-First Strategy with Legacy Cache Invalidation
+// Version 0.9.9.9.1 - Network-First Strategy with Legacy Cache Invalidation
 
-const CACHE_NAME = 'poodle-ride-cache-v0.9.9.9';
+const CACHE_NAME = 'poodle-ride-cache-v0.9.9.9.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './Assets/CSS/Game_Style.css',
-  './Assets/Game_Workings/index.js'
+  './Assets/JS/index.js'
 ];
 
 self.addEventListener('install', (event) => {

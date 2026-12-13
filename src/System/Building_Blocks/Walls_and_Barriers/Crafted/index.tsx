@@ -22,6 +22,14 @@ export const CRAFTED_WALLS: Record<string, CraftedWallDefinition> = {
     color: '#4b2e19',
     description: '990-foot segment of solid polished mahogany flanking the 20ft central sliding doors.',
   },
+  CellarEntranceSquareMirrorWall: {
+    id: 'cellar_entrance_square_mirror_wall',
+    name: 'Exterior Cellar Ramp Entrance Wall with 20x20 Square Mirror on Blue and Black Triangles',
+    material: 'Glass_Barrier',
+    color: '#e2e8f0',
+    description:
+      'Exterior structural wall of the Cellar Ramp entrance featuring a blue and black triangular pattern (X20, Y1340-1360) mounting a framed 20-foot by 20-foot square mirror reflecting the Floor Foyer.',
+  },
 };
 
 export default CRAFTED_WALLS;

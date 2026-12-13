@@ -39,7 +39,7 @@ export interface MovementDispatcherContext {
   speak: (text: string, locale?: string) => void;
   announceToScreenReader: (msg: string) => void;
   bark: (msg?: string, isCore?: boolean, count?: number, area?: string) => void;
-  moveForward: (steps?: number) => void;
+  moveForward: (isTappedOverride?: boolean, strafeDir?: 'Left' | 'Right', moveAngleOverride?: number, isReverseMode?: boolean) => void;
   moveReverse: (steps?: number) => void;
   rotate: (degrees: number) => void;
   mt: (text: string) => string;
@@ -154,12 +154,16 @@ export function handlePreciseKinematics(
     speed: newSpeed,
     rotation: newRotation,
     direction: currentDir,
+    currentLane: nextLane,
+    laneVisualOffset: nextLaneOffset,
     announcement
   } = update;
 
   if (announcement) {
     speak(announcement, 'EN_US');
     announceToScreenReader(announcement);
+    lastRotateTime.current = now;
+  } else if (nextLane !== undefined && nextLane !== (state.currentLane ?? 0)) {
     lastRotateTime.current = now;
   }
 
@@ -240,6 +244,8 @@ export function handlePreciseKinematics(
       speed: newSpeed,
       rotation: newRotation,
       direction: currentDir,
+      currentLane: nextLane ?? state.currentLane ?? 0,
+      laneVisualOffset: nextLaneOffset ?? state.laneVisualOffset ?? 0,
       doorwayStep: collision.nextDoorwayStep,
       isRampStep: collision.isRampStep || false,
       isDescending: collision.isDescending || false,
@@ -306,12 +312,12 @@ export function handlePreciseKinematics(
 
     for (let i = 0; i < stepsToProcess; i++) {
       if (state.movementMode === 'Walk')
-        audio.playPoodleWalk(state.area, 0, 0, 0, state.ridingAnimal);
+        audio.playPoodleWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
       else if (state.movementMode === 'Slow Walk')
-        audio.playPoodleSlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
+        audio.playPoodleSlowWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
       else if (state.movementMode === 'Very Slow Walk')
-        audio.playPoodleVerySlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-      else audio.playPoodleGallop(state.area, 0, 0, 0, state.ridingAnimal);
+        audio.playPoodleVerySlowWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
+      else audio.playPoodleGallop(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
 
       // Ramp Logic
       if (collision.isRampStep) {
@@ -392,7 +398,8 @@ export function handlePreciseKinematics(
       newState.gridY !== state.gridY ||
       newState.rotation !== state.rotation ||
       newState.speed !== state.speed ||
-      newState.direction !== state.direction
+      newState.direction !== state.direction ||
+      newState.currentLane !== state.currentLane
     ) {
       setGameState(newState);
     }

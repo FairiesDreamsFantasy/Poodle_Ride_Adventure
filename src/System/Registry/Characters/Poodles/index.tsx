@@ -21,6 +21,12 @@ export * from './Fur_Thickness';
 export * from './Tail_With_Ball-Tip';
 export * from './Disambiguation';
 export * from './Crafted';
+export * from './Classic';
+export * as AbigayRegistry from './Abigay_Rose_Kone';
+export * as AnninneAmeliaRegistry from './Anninne-Amelia_Rose_Julisus';
+export * as AbigailRegistry from './Abigail_Marigold_Kenyatta';
+export * as DymondRegistry from './Dymond_Daisy_Qin_Reynolds';
+export * as ClassicWhitePoodleRegistry from './Classic/White_Poodle';
 export * as OlgaOliviaRegistry from './Olga-Olivia_Jospehs';
 export * as ChloeRegistry from './Chloe_Joseph_Gray-Michaels';
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { GameState } from '../../../../../Engine/Core/Types';
 import { DIRECTIONS } from '../../../../../Engine/Core/Constants';
 import { getSpeedDescription, getMeasurementDescription } from '../../../../../Engine/Science/Physics/Measurements';
+import { CourseGraphEngine, clampLaneIndex, laneToLabel, laneToNumber } from '../../../../../Engine/Computer_Science/Course_Graph';
 
 interface ClassicCraftedHUDProps {
   gameState: GameState;
@@ -38,7 +39,11 @@ export const ClassicCraftedHUD: React.FC<ClassicCraftedHUDProps> = ({ gameState 
             </div>
             <p className="text-white font-bold whitespace-nowrap">{scientificSpeed}</p>
           </div>
-          <p className="text-[10px] text-stone-400 italic">{gameState.isStrafingEnabled ? 'Strafe' : 'Ride'} Mode</p>
+          <p className="text-[10px] text-stone-400 italic">
+            {CourseGraphEngine.isTrackSegment(gameState.area)
+              ? `Lane ${laneToNumber(clampLaneIndex(gameState.currentLane ?? 0))}/3 (${laneToLabel(clampLaneIndex(gameState.currentLane ?? 0))}, 5ft)`
+              : (gameState.isStrafingEnabled ? 'Strafe Mode' : 'Ride Mode')}
+          </p>
         </div>
         <div className="space-y-1">
           <p className="text-stone-500 uppercase text-[10px]">Facing</p>

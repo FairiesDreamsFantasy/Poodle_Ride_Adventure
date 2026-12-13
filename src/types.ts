@@ -1,11 +1,49 @@
 export type Direction = 'North' | 'South' | 'East' | 'West' | 'Northeast' | 'Southeast' | 'Southwest' | 'Northwest' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
-export type SynthMode = 'Classic' | 'Advanced' | 'Mix' | 'CLASSIC' | 'ADVANCED';
+export type SynthMode = 'Classic' | 'Advanced' | 'Advanced Yamaha' | 'Mix' | 'CLASSIC' | 'ADVANCED';
 export type BitMode = '64-bit' | '64BIT';
 export type TTSLanguage = 'EN_US' | 'En_Rastafari' | 'En_JP_UK' | 'En_JP_US' | 'Japanese' | 'EN_En-RP';
 
 export interface GridPos {
   x: number;
   y: number;
+}
+
+export interface RiderPOVSpec {
+  cameraHeightOffset: number;
+  eyeLevelOffset: number;
+  fieldOfView: number;
+  handsSkinColor: string;
+  handsShadowColor: string;
+  sleevesColor: string;
+  sleevesHighlightColor: string;
+  sleeveAccentColor?: string;
+  sleevePattern?:
+    | 'solid'
+    | 'flower_accents'
+    | 'yellow_stripes'
+    | 'beehive_hexagons_yellow'
+    | 'pink_apron_trim'
+    | 'indigo_horizontal_stripes'
+    | 'silver_moon_trim'
+    | 'black_stripes_rainbow_dots';
+}
+
+export interface RiderCharacter {
+  id: string;
+  name: string;
+  skinColor?: string;
+  ethnicity: string;
+  gender: string;
+  hair: string;
+  outfit: string;
+  shoes: string;
+  height: string;
+  description?: string;
+  heritage?: string;
+  category?: string;
+  isBabylonFree?: boolean;
+  isCompactRider?: boolean;
+  povSpec?: RiderPOVSpec;
 }
 
 export const GAME_WIDTH = 1500;
@@ -43,6 +81,11 @@ export interface GameState {
   bitMode?: BitMode;
   ttsLanguage?: TTSLanguage;
   gridPos?: GridPos;
+  characterName?: string;
+  ridingAnimal?: string;
+  previousRidingAnimal?: string;
+  poodleBarkType?: 'Generic' | 'BOW';
+  movementMode?: string;
 }
 
 export const INITIAL_STATE: GameState = {
