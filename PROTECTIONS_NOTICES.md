@@ -463,3 +463,20 @@
 - **Runtime & Surface Resolver Safeguards (`Flooring/index.tsx`, `Surface/General.ts`, `SpecialEffectsEngine.ts`, `SoundManager.ts`, `Smart_Arenas/index.tsx`, `server.ts`, `Insert_AI`)**:
   - Completed `MATERIAL_SPECS`, `resolveFlooringMaterialSpec`, and `mapMaterialToSurfaceId` with explicit branches for every physical material (`basalt`, `limestone`, `granite`, `slate`, `wood`, `deck`, `moss`, `peat`, `silt`, `sand`, `snow`, `ice`, etc.), eliminating `slate`/`hardwood` collapse and routing un-blueprinted outdoor gardens to compacted `'dirt'`.
   - Added function existence guards in `SoundManager.playWithSynth`, exported `SmartArenaAIGenerator` and `SmartArenas.generateFromTemplate`, propagated `inlineData.mimeType` and safe `ThinkingLevel.MINIMAL` handling in `server.ts`, and synchronized both Insert AI modals (`GEMINI_API_KEY` and `GEMINI_API_KEY_OVERRIDE`) while preserving the player BYOK key field for AI-Generated arenas.
+
+## 46. Rider & Mount Evolution, Calibrated POVs & Silent Selection Screens (v0.9.9.9.1)
+- **Adopted Babylon-Free Riders (`src/Characters/Riders/` & `src/System/Registry/Characters/Riders/`)**:
+  - Carried over all 7 Babylon-Free riders from `Opossum-Ride-Adventure` (`Mary`, `Edward`, `George_Blake`, `Angela_Blake`, `Sean_White`, `Shannon_White`, `Femmy`) as-is alongside `Fairy-Rider` (8 Babylon-Free riders total), while keeping `Philip` sorted in `Uncategorized/` and `Priscilla` isolated.
+  - Added full `README.md`, `General/`, `Description/`, `Animations/`, calibrated `POV/`, and `AGENTS.md` files across every rider folder and subfolder.
+- **POV Calibration & Multi-Engine Rendering (`src/Characters/Riders/Fairy-Rider/POV/index.tsx`, `src/System/AI/In-Game/Category/Visuals/Canvas/CanvasRenderer.ts`)**:
+  - Calibrated `drawRiderPOV` and `drawPoodlePOV` with per-rider `povSpec` skin gradients, sleeve gradients, cuff motifs, and camera height offsets across all riders and mounts (`Crafted` + `Classic White Poodle` + `Olga-Olivia` isolation).
+  - Connected `3-D` and `Active3D` rendering paths across all crafted poodles and `Classic White Poodle` while preserving `T` view toggling (`Rider` <-> `POV`).
+- **Accessibility Narration & Keyboard Controls**:
+  - Modularized `Narration/Rider/` (singular), `Narration/Animal/Poodle/{Crafted,Classic}/`, and dynamic `WelcomeMessageEngine` / `getDynamicWelcomeMessage`.
+  - Wired lowercase `r` in `Cedella` for mount description (`MountNarrationEngine.compileMountProfile`) and `Shift + R` in `Global` for active rider description (`RiderNarrationEngine.compileRiderPersonProfile`).
+- **Silent Selection Screens (`src/System/UI/Rider_Selection_Screen/`, `src/System/UI/Initial_Mount_Selection_Screen/`)**:
+  - Built exact Opossum-Ride-Adventure HTML structure (`<header id="header"><h1><button>Poodle Ride Adventure</button></h1></header>`, `<main id="Main">`, `<footer id="Footer">`) with push-button tabs (`aria-pressed`), pagination, full description panels, zero auto TTS speech, `Next>` on Rider Selection, and `< Go Back` + `Ride Now` on Initial Mount Selection.
+  - Activating a poodle button on `Initial_Mount_Selection_Screen` triggers `'BOW'` for modern crafted poodles and `'Classic_A'` for Classic White Poodle (while strictly excluding `Olga-Olivia` / `Priscilla` in `playPoodleBark`).
+- **Evolved Landing Page & Cleanliness**:
+  - Updated `Landing_Page/Content/index.tsx` to preserve `GraphicsDisplay` (`Rider View` / `POV View` toggles), Black-developed statement, action controls, and licensing while removing outdated single-poodle-only and real-name remarks.
+

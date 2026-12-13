@@ -43,6 +43,24 @@ export async function playPoodleBark(contextState: any, x: number = 0, y: number
       const internalReverbEnabled = isInternalReverbEnabled(area, isSpecificMeditationArea);
       const disableDescendingPitch = false; 
 
+      const normalizedAnimal = animal === 'White Poodle' ? 'Classic White Poodle' : animal;
+      const isClassic = normalizedAnimal === 'Classic White Poodle' || animal.includes('Classic');
+      const isAllowedElegantAnimal =
+        normalizedAnimal === 'Abigay Rose Kone' ||
+        normalizedAnimal === 'Anninne-Amelia Rose Julisus' ||
+        normalizedAnimal === 'Dymond Daisy Qin-Reynolds' ||
+        normalizedAnimal === 'Abigail Marigold Kenyatta' ||
+        normalizedAnimal === 'Classic White Poodle';
+
+      // SCIENTIFIC MANDATE: ZERO-FALLBACK Policy
+      // Prevents Babylonian characters (e.g., Olga-Olivia, Priscilla) from using elegant synthesis.
+      if (!isAllowedElegantAnimal) {
+        return;
+      }
+
+      // Classic white poodle resolves to authentic classic elegant bark ('Classic_A' / 'Classic_AA'), never modern 'BOW'.
+      const effectiveBarkType = isClassic && (barkType === 'Generic' || barkType === 'BOW') ? 'Classic_A' : barkType;
+
       if (contextState.currentBitMode === '64-bit' || contextState.currentBitMode === '64BIT') {
         // Use the new ultra-precise, modular 64-bit synthesis engine
         play64BitElegantBark(
@@ -50,10 +68,10 @@ export async function playPoodleBark(contextState: any, x: number = 0, y: number
           barkGain,
           (pX, pY, pZ) => contextState.createPanner(pX, pY, pZ),
           x, y, z,
-          animal,
+          normalizedAnimal,
           true, // disableInternalEcho (always disabled for primary bark per original comments)
           internalReverbEnabled,
-          barkType as any,
+          effectiveBarkType as any,
           disableDescendingPitch
         );
       } else {
@@ -68,15 +86,10 @@ export async function playPoodleBark(contextState: any, x: number = 0, y: number
         };
         
         // SCIENTIFIC MANDATE: ZERO-FALLBACK Policy
-        const synthModule = synthMap[animal];
+        const synthModule = synthMap[normalizedAnimal];
         if (!synthModule) {
-          // If the animal is not recognized as an elegant character, do not play an elegant bark.
-          // This prevents Babylonian characters from using elegant synthesis.
           return;
         }
-
-        const isClassic = animal.includes('Classic') || animal === 'White Poodle';
-        const effectiveBarkType = isClassic && (barkType === 'Generic' || barkType === 'BOW') ? 'Classic_A' : barkType;
 
         const synthFn = synthModule.playElegantBark;
 

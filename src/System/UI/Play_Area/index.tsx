@@ -47,6 +47,8 @@ import { InventoryMenu } from '@/src/System/Registry/UI/Inventory';
 import { generateCoins, checkCoinCollection } from '@/src/System/Items/Coins';
 import { getWallDescription } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PoodleLandingPage } from '@/src/System/UI/Landing_Page';
+import { RiderSelectionScreen } from '@/src/System/UI/Rider_Selection_Screen';
+import { InitialMountSelectionScreen, findInitialMountByName } from '@/src/System/UI/Initial_Mount_Selection_Screen';
 import { FinalScore } from '@/src/System/UI/Play_Area/Final_Score';
 import { triggerAmbientSounds } from '@/src/System/Engine/Scientific_Imports/A/Ambient';
 import { handleGoatSchedule } from '@/src/System/Engine/Scientific_Imports/G/Goat';
@@ -99,7 +101,17 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     speak(mt(msg), 'EN_US');
   }, [m, mt, speak]);
 
-  const [showLanding, setShowLanding] = useState(true);
+  const [navigationScreen, setNavigationScreen] = useState<'landing' | 'rider_selection' | 'mount_selection' | 'playing'>('landing');
+  const showLanding = navigationScreen !== 'playing';
+  const setShowLanding = useCallback((value: React.SetStateAction<boolean>) => {
+    setNavigationScreen(prev => {
+      const nextBool = typeof value === 'function' ? value(prev !== 'playing') : value;
+      return nextBool ? 'landing' : 'playing';
+    });
+  }, []);
+  const [pendingViewMode, setPendingViewMode] = useState<'Rider' | 'POV'>('Rider');
+  const [selectedRiderName, setSelectedRiderName] = useState<string>('Fairy-Rider');
+  const [selectedMountName, setSelectedMountName] = useState<string>('Abigay Rose Kone');
   const [showGrid, setShowGrid] = useState(false);
   const [selectedBitMode] = useState<BitMode>('64-bit');
   const [isKeyboardModalOpen, setIsKeyboardModalOpen] = useState(false);
@@ -239,11 +251,20 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     announceToScreenReader(msg);
   }, [speak, announceToScreenReader]);
 
-  const startGame = (isPositioning: boolean = false, viewMode: 'Rider' | 'POV' = 'Rider') => {
+  const startGame = (
+    isPositioning: boolean = false,
+    viewMode: 'Rider' | 'POV' = 'Rider',
+    riderName?: string,
+    ridingAnimal?: string,
+    barkType?: 'Generic' | 'BOW'
+  ) => {
     startPlayAreaSession({
       isPositioning,
       viewMode,
       selectedSynth,
+      selectedCharacterName: riderName || selectedRiderName,
+      selectedRidingAnimal: ridingAnimal || selectedMountName,
+      selectedBarkType: barkType,
       currentState: gameStateRef.current,
       setGameState,
       setShowLanding,
@@ -548,7 +569,13 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         onClose={() => {
           if (pendingState) {
             if (pendingState.type === 'START_GAME') {
-              startGame(pendingState.isBeta, pendingState.viewMode);
+              startGame(
+                pendingState.isBeta,
+                pendingState.viewMode,
+                pendingState.characterName,
+                pendingState.ridingAnimal,
+                pendingState.poodleBarkType
+              );
             } else {
               setGameState(prev => ({ ...prev, ...pendingState, currentAdLevel: pendingState.currentAdLevel || 0 }));
             }
@@ -567,25 +594,30 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         score={gameState.score}
         onRestart={() => {
           setGameState(INITIAL_STATE);
-          setPendingState({ type: 'START_GAME', isBeta: false });
+          setPendingState({
+            type: 'START_GAME',
+            isBeta: false,
+            viewMode: pendingViewMode,
+            characterName: selectedRiderName,
+            ridingAnimal: selectedMountName
+          });
           setShowAd(true);
         }}
         onHome={() => {
-          setShowLanding(true);
+          setNavigationScreen('landing');
           setGameState(INITIAL_STATE);
         }}
       />
     );
   }
 
-  if (showLanding && !isEmbedded) {
+  if (navigationScreen === 'landing' && !isEmbedded) {
     return (
       <>
         <PoodleLandingPage
-          onStart={(selectedViewMode) => {
-            setShowLanding(false);
-            setPendingState({ type: 'START_GAME', isBeta: false, viewMode: selectedViewMode });
-            setShowAd(true);
+          onStart={(selectedViewMode: 'Rider' | 'POV') => {
+            setPendingViewMode(selectedViewMode);
+            setNavigationScreen('rider_selection');
           }}
           onBack={onBack}
           onOpenKeyboardModal={() => setIsKeyboardModalOpen(true)}
@@ -597,6 +629,44 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           onClose={() => setIsKeyboardModalOpen(false)}
         />
       </>
+    );
+  }
+
+  if (navigationScreen === 'rider_selection' && !isEmbedded) {
+    return (
+      <RiderSelectionScreen
+        selectedRiderNameOrId={selectedRiderName}
+        onSelectRider={(rider) => setSelectedRiderName(rider.name)}
+        onNext={() => setNavigationScreen('mount_selection')}
+        onBackToLanding={() => setNavigationScreen('landing')}
+      />
+    );
+  }
+
+  if (navigationScreen === 'mount_selection' && !isEmbedded) {
+    return (
+      <InitialMountSelectionScreen
+        selectedMountNameOrId={selectedMountName}
+        selectedRiderName={selectedRiderName}
+        audio={audio}
+        onSelectMount={(mount) => setSelectedMountName(mount.name)}
+        onGoBack={() => setNavigationScreen('rider_selection')}
+        onBackToLanding={() => setNavigationScreen('landing')}
+        onRideNow={() => {
+          const chosenMount = findInitialMountByName(selectedMountName);
+          const chosenBarkType: 'Generic' | 'BOW' = chosenMount.category === 'Classic' ? 'Generic' : 'BOW';
+          setNavigationScreen('playing');
+          setPendingState({
+            type: 'START_GAME',
+            isBeta: false,
+            viewMode: pendingViewMode,
+            characterName: selectedRiderName,
+            ridingAnimal: chosenMount.name,
+            poodleBarkType: chosenBarkType
+          });
+          setShowAd(true);
+        }}
+      />
     );
   }
 

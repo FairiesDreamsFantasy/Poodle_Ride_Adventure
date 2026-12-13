@@ -5,6 +5,7 @@ import { getWallInteractionDescription } from '../../../Engine/Scientific_Import
 import { MovementMode } from '../../../Engine/Core/Types';
 import { handleRegularMultiTap, handleShiftMultiTap } from '../Multitap';
 import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
+import { MountNarrationEngine } from '../../../AI/In-Game/Category/Accessibility/Narration';
 
 /**
  * Cedella Keyboard Layout Logic
@@ -87,10 +88,10 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
     return true;
   }
 
-  // R Key: Announce Riding Animal
+  // R Key: Describe Riding Mount
   if (e.code === 'KeyR' && !isShift) {
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
-    const msg = `You are currently riding ${state.ridingAnimal}.`;
+    const msg = MountNarrationEngine.compileMountProfile(state.ridingAnimal);
     speak(msg);
     announceToScreenReader(msg);
     return true;
