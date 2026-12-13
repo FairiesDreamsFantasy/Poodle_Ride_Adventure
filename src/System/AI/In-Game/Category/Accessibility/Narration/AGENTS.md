@@ -1,3 +1,4 @@
-# Narration Module Protection Notice
+# AGENTS.md - Narration Directory Protections
 
-Protected under 2000% Ultra-Broad Protections. Houses Position and Arena narration subsystems.
+All modules under `src/System/AI/In-Game/Category/Accessibility/Narration/` are protected under 2000% Ultra-Broad Protections.
+Contains modular accessibility narration compilers for `Arena/`, `Position/`, `Rider/`, `Animal/Poodle/{Crafted,Classic}/`, and `Welcome_Message/`.

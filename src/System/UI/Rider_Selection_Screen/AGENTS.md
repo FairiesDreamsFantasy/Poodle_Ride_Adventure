@@ -1,0 +1,2 @@
+# Rider_Selection_Screen Protection Notice
+All files in `src/System/UI/Rider_Selection_Screen/` implement the Babylon-Free & Uncategorized Rider Selection Screen adopted from Opossum Ride Adventure (`<header id="header">`, `<main id="Main">`, `<footer id="Footer">`, push-button tabs with `aria-pressed`, pagination, silent accessibility with zero auto TTS). Protected under 2000% ultra-broad protections.

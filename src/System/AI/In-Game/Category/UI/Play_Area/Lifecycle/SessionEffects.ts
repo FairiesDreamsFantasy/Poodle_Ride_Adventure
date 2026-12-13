@@ -17,12 +17,16 @@ import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { generateObstacles, getObstacleBeepInterval } from '@/src/System/Building_Blocks/Obstacles/ObstacleManager';
 import { generateCoins } from '@/src/System/Items/Coins';
 import { getDynamicWelcomeMessage } from '@/src/System/Engine/Scientific_Imports/W/Welcome';
+import { findRiderByNameOrId } from '@/src/Characters/Riders';
 import { SynthMode } from '@/src/types';
 
 export interface StartSessionParams {
   isPositioning: boolean;
   viewMode: 'Rider' | 'POV';
   selectedSynth: SynthMode;
+  selectedCharacterName?: string;
+  selectedRidingAnimal?: string;
+  selectedBarkType?: 'Generic' | 'BOW';
   currentState: GameState;
   setGameState: Dispatch<SetStateAction<GameState>>;
   setShowLanding: Dispatch<SetStateAction<boolean>>;
@@ -36,6 +40,9 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     isPositioning,
     viewMode,
     selectedSynth,
+    selectedCharacterName,
+    selectedRidingAnimal,
+    selectedBarkType,
     currentState,
     setGameState,
     setShowLanding,
@@ -49,6 +56,13 @@ export function startPlayAreaSession(params: StartSessionParams): void {
   const foyerDims = { width: foyerMetrics.width, height: foyerMetrics.height };
   const initialObstacles = generateObstacles('Foyer', foyerDims.height);
 
+  const activeRider = selectedCharacterName || currentState.characterName || 'Fairy-Rider';
+  const activeMount = selectedRidingAnimal || currentState.ridingAnimal || 'Abigay Rose Kone';
+  const isClassicWhite = activeMount === 'Classic White Poodle' || activeMount === 'White Poodle';
+  const activeBarkType: 'Generic' | 'BOW' =
+    selectedBarkType ||
+    (isClassicWhite ? 'Generic' : (currentState.poodleBarkType || 'BOW'));
+
   setGameState({
     ...INITIAL_STATE,
     isPlaying: true,
@@ -61,19 +75,28 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     obstacles: initialObstacles,
     isStarted: true,
     viewMode,
-    synthMode: selectedSynth
+    synthMode: selectedSynth,
+    characterName: activeRider,
+    ridingAnimal: activeMount,
+    poodleBarkType: activeBarkType,
+    movementMode: isClassicWhite ? 'Gallop' : INITIAL_STATE.movementMode
   });
 
   audio.setSynthMode(selectedSynth);
   setShowLanding(false);
 
-  const welcomeMsg = getDynamicWelcomeMessage(
-    currentState.characterName || 'Fairy-Rider',
-    currentState.ridingAnimal || 'Abigay Rose Kone'
-  );
+  const riderProfile = findRiderByNameOrId(activeRider);
+  const welcomeMsg = getDynamicWelcomeMessage(activeRider, activeMount, {
+    riderProfile,
+    area: 'Foyer',
+    keyboardLayout: currentState.keyboardLayout
+  });
   speak(welcomeMsg, 'EN_US');
   announceToScreenReader(welcomeMsg);
-  audio.playPoodleBark();
+  if (activeMount !== 'Olga-Olivia') {
+    const startBarkArg = isClassicWhite ? 'Classic_A' : activeBarkType;
+    audio.playPoodleBark(0, 0, 0, 'Foyer', activeMount, startBarkArg);
+  }
 }
 
 export function syncCoinsForArea(
