@@ -2,13 +2,23 @@ import { Direction } from '@/src/types';
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { AREA_DIMENSIONS, SW_RECT_Y_MAX, CELLAR_LANDING_X_MIN, CELLAR_LANDING_X_MAX, CELLAR_LANDING_Y_MIN, CELLAR_LANDING_Y_MAX } from '@/src/System/Engine/Core/Constants';
 import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
-import { handleRastaManorTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Transitions/RastaManorTransitions';
+import { handleRastaManorTransitions } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions';
 import { handleWandaTransitions } from '@/src/Warp_Houses/Wandas_Warp_House/WandaTransitions';
 import { handleMariaTransitions } from '@/src/Warp_Houses/Marias_Warp_Castle/MariaTransitions';
 import { handleStoryBookCourseTransitions } from '@/src/Courses/Poodle_Ride_Story_Book/StoryBookTransitions';
 import { handlePinkHouseTransitions } from '@/src/Courses/Poodle_Ride_Story_Book/Pink_House/PinkHouseTransitions';
 import { isNorthward, isSouthward, isEastward, isWestward } from '@/src/System/Engine/Core/Utils/Direction';
 import { MANORSVILLE_STREET_DESCRIPTION } from '@/src/Arena/Manorsville/Description';
+import { SmartArenas, SmartArenaPreloader, SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas';
+import { resolveSelectorHouseExit } from '@/src/World/General';
+import { useLevelLogic } from '@/src/Levels/Logic/LevelLogic';
+import {
+  isWorld1ExploratoryArea,
+  isWorld1PathArea,
+  resolveWorld1GoalGateAdvance,
+  getWorld1BlueprintByArea,
+} from '@/src/World/1/Progression';
+import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 
 export interface TransitionResult {
   nextArea: string;
@@ -25,6 +35,8 @@ export interface TransitionResult {
   isRampStep: boolean;
   isDescending: boolean;
   nextDirection?: Direction;
+  nextPathDistanceFeet?: number;
+  nextRotation?: number;
   isLevelComplete?: boolean;
 }
 
@@ -302,6 +314,7 @@ export const handleTransitions = (
 
   if (area === 'AdventureHouseTrenchHallway' && direction === 'North' && nextY >= currentDims.height) {
     msg = "You go through the backdoor into the beautiful Adventure Garden.";
+    void SmartArenaPreloader.triggerAheadOfTimePreGeneration(1, 'adventure_garden_entry');
     nextArea = 'Adventure_Garden';
     nextY_out = 10;
     nextX_out = 500;
@@ -321,6 +334,7 @@ export const handleTransitions = (
 
   if (area === 'Adventure_Garden' && direction === 'North' && nextY >= currentDims.height - 20) {
     msg = "You cross the 20-foot bridge over the dirt road with horses and cowboys passing below, and enter through the South door of the Selector House. The south door locks behind you.";
+    void SmartArenaPreloader.triggerAheadOfTimePreGeneration(1, 'selector_house_entry');
     nextArea = 'SelectorHouse';
     nextX_out = 1000;
     nextY_out = 20;
@@ -335,28 +349,50 @@ export const handleTransitions = (
       isBlocked = true;
       return { nextArea, nextX, nextY, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
     }
-    // East Gate to Arena
+    // East Gate to World 1, Level 1 of the Arena-Based Game
     if (direction === 'East' && nextX >= currentDims.width - 20 && nextY >= 980 && nextY <= 1020) {
-      msg = "You step through the East Gate into the Do You Remember This arena!";
-      nextArea = 'Do_You_Remember_This';
-      nextX_out = 10;
-      nextY_out = 200;
+      const route = resolveSelectorHouseExit('East');
+      useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 1, route.levelNumber ?? 1, route.gameMode);
+      const startPose = CourseGraphEngine.evaluatePointAtArcLength(route.entryArea, 0, 0);
+      msg = "You step through the East Gate into World 1, Level 1 of the arena-based game: Do You Remember This!";
+      nextArea = route.entryArea;
+      nextX_out = startPose.x;
+      nextY_out = startPose.y;
       isBlocked = false;
-      return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
+      return {
+        nextArea,
+        nextX: nextX_out,
+        nextY: nextY_out,
+        nextLevel,
+        nextDoorwayStep,
+        msg,
+        isBlocked,
+        shouldBark,
+        barkMsg,
+        isRampStep,
+        isDescending,
+        nextDirection: startPose.direction,
+        nextRotation: startPose.bearingDeg,
+        nextPathDistanceFeet: 0,
+      };
     }
-    // North Gate to Staging Tunnel
+    // North Gate to Main Game via North End Staging Tunnel
     if (direction === 'North' && nextY >= currentDims.height - 20 && nextX >= 980 && nextX <= 1020) {
-      msg = "The North Gate slides open to reveal the staging tunnel. Ahead lies a path to Level 1!";
-      nextArea = 'PortalTunnel';
+      const route = resolveSelectorHouseExit('North');
+      useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 1, route.levelNumber ?? 1, route.gameMode);
+      msg = "The North Gate slides open to reveal the staging tunnel. Ahead lies the Main Game!";
+      nextArea = route.entryArea;
       nextX_out = 5;
       nextY_out = 10;
       isBlocked = false;
       return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
     }
-    // West Gate 1 to Rasta-Manor
+    // West Gate 1 to Rasta-Manor (World 0, Level 0 Official Start)
     if (direction === 'West' && nextX <= 20 && nextY >= 1480 && nextY <= 1520) {
+      const route = resolveSelectorHouseExit('West_1');
+      useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 0, route.levelNumber ?? 0, route.gameMode);
       msg = "You are back to the Rasta-Manor. A gentle fall onto a center rug at 1000 feet by 1000 feet.";
-      nextArea = 'RuggedPlayField';
+      nextArea = route.entryArea;
       nextX_out = 1000;
       nextY_out = 1000;
       isBlocked = false;
@@ -364,14 +400,28 @@ export const handleTransitions = (
     }
     // West Gate 2 to AI-Generated Level
     if (direction === 'West' && nextX <= 20 && nextY >= 480 && nextY <= 520) {
-      const hasAIKey = !!(localStorage.getItem('GEMINI_API_KEY') || (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY);
+      const hasAIKey = !!(
+        localStorage.getItem('GEMINI_API_KEY') ||
+        localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
+        (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY
+      );
       if (hasAIKey) {
-        msg = "West Gate 2 unlocks and slides open. You enter the AI-Generated level!";
-        nextArea = 'AIGeneratedLevel';
-        nextX_out = 1000;
-        nextY_out = 20;
+        const route = resolveSelectorHouseExit('West_2');
+        useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 1, route.levelNumber ?? 1, route.gameMode);
+        const preloadStatus = SmartArenaPreloader.getStatus();
+        if (!preloadStatus.hasLiveArena) {
+          void SmartArenaPreloader.triggerAheadOfTimePreGeneration(1, 'west_gate_2_enter');
+        }
+        const activeArena = SmartArenas.ensureActiveArena(1);
+        const primarySector = activeArena.sectors[0];
+        const spawnWidth = primarySector?.widthFeet || 1600;
+        const sectorCount = activeArena.sectors.length;
+        msg = `West Gate 2 unlocks and slides open. You enter World 1, Level 1: ${activeArena.name} (${spawnWidth}ft by ${primarySector?.lengthFeet || 1200}ft, Sector 1 of ${sectorCount})!`;
+        nextArea = route.entryArea;
+        nextX_out = Math.round(spawnWidth / 2);
+        nextY_out = 24;
         isBlocked = false;
-        return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
+        return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'North' };
       } else {
         msg = "West Gate 2 is locked. An AI key is required to unlock this gateway. Use the Insert AI option in the Toolbox menu.";
         isBlocked = true;
@@ -380,24 +430,150 @@ export const handleTransitions = (
     }
   }
 
-  // AI-Generated Level Return
-  if (area === 'AIGeneratedLevel' && direction === 'South' && nextY <= 10) {
-    msg = "You exit the AI-Generated level and return to Selector House.";
-    nextArea = 'SelectorHouse';
-    nextX_out = 20;
-    nextY_out = 500;
-    isBlocked = false;
-    return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
+  // AI-Generated multi-sector 2D planar transitions (Sector 0 has NO South exit back to Selector House)
+  if (area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) {
+    const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
+    if (geom) {
+      for (const portal of geom.portals) {
+        const inHorizontalBand = nextX >= portal.x1 - 12 && nextX <= portal.x2 + 12;
+        const inVerticalBand = nextY >= portal.y1 - 12 && nextY <= portal.y2 + 12;
+        if (portal.direction === 'North' && isNorthward(direction) && nextY >= currentDims.height - 20 && inHorizontalBand) {
+          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          msg = `You cross through the North Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}!`;
+          nextArea = portal.targetAreaId;
+          nextX_out = portal.spawnX;
+          nextY_out = portal.spawnY;
+          isBlocked = false;
+          return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'North' };
+        }
+        if (portal.direction === 'South' && isSouthward(direction) && nextY <= 20 && inHorizontalBand) {
+          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          msg = `You cross through the South Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}.`;
+          nextArea = portal.targetAreaId;
+          nextX_out = portal.spawnX;
+          nextY_out = portal.spawnY;
+          isBlocked = false;
+          return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'South' };
+        }
+        if (portal.direction === 'East' && isEastward(direction) && nextX >= currentDims.width - 20 && inVerticalBand) {
+          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          msg = `You cross through the East Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}!`;
+          nextArea = portal.targetAreaId;
+          nextX_out = portal.spawnX;
+          nextY_out = portal.spawnY;
+          isBlocked = false;
+          return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'East' };
+        }
+        if (portal.direction === 'West' && isWestward(direction) && nextX <= 20 && inVerticalBand) {
+          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          msg = `You cross through the West Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}.`;
+          nextArea = portal.targetAreaId;
+          nextX_out = portal.spawnX;
+          nextY_out = portal.spawnY;
+          isBlocked = false;
+          return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'West' };
+        }
+      }
+    }
   }
 
-  // Arena Return
-  if (area === 'Do_You_Remember_This' && direction === 'West' && nextX <= 10) {
+  // Arena Return (pure arc-distance scalar check at start gate, zero raw X/Y dependency)
+  if (
+    area === 'Do_You_Remember_This' &&
+    (state.pathDistanceFeet ?? 0) <= 0 &&
+    (direction === 'West' || state.speed < 0)
+  ) {
     msg = "You exit the arena course and return to Selector House.";
     nextArea = 'SelectorHouse';
     nextX_out = 1980;
     nextY_out = 1000;
     isBlocked = false;
-    return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
+    return {
+      nextArea,
+      nextX: nextX_out,
+      nextY: nextY_out,
+      nextLevel,
+      nextDoorwayStep,
+      msg,
+      isBlocked,
+      shouldBark,
+      barkMsg,
+      isRampStep,
+      isDescending,
+      nextDirection: 'West',
+      nextRotation: 270,
+      nextPathDistanceFeet: 0,
+    };
+  }
+
+  // World 1 Goal Gate Auto-Advance (Path-based courses: Level 1 Do_You_Remember_This, Levels 3, 5, ..., 19)
+  if (isWorld1PathArea(area)) {
+    const trackLen = CourseGraphEngine.getTrackLengthFeet(area) ?? currentDims.height;
+    const currentS = state.pathDistanceFeet ?? 0;
+    if (currentS >= trackLen) {
+      const adv = resolveWorld1GoalGateAdvance(area);
+      if (adv) {
+        useLevelLogic.getState().setWorldAndLevel(
+          adv.nextWorldNumber,
+          adv.nextLevelNumber,
+          adv.nextWorldNumber === 1 ? 'arena-based' : 'main-game'
+        );
+        return {
+          nextArea: adv.nextArea,
+          nextX: adv.nextX,
+          nextY: adv.nextY,
+          nextLevel: 'Floor',
+          nextDoorwayStep: 0,
+          msg: adv.msg,
+          isBlocked: false,
+          shouldBark: true,
+          barkMsg: "The Poodle Barks Elegantly (Goal Gate Cleared)",
+          barkCount: 2,
+          isRampStep: false,
+          isDescending: false,
+          nextDirection: adv.nextDirection,
+          nextRotation: adv.nextRotation,
+          nextPathDistanceFeet: adv.pathDistanceFeet,
+          isLevelComplete: true
+        };
+      }
+    }
+  }
+
+  // World 1 Exploratory Arenas North Portal Gate Auto-Advance (Levels 2, 4, 6, 8, 10, 12, 14, 16, 18, 20)
+  if (isWorld1ExploratoryArea(area)) {
+    const bp = getWorld1BlueprintByArea(area);
+    const gateWidth = bp?.northGateWidthFeet ?? 80;
+    const centerX = currentDims.width / 2;
+    const inNorthGateBand = Math.abs(nextX - centerX) <= gateWidth / 2;
+    if (isNorthward(direction) && nextY >= currentDims.height - 24 && inNorthGateBand) {
+      const adv = resolveWorld1GoalGateAdvance(area);
+      if (adv) {
+        useLevelLogic.getState().setWorldAndLevel(
+          adv.nextWorldNumber,
+          adv.nextLevelNumber,
+          adv.nextWorldNumber === 1 ? 'arena-based' : 'main-game'
+        );
+        return {
+          nextArea: adv.nextArea,
+          nextX: adv.nextX,
+          nextY: adv.nextY,
+          nextLevel: 'Floor',
+          nextDoorwayStep: 0,
+          msg: adv.msg,
+          isBlocked: false,
+          shouldBark: true,
+          barkMsg: "The Poodle Barks Elegantly (North Portal Gate)",
+          barkCount: 2,
+          isRampStep: false,
+          isDescending: false,
+          nextDirection: adv.nextDirection,
+          nextRotation: adv.nextRotation,
+          nextPathDistanceFeet: adv.pathDistanceFeet,
+          isLevelComplete: true
+        };
+      }
+    }
   }
 
   // Portal Tunnel to Wanda Platform

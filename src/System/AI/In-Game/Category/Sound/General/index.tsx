@@ -1,5 +1,5 @@
-import { ELEGANT_BARK_TEMPLATES } from '@/src/System/Registry/Poodles/Templates/Elegant_Bark';
-import { getEffectiveEchoState, isInternalReverbEnabled, isMeditationArea } from '@/src/System/Sound/Reverberation_Effects_List/Algorithms/EchoLogic';
+import { RoomReverbAcoustics } from '@/src/System/Engine/Science/Acoustics';
+import { ReverbProfileAI } from '../ReverbProfileAI';
 
 /**
  * System/AI/In-Game/Category/Sound/General/index.tsx
@@ -8,17 +8,18 @@ import { getEffectiveEchoState, isInternalReverbEnabled, isMeditationArea } from
  */
 
 export const getPoodleEchoDelaysAI = (animal: string): number[] => {
-  if (animal === 'Anninne-Amelia Rose Julisus') {
-    return ELEGANT_BARK_TEMPLATES.BOW.acousticEchoes.anninneAmeliaDelay;
-  }
-  return ELEGANT_BARK_TEMPLATES.BOW.acousticEchoes.standardDelay;
+  return ReverbProfileAI.resolveEchoDelays(animal);
 };
 
 export const checkInternalReverbStatusAI = (area: string): boolean => {
-  const isSpecificMeditation = isMeditationArea(area);
-  return isInternalReverbEnabled(area, isSpecificMeditation);
+  return RoomReverbAcoustics.isInternalReverbEnabled(area);
 };
 
 export const getDynamicEchoToggleAI = (area: string, baseDisableInternalEcho: boolean): boolean => {
-  return getEffectiveEchoState(area, baseDisableInternalEcho);
+  return RoomReverbAcoustics.resolveEchoState(area, baseDisableInternalEcho);
 };
+
+export { SurfaceProfilesAI } from '../SurfaceProfilesAI';
+export { LayeredSurfaceAI } from '../LayeredSurfaceAI';
+export { MovementAcousticsAI } from '../MovementAcousticsAI';
+export { ReverbProfileAI } from '../ReverbProfileAI';

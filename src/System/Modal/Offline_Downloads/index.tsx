@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Monitor, Globe, FileJson, ShieldCheck } from 'lucide-react';
 
@@ -11,6 +11,7 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadText, setDownloadText] = useState("Compile & Download Web Bundle");
   const [activePlatform, setActivePlatform] = useState<string | null>(null);
+  const [sourceStats, setSourceStats] = useState<{ totalFiles: number; srcFiles: number } | null>(null);
 
   const downloadOptions = [
     {
@@ -83,6 +84,22 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
     return basePath + cleanEndpoint;
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    fetch(getApiEndpoint('/api/source-integrity-summary'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.totalFiles === 'number') {
+          setSourceStats({ totalFiles: data.totalFiles, srcFiles: data.srcFiles });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   const handleDownloadPlatform = (platformId: string) => {
     if (isDownloading) return;
@@ -226,7 +243,9 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
                         
                         <div className="flex items-center justify-between mt-auto pt-4 border-t border-[#222]">
                           <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">
-                            Package: {opt.size}
+                            {opt.id === 'source' && sourceStats
+                              ? `Verified: ${sourceStats.totalFiles.toLocaleString()} Files (${sourceStats.srcFiles.toLocaleString()} in src/)`
+                              : `Package: ${opt.size}`}
                           </span>
                           <button 
                             onClick={() => handleDownloadPlatform(opt.id)} 

@@ -5,6 +5,8 @@
  */
 
 export class DOMEngineGeneral {
+  public static readonly TARGET_60_FPS = 60;
+  public static readonly FRAME_BUDGET_MS = 1000 / 60;
   private static elementCache: Map<string, HTMLElement> = new Map();
   private static interactiveTargetCache: WeakMap<HTMLElement, boolean> = new WeakMap();
   private static maxCacheSize = 256;

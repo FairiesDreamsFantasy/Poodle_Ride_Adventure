@@ -1,6 +1,7 @@
 import { GameState } from '../G/GameLogic';
 import { Opponent } from '../../../Opponents';
 import { renderCoins } from '../../../../Items/Coins';
+import { CourseGraphEngine } from '../../../Computer_Science/Course_Graph';
 
 interface WorldObject {
   x: number;
@@ -17,18 +18,6 @@ export function drawWorldObjects(ctx: CanvasRenderingContext2D, width: number, h
   if (state.area === 'Foyer') {
     objects.push({ x: 200, y: 300, type: 'fountain' });
     objects.push({ x: 600, y: 500, type: 'statue' });
-  } else if (state.area === 'HedgePath') {
-    for (let i = 0; i < 10; i++) {
-      objects.push({ x: 10, y: i * 100 + 50, type: 'bush' });
-    }
-  } else if (state.area === 'Suburb') {
-    for (let i = 0; i < 5; i++) {
-      objects.push({ x: 20, y: i * 400 + 100, type: 'rock' });
-    }
-  } else if (state.area === 'OpenTrench') {
-    for (let i = 0; i < 5; i++) {
-      objects.push({ x: 20, y: i * 1000 + 500, type: 'trench' });
-    }
   }
 
   // Add currently alive coins
@@ -40,23 +29,25 @@ export function drawWorldObjects(ctx: CanvasRenderingContext2D, width: number, h
     });
   }
 
-  // Add opponents based on area
-  if (state.opponents && state.opponents.length > 0) {
-    const adventureAreas = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench'];
-    if (adventureAreas.includes(state.area)) {
-      // Distribute opponents along the path
-      const areaIndex = adventureAreas.indexOf(state.area);
-      const opponentsInArea = state.opponents.slice(areaIndex * 20, (areaIndex + 1) * 20);
-      
-      opponentsInArea.forEach((opp, idx) => {
-        objects.push({
-          x: 20 + (idx % 3) * 10, // Staggered x positions
-          y: (idx + 1) * 100,     // Spaced out along y
-          type: 'opponent',
-          opponent: opp
-        });
+  // Distribute riders safely across active 3-lane track segments using 5ft lane offsets
+  if (state.opponents && state.opponents.length > 0 && CourseGraphEngine.isTrackSegment(state.area)) {
+    const opponentsInArea = state.opponents.slice(0, 12);
+    const lanes: readonly (-1 | 0 | 1)[] = [-1, 0, 1];
+    opponentsInArea.forEach((opp, idx) => {
+      const lane = lanes[idx % lanes.length];
+      const coords = CourseGraphEngine.resolveLaneWorldCoordinates(
+        state.area,
+        (idx + 1) * 120,
+        (idx + 1) * 120,
+        lane
+      );
+      objects.push({
+        x: coords.x,
+        y: coords.y,
+        type: 'opponent',
+        opponent: opp
       });
-    }
+    });
   }
 
   const horizonY = height / 2;

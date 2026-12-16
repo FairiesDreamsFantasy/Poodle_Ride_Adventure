@@ -4,10 +4,13 @@
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playTrot(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -29,6 +32,9 @@ export function playTrot(
     // 2-beat steady rhythm for trot (0ms, 350ms)
     playThump(now, 0.3, 80);
     playThump(now + 0.35, 0.28, 76);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.3 * 0.8, 76, hasReverb, 0.085);
+    playCarpetStep(ctx, sfxConnector, now + 0.35, 0.28 * 0.8, 72, hasReverb, 0.085);
   } else {
     // Soft surface swish (2 beats)
     const playSwish = (time: number, volume: number) => {

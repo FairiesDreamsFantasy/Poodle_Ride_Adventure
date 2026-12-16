@@ -1,155 +1,268 @@
-import { ISynth } from "../I_Synth";
-import * as AbigaySynth from "../../../../Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer";
-import * as AnninneAmeliaSynth from "../../../../Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer";
-import * as DymondSynth from "../../../../Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer";
-import * as AbigailSynth from "../../../../Characters/Poodles/Abigail_Marigold_Kenyatta/Sounds/Synthesizer";
-
 /**
- * Advanced Synth
- * Enhanced synthesis with richer textures and dynamic modulation.
+ * src/System/Sound/Synths/Advanced_Synth/index.tsx
+ *
+ * Advanced Yamaha Synthesizer Entry Point
+ * Modular flat synthesis architecture combining FMCore, ReverbAdapter,
+ * SFXSynthesizer, and BGMSynthesizer while preserving all sound parameters verbatim.
  */
+
+import { ISynth, SynthSurfaceType } from '../I_Synth';
+import { playFMSoundNode, resolvePoodleFMProfile, PoodleFMProfile } from './FMCore';
+import {
+  playCarpetFMStep as synthesizeCarpetFMStep,
+  playGrassSwish as synthesizeGrassSwish,
+  playPoodleGallopSFX,
+  playPoodleWalkSFX,
+  playPoodleSlowWalkSFX,
+  playPoodleVerySlowWalkSFX,
+  playPoodleCanterSFX,
+  playPoodleTrotSFX,
+  playPoodleScootSFX,
+  playRunningJumpSFX,
+  playJumpSFX,
+  playPoodleThumpSFX,
+  playElegantBarkSFX,
+} from './SFXSynthesizer';
+import {
+  playAdvancedBGMNote,
+  playAdvancedBGMSubBass,
+  playAdvancedBGMHarmonicChord,
+} from './BGMSynthesizer';
+
+export * from './FMCore';
+export * from './ReverbAdapter';
+export * from './SFXSynthesizer';
+export * from './BGMSynthesizer';
+
 export class AdvancedSynth implements ISynth {
   constructor(
     private pannerFactory: (x: number, y: number, z: number) => PannerNode,
     private sfxConnector: (node: AudioNode, hasReverb: boolean) => void
   ) {}
 
-  playPoodleGallop(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playAnninneAmeliasGallop(ctx, this.sfxConnector, surfaceType, hasReverb, area);
-    } else if (animal === 'Abigail Marigold Kenyatta') {
-      AbigailSynth.playAbigailGallop(ctx, this.sfxConnector, surfaceType, hasReverb, area);
-    } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-      DymondSynth.playDymondGallop(ctx, this.sfxConnector, surfaceType, hasReverb, area);
-    } else {
-      AbigaySynth.playEmpressAbigaysGallop(ctx, this.sfxConnector, surfaceType, hasReverb, area);
-    }
+  public playFMSound(
+    ctx: AudioContext,
+    time: number,
+    freq: number,
+    duration: number,
+    modRatio: number,
+    modDepth: number,
+    hasReverb: boolean,
+    volScale: number = 1.0,
+    coords: [number, number, number] = [0, 0, 0]
+  ): void {
+    playFMSoundNode(
+      ctx,
+      this.pannerFactory,
+      this.sfxConnector,
+      time,
+      freq,
+      duration,
+      modRatio,
+      modDepth,
+      hasReverb,
+      volScale,
+      coords
+    );
   }
 
-  playPoodleWalk(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playAnninneAmeliaWalk(ctx, this.sfxConnector, surfaceType, hasReverb, area);
-    } else {
-      AbigaySynth.playNyhabinghiWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
-    }
+  public playCarpetFMStep(
+    ctx: AudioContext,
+    time: number,
+    freq: number,
+    duration: number,
+    modRatio: number,
+    modDepth: number,
+    hasReverb: boolean,
+    volScale: number = 0.65
+  ): void {
+    synthesizeCarpetFMStep(
+      ctx,
+      this.pannerFactory,
+      this.sfxConnector,
+      time,
+      freq,
+      duration,
+      modRatio,
+      modDepth,
+      hasReverb,
+      volScale
+    );
   }
 
-  playPoodleSlowWalk(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playAnninneAmeliaSlowWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
-    } else {
-      AbigaySynth.playSlowWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
-    }
+  public playGrassSwish(
+    ctx: AudioContext,
+    time: number,
+    vol: number,
+    hasReverb: boolean = false
+  ): void {
+    synthesizeGrassSwish(ctx, this.pannerFactory, this.sfxConnector, time, vol, hasReverb);
   }
 
-  playPoodleVerySlowWalk(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playAnninneAmeliaVerySlowWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
-    } else {
-      AbigaySynth.playVerySlowWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
-    }
+  public resolveFMProfile(animal: string): PoodleFMProfile {
+    return resolvePoodleFMProfile(animal);
   }
 
-  playPoodleCanter(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playAnninneAmeliaCanter(ctx, this.sfxConnector, surfaceType, hasReverb);
-    } else {
-      AbigaySynth.playCanter(ctx, this.sfxConnector, surfaceType, hasReverb);
-    }
+  playPoodleGallop(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleGallopSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
-  playPoodleTrot(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playAnninneAmeliaTrot(ctx, this.sfxConnector, surfaceType, hasReverb);
-    } else {
-      AbigaySynth.playTrot(ctx, this.sfxConnector, surfaceType, hasReverb);
-    }
+  playPoodleWalk(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleWalkSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
-  playPoodleScoot(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    const now = ctx.currentTime;
-    if (surfaceType === 'hard') {
-      this.playStep(ctx, now, 0.3, 300, hasReverb);
-    } else {
-      this.playGrassSwish(ctx, now, 0.4, hasReverb);
-    }
+  playPoodleSlowWalk(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleSlowWalkSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
-  playRunningJumpSound(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playRunningJumpSound(ctx, this.sfxConnector, hasReverb);
-    } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-      DymondSynth.playRunningJumpSound(ctx, this.sfxConnector, hasReverb);
-    } else if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
-      AbigailSynth.playRunningJumpSound(ctx, this.sfxConnector, hasReverb);
-    } else {
-      AbigaySynth.playRunningJumpSound(ctx, this.sfxConnector, hasReverb);
-    }
+  playPoodleVerySlowWalk(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleVerySlowWalkSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
-  playJumpSound(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      AnninneAmeliaSynth.playJumpSound(ctx, this.sfxConnector, hasReverb);
-    } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-      DymondSynth.playJumpSound(ctx, this.sfxConnector, hasReverb);
-    } else if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
-      AbigailSynth.playJumpSound(ctx, this.sfxConnector, hasReverb);
-    } else {
-      AbigaySynth.playJumpSound(ctx, this.sfxConnector, hasReverb);
-    }
+  playPoodleCanter(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleCanterSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
-  playElegantBark(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, disableInternalEcho: boolean, animal: string = 'Abigay Rose Kone'): void {
-    const now = ctx.currentTime;
-    this.playStep(ctx, now, 0.1, 900, hasReverb);
+  playPoodleTrot(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleTrotSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
-  playPoodleThump(ctx: AudioContext, destination: AudioNode, surfaceType: 'hard' | 'soft', hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
-    const now = ctx.currentTime;
-    if (surfaceType === 'hard') {
-      this.playStep(ctx, now, 0.5, 150, hasReverb);
-    } else {
-      this.playGrassSwish(ctx, now, 0.4, hasReverb);
-    }
+  playPoodleScoot(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleScootSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
   }
 
-  private playGrassSwish(ctx: AudioContext, startTime: number, volume: number, hasReverb: boolean) {
-    const bufferSize = ctx.sampleRate * 0.3;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    const hpFilter = ctx.createBiquadFilter();
-    hpFilter.type = 'highpass';
-    hpFilter.frequency.setValueAtTime(1200, startTime);
-    const bpFilter = ctx.createBiquadFilter();
-    bpFilter.type = 'bandpass';
-    bpFilter.frequency.setValueAtTime(2800, startTime);
-    bpFilter.frequency.exponentialRampToValueAtTime(1500, startTime + 0.25);
-    bpFilter.Q.setValueAtTime(1.8, startTime);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0, startTime);
-    gain.gain.linearRampToValueAtTime(volume * 0.7, startTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.28);
-    noise.connect(hpFilter);
-    hpFilter.connect(bpFilter);
-    bpFilter.connect(gain);
-    this.sfxConnector(gain, hasReverb);
-    noise.start(startTime);
+  playRunningJumpSound(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playRunningJumpSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
   }
 
-  private playStep(ctx: AudioContext, startTime: number, duration: number, freq: number, hasReverb: boolean) {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(freq, startTime);
-    osc.frequency.exponentialRampToValueAtTime(freq / 3, startTime + duration);
-    gain.gain.setValueAtTime(0.15, startTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-    osc.connect(gain);
-    this.sfxConnector(gain, hasReverb);
-    osc.start(startTime);
-    osc.stop(startTime + duration);
+  playJumpSound(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playJumpSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
+  }
+
+  playPoodleThump(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playPoodleThumpSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
+  }
+
+  playElegantBark(
+    ctx: AudioContext,
+    destination: AudioNode,
+    surfaceType: SynthSurfaceType,
+    hasReverb: boolean,
+    area: string,
+    disableInternalEcho: boolean,
+    animal: string = 'Abigay Rose Kone'
+  ): void {
+    playElegantBarkSFX(
+      ctx,
+      this.pannerFactory,
+      this.sfxConnector,
+      hasReverb,
+      area,
+      disableInternalEcho,
+      animal
+    );
+  }
+
+  playBGMNote(
+    ctx: AudioContext,
+    freq: number,
+    duration: number,
+    time: number = ctx.currentTime,
+    hasReverb: boolean = false,
+    volScale: number = 0.35
+  ): void {
+    playAdvancedBGMNote(ctx, this.pannerFactory, this.sfxConnector, freq, duration, time, hasReverb, volScale);
+  }
+
+  playBGMSubBass(
+    ctx: AudioContext,
+    fundamentalFreq: number,
+    duration: number,
+    time: number = ctx.currentTime,
+    hasReverb: boolean = false,
+    volScale: number = 0.45
+  ): void {
+    playAdvancedBGMSubBass(ctx, this.pannerFactory, this.sfxConnector, fundamentalFreq, duration, time, hasReverb, volScale);
+  }
+
+  playBGMChord(
+    ctx: AudioContext,
+    frequencies: number[],
+    duration: number,
+    time: number = ctx.currentTime,
+    hasReverb: boolean = true,
+    volScale: number = 0.22
+  ): void {
+    playAdvancedBGMHarmonicChord(ctx, this.pannerFactory, this.sfxConnector, frequencies, duration, time, hasReverb, volScale);
   }
 }

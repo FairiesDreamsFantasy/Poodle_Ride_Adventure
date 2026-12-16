@@ -8,6 +8,17 @@ import {
 } from '../../../../../../AI/In-Game/Category/Arena';
 import { SoundManager } from '../../../../../../Sound/SoundManager';
 import { DiagnosticManager } from '../../../../../../Diagnostics/DiagnosticManager';
+import {
+  CourseGraphEngine,
+  clampLaneIndex,
+  getLaneCenterOffsetFeet,
+  laneToLabel,
+  laneToNumber,
+  type PathLaneIndex,
+} from '../../../../../../Engine/Computer_Science/Course_Graph';
+import { playActiveGaitAudio } from '../../../../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
+import { InterstitialAdPolicyEngine } from '../../../../../../AI/In-Game/Category/UI/Ads';
+import { useLevelLogic } from '../../../../../../../Levels/Logic/LevelLogic';
 
 
 export interface MovementContext {
@@ -59,22 +70,14 @@ export function handleMoveForward(
   const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
   const isTapped = isTappedOverride ?? false;
 
-  // Sound logic
-  if (state.movementMode === 'Walk') {
-    audio.playPoodleWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  } else if (state.movementMode === 'Slow Walk') {
-    audio.playPoodleSlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  } else if (state.movementMode === 'Very Slow Walk') {
-    audio.playPoodleVerySlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  } else if (state.movementMode === 'Trot' || state.movementMode === 'Canter' || isShift || state.movementMode === 'Gallop') {
-    audio.playPoodleGallop(state.area, 0, 0, 0, state.ridingAnimal);
-  } else if (isTapped) {
-    audio.playPoodleScoot(state.area, 0, 0, 0, state.ridingAnimal);
-  } else {
-    audio.playPoodleGallop(state.area);
-    if (state.isPositioningEnabled && state.area === 'Garden' && state.gridY < 100) {
-      audio.playAmbientChimes(0, 0, 1);
-    }
+  // Sound logic (passing authentic player coordinates for coordinate-aware surface & rug acoustics)
+  playActiveGaitAudio(audio, state.movementMode, state.area, state.gridX, state.gridY, state.ridingAnimal, {
+    isTapped,
+    isReverse: Boolean(isReverseMode),
+    isStrafing: Boolean(strafeDir),
+  });
+  if (state.isPositioningEnabled && state.area === 'Garden' && state.gridY < 100) {
+    audio.playAmbientChimes(0, 0, 1);
   }
   
   let { gridX, gridY, direction, area, doorwayStep, level } = state;
@@ -122,7 +125,66 @@ export function handleMoveForward(
     moveDirection = strafeDir === 'Right' ? DIRECTIONS[(idx + 2) % 8] : DIRECTIONS[(idx + 6) % 8];
   }
 
-  if (state.isPositioningEnabled || moveAngleOverride !== undefined) {
+  let nextLane: PathLaneIndex = clampLaneIndex(state.currentLane ?? 0);
+  let didShiftLane = false;
+  let nextPathDistanceFeet = state.pathDistanceFeet ?? 0;
+  let nextRotation = state.rotation;
+
+  if (CourseGraphEngine.hasDistanceSpine(area)) {
+    if (strafeDir) {
+      const delta: -1 | 1 = strafeDir === 'Left' ? -1 : 1;
+      const shifted = CourseGraphEngine.shiftLaneRelativeToHeading(
+        area,
+        nextLane,
+        delta,
+        state.rotation,
+        nextPathDistanceFeet
+      );
+      if (shifted !== nextLane) {
+        nextLane = shifted;
+        didShiftLane = true;
+        const laneMsg = `Lane ${laneToNumber(nextLane)} of 3, ${laneToLabel(nextLane)}.`;
+        speak(laneMsg, 'EN_US');
+        announceToScreenReader(laneMsg);
+      }
+      const adv = CourseGraphEngine.advanceAlongPath(area, nextPathDistanceFeet, 0, nextLane);
+      nextX = adv.pose.x;
+      nextY = adv.pose.y;
+      nextRotation = adv.pose.bearingDeg;
+      moveDirection = adv.pose.direction;
+    } else {
+      const advanceDelta = isReverseMode ? -finalStepSize : finalStepSize;
+      const adv = CourseGraphEngine.advanceAlongPath(area, nextPathDistanceFeet, advanceDelta, nextLane);
+      nextPathDistanceFeet = adv.nextS;
+      nextX = adv.pose.x;
+      nextY = adv.pose.y;
+      nextRotation = adv.pose.bearingDeg;
+      moveDirection = adv.pose.direction;
+    }
+  } else if (strafeDir && CourseGraphEngine.isTrackSegment(area)) {
+    const delta: -1 | 1 = strafeDir === 'Left' ? -1 : 1;
+    const shifted = CourseGraphEngine.shiftLaneRelativeToHeading(
+      area,
+      nextLane,
+      delta,
+      state.rotation
+    );
+    if (shifted !== nextLane) {
+      nextLane = shifted;
+      didShiftLane = true;
+      const laneMsg = `Lane ${laneToNumber(nextLane)} of 3, ${laneToLabel(nextLane)}.`;
+      speak(laneMsg, 'EN_US');
+      announceToScreenReader(laneMsg);
+    }
+    const targetCoords = CourseGraphEngine.resolveLaneWorldCoordinates(
+      area,
+      nextX,
+      nextY,
+      nextLane
+    );
+    nextX = targetCoords.x;
+    nextY = targetCoords.y;
+  } else if (state.isPositioningEnabled || moveAngleOverride !== undefined) {
     const travelRotation = moveAngleOverride !== undefined ? moveAngleOverride : state.rotation;
     const angleRad = travelRotation * Math.PI / 180;
     nextX += finalStepSize * Math.sin(angleRad);
@@ -150,9 +212,24 @@ export function handleMoveForward(
         nextY += finalStepSize * 0.707;
         break;
     }
+    if (CourseGraphEngine.isTrackSegment(area)) {
+      const targetCoords = CourseGraphEngine.resolveLaneWorldCoordinates(
+        area,
+        nextX,
+        nextY,
+        nextLane
+      );
+      nextX = targetCoords.x;
+      nextY = targetCoords.y;
+    }
   }
 
-  const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection, doorwayStep, state);
+
+  const stateWithProposedS: GameState = {
+    ...state,
+    pathDistanceFeet: nextPathDistanceFeet,
+  };
+  const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection, doorwayStep, stateWithProposedS);
 
   // Elevator Logic
   const isInsideElevator = (area === 'LobbyStairwayAndRamps' || area === 'SouthwestMezzanineStairwayAndRamps' || area === 'RastaManor2ndFloor' || area === 'Cellar') &&
@@ -188,7 +265,10 @@ export function handleMoveForward(
 
   if (collision.shouldBark) bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
 
-  const obstacleResult = checkObstacleCollision({ ...state, gridX: nextX, gridY: nextY }, state.obstacles);
+  const obstacleResult = checkObstacleCollision(
+    { ...state, gridX: nextX, gridY: nextY, pathDistanceFeet: nextPathDistanceFeet },
+    state.obstacles
+  );
   if (obstacleResult.collision && obstacleResult.obstacle) {
     if (!state.isJumping) {
       audio.playBushHit();
@@ -221,11 +301,6 @@ export function handleMoveForward(
   }
 
   const nextState = checkCourseTransition(state);
-  if (nextState.isGameOver) {
-    speak("FINISH LINE! Thanks for playing!", 'EN_US');
-    setGameState(nextState);
-    return;
-  }
 
   if (nextState.area !== state.area) {
     const nextArea = nextState.area;
@@ -238,17 +313,35 @@ export function handleMoveForward(
       direction: isReverseMode ? state.direction : nextState.direction
     };
     speak(mt(getWallDescription(state.direction, nextArea, Math.floor(nextState.gridX), Math.floor(nextState.gridY), nextState.level)), 'EN_US');
-    setPendingState(updatedState);
-    if (updatedState.showInterstitialAd) setShowAd(true);
-    else {
-      setGameState(updatedState);
-      setPendingState(null);
+    // Course transitions are explicitly exempt from interstitial ads (ads go between levels, not courses).
+    const courseAdDecision = InterstitialAdPolicyEngine.evaluateAreaTransition({
+      fromArea: state.area,
+      toArea: nextArea,
+      gameMode: useLevelLogic.getState().gameMode,
+      isCourseTransition: true,
+    });
+    if (courseAdDecision.shouldShowAd) {
+      setGameState(prev => ({ ...prev, speed: 0 }));
+      setPendingState({
+        ...updatedState,
+        speed: 0,
+        showInterstitialAd: false,
+        currentAdLevel: courseAdDecision.targetAdLevel,
+        adLevelTheme: courseAdDecision.levelTheme,
+      });
+      setShowAd(true);
+      return;
     }
+    setGameState({ ...updatedState, showInterstitialAd: false });
+    setPendingState(null);
     return;
   }
 
   if (collision.isBlocked) {
-    setGameState(prev => ({ ...prev, speed: 0 }));
+    const clampedX = collision.nextArea === area ? collision.nextX : state.gridX;
+    const clampedY = collision.nextArea === area ? collision.nextY : state.gridY;
+    gameStateRef.current = { ...state, gridX: clampedX, gridY: clampedY, speed: 0 };
+    setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
       audio.playWallHit(area);
@@ -301,27 +394,76 @@ export function handleMoveForward(
   }
 
   const nextArea = collision.nextArea as any;
+  const didChangeArea = nextArea !== state.area;
   const isLevelTransition = collision.isLevelComplete || (collision.nextLevel !== undefined && collision.nextLevel !== state.level && typeof collision.nextLevel === 'number');
 
-  if (isLevelTransition) {
-    const updatedState = {
+  const resolvedNextPathDistance = didChangeArea
+    ? (collision.nextPathDistanceFeet ?? 0)
+    : CourseGraphEngine.hasDistanceSpine(nextArea)
+    ? nextPathDistanceFeet
+    : (state.pathDistanceFeet ?? 0);
+
+  const resolvedNextRotation = didChangeArea
+    ? (collision.nextRotation ?? state.rotation)
+    : CourseGraphEngine.hasDistanceSpine(nextArea)
+    ? nextRotation
+    : state.rotation;
+
+  const resolvedNextDirection = didChangeArea
+    ? (collision.nextDirection || state.direction)
+    : CourseGraphEngine.hasDistanceSpine(nextArea)
+    ? moveDirection
+    : (isReverseMode ? state.direction : (collision.nextDirection || state.direction));
+
+  const activeGameMode = useLevelLogic.getState().gameMode;
+  const transitionAdDecision = (didChangeArea || isLevelTransition)
+    ? InterstitialAdPolicyEngine.evaluateAreaTransition({
+        fromArea: state.area,
+        toArea: nextArea,
+        gameMode: activeGameMode,
+        isLevelComplete: Boolean(collision.isLevelComplete),
+        isCourseTransition: false,
+      })
+    : null;
+
+  if (isLevelTransition || transitionAdDecision?.shouldShowAd) {
+    const nextLength = CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height;
+    const updatedState: GameState = {
       ...state,
       ...announcementUpdates,
       gridX: collision.nextX,
       gridY: collision.nextY,
-      coins: coinResult.updatedCoins,
+      speed: transitionAdDecision?.shouldShowAd ? 0 : (state.targetSpeed > 0 ? state.targetSpeed : finalStepSize * 10),
+      coins: didChangeArea ? generateCoins(nextArea, nextLength) : coinResult.updatedCoins,
+      obstacles: didChangeArea ? generateObstacles(nextArea, nextLength) : state.obstacles,
       score: state.score + coinResult.points,
       area: nextArea,
-      direction: isReverseMode ? state.direction : (collision.nextDirection || state.direction),
+      rotation: resolvedNextRotation,
+      direction: resolvedNextDirection,
+      pathDistanceFeet: resolvedNextPathDistance,
+      currentLane: didChangeArea ? 0 : nextLane,
+      laneVisualOffset: didChangeArea ? 0 : getLaneCenterOffsetFeet(nextLane),
+      isStrafingEnabled: CourseGraphEngine.isTrackSegment(nextArea),
       level: collision.nextLevel as any,
       doorwayStep: collision.nextDoorwayStep,
       isMiniatureMode: nextArea === 'Sidewalk' || nextArea === 'Street' || nextArea.startsWith('Mini'),
       isLevelComplete: false,
-      showInterstitialAd: true,
-      currentAdLevel: (state.currentAdLevel % 3) + 1
+      showInterstitialAd: false,
+      currentAdLevel: transitionAdDecision?.targetAdLevel ?? state.currentAdLevel,
     };
-    setPendingState(updatedState);
-    setShowAd(true);
+
+    if (transitionAdDecision?.shouldShowAd) {
+      setGameState(prev => ({ ...prev, speed: 0 }));
+      setPendingState({
+        ...updatedState,
+        adLevelTheme: transitionAdDecision.levelTheme,
+      });
+      setShowAd(true);
+      return;
+    }
+
+    setGameState(updatedState);
+    setPendingState(null);
     return;
   }
 
@@ -331,12 +473,18 @@ export function handleMoveForward(
     gridX: collision.nextX,
     gridY: collision.nextY,
     speed: prev.targetSpeed > 0 ? prev.targetSpeed : finalStepSize * 10,
-    coins: coinResult.updatedCoins,
+    coins: didChangeArea ? generateCoins(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : coinResult.updatedCoins,
+    obstacles: didChangeArea ? generateObstacles(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : prev.obstacles,
     score: prev.score + coinResult.points,
     area: nextArea,
-    direction: isReverseMode ? prev.direction : (collision.nextDirection || prev.direction),
+    rotation: didChangeArea ? (collision.nextRotation ?? prev.rotation) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextRotation : prev.rotation),
+    direction: didChangeArea ? (collision.nextDirection || prev.direction) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? moveDirection : (isReverseMode ? prev.direction : (collision.nextDirection || prev.direction))),
+    pathDistanceFeet: didChangeArea ? (collision.nextPathDistanceFeet ?? 0) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextPathDistanceFeet : prev.pathDistanceFeet),
     level: collision.nextLevel as any,
     doorwayStep: collision.nextDoorwayStep,
+    currentLane: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? nextLane : (prev.currentLane ?? 0)),
+    laneVisualOffset: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? getLaneCenterOffsetFeet(nextLane) : (prev.laneVisualOffset ?? 0)),
+    isStrafingEnabled: didChangeArea ? CourseGraphEngine.isTrackSegment(nextArea) : prev.isStrafingEnabled,
     isMiniatureMode: nextArea === 'Sidewalk' || nextArea === 'Street' || nextArea.startsWith('Mini'),
     isLevelComplete: collision.isLevelComplete || false
   }));
@@ -347,10 +495,9 @@ export function handleMoveReverse(ctx: MovementContext) {
   const state = gameStateRef.current;
   if (state.isJumping || !state.isPlaying) return;
 
-  if (state.movementMode === 'Walk') audio.playPoodleWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  else if (state.movementMode === 'Slow Walk') audio.playPoodleSlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  else if (state.movementMode === 'Very Slow Walk') audio.playPoodleVerySlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-  else audio.playPoodleThump(state.area, 0, 0, 0, state.ridingAnimal);
+  playActiveGaitAudio(audio, state.movementMode, state.area, state.gridX, state.gridY, state.ridingAnimal, {
+    isReverse: true,
+  });
 
   let { gridX, gridY, direction, area, doorwayStep, level } = state;
   let nextX = gridX;
@@ -366,27 +513,48 @@ export function handleMoveReverse(ctx: MovementContext) {
     case 'Gallop': reverseStep = 10; break;
   }
 
-  const REVERSE_DIRECTIONS: { [key: string]: string } = {
-    'North': 'South', 'South': 'North', 'East': 'West', 'West': 'East',
-    'Northeast': 'Southwest', 'Southwest': 'Northeast', 'Southeast': 'Northwest', 'Northwest': 'Southeast'
-  };
-  const moveDirection = REVERSE_DIRECTIONS[direction];
+  let reversePathDistanceFeet = state.pathDistanceFeet ?? 0;
+  let reverseRotation = state.rotation;
+  let moveDirection: Direction = direction;
 
-  switch (direction) {
-    case 'North': nextY -= reverseStep; break;
-    case 'South': nextY += reverseStep; break;
-    case 'East': nextX -= reverseStep; break;
-    case 'West': nextX += reverseStep; break;
-    case 'Northeast': nextX -= reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
-    case 'Southeast': nextX -= reverseStep * 0.707; nextY += reverseStep * 0.707; break;
-    case 'Southwest': nextX += reverseStep * 0.707; nextY += reverseStep * 0.707; break;
-    case 'Northwest': nextX += reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
+  if (CourseGraphEngine.hasDistanceSpine(area)) {
+    const adv = CourseGraphEngine.advanceAlongPath(area, reversePathDistanceFeet, -reverseStep, state.currentLane ?? 0);
+    reversePathDistanceFeet = adv.nextS;
+    nextX = adv.pose.x;
+    nextY = adv.pose.y;
+    reverseRotation = adv.pose.bearingDeg;
+    moveDirection = adv.pose.direction;
+  } else {
+    const REVERSE_DIRECTIONS: { [key: string]: string } = {
+      'North': 'South', 'South': 'North', 'East': 'West', 'West': 'East',
+      'Northeast': 'Southwest', 'Southwest': 'Northeast', 'Southeast': 'Northwest', 'Northwest': 'Southeast'
+    };
+    moveDirection = (REVERSE_DIRECTIONS[direction] || direction) as Direction;
+
+    switch (direction) {
+      case 'North': nextY -= reverseStep; break;
+      case 'South': nextY += reverseStep; break;
+      case 'East': nextX -= reverseStep; break;
+      case 'West': nextX += reverseStep; break;
+      case 'Northeast': nextX -= reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
+      case 'Southeast': nextX -= reverseStep * 0.707; nextY += reverseStep * 0.707; break;
+      case 'Southwest': nextX -= reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
+      case 'Northwest': nextX -= reverseStep * 0.707; nextY += reverseStep * 0.707; break;
+    }
   }
 
-  const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection as Direction, doorwayStep, state);
+  const reverseProposedState: GameState = {
+    ...state,
+    pathDistanceFeet: reversePathDistanceFeet,
+    speed: -10,
+  };
+  const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection as Direction, doorwayStep, reverseProposedState);
   if (collision.shouldBark) bark(collision.barkMsg, true, collision.barkCount);
 
-  const obstacleResult = checkObstacleCollision({ ...state, gridX: nextX, gridY: nextY }, state.obstacles);
+  const obstacleResult = checkObstacleCollision(
+    { ...state, gridX: nextX, gridY: nextY, pathDistanceFeet: reversePathDistanceFeet },
+    state.obstacles
+  );
   if (obstacleResult.collision && obstacleResult.obstacle) {
     if (!state.isJumping) {
       audio.playBushHit();
@@ -405,11 +573,6 @@ export function handleMoveReverse(ctx: MovementContext) {
   }
 
   const nextState = checkCourseTransition(state);
-  if (nextState.isGameOver) {
-    speak("FINISH LINE! Thanks for playing!", 'EN_US');
-    setGameState(nextState);
-    return;
-  }
 
   if (nextState.area !== state.area) {
     const nextArea = nextState.area;
@@ -421,18 +584,17 @@ export function handleMoveReverse(ctx: MovementContext) {
       coins: generateCoins(nextArea, nextDims.height),
       movementMode: nextState.area === 'PoodleRideStoryBookDecisionZone' ? 'Gallop' as any : nextState.movementMode
     };
-    if (updatedState.showInterstitialAd) {
-      setPendingState(updatedState);
-      setShowAd(true);
-    } else {
-      setGameState(updatedState);
-    }
+    // Interstitial ads are deferred for both arena-based mode and main game; transition directly.
+    setGameState({ ...updatedState, showInterstitialAd: false });
     speak(mt(getWallDescription(moveDirection as Direction, nextArea, Math.floor(nextState.gridX), Math.floor(nextState.gridY), nextState.level)), 'EN_US');
     return;
   }
 
   if (collision.isBlocked) {
-    setGameState(prev => ({ ...prev, speed: 0 }));
+    const clampedX = collision.nextArea === area ? collision.nextX : state.gridX;
+    const clampedY = collision.nextArea === area ? collision.nextY : state.gridY;
+    gameStateRef.current = { ...state, gridX: clampedX, gridY: clampedY, speed: 0 };
+    setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
       audio.playWallHit(area);
@@ -462,17 +624,49 @@ export function handleMoveReverse(ctx: MovementContext) {
     setGameState(prev => ({ ...prev, rampStepCount: 0 }));
   }
 
-  setGameState(prev => ({
-    ...prev,
+  const didReverseChangeArea = collision.nextArea !== state.area;
+  const reverseAdDecision = didReverseChangeArea
+    ? InterstitialAdPolicyEngine.evaluateAreaTransition({
+        fromArea: state.area,
+        toArea: collision.nextArea,
+        gameMode: useLevelLogic.getState().gameMode,
+        isLevelComplete: Boolean(collision.isLevelComplete),
+        isCourseTransition: false,
+      })
+    : null;
+
+  const reverseNextState: Partial<GameState> = {
     ...checkAnnouncementFlags(state, collision.nextArea, collision.nextX, collision.nextY),
     gridX: collision.nextX,
     gridY: collision.nextY,
-    speed: prev.targetSpeed !== 0 ? prev.targetSpeed : -10,
+    speed: reverseAdDecision?.shouldShowAd ? 0 : (state.targetSpeed !== 0 ? state.targetSpeed : -10),
     area: collision.nextArea as any,
-    direction: prev.direction,
+    rotation: didReverseChangeArea ? (collision.nextRotation ?? state.rotation) : (CourseGraphEngine.hasDistanceSpine(collision.nextArea) ? reverseRotation : state.rotation),
+    direction: didReverseChangeArea ? (collision.nextDirection || state.direction) : (CourseGraphEngine.hasDistanceSpine(collision.nextArea) ? moveDirection : state.direction),
+    pathDistanceFeet: didReverseChangeArea ? (collision.nextPathDistanceFeet ?? 0) : (CourseGraphEngine.hasDistanceSpine(collision.nextArea) ? reversePathDistanceFeet : state.pathDistanceFeet),
+    currentLane: didReverseChangeArea ? 0 : state.currentLane,
+    laneVisualOffset: didReverseChangeArea ? 0 : state.laneVisualOffset,
     level: collision.nextLevel as any,
     doorwayStep: collision.nextDoorwayStep,
     isMiniatureMode: collision.nextArea === 'Sidewalk' || collision.nextArea === 'Street' || collision.nextArea.startsWith('Mini'),
-    isLevelComplete: collision.isLevelComplete || false
+    isLevelComplete: collision.isLevelComplete || false,
+    showInterstitialAd: false,
+  };
+
+  if (reverseAdDecision?.shouldShowAd) {
+    setGameState(prev => ({ ...prev, speed: 0 }));
+    setPendingState({
+      ...reverseNextState,
+      currentAdLevel: reverseAdDecision.targetAdLevel,
+      adLevelTheme: reverseAdDecision.levelTheme,
+    });
+    setShowAd(true);
+    return;
+  }
+
+  setGameState(prev => ({
+    ...prev,
+    ...reverseNextState,
+    speed: prev.targetSpeed !== 0 ? prev.targetSpeed : -10,
   }));
 }

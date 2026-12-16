@@ -10,3 +10,4 @@ export * from '@/src/System/AI/External/Gemini/Components/Visuals';
 export * from '@/src/System/AI/External/Gemini/Components/Sound';
 export * from '@/src/System/AI/External/Gemini/Components/Building_Blocks';
 export * from '@/src/System/AI/External/Gemini/Components/Items';
+export * from '@/src/System/AI/External/Gemini/Components/ComponentsPolyglotBridge';

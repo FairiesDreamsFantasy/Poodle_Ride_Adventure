@@ -1,6 +1,6 @@
 import { InputContext, InputHandlerResult } from '../InputTypes';
 import { 
-  handleCedellaJoystick, 
+  handleArdenDenisJoystick, 
   handleCedellaMovement, 
   handleArdenDenisMovement,
   handleStandardMovement 
@@ -12,8 +12,8 @@ export const handleMovementInput = (ctx: InputContext, lastReactUpdateTime: numb
   let finalResults: InputHandlerResult = {};
 
   // 1. Handle Emulated Joystick (Smooth Rotation)
-  if (gameState.keyboardLayout === 'Cedella' && !gameState.isAutomated) {
-    const joystickResults = handleCedellaJoystick(ctx, lastReactUpdateTime);
+  if (gameState.keyboardLayout === 'Arden Denis' && !gameState.isAutomated) {
+    const joystickResults = handleArdenDenisJoystick(ctx, lastReactUpdateTime);
     finalResults = { ...finalResults, ...joystickResults };
   }
 

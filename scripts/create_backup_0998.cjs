@@ -14,6 +14,7 @@ const excludeList = [
   '.env.local',
   '.DS_Store',
   'npm-debug.log',
+  'Poodle_Ride_Adventure',
   'Poodle_Ride_Adventure_Build',
   'Poodle_Ride_Adventure_Backup_0.9.9.8.zip',
   'Poodle_Ride_Adventure_Backup-V1.0.2.zip',

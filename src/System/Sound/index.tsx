@@ -3,6 +3,7 @@
  * Modular sound management and synthesis.
  */
 
+export * from './General';
 export * from './Synths';
 export * from './HD';
 export * from './Engine';

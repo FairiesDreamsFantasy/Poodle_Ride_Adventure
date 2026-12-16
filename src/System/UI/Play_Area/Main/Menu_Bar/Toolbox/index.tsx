@@ -22,7 +22,11 @@ export const ToolboxMenu: React.FC<ToolboxMenuProps> = ({
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [isUpdatesModalOpen, setIsUpdatesModalOpen] = useState(false);
-  const hasAIKey = !!localStorage.getItem('GEMINI_API_KEY');
+  const hasAIKey = !!(
+    localStorage.getItem('GEMINI_API_KEY') ||
+    localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
+    (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY
+  );
 
   return (
     <div id="menu-toolbox-container" className="relative">

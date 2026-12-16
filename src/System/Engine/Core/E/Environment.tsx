@@ -42,6 +42,7 @@ import { drawMountainsWarpRoom } from '@/src/Warp_Houses/Allisons_Manor/Manor/1s
 import { drawRestaurant } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Restaurant-Communal_Dining_Facility/RestaurantRenderer';
 import { drawRestaurantOutdoor } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Restaurant-Communal_Dining_Facility/RestaurantOutdoorRenderer';
 import { drawSocaPath } from '@/src/Roads_and_Tunnels/Soca_Path/SocaPath';
+import { drawWorld1Arena } from '@/src/World/1/Levels/Renderer';
 
 export function drawEnvironment(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   switch (state.area) {
@@ -188,7 +189,13 @@ export function drawEnvironment(ctx: CanvasRenderingContext2D, width: number, he
       drawGarden(ctx, width, height, state, time); // Placeholder for adventure path
       break;
     default:
-      drawGarden(ctx, width, height, state, time);
+      if (typeof state.area === 'string' && state.area.startsWith('World_1_Level_')) {
+        drawWorld1Arena(ctx, width, height, state, time);
+      } else if (typeof state.area === 'string' && state.area.startsWith('ai_gen_')) {
+        drawAIGeneratedLevel(ctx, width, height, state, time);
+      } else {
+        drawGarden(ctx, width, height, state, time);
+      }
   }
 }
 

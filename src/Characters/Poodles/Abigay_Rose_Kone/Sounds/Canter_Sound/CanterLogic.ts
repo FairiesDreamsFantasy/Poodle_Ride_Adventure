@@ -4,10 +4,13 @@
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playCanter(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -30,6 +33,10 @@ export function playCanter(
     playThump(now, 0.25, 60);
     playThump(now + 0.2, 0.22, 56);
     playThump(now + 0.45, 0.28, 52);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.22, 58, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.2, 0.19, 54, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.45, 0.24, 50, hasReverb);
   } else {
     // Soft surface swish (3 beats)
     const playSwish = (time: number, volume: number) => {

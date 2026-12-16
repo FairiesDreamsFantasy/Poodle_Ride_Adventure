@@ -8,7 +8,7 @@ export interface LevelMemory {
 
 export const INITIAL_LEVEL_MEMORY: LevelMemory = {
   completedLevels: [],
-  currentLevel: 'AdventurePath',
+  currentLevel: 'Foyer',
   highScore: 0
 };
 

@@ -8,3 +8,4 @@ export * from './Poodle/Movement';
 export * from './Poodle/Interactions';
 export * from './Jump';
 export * from './Collar_Grasp';
+export * from './Flooring_Specific';

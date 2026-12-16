@@ -1,5 +1,5 @@
 import { AREA_DIMENSIONS } from "@/src/System/Engine/Core/Constants";
-import { DISHWASHER_DESCRIPTIONS } from "@/src/Description_List/D/DishWasher";
+import { DISHWASHER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 
 export function handleDishWasherCollision(nextX: number, nextY: number) {
   let isBlocked = false;
