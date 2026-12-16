@@ -1,5 +1,1 @@
-import { SoundContext } from '../../../../../../../SoundContext';
-
-export async function playPoodleVerySlowWalk(context: SoundContext, area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
-  await context.playWithSynth('playPoodleVerySlowWalk', area, x, y, z, animal);
-}
+export { playPoodleVerySlowWalk } from '@/src/System/Sound/SFX/Category/Animal/Dog/Poodle/Movement/Walk/Very_Slow';

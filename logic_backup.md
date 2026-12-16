@@ -46,3 +46,34 @@
 - **60 FPS Master Timing & WASM Kernel**: `HardwareOptimization` (`targetFPS = 60`), `VisualEngineCore` (`SIXTY_FPS_WASM_BINARY`, `shouldStepFrame`, `advancePhaseTimestamp`), `CanvasRenderer`, `MovementLoop` (preserving real `deltaMs` prior to timestamp update), and `DOMEngineGeneral` maintain jitter-tolerant 60 FPS execution across desktop and mobile viewports.
 - **Production `Assets/` Language Folders & GitHub Actions**: `public/Assets/Assembly/` (flat files) and individualized folders `public/Assets/{C,CPP,CSharp,WebAssembly,Python,Rust,Go}/` compile into `Poodle_Ride_Adventure/Assets/<Language>/` via `scripts/compile_polyglot_assets.mjs` during `npm run build` and `.github/workflows/{ci.yml,deploy.yml}` (using `run:` toolchain setup to stay 100% compliant with `actions.lock` and `verify_build_config.mjs`).
 - **System-Wide Polyglot Companion Kernels**: Root (`/`), `src/System/Engine/`, `src/System/Visuals/`, `src/System/Sound/`, `src/System/AI/In-Game/`, `src/System/Building_Blocks/`, `src/System/Hardware_Virtualization/`, `src/System/DOM/`, `src/Levels/`, and eligible `src/Characters/` (strictly excluding `Olga-Olivia_Jospehs`, `Chloe_Joseph_Gray-Michaels`, and `Priscilla`) contain real C, C++, C#, Python, Rust, Go, WebAssembly `.wat`, and TypeScript `.wasm` bridges without altering crafted character audio or visual masterpieces.
+
+
+## 28. Categorized SFX Architecture — Phase 1 (`System/Sound/SFX/Category/`)
+- **Canonical Animal & Dog/Poodle Hierarchy**: `Category/Animal/Dog/Poodle/` consolidates `Bark/` (`Synthesis64Bit`, `BOW`, `Classic/A`, `Classic/AA`, Dymond & Yellow Poodle bark logic, Zero-Fallback Babylonian isolation), `Movement/` (`Gallop/{400ms,300ms,Nybinghi_Rhythm}`, `Canter`, `Trot`, `Walk/{Slow,Very_Slow}`, `Jump`, Scoot/Thump/Forward), and `Interactions/` (`Pet`, `CollarGrasp`, `DefaultGrasp`, `LeanForward`, `ReturnUpright`), alongside `Dog/Bulldog`, `Opossum`, `Rabbit`, and `Goat`.
+- **Unified Flooring Acoustics (`Category/Building_Blocks/Flooring/`)**: Consolidates `PHYSICAL_SURFACE_PROFILES`, `SpecialEffectsEngine`, `FLOORING_SFX_REGISTRY`, and `SurfaceResolverEngine` into a single canonical building-blocks flooring engine.
+- **SoundManager & Backward-Compatible Shims**: `SoundManager.ts` and `SFX/index.tsx` route Phase 1 SFX through `Category/`, while `Alphabetical/` and `Gallop_Sounds_List/N/Nybinghi_Rhythm` preserve thin re-export shims ahead of Phases 2–3.
+
+
+## 29. Categorized SFX Architecture — Phase 2 (`System/Sound/SFX/Category/Building_Blocks/`)
+- **Doors (`Category/Building_Blocks/Doors/`)**: Consolidates `playDoorShut`, `playDoorLockSound`, `playSlidingDoor`, `Sliding_Door/{Open,Close}`, material presets (`Steel/Glass`, `Steel/Solid`, `Wooden`, `Wooden/Solid`, `Aluminum_Alloy`), and Crafted doors (`Blue_Door`, `Rainbow_Glass_Sliding_Door`, `Red_Emerald_-and-Gold_Decorated_Sliding_Door`, `Simulated_Garden_Sliding_Door`).
+- **Obstacles, Ramps, Elevators & Archways**: Consolidates `Obstacles/` (`playCollisionSound`, `playWallHit`, `playBushHit`), `Ramps/` (`playRampAscend`, `playRampDescend`, `playRampBeep`), `Elevators/` (`playButtonIntersection`, `playFloorBeep`, `playElevatorMovement`), and `Archways/` (`playArchwayReverb`).
+- **SoundManager & Backward-Compatible Shims**: `SoundManager.ts` routes Phase 2 structural SFX through `Category/Building_Blocks/`, while `Alphabetical/{A,B,C,D/General,D/Door,E,R,W}` retain thin re-export shims ahead of Phase 3 (Vehicles, Objects/Items, UI/TTS controls, and Ambience).
+
+
+## 30. Categorized SFX Architecture — Phase 3 (`Vehicles`, `Objects_Items`, `Ambience`, `UI_System`)
+- **Remaining Canonical Categories (`src/System/Sound/SFX/Category/`)**:
+  - `Vehicles/` (`Subway` [`playSubwayPass`, `playPassSound`], `Railway` [`playRailwayRumble`]).
+  - `Objects_Items/` (`Toys` [`playRockingHorse`, `playRockingGoat`], `Magic_Wand` [`playMagicWand`, `playMagicWandSound`], `Ribbon` [`playRibbonGraspSound`], `Book` [`playPageTurn`], `Points` [`playPointEarned`, `playPointDing`]).
+  - `Ambience/` (`Nature` [`playWindInBushes`, `playAmbientGarden`, `startAmbientGarden`], `Chimes` [`playAmbientChimes` with `MAX_CHIME_OSCILLATORS = 12`], `Environments` [`playAmbientFarm`, `playAmbientStreet`]).
+  - `UI_System/` (`Feedback` [`playAscendingBeep`, `playCustomBeep`, `playInteractSound`, `playNoInteractionSound`, `playStartSound`, `playSqueak`, `playProximityBeep`, `playRotationTick`], `Audio_Controls` [`setBitMode`, `setSynthMode`, `setReverbProfile`, `setMuted`, `setVolume`, `toggleMute`, `duckMusic`, `playSynthVoice`], `TTS_Controls` [`speak`, `setTTSEngine`, `stopSpeech`]).
+- **Zero `Alphabetical/` Dependencies in `SoundManager.ts`**: `SoundManager.ts` now routes exclusively through `Category/` (`Animal`, `Building_Blocks`, `Vehicles`, `Objects_Items`, `Ambience`, `UI_System`) and `BGM/`, while all `Alphabetical/` modules retain backward-compatible shims with `agents.md` protection files across all new folders.
+
+
+## 31. Accessibility AI `README.md` Tracking Suite (`System/AI/In-Game/Category/Accessibility/`)
+- **Full 13-Folder Documentation Coverage**: Added `README.md` tracking code inventories, narration compilers, raycasting/radar engines, key triggers (`a-a`, `a-a-a`, `u-u`, `u-u-u`, `R`, `Shift-R`), and caller maps across `Accessibility/`, `Key_Taps/`, `Key_Taps/Forward_Obstacle/`, `Radar/`, `Narration/`, `Narration/Arena/`, `Narration/Position/`, `Narration/Animal/`, `Narration/Animal/Poodle/`, `Narration/Animal/Poodle/Classic/`, `Narration/Animal/Poodle/Crafted/`, `Narration/Rider/`, and `Narration/Welcome_Message/`.
+
+
+## 32. Unobstructed Level Paths, Scenery Bushes & Preserved Jumping System
+- **Zero Jumpable Obstacle Spawning Across All Levels**: `src/System/Building_Blocks/Obstacles/ObstacleManager.ts` sets `JUMPABLE_OBSTACLE_SPAWNING_ENABLED = false`, returning `[]` from `generateObstacles` for all levels (World 1 Arena Mode East of `SelectorHouse`—`Do_You_Remember_This`, `World_1_Level_2`..`20`—plus `Soca_Path` and legacy courses) while arenas are planned offline.
+- **Bushes Are Always Scenery**: Roadside decorative bushes (`World/1/Levels/Renderer/index.tsx`) and `path_wind_bushes` ambience (`Ambient.ts`) remain strictly non-blocking scenery/atmosphere, and future `hasDistanceSpine` obstacle generation excludes `Bush` obstacles.
+- **Jumping & Obstacle Functions Intact**: `JumpAction.ts` (`executePoodleJump`), standing/running jumps, elevator button interaction, `checkObstacleCollision`, `getObstacleBeepInterval`, and all movement/audio hooks remain fully operational.
