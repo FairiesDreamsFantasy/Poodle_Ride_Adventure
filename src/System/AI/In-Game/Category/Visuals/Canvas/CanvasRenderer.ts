@@ -29,7 +29,7 @@ import {
 import { drawEnvironment, drawWindowViews } from '@/src/Arena/Manorsville/Rasta-Manor/Environment';
 import { drawWorldObjects } from '@/src/System/Engine/Science/Graphical_Renderer/W/WorldRenderer';
 import { drawToyInterface } from '@/src/Courses/Poodle_Ride_Story_Book/StoryBookRenderer';
-import { draw2DView } from '@/src/System/Engine/Scientific_Imports/D/Drawing';
+import { draw2DView } from '@/src/System/Engine/Science/Graphical_Renderer/2-D/Drawing';
 import { drawPoodleRiderView, drawPoodle3D } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
 import { drawAnninneAmeliaRiderView, drawAnninneAmelia3D } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
 import { drawAbigailRiderView, drawAbigail3D } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
@@ -39,7 +39,7 @@ import { drawPriscillaRiderView, drawPriscillaPOV } from '@/src/Characters/Rider
 import { drawPoodlePOV } from '@/src/Characters/Riders/Fairy-Rider/POV';
 import { applyLegacyConstraints } from '@/src/System/HardwareOptimization';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
-import { getRelativePositionDescription } from '@/src/System/Engine/Scientific_Imports/P/Positions';
+import { getRelativePositionDescription } from '@/src/System/Engine/Positions';
 import { getFootage } from '@/src/System/Engine/Science/Physics/Measurements';
 import { CourseGraphEngine, clampLaneIndex, laneToLabel, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { VisualEngine } from '@/src/System/Visuals/Engine/General';

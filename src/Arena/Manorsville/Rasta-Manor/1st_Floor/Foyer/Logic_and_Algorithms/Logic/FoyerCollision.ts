@@ -11,7 +11,7 @@ import {
   CELLAR_FLOOR_WARP_Y_MIN, CELLAR_FLOOR_WARP_Y_MAX,
   CELLAR_B1_WARP_Y_MIN, CELLAR_B1_WARP_Y_MAX
 } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
-import { FOYER_DESCRIPTIONS } from '@/src/Description_List/F/Foyer';
+import { FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { FOYER_OBSTACLES } from '@/src/System/Engine/Core/O/Obstacles';
 
 export const handleFoyerCollision = (

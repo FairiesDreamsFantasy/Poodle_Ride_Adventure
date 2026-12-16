@@ -1,4 +1,6 @@
 export * from './Core';
-export * from './Scientific_Imports';
+export * from './Audio';
+export * from './Input';
+export * from './Positions';
 export * from './Science';
 export * from './WebAssembly';

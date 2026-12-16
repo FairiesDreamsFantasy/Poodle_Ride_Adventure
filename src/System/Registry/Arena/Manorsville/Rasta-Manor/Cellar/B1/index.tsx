@@ -1,4 +1,4 @@
-import { CELLAR_DESCRIPTIONS } from '../../../../../../../Description_List/C/Cellar';
+import { CELLAR_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 
 /**
  * Cellar B1 Level Registry

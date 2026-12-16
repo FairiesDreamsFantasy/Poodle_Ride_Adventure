@@ -1,5 +1,5 @@
 import { InputContext } from '../../../InputTypes';
-import { getSystemStatusDescription } from '../../../Engine/Scientific_Imports/S/SystemStatus';
+import { getSystemStatusDescription } from '../../../Engine/Core/SystemStatus';
 import { handleWorldInteraction } from '../Common/Interactions';
 import { RiderNarrationEngine } from '../../../AI/In-Game/Category/Accessibility/Narration';
 

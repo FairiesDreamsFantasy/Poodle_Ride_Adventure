@@ -12,5 +12,6 @@ Startup and keyboard-layout-aware welcome announcement compiler combining live r
     - Adapts control instructions specifically for `'Arden Denis'` (`W/A/S/D` + `O` bark) vs `'Cedella'` / `'Standard'` (`Arrow` keys + `S` bark), plus shared interaction keys (`Space` jump, `H` love, `P` pet, `L` lean, `C` collar grasp, `T` camera toggle, `R` mount info, `Shift-R` rider info).
 - **Polyglot Companion Suite** & **`AGENTS.md`**.
 
-## Primary Consumer
-- `src/System/Engine/Scientific_Imports/W/Welcome.ts` (`WELCOME_MESSAGE` and dynamic welcome helper).
+## Primary Consumers
+- `src/System/AI/In-Game/Category/UI/Play_Area/Lifecycle/SessionEffects.ts` (`getDynamicWelcomeMessage`).
+- `src/System/Engine/index.tsx` (`WELCOME_MESSAGE`, `getDynamicWelcomeMessage`).

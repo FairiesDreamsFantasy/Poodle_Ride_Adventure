@@ -15,7 +15,7 @@
 import { Dispatch, SetStateAction, MutableRefObject } from 'react';
 import { GameState, MOVE_COOLDOWN } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { DOMEngine } from '@/src/System/DOM';
-import { routeKeyboardEvent } from '@/src/System/Engine/Scientific_Imports/K/Keyboard';
+import { routeKeyboardEvent } from '@/src/System/Engine/Input/KeyboardRouter';
 import {
   evaluateStoryBookProximity,
   executeToyInput,

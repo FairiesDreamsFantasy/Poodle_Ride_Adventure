@@ -19,7 +19,7 @@ export { getCSTTime, getLightingMode, isOutdoorArea } from '@/src/System/Engine/
 export type { GameState } from '@/src/System/Engine/Core/Types';
 export type { Direction, SynthMode, BitMode } from '@/src/types';
 
-export * from '@/src/Description_List';
+export * from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 
 import { getWallDescription as getWallDesc } from '@/src/System/Engine/Core/Utils';
 

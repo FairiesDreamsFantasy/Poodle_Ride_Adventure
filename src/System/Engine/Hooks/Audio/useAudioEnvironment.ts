@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { GameState, AREA_DIMENSIONS, getCSTTime, isOutdoorArea } from '../../../AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '../../../Sound/SoundManager';
 import { getObstacleBeepInterval } from '../../../Building_Blocks/Obstacles/ObstacleManager';
-import { triggerAmbientSounds } from '../../Scientific_Imports/A/Ambient';
+import { triggerAmbientSounds } from '../../Audio/Ambient';
 
 export function useAudioEnvironment(
   gameState: GameState,
