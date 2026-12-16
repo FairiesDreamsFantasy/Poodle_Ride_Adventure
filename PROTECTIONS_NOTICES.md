@@ -95,3 +95,7 @@
   - `SoundManager.ts` now imports zero `Alphabetical/` modules, routing all SFX, Audio Controls, and TTS Controls directly through `Category/` (`Animal`, `Building_Blocks`, `Vehicles`, `Objects_Items`, `Ambience`, `UI_System`) alongside existing `BGM/` registries.
   - Legacy `Alphabetical/{A,C,D/General,I,M,N,P,P/Book/Page_Turn,P/Points/{Earned,Ding},P/Proximity_Beep,R,S,S/Subway/Pass,T,W}` remain intact as thin backward-compatible shims under **20000% Ultra-Broad Protections**, and every Phase 3 directory under `Category/` includes its own `agents.md`.
 
+# 60. In-Game Accessibility AI Documentation Suite (`System/AI/In-Game/Category/Accessibility/`)
+- **Per-Directory `README.md` Inventory (13 Directories)**:
+  - Added detailed `README.md` documentation across `Accessibility/`, `Key_Taps/`, `Key_Taps/Forward_Obstacle/`, `Radar/`, `Narration/`, `Narration/Arena/`, `Narration/Position/`, `Narration/Animal/`, `Narration/Animal/Poodle/{Crafted,Classic}/`, `Narration/Rider/`, and `Narration/Welcome_Message/`.
+  - Catalogs all TypeScript modules, exported classes/functions, TTS narration formats, multi-tap (`a-a`, `a-a-a`, `u-u`, `u-u-u`, `R`, `Shift-R`) callers, polyglot companion files, and `AGENTS.md` protection scopes without modifying any protected runtime logic.

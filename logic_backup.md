@@ -68,3 +68,6 @@
   - `UI_System/` (`Feedback` [`playAscendingBeep`, `playCustomBeep`, `playInteractSound`, `playNoInteractionSound`, `playStartSound`, `playSqueak`, `playProximityBeep`, `playRotationTick`], `Audio_Controls` [`setBitMode`, `setSynthMode`, `setReverbProfile`, `setMuted`, `setVolume`, `toggleMute`, `duckMusic`, `playSynthVoice`], `TTS_Controls` [`speak`, `setTTSEngine`, `stopSpeech`]).
 - **Zero `Alphabetical/` Dependencies in `SoundManager.ts`**: `SoundManager.ts` now routes exclusively through `Category/` (`Animal`, `Building_Blocks`, `Vehicles`, `Objects_Items`, `Ambience`, `UI_System`) and `BGM/`, while all `Alphabetical/` modules retain backward-compatible shims with `agents.md` protection files across all new folders.
 
+
+## 31. Accessibility AI `README.md` Tracking Suite (`System/AI/In-Game/Category/Accessibility/`)
+- **Full 13-Folder Documentation Coverage**: Added `README.md` tracking code inventories, narration compilers, raycasting/radar engines, key triggers (`a-a`, `a-a-a`, `u-u`, `u-u-u`, `R`, `Shift-R`), and caller maps across `Accessibility/`, `Key_Taps/`, `Key_Taps/Forward_Obstacle/`, `Radar/`, `Narration/`, `Narration/Arena/`, `Narration/Position/`, `Narration/Animal/`, `Narration/Animal/Poodle/`, `Narration/Animal/Poodle/Classic/`, `Narration/Animal/Poodle/Crafted/`, `Narration/Rider/`, and `Narration/Welcome_Message/`.
