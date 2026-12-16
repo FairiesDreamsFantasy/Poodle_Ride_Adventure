@@ -23,6 +23,8 @@ import { DiagnosticManager } from '@/src/System/Diagnostics/DiagnosticManager';
 import { InputContext } from '@/src/System/InputTypes';
 import { handleMovementInput } from '@/src/System/InputHandler';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
+import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import { playActiveGaitAudio } from '@/src/System/AI/In-Game/Category/Sound/MovementAcousticsAI';
 
 export interface MovementDispatcherContext {
   gameStateRef: MutableRefObject<GameState>;
@@ -154,12 +156,17 @@ export function handlePreciseKinematics(
     speed: newSpeed,
     rotation: newRotation,
     direction: currentDir,
+    pathDistanceFeet: proposedS,
+    currentLane: nextLane,
+    laneVisualOffset: nextLaneOffset,
     announcement
   } = update;
 
   if (announcement) {
     speak(announcement, 'EN_US');
     announceToScreenReader(announcement);
+    lastRotateTime.current = now;
+  } else if (nextLane !== undefined && nextLane !== (state.currentLane ?? 0)) {
     lastRotateTime.current = now;
   }
 
@@ -181,6 +188,9 @@ export function handlePreciseKinematics(
     }
   }
 
+  const stateWithProposedS: GameState =
+    proposedS !== undefined ? { ...state, pathDistanceFeet: proposedS } : state;
+
   const collision = checkCollision(
     state.gridX,
     state.gridY,
@@ -190,7 +200,7 @@ export function handlePreciseKinematics(
     state.area,
     currentDir,
     state.doorwayStep,
-    state
+    stateWithProposedS
   );
 
   const announcementUpdates = checkAnnouncementFlags(
@@ -199,6 +209,14 @@ export function handlePreciseKinematics(
     collision.nextX,
     collision.nextY
   );
+
+  const nextSeg = CourseGraphEngine.getSegment(collision.nextArea);
+  const resolvedPathS =
+    collision.nextArea !== state.area
+      ? (collision.nextPathDistanceFeet ?? 0)
+      : nextSeg?.hasDistanceSpine && proposedS !== undefined
+      ? Math.max(0, Math.min(nextSeg.lengthFeet, proposedS))
+      : state.pathDistanceFeet ?? 0;
 
   let newState = { ...state, ...announcementUpdates };
   if (collision.isBlocked) {
@@ -212,6 +230,7 @@ export function handlePreciseKinematics(
       ...newState,
       gridX: collision.nextX,
       gridY: collision.nextY,
+      pathDistanceFeet: state.pathDistanceFeet ?? 0,
       speed: 0,
       rotation: newRotation,
       direction: currentDir,
@@ -233,13 +252,18 @@ export function handlePreciseKinematics(
     if (Math.abs(newSpeed) > 1) {
       DiagnosticManager.logMovement(collision.nextX, collision.nextY, state.area, newSpeed);
     }
+    const nextDir = collision.nextDirection || currentDir;
+    const nextRot = collision.nextRotation ?? newRotation;
     newState = {
       ...newState,
       gridX: collision.nextX,
       gridY: collision.nextY,
+      pathDistanceFeet: resolvedPathS,
       speed: newSpeed,
-      rotation: newRotation,
-      direction: currentDir,
+      rotation: nextRot,
+      direction: nextDir,
+      currentLane: collision.nextArea !== state.area ? 0 : (nextLane ?? state.currentLane ?? 0),
+      laneVisualOffset: collision.nextArea !== state.area ? 0 : (nextLaneOffset ?? state.laneVisualOffset ?? 0),
       doorwayStep: collision.nextDoorwayStep,
       isRampStep: collision.isRampStep || false,
       isDescending: collision.isDescending || false,
@@ -294,9 +318,9 @@ export function handlePreciseKinematics(
   };
 
   const stepDist = getStepSize(state.movementMode, isShift);
-  const moveDist = Math.sqrt(
-    Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2)
-  );
+  const moveDist = CourseGraphEngine.hasDistanceSpine(state.area) && proposedS !== undefined && collision.nextArea === state.area
+    ? Math.abs(resolvedPathS - (state.pathDistanceFeet ?? 0))
+    : Math.sqrt(Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2));
   let nextAccumulated = state.accumulatedDistance + moveDist;
   let nextRampStepCount = state.rampStepCount;
 
@@ -305,13 +329,14 @@ export function handlePreciseKinematics(
     nextAccumulated %= stepDist;
 
     for (let i = 0; i < stepsToProcess; i++) {
-      if (state.movementMode === 'Walk')
-        audio.playPoodleWalk(state.area, 0, 0, 0, state.ridingAnimal);
-      else if (state.movementMode === 'Slow Walk')
-        audio.playPoodleSlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-      else if (state.movementMode === 'Very Slow Walk')
-        audio.playPoodleVerySlowWalk(state.area, 0, 0, 0, state.ridingAnimal);
-      else audio.playPoodleGallop(state.area, 0, 0, 0, state.ridingAnimal);
+      playActiveGaitAudio(
+        audio,
+        state.movementMode,
+        state.area,
+        collision.nextX,
+        collision.nextY,
+        state.ridingAnimal
+      );
 
       // Ramp Logic
       if (collision.isRampStep) {
@@ -385,14 +410,23 @@ export function handlePreciseKinematics(
   // Update ref synchronously for physics
   gameStateRef.current = newState;
 
-  // Throttle React state updates to ~30fps to save CPU/RAM
-  if (time - lastReactUpdateTime.current > 33) {
+  // Throttle React state updates to ~30fps to save CPU/RAM (flush immediately on transitions)
+  const isTransition =
+    collision.isBlocked ||
+    newState.area !== state.area ||
+    newState.level !== state.level ||
+    newState.doorwayStep !== state.doorwayStep;
+
+  if (isTransition || time - lastReactUpdateTime.current > 33) {
     if (
+      isTransition ||
       newState.gridX !== state.gridX ||
       newState.gridY !== state.gridY ||
+      newState.pathDistanceFeet !== state.pathDistanceFeet ||
       newState.rotation !== state.rotation ||
       newState.speed !== state.speed ||
-      newState.direction !== state.direction
+      newState.direction !== state.direction ||
+      newState.currentLane !== state.currentLane
     ) {
       setGameState(newState);
     }

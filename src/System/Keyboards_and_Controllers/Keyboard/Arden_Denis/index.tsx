@@ -4,16 +4,26 @@ import { handleWorldInteraction } from '../Common/Interactions';
 import { getWallInteractionDescription } from '../../../Engine/Scientific_Imports/I/InputDescriptions';
 import { MovementMode } from '../../../Engine/Core/Types';
 import { handleRegularMultiTap, handleShiftMultiTap } from '../Multitap';
+import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
+import { InGameRadarScanner } from '../../../AI/In-Game/Category/Accessibility/Radar';
 
 /**
  * Arden Denis Keyboard Layout Logic
- * Standard WASD / Arrow Keys with 45-degree snaps.
+ * Standard WASD / Arrow Keys + Virtual Numpad Joystick + Shift-O Radar Scan.
  */
 
 export const handleArdenDenisKeyDown = (e: KeyboardEvent, ctx: InputContext): boolean => {
   const { gameState: state, setGameState, audio, speak, announceToScreenReader, lastKeyTime, aTapCount, aTapTimeout, aShiftTapCount, aShiftTapTimeout, handlers } = ctx;
   const isShift = e.shiftKey;
   const now = Date.now();
+
+  // In-Game Spatial Radar Scan (Shift + O) - Exclusive to Arden Denis
+  if (isShift && e.code === 'KeyO') {
+    const report = InGameRadarScanner.scan(state);
+    speak(report.summaryText);
+    announceToScreenReader(report.summaryText);
+    return true;
+  }
 
   // 1. Common Inventory Handling
   if (handleCommonInventoryKeys(e, ctx)) return true;
@@ -39,8 +49,35 @@ export const handleArdenDenisKeyDown = (e: KeyboardEvent, ctx: InputContext): bo
     return true;
   }
 
-  // Key A / ArrowLeft: (Handled in Movement for rotation, but might have interaction)
-  // Arden Denis typically uses specific keys for interaction
+  // Key U: Get Information (Arden Denis u / u-u / u-u-u multi-tap, analogous to Cedella Key A)
+  if (e.code === 'KeyU') {
+    if (isShift) {
+      if (aShiftTapCount) {
+        aShiftTapCount.current++;
+        if (aShiftTapTimeout?.current) clearTimeout(aShiftTapTimeout.current);
+        if (aShiftTapTimeout) {
+          aShiftTapTimeout.current = setTimeout(() => {
+            handleShiftMultiTap(aShiftTapCount.current, state, speak, announceToScreenReader);
+            aShiftTapCount.current = 0;
+          }, 400);
+        }
+      }
+    } else {
+      if (aTapCount) {
+        aTapCount.current++;
+        if (aTapTimeout?.current) clearTimeout(aTapTimeout.current);
+        if (aTapTimeout) {
+          aTapTimeout.current = setTimeout(() => {
+            handleRegularMultiTap(aTapCount.current, state, speak, announceToScreenReader);
+            aTapCount.current = 0;
+          }, 400);
+        }
+      }
+    }
+    return true;
+  }
+
+  // Key A / ArrowLeft: (Handled in Movement for rotation / 3-lane track switching)
 
   // Key L: Interact / Lean? (Standardization says L is lean)
   if (e.code === 'KeyL' && !isShift) {
@@ -251,13 +288,45 @@ export const handleArdenDenisKeyDown = (e: KeyboardEvent, ctx: InputContext): bo
 };
 
 export const handleArdenDenisMovement = (ctx: InputContext): InputHandlerResult => {
-  const { keysPressed, moveForward, moveReverse, rotate, time, lastRotateTime } = ctx;
+  const { gameState, keysPressed, moveForward, moveReverse, rotate, time } = ctx;
   const results: InputHandlerResult = {};
 
-  const isUp = keysPressed.has('KeyW') || keysPressed.has('ArrowUp');
-  const isDown = keysPressed.has('KeyS') || keysPressed.has('ArrowDown');
+  const isJoystickUp = keysPressed.has('Numpad8');
+  const isJoystickDown = keysPressed.has('Numpad2');
+  const isJoystickUpLeft = keysPressed.has('Numpad7');
+  const isJoystickUpRight = keysPressed.has('Numpad9');
+  const isJoystickDownLeft = keysPressed.has('Numpad1');
+  const isJoystickDownRight = keysPressed.has('Numpad3');
+
+  const isUp = keysPressed.has('KeyW') || keysPressed.has('ArrowUp') || isJoystickUp;
+  const isDown = keysPressed.has('KeyS') || keysPressed.has('ArrowDown') || isJoystickDown;
   const isLeft = keysPressed.has('KeyA') || keysPressed.has('ArrowLeft');
   const isRight = keysPressed.has('KeyD') || keysPressed.has('ArrowRight');
+
+  if (isJoystickUp) {
+    moveForward();
+    results.lastMoveTime = time;
+  }
+  if (isJoystickDown) {
+    moveReverse();
+    results.lastMoveTime = time;
+  }
+  if (isJoystickUpLeft) {
+    moveForward(false, undefined, (gameState.rotation - 45 + 360) % 360);
+    results.lastMoveTime = time;
+  }
+  if (isJoystickUpRight) {
+    moveForward(false, undefined, (gameState.rotation + 45) % 360);
+    results.lastMoveTime = time;
+  }
+  if (isJoystickDownLeft) {
+    moveForward(false, undefined, (gameState.rotation - 135 + 360) % 360, true);
+    results.lastMoveTime = time;
+  }
+  if (isJoystickDownRight) {
+    moveForward(false, undefined, (gameState.rotation + 135) % 360, true);
+    results.lastMoveTime = time;
+  }
 
   if (isUp) {
     moveForward();
@@ -265,33 +334,111 @@ export const handleArdenDenisMovement = (ctx: InputContext): InputHandlerResult 
   } else if (isDown) {
     moveReverse();
     results.lastMoveTime = time;
-  } else if (ctx.gameState.targetSpeed > 0) {
+  } else if (gameState.targetSpeed > 0) {
     moveForward();
     results.lastMoveTime = time;
-  } else if (ctx.gameState.targetSpeed < 0) {
+  } else if (gameState.targetSpeed < 0) {
     moveReverse();
     results.lastMoveTime = time;
   }
 
-  const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'].includes(ctx.gameState.area);
+  const isTrackSegment = CourseGraphEngine.isTrackSegment(gameState.area);
 
-  if (time - (ctx.lastRotateTime || 0) > 300) {
-    if (isLeft) {
-      if (isAdventurePathArea) {
-        ctx.announceToScreenReader("Turning is disabled on the Adventure Path.");
-      } else {
-        rotate(-1);
+  if (gameState.isStrafingEnabled || isTrackSegment) {
+    const isJoystickLeft = keysPressed.has('Numpad4');
+    const isJoystickRight = keysPressed.has('Numpad6');
+    if (time - (ctx.lastRotateTime || 0) > 260) {
+      if (isJoystickLeft || isLeft) {
+        moveForward(false, 'Left');
+        results.lastRotateTime = time;
+        results.lastMoveTime = time;
+      } else if (isJoystickRight || isRight) {
+        moveForward(false, 'Right');
+        results.lastRotateTime = time;
+        results.lastMoveTime = time;
       }
+    }
+  } else if (time - (ctx.lastRotateTime || 0) > 300) {
+    if (isLeft) {
+      rotate(-1);
       results.lastRotateTime = time;
     }
     if (isRight) {
-      if (isAdventurePathArea) {
-        ctx.announceToScreenReader("Turning is disabled on the Adventure Path.");
-      } else {
-        rotate(1);
-      }
+      rotate(1);
       results.lastRotateTime = time;
     }
+  }
+
+  return results;
+};
+
+export const handleArdenDenisJoystick = (ctx: InputContext, lastReactUpdateTime: number): InputHandlerResult => {
+  const { 
+    gameState, 
+    keysPressed, 
+    time, 
+    lastJoystickRotationTime, 
+    lastAnnouncedJoystickAngle, 
+    audio, 
+    speak, 
+    announceToScreenReader,
+    setGameState 
+  } = ctx;
+
+  const isTrackSegment = CourseGraphEngine.isTrackSegment(gameState.area);
+  const isJoystickLeft = keysPressed.has('Numpad4');
+  const isJoystickRight = keysPressed.has('Numpad6');
+  
+  const results: InputHandlerResult = {};
+
+  if ((isJoystickLeft || isJoystickRight) && !gameState.isStrafingEnabled && !isTrackSegment) {
+    const isShift = keysPressed.has('ShiftLeft') || keysPressed.has('ShiftRight');
+    const baseRotationSpeed = 180;
+    const rotationSpeed = isShift ? baseRotationSpeed / 4 : baseRotationSpeed; 
+    const dt = lastJoystickRotationTime ? Math.min(0.1, (time - lastJoystickRotationTime) / 1000) : 0.016;
+    results.lastJoystickRotationTime = time;
+    
+    let rotationDelta = 0;
+    if (isJoystickLeft) rotationDelta -= rotationSpeed * dt;
+    if (isJoystickRight) rotationDelta += rotationSpeed * dt;
+
+    if (rotationDelta !== 0) {
+      const oldRotation = gameState.rotation;
+      const newRotation = (oldRotation + rotationDelta + 360) % 360;
+      
+      const oldInt = Math.floor(oldRotation);
+      const newInt = Math.floor(newRotation);
+      if (oldInt !== newInt) {
+        const isMajor = newInt % 15 === 0;
+        audio.playRotationTick(isMajor);
+      }
+
+      const points = [
+        { angle: 0 }, { angle: 45 }, { angle: 90 },
+        { angle: 135 }, { angle: 180 }, { angle: 225 },
+        { angle: 270 }, { angle: 315 }, { angle: 360 }
+      ];
+
+      const match = points.find(p => Math.abs(newRotation - p.angle) < 2.5);
+      if (match) {
+        const announcedAngle = lastAnnouncedJoystickAngle;
+        const normalizedAngle = match.angle === 360 ? 0 : match.angle;
+        if (announcedAngle !== normalizedAngle) {
+          const msg = `${normalizedAngle} degrees`;
+          speak(msg);
+          announceToScreenReader(msg);
+          results.lastAnnouncedJoystickAngle = normalizedAngle;
+        }
+      }
+
+      gameState.rotation = newRotation;
+      if (time - lastReactUpdateTime > 33) {
+        setGameState(prev => ({ ...prev, rotation: newRotation }));
+        results.lastReactUpdateTime = time;
+      }
+    }
+  } else {
+    results.lastJoystickRotationTime = time;
   }
 
   return results;

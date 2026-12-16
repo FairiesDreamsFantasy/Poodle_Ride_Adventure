@@ -1,6 +1,7 @@
 import { InputContext } from '../../../InputTypes';
 import { getSystemStatusDescription } from '../../../Engine/Scientific_Imports/S/SystemStatus';
 import { handleWorldInteraction } from '../Common/Interactions';
+import { RiderNarrationEngine } from '../../../AI/In-Game/Category/Accessibility/Narration';
 
 /**
  * Global keyboard shortcuts and toggles.
@@ -43,6 +44,15 @@ export const handleGlobalHotkeys = (e: KeyboardEvent, ctx: InputContext): boolea
     const nextMode = state.viewMode === 'Rider' ? 'POV' : 'Rider';
     setGameState(prev => ({ ...prev, viewMode: nextMode }));
     speak(`View mode toggled to ${nextMode === 'Rider' ? 'Rider View' : 'POV View'}`);
+    return true;
+  }
+
+  // Shift + R: Describe Rider (R)
+  if (isShift && e.code === 'KeyR') {
+    if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
+    const msg = RiderNarrationEngine.compileRiderPersonProfile(state.characterName || 'Fairy-Rider');
+    speak(msg);
+    announceToScreenReader(msg);
     return true;
   }
 
@@ -224,7 +234,7 @@ export const handleGlobalHotkeys = (e: KeyboardEvent, ctx: InputContext): boolea
     return true;
   }
 
-  // 8. Choice Selection (Digit 1-5)
+  // 7. Choice Selection (Digit 1-5)
   if (state.choices && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
     const choiceIndex = parseInt(e.code.slice(-1)) - 1;
     if (choiceIndex >= 0 && choiceIndex < state.choices.length) {

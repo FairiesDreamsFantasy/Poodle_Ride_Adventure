@@ -6,7 +6,8 @@ export function getInputLearnDescription(code: string, layout: string, isShift: 
       if (layout === 'Cedella') return "Toggle Movement Mode (Gallop, Canter, Trot, Walk, Slow Walk, Very Slow Walk)";
       return "";
     case 'KeyR':
-      if (layout === 'Cedella') return "Announce Riding Animal";
+      if (isShift) return "Describe Rider";
+      if (layout === 'Cedella') return "Describe Mount";
       return "";
     case 'ArrowDown': return "Move Reverse"; 
     case 'KeyS':

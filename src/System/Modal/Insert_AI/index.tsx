@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Cpu, Key, Save, AlertCircle, Info } from 'lucide-react';
+import { SmartArenaPreloader } from '@/src/System/AI/External/Gemini/Smart_Arenas/Preloader';
 
 interface InsertAIModalProps {
   isOpen: boolean;
@@ -11,14 +12,35 @@ export const InsertAIModal: React.FC<InsertAIModalProps> = ({ isOpen, onClose })
   const [apiKey, setApiKey] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  React.useEffect(() => {
+    if (isOpen) {
+      const existingKey =
+        localStorage.getItem('GEMINI_API_KEY') ||
+        localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
+        (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY ||
+        '';
+      setApiKey(existingKey);
+      setIsSaving(false);
+    }
+  }, [isOpen]);
+
   const handleSave = () => {
     setIsSaving(true);
+    const trimmed = apiKey.trim();
     setTimeout(() => {
-      localStorage.setItem('GEMINI_API_KEY_OVERRIDE', apiKey);
+      if (trimmed) {
+        localStorage.setItem('GEMINI_API_KEY', trimmed);
+        localStorage.setItem('GEMINI_API_KEY_OVERRIDE', trimmed);
+        (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY = trimmed;
+        void SmartArenaPreloader.triggerAheadOfTimePreGeneration(1, 'insert_ai_modal');
+      } else {
+        localStorage.removeItem('GEMINI_API_KEY');
+        localStorage.removeItem('GEMINI_API_KEY_OVERRIDE');
+        delete (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY;
+      }
       setIsSaving(false);
       onClose();
-      window.location.reload();
-    }, 800);
+    }, 500);
   };
 
   return (
@@ -94,7 +116,7 @@ export const InsertAIModal: React.FC<InsertAIModalProps> = ({ isOpen, onClose })
               </button>
               <button
                 onClick={handleSave}
-                disabled={isSaving || !apiKey}
+                disabled={isSaving}
                 className="flex-1 px-4 py-2 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-purple-900/20"
                 id="ai-modal-save"
               >

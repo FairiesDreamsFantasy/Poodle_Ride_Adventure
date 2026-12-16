@@ -1,6 +1,13 @@
 import { GameState, Direction } from '../../Core/Types';
-import { AREA_DIMENSIONS, GRID_SIZE } from '../../Core/Constants';
 import { DIRECTIONS } from '../../Core/Constants/Movement';
+import {
+  CourseGraphEngine,
+  clampLaneIndex,
+  getLaneCenterOffsetFeet,
+  laneToLabel,
+  laneToNumber,
+  type PathLaneIndex,
+} from '../../Computer_Science/Course_Graph';
 
 export interface MovementUpdate {
   gridX: number;
@@ -9,6 +16,9 @@ export interface MovementUpdate {
   rotation: number;
   direction: Direction;
   strafeSpeed: number;
+  pathDistanceFeet?: number;
+  currentLane?: PathLaneIndex;
+  laneVisualOffset?: number;
   announcement?: string;
 }
 
@@ -24,13 +34,26 @@ export const calculateMovement = (
   let strafeSpeed = 0;
   let announcement: string | undefined;
 
-  const isUp = keysPressed.has('ArrowUp') || (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyW'));
-  const isDown = keysPressed.has('ArrowDown') || (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyS'));
-  const isLeft = keysPressed.has('ArrowLeft') || (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyA'));
-  const isRight = keysPressed.has('ArrowRight') || (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyD'));
+  const isUp =
+    keysPressed.has('ArrowUp') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyW'));
+  const isDown =
+    keysPressed.has('ArrowDown') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyS'));
+  const isLeft =
+    keysPressed.has('ArrowLeft') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyA')) ||
+    (state.keyboardLayout === 'Cedella' && state.isStrafingEnabled && keysPressed.has('Numpad4'));
+  const isRight =
+    keysPressed.has('ArrowRight') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyD')) ||
+    (state.keyboardLayout === 'Cedella' && state.isStrafingEnabled && keysPressed.has('Numpad6'));
   const isShift = keysPressed.has('ShiftLeft') || keysPressed.has('ShiftRight');
 
-    // Numpad Joystick Logic (Cedella Layout)
+  const isTrackSegment = CourseGraphEngine.isTrackSegment(state.area);
+  const hasDistanceSpine = CourseGraphEngine.hasDistanceSpine(state.area);
+
+  // Numpad Joystick Logic (Cedella Layout)
   let joystickAngle: number | null = null;
   if (state.keyboardLayout === 'Cedella') {
     const n8 = keysPressed.has('Numpad8');
@@ -42,9 +65,11 @@ export const calculateMovement = (
     const n1 = keysPressed.has('Numpad1');
     const n3 = keysPressed.has('Numpad3');
 
-    // 4 and 6 are for smooth rotation
-    if (n4) newRotation -= 180 * dt;
-    if (n6) newRotation += 180 * dt;
+    // 4 and 6 are for smooth rotation on open/exploratory areas only
+    if (!isTrackSegment && !state.isStrafingEnabled) {
+      if (n4) newRotation -= 180 * dt;
+      if (n6) newRotation += 180 * dt;
+    }
 
     // Movement keys (8, 2, 7, 9, 1, 3) determine movement direction relative to current facing
     let moveAngleOffset: number | null = null;
@@ -61,15 +86,11 @@ export const calculateMovement = (
     }
   }
 
-  const is3D = state.visualPrefs === '3D' || state.visualPrefs === '3DPlus' || state.visualPrefs === 'Super3D';
-
   // Acceleration / Deceleration based on Movement Mode
   let maxSpeed = 600;
   let accel = 300;
-
   let effectiveMode = state.movementMode;
-  
-  // Enforce area-specific speed restrictions
+
   if (state.area === 'MeditationHallLibrary') {
     if (effectiveMode === 'Gallop' || effectiveMode === 'Canter' || effectiveMode === 'Trot') {
       effectiveMode = 'Walk';
@@ -133,82 +154,134 @@ export const calculateMovement = (
   }
   newSpeed = Math.max(-maxSpeed / 2, Math.min(maxSpeed, newSpeed));
 
-  // Rotation vs Strafing
+  // Calibrated 3-Lane (5 ft / lane) Strafing vs Exploratory Turning
+  let nextLane: PathLaneIndex = clampLaneIndex(state.currentLane ?? 0);
+  let laneVisualOffset = getLaneCenterOffsetFeet(nextLane);
   let actualIsLeft = isLeft;
   let actualIsRight = isRight;
 
-  if (state.isStrafingEnabled) {
-    if (isLeft) {
-      strafeSpeed = -150;
-      actualIsLeft = false;
-      if (now - lastRotateTime > 1000) {
-        announcement = "Strafing Left";
-      }
-    }
-    if (isRight) {
-      strafeSpeed = 150;
-      actualIsRight = false;
-      if (now - lastRotateTime > 1000) {
-        announcement = "Strafing Right";
+  if (isTrackSegment || state.isStrafingEnabled) {
+    actualIsLeft = false;
+    actualIsRight = false;
+
+    if ((isLeft || isRight) && now - lastRotateTime > 260) {
+      const delta: -1 | 1 = isLeft ? -1 : 1;
+      const shifted = isTrackSegment
+        ? CourseGraphEngine.shiftLaneRelativeToHeading(
+            state.area,
+            nextLane,
+            delta,
+            newRotation,
+            state.pathDistanceFeet
+          )
+        : clampLaneIndex(nextLane + delta);
+
+      if (shifted !== nextLane) {
+        nextLane = shifted;
+        laneVisualOffset = getLaneCenterOffsetFeet(nextLane);
+        strafeSpeed = delta * 50;
+        announcement = `Lane ${laneToNumber(nextLane)} of 3, ${laneToLabel(nextLane)}.`;
       }
     }
   }
 
-  const isAdventurePathArea = ['AdventurePath', 'HedgePath', 'RastafariCave', 'Overpass', 'Suburb', 'OpenTrench', 'Soca_Path'].includes(state.area);
   const turningMode = state.arrowKeyTurningMode || 'FourDirection';
-  const isPhysicalLeft = keysPressed.has('ArrowLeft') || (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyA'));
-  const isPhysicalRight = keysPressed.has('ArrowRight') || (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyD'));
+  const isPhysicalLeft =
+    keysPressed.has('ArrowLeft') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyA'));
+  const isPhysicalRight =
+    keysPressed.has('ArrowRight') ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.has('KeyD'));
 
-  if (!isAdventurePathArea) {
+  if (!isTrackSegment && !state.isStrafingEnabled) {
     if (turningMode === 'Full360') {
       if (actualIsLeft) newRotation -= 180 * dt;
       else if (actualIsRight) newRotation += 180 * dt;
-    } else {
-      // Snapping turns for FourDirection and EightDirection in precise 3D mode
-      if ((isPhysicalLeft || isPhysicalRight) && !state.isStrafingEnabled && now - lastRotateTime > 300) {
-        const delta = isPhysicalLeft ? -1 : 1;
-        let nextDirection: Direction;
+    } else if ((isPhysicalLeft || isPhysicalRight) && now - lastRotateTime > 300) {
+      const delta = isPhysicalLeft ? -1 : 1;
+      let nextDirection: Direction;
 
-        if (turningMode === 'FourDirection') {
-          const CARDINALS: Direction[] = ['North', 'East', 'South', 'West'];
-          const currentDir = state.direction;
-          const currentIndex = CARDINALS.indexOf(currentDir);
-          if (currentIndex !== -1) {
-            const nextIndex = (currentIndex + delta + CARDINALS.length) % CARDINALS.length;
-            nextDirection = CARDINALS[nextIndex];
-          } else {
-            if (currentDir === 'Northeast') nextDirection = delta === -1 ? 'North' : 'East';
-            else if (currentDir === 'Southeast') nextDirection = delta === -1 ? 'East' : 'South';
-            else if (currentDir === 'Southwest') nextDirection = delta === -1 ? 'South' : 'West';
-            else nextDirection = delta === -1 ? 'West' : 'North';
-          }
-        } else { // EightDirection
-          const currentIndex = DIRECTIONS.indexOf(state.direction);
-          const nextIndex = (currentIndex + delta + DIRECTIONS.length) % DIRECTIONS.length;
-          nextDirection = DIRECTIONS[nextIndex];
+      if (turningMode === 'FourDirection') {
+        const CARDINALS: Direction[] = ['North', 'East', 'South', 'West'];
+        const currentDir = state.direction;
+        const currentIndex = CARDINALS.indexOf(currentDir);
+        if (currentIndex !== -1) {
+          const nextIndex = (currentIndex + delta + CARDINALS.length) % CARDINALS.length;
+          nextDirection = CARDINALS[nextIndex];
+        } else {
+          if (currentDir === 'Northeast') nextDirection = delta === -1 ? 'North' : 'East';
+          else if (currentDir === 'Southeast') nextDirection = delta === -1 ? 'East' : 'South';
+          else if (currentDir === 'Southwest') nextDirection = delta === -1 ? 'South' : 'West';
+          else nextDirection = delta === -1 ? 'West' : 'North';
         }
-
-        // Synchronize rotation degrees
-        if (nextDirection === 'North') newRotation = 0;
-        else if (nextDirection === 'Northeast') newRotation = 45;
-        else if (nextDirection === 'East') newRotation = 90;
-        else if (nextDirection === 'Southeast') newRotation = 135;
-        else if (nextDirection === 'South') newRotation = 180;
-        else if (nextDirection === 'Southwest') newRotation = 225;
-        else if (nextDirection === 'West') newRotation = 270;
-        else if (nextDirection === 'Northwest') newRotation = 315;
-
-        const turnDir = delta === -1 ? "left" : "right";
-        announcement = state.notifications.truncateTurning ? nextDirection : `Turning ${turnDir}. Facing ${nextDirection}`;
+      } else {
+        const currentIndex = DIRECTIONS.indexOf(state.direction);
+        const nextIndex = (currentIndex + delta + DIRECTIONS.length) % DIRECTIONS.length;
+        nextDirection = DIRECTIONS[nextIndex];
       }
+
+      if (nextDirection === 'North') newRotation = 0;
+      else if (nextDirection === 'Northeast') newRotation = 45;
+      else if (nextDirection === 'East') newRotation = 90;
+      else if (nextDirection === 'Southeast') newRotation = 135;
+      else if (nextDirection === 'South') newRotation = 180;
+      else if (nextDirection === 'Southwest') newRotation = 225;
+      else if (nextDirection === 'West') newRotation = 270;
+      else if (nextDirection === 'Northwest') newRotation = 315;
+
+      const turnDir = delta === -1 ? 'left' : 'right';
+      announcement = state.notifications.truncateTurning
+        ? nextDirection
+        : `Turning ${turnDir}. Facing ${nextDirection}`;
     }
   }
 
-  // Determine direction
+  let nextX = state.gridX;
+  let nextY = state.gridY;
+  let nextPathDistanceFeet = state.pathDistanceFeet;
+  let currentDir: Direction = state.direction;
+
+  if (hasDistanceSpine) {
+    // Pure Arc-Distance Kinematics with Automated 8-Cardinal & 360-Degree Steering
+    const travelAngle = joystickAngle !== null ? joystickAngle : newRotation;
+    const alignCos = joystickAngle !== null
+      ? Math.cos(((travelAngle - newRotation) * Math.PI) / 180)
+      : 1;
+    const forwardDelta = newSpeed * alignCos * dt;
+    const currentS = state.pathDistanceFeet ?? 0;
+
+    const adv = CourseGraphEngine.advanceAlongPath(state.area, currentS, forwardDelta, nextLane);
+    nextPathDistanceFeet = adv.rawNextS;
+    nextX = adv.pose.x;
+    nextY = adv.pose.y;
+    newRotation = adv.pose.bearingDeg;
+    currentDir = adv.pose.direction;
+
+    if (currentDir !== state.direction && !announcement) {
+      announcement = state.notifications.truncateTurning
+        ? currentDir
+        : `Steering ${currentDir}`;
+    }
+
+    return {
+      gridX: nextX,
+      gridY: nextY,
+      speed: newSpeed,
+      rotation: newRotation,
+      direction: currentDir,
+      strafeSpeed,
+      pathDistanceFeet: nextPathDistanceFeet,
+      currentLane: nextLane,
+      laneVisualOffset,
+      announcement,
+    };
+  }
+
+  // Canonical compass direction label for non-spine areas
   const normalized = ((newRotation % 360) + 360) % 360;
   const prevNormalized = ((state.rotation % 360) + 360) % 360;
 
-  const points: { angle: number, label: Direction }[] = [
+  const points: { angle: number; label: Direction }[] = [
     { angle: 0, label: 'North' },
     { angle: 45, label: 'Northeast' },
     { angle: 90, label: 'East' },
@@ -217,17 +290,17 @@ export const calculateMovement = (
     { angle: 225, label: 'Southwest' },
     { angle: 270, label: 'West' },
     { angle: 315, label: 'Northwest' },
-    { angle: 360, label: 'North' }
+    { angle: 360, label: 'North' },
   ];
 
-  const match = points.find(p => Math.abs(normalized - p.angle) < 2.5);
-  const wasMatching = points.find(p => Math.abs(prevNormalized - p.angle) < 2.5);
+  const match = points.find((p) => Math.abs(normalized - p.angle) < 2.5);
+  const wasMatching = points.find((p) => Math.abs(prevNormalized - p.angle) < 2.5);
 
-  if (match && (!wasMatching || match.label !== wasMatching.label)) {
+  if (!isTrackSegment && match && (!wasMatching || match.label !== wasMatching.label)) {
     announcement = state.notifications.truncateTurning ? match.label : `Facing ${match.label}`;
   }
 
-  let currentDir: Direction = 'North';
+  currentDir = 'North';
   if (normalized >= 22.5 && normalized < 67.5) currentDir = 'Northeast';
   else if (normalized >= 67.5 && normalized < 112.5) currentDir = 'East';
   else if (normalized >= 112.5 && normalized < 157.5) currentDir = 'Southeast';
@@ -236,23 +309,53 @@ export const calculateMovement = (
   else if (normalized >= 247.5 && normalized < 292.5) currentDir = 'West';
   else if (normalized >= 292.5 && normalized < 337.5) currentDir = 'Northwest';
 
-  // Position update
-  const travelAngle = (joystickAngle !== null) ? joystickAngle : newRotation;
-  const moveAngleRad = travelAngle * Math.PI / 180;
+  // Position update along travel heading
+  const travelAngle = joystickAngle !== null ? joystickAngle : newRotation;
+  const moveAngleRad = (travelAngle * Math.PI) / 180;
   const dx = newSpeed * Math.sin(moveAngleRad) * dt;
   const dy = newSpeed * Math.cos(moveAngleRad) * dt;
 
-  const strafeAngle = (newRotation + 90) * Math.PI / 180;
-  const sdx = strafeSpeed * Math.sin(strafeAngle) * dt;
-  const sdy = strafeSpeed * Math.cos(strafeAngle) * dt;
+  nextX = state.gridX + dx;
+  nextY = state.gridY + dy;
+
+  // Smooth lateral interpolation toward calibrated 5ft lane center on 3-lane tracks
+  if (isTrackSegment) {
+    const seg = CourseGraphEngine.getSegment(state.area);
+    const targetPos = CourseGraphEngine.resolveLaneWorldCoordinates(
+      state.area,
+      nextX,
+      nextY,
+      nextLane
+    );
+    const blend = Math.min(1, dt * 12);
+    if (seg?.axis === 'X') {
+      nextY =
+        Math.abs(targetPos.y - nextY) < 0.05
+          ? targetPos.y
+          : nextY + (targetPos.y - nextY) * blend;
+    } else if (seg?.axis === 'Y') {
+      nextX =
+        Math.abs(targetPos.x - nextX) < 0.05
+          ? targetPos.x
+          : nextX + (targetPos.x - nextX) * blend;
+    }
+  } else if (state.isStrafingEnabled && (isLeft || isRight)) {
+    const lateralStep = isLeft ? -1 : 1;
+    const strafeAngle = ((newRotation + 90) * Math.PI) / 180;
+    nextX += lateralStep * 50 * Math.sin(strafeAngle) * dt;
+    nextY += lateralStep * 50 * Math.cos(strafeAngle) * dt;
+  }
 
   return {
-    gridX: state.gridX + dx + sdx,
-    gridY: state.gridY + dy + sdy,
+    gridX: nextX,
+    gridY: nextY,
     speed: newSpeed,
     rotation: newRotation,
     direction: currentDir,
     strafeSpeed,
-    announcement
+    pathDistanceFeet: nextPathDistanceFeet,
+    currentLane: nextLane,
+    laneVisualOffset,
+    announcement,
   };
 };
