@@ -1,0 +1,81 @@
+/**
+ * src/System/Sound/SFX/Category/Building_Blocks/Obstacles/index.tsx
+ *
+ * Canonical Building Blocks Obstacles SFX router (Wall Hits, Collisions, Bushes).
+ */
+
+import { SoundContext } from '@/src/System/Sound/SoundContext';
+
+export async function playCollisionSound(
+  context: SoundContext,
+  x: number = 0,
+  y: number = 0,
+  z: number = 0
+) {
+  const { ctx, sfxGain, createPanner } = context;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const panner = createPanner(x, y, z);
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(100, now);
+  osc.frequency.linearRampToValueAtTime(40, now + 0.3);
+  gain.gain.setValueAtTime(0.5, now);
+  gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+
+  osc.connect(gain);
+  gain.connect(panner);
+  panner.connect(sfxGain);
+
+  osc.start();
+  osc.stop(now + 0.3);
+}
+
+export async function playWallHit(
+  contextState: any,
+  _area: string = 'Foyer',
+  x: number = 0,
+  y: number = 0,
+  z: number = 0
+) {
+  if (typeof contextState.playCollisionSound === 'function') {
+    await contextState.playCollisionSound(x, y, z);
+  } else {
+    await playCollisionSound(contextState, x, y, z);
+  }
+}
+
+export async function playBushHit(
+  context: SoundContext,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0
+) {
+  const { ctx, sfxGain } = context;
+  const now = ctx.currentTime;
+  const noise = ctx.createBufferSource();
+  const bufferSize = ctx.sampleRate * 0.2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1000, now);
+  filter.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.2, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(sfxGain);
+
+  noise.start(now);
+  noise.stop(now + 0.2);
+}

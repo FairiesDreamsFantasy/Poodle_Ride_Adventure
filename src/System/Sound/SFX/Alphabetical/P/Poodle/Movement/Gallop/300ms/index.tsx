@@ -1,5 +1,1 @@
-import { SoundContext } from '../../../../../../../SoundContext';
-
-export async function playPoodleGallop300ms(context: SoundContext, area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigail Marigold Kenyatta') {
-  await context.playWithSynth('playPoodleGallop', area, x, y, z, animal);
-}
+export { playPoodleGallop300ms } from '@/src/System/Sound/SFX/Category/Animal/Dog/Poodle/Movement/Gallop/300ms';

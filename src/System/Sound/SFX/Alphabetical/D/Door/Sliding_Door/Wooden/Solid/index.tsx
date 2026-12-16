@@ -1,13 +1,2 @@
-import { playSlidingDoorOpenSound } from '../../Open';
-import { playSlidingDoorCloseSound } from '../../Close';
-
-export const playWoodenSolidDoorOpen = (ctx?: AudioContext | null) =>
-  playSlidingDoorOpenSound(ctx, { material: 'Wooden_Solid' });
-
-export const playWoodenSolidDoorClose = (ctx?: AudioContext | null) =>
-  playSlidingDoorCloseSound(ctx, { material: 'Wooden_Solid' });
-
-export default {
-  open: playWoodenSolidDoorOpen,
-  close: playWoodenSolidDoorClose,
-};
+export * from '@/src/System/Sound/SFX/Category/Building_Blocks/Doors/Sliding_Door/Wooden/Solid';
+export { default } from '@/src/System/Sound/SFX/Category/Building_Blocks/Doors/Sliding_Door/Wooden/Solid';
