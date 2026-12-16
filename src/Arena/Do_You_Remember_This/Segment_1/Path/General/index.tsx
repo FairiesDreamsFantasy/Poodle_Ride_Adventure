@@ -1,4 +1,5 @@
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { CourseGraphEngine, clampLaneIndex, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
 
 export interface ArenaPathProps {
   ctx: CanvasRenderingContext2D;
@@ -65,22 +66,22 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
     ctx.fill();
   }
 
-  // SCIENTIFIC 8-LANE PATH NARROWING:
-  // An 8-lane track is 50 ft wide (6.25 ft / lane).
-  // In the 400px canvas height, the path spans Y = 210 to 310 (100px = 50 ft path height).
-  const pathTopY = 210 * scaleY;
-  const pathHeight = 100 * scaleY;
+  // SCIENTIFIC CALIBRATED 3-LANE PATH (5 FT / LANE = 15 FT TOTAL WIDTH):
+  // Engineered to grant every crafted poodle (max width 56" = 4.67ft for Anninne-Amelia) full lateral clearance.
+  const pathTopY = 225 * scaleY;
+  const pathHeight = 72 * scaleY;
   const pathBottomY = pathTopY + pathHeight;
 
   // Smooth Brown Path Body
   ctx.fillStyle = '#6D4C41'; // Smooth brown dirt/clay track
   ctx.fillRect(0, pathTopY, width, pathHeight);
 
-  // 8 Lanes Divider Lines
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-  ctx.lineWidth = 1;
-  const laneHeight = pathHeight / 8;
-  for (let i = 1; i < 8; i++) {
+  // 3 Calibrated Lanes Divider Lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 1.5;
+  const laneCount = 3;
+  const laneHeight = pathHeight / laneCount;
+  for (let i = 1; i < laneCount; i++) {
     ctx.beginPath();
     ctx.moveTo(0, pathTopY + i * laneHeight);
     ctx.lineTo(width, pathTopY + i * laneHeight);
@@ -141,17 +142,37 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
     }
   }
 
-  // Active Lane Indicator
-  const currentLane = (state as unknown as { currentLane?: number }).currentLane || 1;
-  const activeLaneY = pathTopY + (currentLane - 0.5) * laneHeight;
+  // Active Lane Indicator & Live Arc-Distance Telemetry (Maps -1/0/1 -> Lane 1/2/3 at 5ft/lane)
+  const clampedLane = clampLaneIndex(state.currentLane ?? 0);
+  const laneNumber = laneToNumber(clampedLane);
+  const activeLaneY = pathTopY + (laneNumber - 0.5) * laneHeight;
+  const s = Math.max(0, state.pathDistanceFeet ?? 0);
+  const totalLen = CourseGraphEngine.getTrackLengthFeet(state.area) ?? CourseGraphEngine.getTrackLengthFeet('Do_You_Remember_This') ?? 15000;
+  const pose = CourseGraphEngine.evaluatePointAtArcLength(state.area, s, clampedLane);
+  const progressRatio = totalLen > 0 ? Math.max(0, Math.min(1, s / totalLen)) : 0;
+
   ctx.fillStyle = '#FFEA00';
   ctx.beginPath();
-  ctx.arc(80 * scaleX, activeLaneY, 5 * scaleX, 0, Math.PI * 2);
+  ctx.arc(80 * scaleX, activeLaneY, 5.5 * scaleX, 0, Math.PI * 2);
   ctx.fill();
+
+  // Arc-Distance Progress Strip (zero raw X/Y leakage)
+  const barX = 20 * scaleX;
+  const barY = 352 * scaleY;
+  const barW = 960 * scaleX;
+  const barH = 6 * scaleY;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = '#FFEA00';
+  ctx.fillRect(barX, barY, barW * progressRatio, barH);
 
   // Information Banner
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `${Math.max(10, Math.floor(11 * scaleX))}px sans-serif`;
   ctx.textAlign = 'left';
-  ctx.fillText(`ARENA COURSE - SEGMENT 1: HONORS YOUR CHILDHOOD | 50FT NARROWED PATH | LANE ${currentLane} OF 8`, 20 * scaleX, 385 * scaleY);
+  ctx.fillText(
+    `DO YOU REMEMBER THIS | ${Math.round(s)} / ${totalLen} FT (${Math.round(progressRatio * 100)}%) | ${pose.direction.toUpperCase()} (${Math.round(pose.bearingDeg)}°) | LANE ${laneNumber}/3`,
+    20 * scaleX,
+    385 * scaleY
+  );
 }

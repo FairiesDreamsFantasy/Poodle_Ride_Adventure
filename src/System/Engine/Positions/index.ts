@@ -1,2 +1,2 @@
-export * from '../Scientific_Imports/P/Positions';
+export * from './Positions';
 export * from './General';

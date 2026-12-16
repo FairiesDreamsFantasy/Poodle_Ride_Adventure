@@ -11,8 +11,8 @@ export const handleFrontDoorTransition = (
   currentDims: { width: number, height: number },
   nextDoorwayStep: number
 ): TransitionResult | null => {
-  // Allow transitions from Floor or Sky (if they just descended from ramp)
-  if (isNorthward(direction) && (level === 'Floor' || level === 'Sky') && isAtNorthDoor) {
+  // Only allow Front Door transitions on Floor level (Sky Foyer has grand upper windows)
+  if (isNorthward(direction) && level === 'Floor' && isAtNorthDoor) {
     if (nextDoorwayStep === 7) {
       const relX = Math.max(0, Math.min(1, nextX / currentDims.width));
       return {

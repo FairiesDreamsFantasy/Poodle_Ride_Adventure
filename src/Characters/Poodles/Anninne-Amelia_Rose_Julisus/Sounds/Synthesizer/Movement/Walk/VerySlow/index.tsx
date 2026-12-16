@@ -2,10 +2,13 @@
  * Anninne-Amelia Rose Julisus: Very Slow Walk Synthesizer
  */
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playAnninneAmeliaVerySlowWalk(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean
 ) {
   const now = ctx.currentTime;
@@ -26,6 +29,9 @@ export function playAnninneAmeliaVerySlowWalk(
 
     playThump(now, 0.3, 50);
     playThump(now + 0.15, 0.3, 50);
+  } else if (surfaceType === 'carpet') {
+    playCarpetStep(ctx, sfxConnector, now, 0.25, 50, hasReverb);
+    playCarpetStep(ctx, sfxConnector, now + 0.15, 0.25, 50, hasReverb);
   } else {
     const bufferSize = ctx.sampleRate * 0.1;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);

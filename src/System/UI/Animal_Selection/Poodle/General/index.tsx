@@ -92,7 +92,8 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
     setTimeout(() => {
       setGameState(prev => ({ 
         ...prev, 
-        ridingAnimal: name, 
+        ridingAnimal: name,
+        movementMode: (name === 'White Poodle' || name === 'Classic White Poodle') ? 'Gallop' : prev.movementMode,
         isPoodleSelectionOpen: false,
         poodleMenuMode: 'Selection'
       }));

@@ -14,3 +14,6 @@ export * from '@/src/System/Registry/World';
 export * from '@/src/System/Registry/Levels';
 export * from '@/src/System/Registry/Plugins';
 export * from '@/src/System/Registry/General';
+export * from '@/src/System/Registry/Building_Blocks';
+export * as UI from '@/src/System/Registry/UI';
+export * as AI from '@/src/System/Registry/AI';

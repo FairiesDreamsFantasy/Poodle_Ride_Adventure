@@ -1,5 +1,6 @@
 import React from 'react';
 import { GameState } from '../../../Engine/Core/Types';
+import { CourseGraphEngine, type PathLaneIndex } from '../../../Engine/Computer_Science/Course_Graph';
 
 export interface Coin {
   id: string;
@@ -13,6 +14,30 @@ export interface Coin {
 
 export const generateCoins = (area: string, height: number): Coin[] => {
   const coins: Coin[] = [];
+
+  if (CourseGraphEngine.hasDistanceSpine(area)) {
+    const totalLen = CourseGraphEngine.getTrackLengthFeet(area) ?? height;
+    const lanes: PathLaneIndex[] = [-1, 0, 1];
+    const coinInterval = Math.max(300, Math.floor(totalLen / 30));
+    let s = 400;
+    let idx = 0;
+    while (s < totalLen - 300 && idx < 30) {
+      const lane = lanes[idx % lanes.length];
+      const pose = CourseGraphEngine.advanceAlongPath(area, s, 0, lane).pose;
+      coins.push({
+        id: `coin-${area}-${idx}`,
+        x: Math.round(pose.x),
+        y: Math.round(pose.y),
+        area,
+        collected: false,
+        isCollected: false,
+        value: 10
+      });
+      s += coinInterval;
+      idx++;
+    }
+    return coins;
+  }
   
   if (area === 'PinkHouseTeaRoom') {
     // Manually placed coins for the tea room as requested

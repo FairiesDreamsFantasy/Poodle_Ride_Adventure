@@ -4,6 +4,7 @@ export interface HardwareProfile {
   isiPad: boolean;
   isAndroid: boolean;
   targetFPS: number;
+  targetFrameBudgetMs: number;
   useGPU: boolean;
   ramLimitMB: number;
   isBabylonFree: boolean;
@@ -19,13 +20,15 @@ export function detectHardwareProfile(): HardwareProfile {
   const isMobile = isiPad || isAndroid || /Mobi/i.test(navigator.userAgent);
   const isLegacy = ram <= 4 || isMobile;
   const maxDPR = isLegacy ? 1.25 : (isMobile ? 1.5 : 2.0);
+  const targetFPS = 60;
 
   return {
     isLegacy,
     isMobile,
     isiPad,
     isAndroid,
-    targetFPS: isLegacy ? 30 : 60,
+    targetFPS,
+    targetFrameBudgetMs: 1000 / targetFPS,
     useGPU: !isLegacy,
     ramLimitMB: ram * 1024 * 0.1,
     isBabylonFree: true,

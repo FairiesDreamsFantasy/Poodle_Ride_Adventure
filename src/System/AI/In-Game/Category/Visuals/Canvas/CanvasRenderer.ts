@@ -29,17 +29,20 @@ import {
 import { drawEnvironment, drawWindowViews } from '@/src/Arena/Manorsville/Rasta-Manor/Environment';
 import { drawWorldObjects } from '@/src/System/Engine/Science/Graphical_Renderer/W/WorldRenderer';
 import { drawToyInterface } from '@/src/Courses/Poodle_Ride_Story_Book/StoryBookRenderer';
-import { draw2DView } from '@/src/System/Engine/Scientific_Imports/D/Drawing';
+import { draw2DView } from '@/src/System/Engine/Science/Graphical_Renderer/2-D/Drawing';
 import { drawPoodleRiderView, drawPoodle3D } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
-import { drawAnninneAmeliaRiderView } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
-import { drawAbigailRiderView } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
-import { drawDymondRiderView } from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds';
+import { drawAnninneAmeliaRiderView, drawAnninneAmelia3D } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
+import { drawAbigailRiderView, drawAbigail3D } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
+import { drawDymondRiderView, drawDymond3D } from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds';
+import { drawClassicWhitePoodleRiderView, drawClassicWhitePoodle3D } from '@/src/Characters/Poodles/Classic/White_Poodle';
 import { drawPriscillaRiderView, drawPriscillaPOV } from '@/src/Characters/Riders/Priscilla/Animations/PriscillaRiderRenderer';
 import { drawPoodlePOV } from '@/src/Characters/Riders/Fairy-Rider/POV';
 import { applyLegacyConstraints } from '@/src/System/HardwareOptimization';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
-import { getRelativePositionDescription } from '@/src/System/Engine/Scientific_Imports/P/Positions';
+import { getRelativePositionDescription } from '@/src/System/Engine/Positions';
 import { getFootage } from '@/src/System/Engine/Science/Physics/Measurements';
+import { CourseGraphEngine, clampLaneIndex, laneToLabel, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import { VisualEngine } from '@/src/System/Visuals/Engine/General';
 
 export interface CanvasRenderParams {
   canvas: HTMLCanvasElement;
@@ -64,14 +67,14 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
   const hw = hardwareProfile.current;
   const state = gameStateRef.current;
 
-  // Hardware-aware throttling
-  const fpsLimit = hw.targetFPS;
-  const interval = 1000 / fpsLimit;
-  if (time - lastRenderTime.current < interval) {
+  // Hardware-aware 60 FPS phase-locked pacing
+  const fpsLimit = Math.max(60, hw?.targetFPS || 60);
+  if (!VisualEngine.shouldStepFrame(time, lastRenderTime.current, fpsLimit)) {
     requestNextFrame(time);
     return;
   }
-  lastRenderTime.current = time;
+  VisualEngine.computeSmoothDelta(time);
+  lastRenderTime.current = VisualEngine.advancePhaseTimestamp(time, lastRenderTime.current, fpsLimit);
 
   const cstDate = getCSTTime();
   const currentHour = cstDate.getHours();
@@ -157,8 +160,18 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     drawWindowViews(ctx, sw, sh, state, nowSeconds, cstDate);
 
     if (state.viewMode === 'Rider') {
-      if (state.visualPrefs === 'Active3D') {
-        drawPoodle3D(ctx, sw, sh, nowSeconds, 0);
+      if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
+        if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
+          drawAnninneAmelia3D(ctx, sw, sh, nowSeconds, 0);
+        } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
+          drawAbigail3D(ctx, sw, sh, nowSeconds, 0);
+        } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
+          drawDymond3D(ctx, sw, sh, nowSeconds, 0);
+        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+          drawClassicWhitePoodle3D(ctx, sw, sh, nowSeconds, 0);
+        } else {
+          drawPoodle3D(ctx, sw, sh, nowSeconds, 0);
+        }
       } else {
         // Draw Poodle (Rider's View - 3rd Person)
         if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
@@ -199,6 +212,16 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
           drawToyInterface(ctx, sw, sh, state, nowSeconds);
         } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
           drawDymondRiderView(ctx, sw, sh, state, nowSeconds);
+        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+          drawClassicWhitePoodleRiderView(
+            ctx,
+            sw,
+            sh,
+            isLeaning,
+            isGraspingCollar,
+            nowSeconds,
+            state.isPetting
+          );
         } else {
           drawPoodleRiderView(
             ctx,
@@ -239,7 +262,8 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
           nowSeconds,
           state.ridingAnimal,
           state.isPetting,
-          state.lastPetTime
+          state.lastPetTime,
+          state.characterName
         );
       }
     }
@@ -261,8 +285,18 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     drawWindowViews(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds, cstDate);
 
     if (state.viewMode === 'Rider') {
-      if (state.visualPrefs === 'Active3D') {
-        drawPoodle3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0); // Front facing for now
+      if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
+        if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
+          drawAnninneAmelia3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
+        } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
+          drawAbigail3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
+        } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
+          drawDymond3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
+        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+          drawClassicWhitePoodle3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
+        } else {
+          drawPoodle3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
+        }
       } else {
         // Draw Poodle (Rider's View - 3rd Person)
         if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
@@ -303,6 +337,16 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
           drawToyInterface(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
         } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
           drawDymondRiderView(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
+        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+          drawClassicWhitePoodleRiderView(
+            ctx,
+            GAME_WIDTH,
+            GAME_HEIGHT,
+            isLeaning,
+            isGraspingCollar,
+            nowSeconds,
+            state.isPetting
+          );
         } else {
           drawPoodleRiderView(
             ctx,
@@ -343,7 +387,8 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
           nowSeconds,
           state.ridingAnimal,
           state.isPetting,
-          state.lastPetTime
+          state.lastPetTime,
+          state.characterName
         );
       }
     }
@@ -425,20 +470,28 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     const currentAreaMetrics = formulateArenaMetrics(state.area);
     const currentDims = { width: currentAreaMetrics.width, height: currentAreaMetrics.height };
     ctx.fillText(`POSITIONING ACTIVE`, 20, 25);
-    if (state.useCoordinates) {
-      ctx.fillText(
-        `POS: ${getRelativePositionDescription(
-          state.gridX,
-          state.gridY,
-          currentDims.width / 2,
-          currentDims.height
-        )}`,
-        20,
-        40
-      );
-    }
-    if (state.showMeasurements) {
-      ctx.fillText(`FEET: ${getFootage(state.gridX)}x${getFootage(state.gridY)}`, 20, 55);
+    if (CourseGraphEngine.hasDistanceSpine(state.area)) {
+      const trackLen = CourseGraphEngine.getTrackLengthFeet(state.area) ?? currentDims.height;
+      const s = Math.round(state.pathDistanceFeet ?? 0);
+      const lane = clampLaneIndex(state.currentLane ?? 0);
+      ctx.fillText(`DIST: ${s} / ${trackLen} FT (LANE ${laneToNumber(lane)}: ${laneToLabel(lane)})`, 20, 40);
+      ctx.fillText(`HEADING: ${Math.round(state.rotation)}° (${state.direction})`, 20, 55);
+    } else {
+      if (state.useCoordinates) {
+        ctx.fillText(
+          `POS: ${getRelativePositionDescription(
+            state.gridX,
+            state.gridY,
+            currentDims.width / 2,
+            currentDims.height
+          )}`,
+          20,
+          40
+        );
+      }
+      if (state.showMeasurements) {
+        ctx.fillText(`FEET: ${getFootage(state.gridX)}x${getFootage(state.gridY)}`, 20, 55);
+      }
     }
   }
 

@@ -8,6 +8,44 @@ export interface GridPos {
   y: number;
 }
 
+export interface RiderPOVSpec {
+  cameraHeightOffset: number;
+  eyeLevelOffset: number;
+  fieldOfView: number;
+  handsSkinColor: string;
+  handsShadowColor: string;
+  sleevesColor: string;
+  sleevesHighlightColor: string;
+  sleeveAccentColor?: string;
+  sleevePattern?:
+    | 'solid'
+    | 'flower_accents'
+    | 'yellow_stripes'
+    | 'beehive_hexagons_yellow'
+    | 'pink_apron_trim'
+    | 'indigo_horizontal_stripes'
+    | 'silver_moon_trim'
+    | 'black_stripes_rainbow_dots';
+}
+
+export interface RiderCharacter {
+  id: string;
+  name: string;
+  skinColor?: string;
+  ethnicity: string;
+  gender: string;
+  hair: string;
+  outfit: string;
+  shoes: string;
+  height: string;
+  description?: string;
+  heritage?: string;
+  category?: string;
+  isBabylonFree?: boolean;
+  isCompactRider?: boolean;
+  povSpec?: RiderPOVSpec;
+}
+
 export const GAME_WIDTH = 1500;
 export const GAME_HEIGHT = 1000;
 export const TRUE_BLACK = '#000000';
@@ -43,6 +81,11 @@ export interface GameState {
   bitMode?: BitMode;
   ttsLanguage?: TTSLanguage;
   gridPos?: GridPos;
+  characterName?: string;
+  ridingAnimal?: string;
+  previousRidingAnimal?: string;
+  poodleBarkType?: 'Generic' | 'BOW';
+  movementMode?: string;
 }
 
 export const INITIAL_STATE: GameState = {

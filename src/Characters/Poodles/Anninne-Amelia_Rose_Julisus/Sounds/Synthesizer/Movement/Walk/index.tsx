@@ -11,10 +11,13 @@ export const ANNINNE_AMELIA_NYHABINGHI_WALK = {
   pitches: [50, 45, 50, 45]
 };
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playAnninneAmeliaWalk(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean,
   area: string
 ) {
@@ -62,6 +65,17 @@ export function playAnninneAmeliaWalk(
   if (surfaceType === 'hard') {
     ANNINNE_AMELIA_NYHABINGHI_WALK.timing.forEach((offset, i) => {
       playThump(now + offset, ANNINNE_AMELIA_NYHABINGHI_WALK.volumes[i], ANNINNE_AMELIA_NYHABINGHI_WALK.pitches[i]);
+    });
+  } else if (surfaceType === 'carpet') {
+    ANNINNE_AMELIA_NYHABINGHI_WALK.timing.forEach((offset, i) => {
+      playCarpetStep(
+        ctx,
+        sfxConnector,
+        now + offset,
+        ANNINNE_AMELIA_NYHABINGHI_WALK.volumes[i] * 0.85,
+        ANNINNE_AMELIA_NYHABINGHI_WALK.pitches[i],
+        hasReverb
+      );
     });
   } else {
     playGrassSwish(now, 0.4);

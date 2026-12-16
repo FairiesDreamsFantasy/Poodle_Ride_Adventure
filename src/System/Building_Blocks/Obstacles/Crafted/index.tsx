@@ -19,6 +19,18 @@ export const CRAFTED_OBSTACLES: Record<string, CraftedObstacleItem> = {
     category: 'Barrier',
     solid: false,
   },
+  CellarRampTarcistZone: {
+    id: 'cellar_ramp_tarcist_zone',
+    name: '19.5ft x 50ft Deepened Tarcist Teleportation Cellar Ramp Zone',
+    category: 'Barrier',
+    solid: false,
+  },
+  CellarEntranceSquareMirror: {
+    id: 'cellar_entrance_square_mirror',
+    name: 'Square Mirror on Exterior Wall of Cellar Ramp Entrance (X20, Y1320-1340)',
+    category: 'Barrier',
+    solid: true,
+  },
 };
 
 export default CRAFTED_OBSTACLES;

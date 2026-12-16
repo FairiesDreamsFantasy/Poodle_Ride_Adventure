@@ -1,11 +1,16 @@
-import { AREA_DIMENSIONS } from '../../../Constants';
+import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
 
 export const getWallDescription = (direction: string, area: string, x: number, y: number, level: string) => {
-  const dims = AREA_DIMENSIONS[area] || { width: 2000, height: 2000 };
-  const isNearNorth = y >= dims.height - 50;
-  const isNearSouth = y <= 50;
-  const isNearEast = x >= dims.width - 50;
-  const isNearWest = x <= 50;
+  const metrics = PlaceResolverGeneralEngine.resolve(area);
+  const dims = { width: metrics.width, height: metrics.height };
+  const areaMetrics = formulateAreaMetrics(area);
+  const proxThreshold = Math.min(50, Math.max(areaMetrics.collisionMargin, Math.floor(Math.min(dims.width, dims.height) * 0.1)));
+  const isNearNorth = y >= dims.height - proxThreshold;
+  const isNearSouth = y <= proxThreshold;
+  const isNearEast = x >= dims.width - proxThreshold;
+  const isNearWest = x <= proxThreshold;
 
   let ahead = "the open area";
   let left = "the open area";
@@ -79,12 +84,12 @@ export const getWallDescription = (direction: string, area: string, x: number, y
       right = getProxMsg(isNearWest, "West wall of the serene meditation space");
     } else if (direction === 'East') {
       ahead = getProxMsg(isNearEast, "East wall of the serene meditation space");
-      left = getProxMsg(isNearNorth, "North wall with a doorway to the Rugged Play Field");
+      left = getProxMsg(isNearNorth, "North wall with a doorway to the Simulated Garden Area");
       right = getProxMsg(isNearSouth, "South wall with the rainbow glass doors");
     } else if (direction === 'West') {
       ahead = getProxMsg(isNearWest, "West wall of the serene meditation space");
       left = getProxMsg(isNearSouth, "South wall with the rainbow glass doors");
-      right = getProxMsg(isNearNorth, "North wall with a doorway to the Rugged Play Field");
+      right = getProxMsg(isNearNorth, "North wall with a doorway to the Simulated Garden Area");
     }
   } else if (area === 'Kitchen') {
     if (direction === 'North') {
@@ -457,17 +462,66 @@ export const getWallDescription = (direction: string, area: string, x: number, y
       left = getProxMsg(isNearSouth, "South wall with windows");
       right = getProxMsg(isNearNorth, "North wall with sliding doors and the high roll-up delivery gate");
     }
+  } else if (area === 'SelectorHouse' || area === 'Selector_House') {
+    if (direction === 'North') {
+      ahead = getProxMsg(isNearNorth, "North wall with the teal North Gate to Main Game and the circular African Lion artwork");
+      left = getProxMsg(isNearWest, "West wall featuring West Gate 1 (Manor), West Gate 2 (AI-Generated World 1), and the futuristic Rocket Ship");
+      right = getProxMsg(isNearEast, "East wall featuring East Gate to World 1 Level 1 Arena and Pink Brick Road art");
+    } else if (direction === 'South') {
+      ahead = getProxMsg(isNearSouth, "locked South heavy oak door and Flying Astronaut mural");
+      left = getProxMsg(isNearEast, "East wall featuring East Gate to World 1 Level 1 Arena");
+      right = getProxMsg(isNearWest, "West wall featuring West Gate 1 (Manor) and West Gate 2 (AI-Generated World 1)");
+    } else if (direction === 'East') {
+      ahead = getProxMsg(isNearEast, "East wall with the sliding metallic East Gate to Do You Remember This (World 1 Level 1) and Pink Brick Road art");
+      left = getProxMsg(isNearNorth, "North wall with the teal North Gate to Main Game");
+      right = getProxMsg(isNearSouth, "locked South oak door");
+    } else if (direction === 'West') {
+      ahead = getProxMsg(isNearWest, "West wall with West Gate 1 to Rasta-Manor, West Gate 2 to AI-Generated World 1, and the futuristic Rocket Ship");
+      left = getProxMsg(isNearSouth, "locked South oak door");
+      right = getProxMsg(isNearNorth, "North wall with the teal North Gate to Main Game");
+    }
+  } else if (area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) {
+    const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
+    const sector = geom?.sector;
+    const label = sector?.name || metrics.name || 'AI-Generated Arena';
+    const surface = sector?.surfaceType || sector?.material || metrics.material || 'dynamic surface';
+    const portalDescForEdge = (edge: 'North' | 'South' | 'East' | 'West'): string => {
+      const p = geom?.portals.find((g) => g.direction === edge);
+      if (p) return `${edge} wall of ${label} with the ${p.label}`;
+      if (edge === 'South') return `solid South perimeter wall of ${label} (enclosed, no South exit)`;
+      return `${edge} perimeter wall of ${label}`;
+    };
+
+    if (direction === 'North') {
+      ahead = getProxMsg(isNearNorth, `${portalDescForEdge('North')} (${dims.width} by ${dims.height} feet, ${surface})`);
+      left = getProxMsg(isNearWest, portalDescForEdge('West'));
+      right = getProxMsg(isNearEast, portalDescForEdge('East'));
+    } else if (direction === 'South') {
+      ahead = getProxMsg(isNearSouth, `${portalDescForEdge('South')} (${dims.width} by ${dims.height} feet, ${surface})`);
+      left = getProxMsg(isNearEast, portalDescForEdge('East'));
+      right = getProxMsg(isNearWest, portalDescForEdge('West'));
+    } else if (direction === 'East') {
+      ahead = getProxMsg(isNearEast, `${portalDescForEdge('East')} (${dims.width} by ${dims.height} feet, ${surface})`);
+      left = getProxMsg(isNearNorth, portalDescForEdge('North'));
+      right = getProxMsg(isNearSouth, portalDescForEdge('South'));
+    } else if (direction === 'West') {
+      ahead = getProxMsg(isNearWest, `${portalDescForEdge('West')} (${dims.width} by ${dims.height} feet, ${surface})`);
+      left = getProxMsg(isNearSouth, portalDescForEdge('South'));
+      right = getProxMsg(isNearNorth, portalDescForEdge('North'));
+    }
   } else if (area === 'Sidewalk' || area === 'Street') {
-    if (y <= 8 && direction === 'South') {
+    const southEdgeBand = Math.max(4, Math.round(dims.height * 0.2));
+    const northEdgeBand = dims.height - Math.max(4, Math.round(dims.height * 0.25));
+    if (y <= southEdgeBand && direction === 'South') {
       return "This is the front porch of your Rasta-Manor; it has a pink and white checked flooring, skylights that are located at the overhang of this porch, and it has a set of blue doors ahead.";
     }
-    if (y <= 8 && direction === 'North') {
+    if (y <= southEdgeBand && direction === 'North') {
       return "The front porch of your manor is behind you. You are currently on the sidewalk. The street is ahead of you.";
     }
-    if (y >= (dims.height - 10) && direction === 'North') {
+    if (y >= northEdgeBand && direction === 'North') {
       return "This is the edge of the sidewalk, the street is like any other street. However; this car-free street is wide enough to support use of public transit vehicles, trucks that deliver food and supplies,--and other gooes via delivery, and emergency vehicles.";
     }
-    if (y >= (dims.height - 10) && direction === 'South') {
+    if (y >= northEdgeBand && direction === 'South') {
       return "The street is behind you, and you on an sidewalk.. Rasta-Manor is ahead of you.";
     }
     return "This is a sidewalk that goes around the block. This brick sidewalk is built with artistry and craftsmanship by everyday city workers who care about this city.";

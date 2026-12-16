@@ -2,3 +2,4 @@ import { GeminiVisualsGeneral } from '@/src/System/AI/External/Gemini/Components
 
 export { GeminiVisualsGeneral as GeminiVisuals };
 export * from '@/src/System/AI/External/Gemini/Components/Visuals/General';
+export * from '@/src/System/AI/External/Gemini/Components/Visuals/VisualsPolyglotBridge';

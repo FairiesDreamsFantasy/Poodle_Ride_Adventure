@@ -1,3 +1,5 @@
-export function playAcceleration(ctx: AudioContext, sfxConnector: (node: AudioNode, hasReverb: boolean) => void, surfaceType: 'hard' | 'soft', hasReverb: boolean) {
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+
+export function playAcceleration(ctx: AudioContext, sfxConnector: (node: AudioNode, hasReverb: boolean) => void, surfaceType: SynthSurfaceType, hasReverb: boolean) {
   // Stub for Dymond Acceleration
 }

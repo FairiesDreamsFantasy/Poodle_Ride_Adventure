@@ -1,2 +1,3 @@
 export * from './Synthesizer';
-export * from './Alphabetical';
+export * from './Caribbean';
+export * from './Caribbean/Reggae/Honored_Childhood';

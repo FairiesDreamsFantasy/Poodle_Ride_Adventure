@@ -13,9 +13,9 @@ echo "[INFO] Starting deployment to $DEPLOYPATH"
 mkdir -p "$DEPLOYPATH"
 
 # 3. Identify Source and Deploy
-if [ -d "Poodle_Ride_Adventure_Build" ] && [ -f "Poodle_Ride_Adventure_Build/index.html" ]; then
+if [ -d "Poodle_Ride_Adventure" ] && [ -f "Poodle_Ride_Adventure/index.html" ]; then
     echo "[INFO] Detected build directory. Deploying from build..."
-    cp -rf Poodle_Ride_Adventure_Build/. "$DEPLOYPATH/"
+    cp -rf Poodle_Ride_Adventure/. "$DEPLOYPATH/"
     if [ ! -f "$DEPLOYPATH/.htaccess" ] && [ -f public/.htaccess ]; then
         cp -f public/.htaccess "$DEPLOYPATH/"
     fi

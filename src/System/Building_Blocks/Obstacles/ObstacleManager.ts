@@ -1,4 +1,5 @@
 import { GameState } from '../../AI/In-Game/Logic/GameLogic';
+import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 
 export interface Obstacle {
   id: string;
@@ -7,8 +8,39 @@ export interface Obstacle {
   isJumped: boolean;
 }
 
+/**
+ * Jumpable path-obstacle spawning is intentionally paused across ALL levels while
+ * paths remain uncluttered and the exploratory/path-based arena designs are being
+ * finalized. Bushes are always non-blocking scenic elements, while all jumping,
+ * collision, and proximity-beep functions remain intact for future implementation.
+ */
+export const JUMPABLE_OBSTACLE_SPAWNING_ENABLED = false;
+
 export function generateObstacles(area: string, length: number): Obstacle[] {
+  if (!JUMPABLE_OBSTACLE_SPAWNING_ENABLED) {
+    void area;
+    void length;
+    return [];
+  }
+
   const obstacles: Obstacle[] = [];
+
+  if (CourseGraphEngine.hasDistanceSpine(area) || area === 'Do_You_Remember_This') {
+    const totalLen = CourseGraphEngine.getTrackLengthFeet(area) ?? length;
+    let currentDist = 800;
+    let idx = 0;
+    while (currentDist < totalLen - 600) {
+      obstacles.push({
+        id: `path-obs-${idx}`,
+        type: idx % 2 === 0 ? 'Rock' : 'Wheat',
+        distance: currentDist,
+        isJumped: false
+      });
+      idx++;
+      currentDist += 1200 + (idx * 137) % 600;
+    }
+    return obstacles;
+  }
   
   if (area === 'HedgePath') {
     // 22 bushes randomly placed with specific numbering algorithms:
@@ -60,7 +92,7 @@ export function generateObstacles(area: string, length: number): Obstacle[] {
 }
 
 export function checkObstacleCollision(state: GameState, obstacles: Obstacle[]): { collision: boolean, obstacle: Obstacle | null } {
-  const currentDist = state.gridY;
+  const currentDist = CourseGraphEngine.hasDistanceSpine(state.area) ? (state.pathDistanceFeet ?? 0) : state.gridY;
   const range = 10; // Reduced from 20ft to 10ft (20ft total size) for more forgiving clearing
   
   for (const obstacle of obstacles) {
@@ -77,7 +109,7 @@ export function checkObstacleCollision(state: GameState, obstacles: Obstacle[]):
 }
 
 export function getObstacleBeepInterval(state: GameState, obstacles: Obstacle[]): number | null {
-  const currentDist = state.gridY;
+  const currentDist = CourseGraphEngine.hasDistanceSpine(state.area) ? (state.pathDistanceFeet ?? 0) : state.gridY;
   const nextObstacle = obstacles.find(o => !o.isJumped && o.distance > currentDist);
   
   if (!nextObstacle) return null;

@@ -3,46 +3,39 @@
  * Located in src/Sound/SoundManager.ts
  */
 
-import { GoogleGenAI } from "@google/genai";
 import { TTSLanguage, BitMode, SynthMode } from '../../types';
 import { TTSManager } from './TTS/General/TTSManager';
 import { ClassicSynth, AdvancedSynth, ISynth } from "./Synths";
 import { VoiceManager } from "./Synth_Voices/VoiceManager";
+import {
+  SurfaceProfilesAI,
+  LayeredSurfaceAI,
+  MovementAcousticsAI,
+  ReverbProfileAI,
+} from '@/src/System/AI/In-Game/Category/Sound';
+import { specialEffectsEngine, BitDepthMode } from './SFX/Special_Effects/General';
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 
-import { A_Sounds } from './SFX/Alphabetical/A/A_Sounds';
-import { B_Sounds } from './SFX/Alphabetical/B/B_Sounds';
-import { C_Sounds } from './SFX/Alphabetical/C/C_Sounds';
-import { D_Sounds } from './SFX/Alphabetical/D';
-import { F_Sounds } from './SFX/Alphabetical/F/F_Sounds';
-import { G_Sounds } from './SFX/Alphabetical/G/G_Sounds';
-import { I_Sounds } from './SFX/Alphabetical/I/I_Sounds';
-import { J_Sounds } from './SFX/Alphabetical/J/J_Sounds';
-import { L_Sounds } from './SFX/Alphabetical/L/L_Sounds';
-import { M_Sounds } from './SFX/Alphabetical/M/M_Sounds';
-import { N_Sounds } from './SFX/Alphabetical/N/N_Sounds';
-import { O_Sounds } from './SFX/Alphabetical/O/O_Sounds';
-import { P_Sounds } from './SFX/Alphabetical/P/P_Sounds';
-import { R_Sounds } from './SFX/Alphabetical/R/R_Sounds';
-import { S_Sounds } from './SFX/Alphabetical/S/S_Sounds';
-import { T_Sounds } from './SFX/Alphabetical/T/T_Sounds';
-import { W_Sounds } from './SFX/Alphabetical/W/W_Sounds';
-import { Y_Sounds } from './SFX/Alphabetical/Y/Y_Sounds';
+import * as VehiclesSFX from './SFX/Category/Vehicles';
+import * as ObjectsItemsSFX from './SFX/Category/Objects_Items';
+import * as AmbienceSFX from './SFX/Category/Ambience';
+import * as UISystemSFX from './SFX/Category/UI_System';
+
+import * as PoodleSFX from './SFX/Category/Animal/Dog/Poodle';
+import * as BulldogSFX from './SFX/Category/Animal/Dog/Bulldog';
+import * as OpossumSFX from './SFX/Category/Animal/Opossum';
+import * as RabbitSFX from './SFX/Category/Animal/Rabbit';
+import * as GoatSFX from './SFX/Category/Animal/Goat';
+
+import * as DoorsSFX from './SFX/Category/Building_Blocks/Doors';
+import * as ObstaclesSFX from './SFX/Category/Building_Blocks/Obstacles';
+import * as RampsSFX from './SFX/Category/Building_Blocks/Ramps';
+import * as ElevatorsSFX from './SFX/Category/Building_Blocks/Elevators';
+import * as ArchwaysSFX from './SFX/Category/Building_Blocks/Archways';
 
 import { AmbienceRegistry } from './BGM/Ambience';
 import { InstrumentSampleRegistry } from './BGM/Instrument_Sample';
 import { CaribbeanRegistry } from './BGM/Caribbean';
-
-import { 
-  GENERIC_REVERB, HALLWAY_REVERB, STONE_ROOM_REVERB, STONE_CORRIDOR_REVERB, 
-  CAVE_REVERB, CITIES_REVERB, FORESTS_REVERB, MOUNTAINS_REVERB, 
-  PARKING_LOT_REVERB, ALLEY_REVERB, HANGER_REVERB, NO_REVERB 
-} from "./Reverberation_Effects_List";
-
-const GARDEN_WARP_ROOM_CONSTANTS = {
-  RUG: { X: 100, Y: 100, WIDTH: 200, HEIGHT: 200 }
-};
-
-import { E_Sounds } from './SFX/Alphabetical/E/ElevatorSounds';
 
 export class SoundManager {
   private ctx!: AudioContext;
@@ -55,7 +48,6 @@ export class SoundManager {
   private reverbFilter!: BiquadFilterNode;
   private reverbFeedback!: GainNode;
   private listener!: AudioListener;
-  private ai!: GoogleGenAI;
   private musicInterval: any = null;
   private currentBitMode: BitMode = '64-bit';
   private currentSynthMode: SynthMode = 'Classic';
@@ -124,15 +116,6 @@ export class SoundManager {
     this.playRuggedEastArcadeDoorOpenSound = this.playRuggedEastArcadeDoorOpenSound.bind(this);
     this.playRuggedEastArcadeDoorCloseSound = this.playRuggedEastArcadeDoorCloseSound.bind(this);
     this.playDymondElegantBark = this.playDymondElegantBark.bind(this);
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey) {
-      this.ai = new GoogleGenAI({ apiKey });
-    } else {
-      console.warn("GEMINI_API_KEY is missing. AI features will be disabled.");
-      // @ts-ignore
-      this.ai = null;
-    }
   }
 
   init() {
@@ -239,284 +222,228 @@ export class SoundManager {
   }
 
   setBitMode(mode: BitMode) {
-    S_Sounds.setBitMode(this, mode);
+    UISystemSFX.setBitMode(this, mode);
   }
 
   setSynthMode(mode: SynthMode) {
-    S_Sounds.setSynthMode(this as any, mode);
+    UISystemSFX.setSynthMode(this as any, mode);
   }
 
   setReverbProfile(profile: any | null) {
-    S_Sounds.setReverbProfile(this as any, profile);
+    UISystemSFX.setReverbProfile(this as any, profile);
   }
 
   setMuted(muted: boolean) {
-    S_Sounds.setMuted(this as any, muted);
+    UISystemSFX.setMuted(this as any, muted);
   }
 
   setVolume(volume: number) {
-    S_Sounds.setVolume(this as any, volume);
+    UISystemSFX.setVolume(this as any, volume);
   }
 
   private duckMusic(duration: number) {
-    D_Sounds.duckMusic(this as any, duration);
+    UISystemSFX.duckMusic(this as any, duration);
   }
 
-  // SFX from src/Sound/Sound_Effects
+  // SFX from src/System/Sound/SFX/Category/Building_Blocks/Doors
   async playDoorShut(x: number = 0, y: number = 0, z: number = 0) {
-    await D_Sounds.playDoorShut(this as any, x, y, z);
+    await DoorsSFX.playDoorShut(this as any, x, y, z);
   }
 
   async playSimulatedGardenSlidingDoorSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playSimulatedGardenSlidingDoorOpen(this as any, x, y, z);
+    await DoorsSFX.playSimulatedGardenSlidingDoorOpen(this as any, x, y, z);
   }
 
   async playSimulatedGardenSlidingDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playSimulatedGardenSlidingDoorClose(this as any, x, y, z);
+    await DoorsSFX.playSimulatedGardenSlidingDoorClose(this as any, x, y, z);
   }
 
   async playBlueDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playBlueDoorOpen(this as any, x, y, z);
+    await DoorsSFX.playBlueDoorOpen(this as any, x, y, z);
   }
 
   async playBlueDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playBlueDoorClose(this as any, x, y, z);
+    await DoorsSFX.playBlueDoorClose(this as any, x, y, z);
   }
 
   async playRuggedWestArcadeDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playRedEmeraldSlidingDoorOpen(this as any, x, y, z);
+    await DoorsSFX.playRedEmeraldSlidingDoorOpen(this as any, x, y, z);
   }
 
   async playRuggedWestArcadeDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playRedEmeraldSlidingDoorClose(this as any, x, y, z);
+    await DoorsSFX.playRedEmeraldSlidingDoorClose(this as any, x, y, z);
   }
 
   async playRuggedEastArcadeDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playRedEmeraldSlidingDoorOpen(this as any, x, y, z);
+    await DoorsSFX.playRedEmeraldSlidingDoorOpen(this as any, x, y, z);
   }
 
   async playRuggedEastArcadeDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playRedEmeraldSlidingDoorClose(this as any, x, y, z);
+    await DoorsSFX.playRedEmeraldSlidingDoorClose(this as any, x, y, z);
   }
 
   async playRainbowGlassSlidingDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playRainbowGlassSlidingDoorOpen(this as any, x, y, z);
+    await DoorsSFX.playRainbowGlassSlidingDoorOpen(this as any, x, y, z);
   }
 
   async playRainbowGlassSlidingDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await D_Sounds.playRainbowGlassSlidingDoorClose(this as any, x, y, z);
+    await DoorsSFX.playRainbowGlassSlidingDoorClose(this as any, x, y, z);
   }
 
   async playDymondElegantBark() {
     this.init();
-    await D_Sounds.playDymondElegantBark(this as any);
+    await PoodleSFX.playDymondElegantBark(this as any);
   }
 
   async playOpossumVocal(x: number = 0, y: number = 0, z: number = 0) {
-    await O_Sounds.playOpossumVocal(this as any, x, y, z);
+    await OpossumSFX.playOpossumVocal(this as any, x, y, z);
   }
 
   playRabbitGrunt() {
-    R_Sounds.playRabbitGrunt(this as any);
+    RabbitSFX.playRabbitGrunt(this as any);
   }
 
   async playRabbitJumpSound(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRabbitJumpSound(this as any, x, y, z);
+    await RabbitSFX.playRabbitJumpSound(this as any, x, y, z);
   }
 
   async playThump(time: number, x: number, y: number, z: number) {
-    await T_Sounds.playThump(this as any, time, x, y, z);
+    await RabbitSFX.playThump(this as any, time, x, y, z);
   }
 
   async playOpossumHiss(x: number = 0, y: number = 0, z: number = 0) {
-    await O_Sounds.playOpossumHiss(this as any, x, y, z);
+    await OpossumSFX.playOpossumHiss(this as any, x, y, z);
   }
 
   public async playWithSynth(method: keyof ISynth, ...args: any[]) {
     this.init();
     const [
       area = 'Foyer',
-      _x = 0,
-      _y = 0,
+      x = 0,
+      y = 0,
       _z = 0,
       animal = 'Abigay Rose Kone'
     ] = args;
-    
-    // Map areas to reverb profiles
-    const reverbMap: Record<string, any> = {
-      'Foyer': GENERIC_REVERB,
-      'AdventureHouseFoyer': HALLWAY_REVERB,
-      'AdventureHouseHallway': HALLWAY_REVERB,
-      'Cellar': STONE_ROOM_REVERB,
-      'CellarRamp': STONE_CORRIDOR_REVERB,
-      'RastafariCave': CAVE_REVERB,
-      'Street': CITIES_REVERB,
-      'Forest': FORESTS_REVERB,
-      'Mountains': MOUNTAINS_REVERB,
-      'ParkingLot': PARKING_LOT_REVERB,
-      'Alley': ALLEY_REVERB,
-      'Hanger': HANGER_REVERB,
-      'GrandBallroom': HANGER_REVERB,
-      'TheGrandPlayground': HALLWAY_REVERB,
-      'GrandDiningRoom': HALLWAY_REVERB,
-      'RastaManor2ndFloor': HALLWAY_REVERB,
-      'RastaManor3rdFloor': HALLWAY_REVERB,
-      'Barn': HANGER_REVERB,
-      'Barn2ndFloor': HANGER_REVERB,
-      'GrandDiningRoomExtra': HALLWAY_REVERB,
-      'GrandDiningRoomEast': HALLWAY_REVERB,
-      'RecyclingRoom': HALLWAY_REVERB,
-      'MeditationRoomPlaceholder': HALLWAY_REVERB,
-      'GrandPlaygroundPlaceholder1': HALLWAY_REVERB,
-      'GrandPlaygroundPlaceholder2': HALLWAY_REVERB,
-      'CommunalStore': HALLWAY_REVERB,
-      'RuggedPlayFieldPlaceholderEast': HALLWAY_REVERB,
-      'RuggedPlayFieldPlaceholderWest': HALLWAY_REVERB,
-      'ManorTransitionPlaceholder': HALLWAY_REVERB,
-      'EastGrandArcade': HALLWAY_REVERB,
-      'EastCommunalSpace': HALLWAY_REVERB,
-      'WestCommunalSpace': HALLWAY_REVERB,
-      'GrandArcadeExtension': HALLWAY_REVERB,
-      'VendingMachineRoomEast': HALLWAY_REVERB,
-      'VendingMachineRoomWest': HALLWAY_REVERB,
-      'TheGrandGym': CAVE_REVERB,
-      'NarrowDressageGym': HALLWAY_REVERB,
-      'MeditationHall': HALLWAY_REVERB,
-      'MeditationHallWest': NO_REVERB,
-      'MeditationHallEast': NO_REVERB,
-      'MeditationHallLibrary': NO_REVERB,
-      'MeditationHallLibraryArch': NO_REVERB,
-      'MeditationHallMeditationRoomArch': NO_REVERB,
-    };
 
-    const profile = reverbMap[area] || null;
-    if (profile) {
-      this.setReverbProfile(profile);
-    } else {
-      // If no profile, we might want to disable reverb or use a default
-      // For now, let's keep the current reverb if it's not explicitly mapped
+    const coordX = typeof x === 'number' && Number.isFinite(x) ? x : 0;
+    const coordY = typeof y === 'number' && Number.isFinite(y) ? y : 0;
+
+    // Resolve authentic dynamic surface & coordinate-based rug/subfloor layers in O(1)
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, coordX, coordY);
+    const surfaceType: SynthSurfaceType = surfaceDecision.synthSurfaceType;
+
+    // Resolve area reverberation via Eyring-Norris RT60 physics
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, coordX, coordY);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+
+    // Crafted poodle synths & Babylonian voices remain 100% intact
+    if (this.currentSynthMode === 'Classic' || this.currentSynthMode === 'Mix') {
+      const classicFn = (this.classicSynth as any)?.[method];
+      if (typeof classicFn === 'function') {
+        classicFn.call(this.classicSynth, this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      }
     }
-
-    const hardSurfaces = [
-      'Foyer', 'FoyerWest1', 'FoyerWest2', 'FoyerEast1', 'FoyerEast2', 
-      'FrontPorch', 'BackPorch', 'Porch', 'Sidewalk', 'Street', 
-      'AdventureHouseFoyer', 'AdventureHouseHallway', 'AdventureHouseTeaRoom', 
-      'AdventureHouseMusicRoom', 'AdventureHouseBridgeHallway', 'AdventureHouseTrenchHallway', 
-      'AdventureHouseNarrowHallway', 'Cellar', 'CellarRamp', 
-      'MeditationHall', 'MeditationHallWest', 'MeditationHallEast', 'RastafariCave', 
-      'PlaceholderRoom', 'Soca_Path', 'AllisonsPorch', 'AllisonsFoyer', 
-      'Allisons2ndFloor', 'Allisons3rdFloor', 'AllisonsRooftop', 'Kitchen', 'DishWasherArea',
-      'GrandBallroom', 'TheGrandPlayground', 'GrandDiningRoom', 'GrandDiningRoomExtra', 
-      'GrandDiningRoomEast', 'RecyclingRoom', 'MeditationRoomPlaceholder', 
-      'GrandPlaygroundPlaceholder1', 'GrandPlaygroundPlaceholder2', 'CommunalStore', 
-      'RastaManor2ndFloor', 'RastaManor3rdFloor', 'ManorTransitionPlaceholder',
-      'Barn', 'Barn2ndFloor', 'AllisonsAmusementParkHouse',
-      'EastGrandArcade', 'WestGrandArcade', 'EastCommunalSpace', 'WestCommunalSpace', 
-      'GrandArcadeExtension', 'VendingMachineRoomEast', 'VendingMachineRoomWest',
-      'SimulatedGardenArea', 'NarrowDressageGym', 'TheGrandGym', 'MeditationHallLibrary',
-      'LobbyStairwayAndRamps', 'SouthwestMezzanineStairwayAndRamps',
-      'WesternWarpRoom', 'WesternTarsisEffect', 'PablotsFarm', 'PablotsPonyField',
-      'WestManorPath', 'EastManorPath', 'MiniWestManorPath', 'MiniEastManorPath',
-      'GardenSpecificWarpRoom', 'RuggedPlayField', 'RuggedPlayFieldWest1', 'RuggedPlayFieldWest2',
-      'RuggedPlayFieldEast1', 'RuggedPlayFieldEast2', 'RuggedPlayFieldPlaceholderEast',
-      'RuggedPlayFieldPlaceholderWest', 'PortalTunnel', 'WandasWarpHouse',
-      'WandaEastBrickHallway', 'WandaEastSquareHouse',
-      'PixelGardenGallopDecisionZone',
-      'PixelGardenGallop_Course_1', 'PixelGardenGallop_Course_2', 'PixelGardenGallop_Course_3',
-      'PixelGardenGallop_Course_4', 'PixelGardenGallop_Course_5', 'PixelGardenGallop_Course_6',
-      'PixelGardenGallop_Course_7', 'PixelGardenGallop_Course_8',
-      'PoodleRideStoryBookCourse', 'PinkHouseFoyer', 'PinkHouseTeaRoom',
-      'PinkHouseDiningRoom', 'PinkHouseKitchen', 'Garden', 'MiniGarden', 'Staging Garden',
-      'PoodleRideStoryBookInitialPath', 'PoodleRideStoryBookCourse1_Seg1', 'PoodleRideStoryBookCourse1_Seg2',
-      'PoodleRideStoryBookCourse1_Seg3', 'PoodleRideStoryBookCourse1_Seg4', 'PoodleRideStoryBookGoalZone',
-      'PoodleRideStoryBookDecisionZone'
-    ];
-    let surfaceType: 'hard' | 'soft' = hardSurfaces.includes(area) ? 'hard' : 'soft';
-
-    // Check for Rug in GardenSpecificWarpRoom
-    if (area === 'GardenSpecificWarpRoom') {
-      const x = args[1] || 0;
-      const y = args[2] || 0;
-      const rug = GARDEN_WARP_ROOM_CONSTANTS.RUG;
-      if (x >= rug.X && x <= rug.X + rug.WIDTH && y >= rug.Y && y <= rug.Y + rug.HEIGHT) {
-        surfaceType = 'soft'; // Ride on rug
+    if (this.currentSynthMode === 'Advanced' || this.currentSynthMode === 'Advanced Yamaha' || this.currentSynthMode === 'ADVANCED' || this.currentSynthMode === 'Mix') {
+      const advancedFn = (this.advancedSynth as any)?.[method];
+      if (typeof advancedFn === 'function') {
+        advancedFn.call(this.advancedSynth, this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
       }
     }
 
-    const hasReverb = !!profile;
+    // Add subtle 64-bit layered surface coupling (rug/carpet fibers over tile/wood/stone/grass)
+    // ONLY for movement steps of non-Babylonian characters so barks and Babylonian voices stay isolated.
+    const movementDecision = MovementAcousticsAI.evaluateStep(String(method), String(animal));
+    if (movementDecision.allowLayeredSurfaceFX && this.ctx && this.sfxGain) {
+      const bitStr = String(this.currentBitMode);
+      const bitDepth: BitDepthMode =
+        bitStr === '8-bit'
+          ? 8
+          : bitStr === '16-bit'
+          ? 16
+          : bitStr === '32-bit'
+          ? 32
+          : 64;
 
-    if (this.currentSynthMode === 'Classic' || this.currentSynthMode === 'Mix') {
-      // @ts-ignore
-      this.classicSynth[method](this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
-    }
-    if (this.currentSynthMode === 'Advanced' || this.currentSynthMode === 'Advanced Yamaha' || this.currentSynthMode === 'ADVANCED' || this.currentSynthMode === 'Mix') {
-      // @ts-ignore
-      this.advancedSynth[method](this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      const layeredParams = LayeredSurfaceAI.computeLayerParameters(
+        surfaceDecision.surfaceContext,
+        movementDecision.gaitIntensity
+      );
+
+      specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
+        topSurface: layeredParams.topSurfaceId,
+        substrateSurface: layeredParams.substrateSurfaceId,
+        substrateCoupling: layeredParams.substrateCoupling,
+        substrateResonanceFreq: layeredParams.substrateResonanceFreq,
+        bitDepth,
+        fiberTextureGain: layeredParams.fiberTextureGain,
+        substrateThudGain: layeredParams.substrateThudGain,
+      });
     }
   }
 
   public playSynthVoice(id: number, freq: number, duration: number, volume: number) {
-    S_Sounds.playSynthVoice(this as any, id, freq, duration, volume);
+    UISystemSFX.playSynthVoice(this as any, id, freq, duration, volume);
   }
 
   async playPoodleGallop(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleGallop(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleGallop(this as any, area, x, y, z, animal);
   }
 
   async playPoodleWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleWalk(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleWalk(this as any, area, x, y, z, animal);
   }
 
   async playPoodleSlowWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleSlowWalk(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleSlowWalk(this as any, area, x, y, z, animal);
   }
 
   async playPoodleVerySlowWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
   }
 
   async playPoodleCanter(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleCanter(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleCanter(this as any, area, x, y, z, animal);
   }
 
   async playPoodleTrot(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleTrot(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleTrot(this as any, area, x, y, z, animal);
   }
 
   async playPoodleScoot(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleScoot(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleScoot(this as any, area, x, y, z, animal);
   }
 
   async playRunningJumpSound(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await J_Sounds.playRunningJumpSound(this as any, area, x, y, z, animal);
+    await PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
   }
 
   async playPoodleThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await P_Sounds.playPoodleThump(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal);
   }
 
   async playOpossumHunt(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await O_Sounds.playOpossumHunt(this as any, x, y, z);
+    await OpossumSFX.playOpossumHunt(this as any, x, y, z);
   }
 
   async playAmbientChimes(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.06) {
@@ -526,15 +453,15 @@ export class SoundManager {
 
   async playArchwayReverb(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.4) {
     this.init();
-    await A_Sounds.playArchwayReverb(this as any, x, y, z, volume);
+    await ArchwaysSFX.playArchwayReverb(this as any, x, y, z, volume);
   }
 
   async playRockingHorse(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRockingHorse(this as any, x, y, z);
+    await ObjectsItemsSFX.playRockingHorse(this as any, x, y, z);
   }
 
   async playRockingGoat(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRockingGoat(this as any, x, y, z);
+    await ObjectsItemsSFX.playRockingGoat(this as any, x, y, z);
   }
 
   async playPianoMusic(x: number = 0, y: number = 0, z: number = 0) {
@@ -543,12 +470,12 @@ export class SoundManager {
 
   async playBulldogBark(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await B_Sounds.playBulldogBark(this as any, x, y, z);
+    await BulldogSFX.playBulldogBark(this as any, x, y, z);
   }
 
   async playYellowPoodleBark(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await Y_Sounds.playYellowPoodleBark(this as any, x, y, z);
+    await PoodleSFX.playYellowPoodleBark(this as any, x, y, z);
   }
 
   async playAmbientFarm(x: number = 0, y: number = 0, z: number = 0) {
@@ -568,224 +495,207 @@ export class SoundManager {
 
   async playSubwayPass(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await S_Sounds.playSubwayPass(this as any, x, y, z);
+    await VehiclesSFX.playSubwayPass(this as any, x, y, z);
   }
 
   async playWindInBushes(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
-    await W_Sounds.playWindInBushes(this as any, x, y, z);
+    await AmbienceSFX.playWindInBushes(this as any, x, y, z);
   }
 
   async playGoatMunch(x: number = 0, y: number = 0, z: number = 0) {
-    await G_Sounds.playGoatMunch(this as any, x, y, z);
+    await GoatSFX.playGoatMunch(this as any, x, y, z);
   }
 
   async playGoatSound(isLong: boolean = false, area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
-    await G_Sounds.playGoatSound(this as any, isLong, area, x, y, z);
+    await GoatSFX.playGoatSound(this as any, isLong, area, x, y, z);
   }
 
   async playPoodleBark(x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
     this.init();
-    await P_Sounds.playPoodleBark(this as any, x, y, z, area, animal, barkType);
+    await PoodleSFX.playPoodleBark(this as any, x, y, z, area, animal, barkType);
   }
 
   async playMagicWand() {
-    await M_Sounds.playMagicWand(this as any);
+    await ObjectsItemsSFX.playMagicWand(this as any);
   }
 
   async playMultipleBarks(count: number, x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
-    await M_Sounds.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
+    await PoodleSFX.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
   }
 
   async playAscendingBeep(step: number, x: number = 0, y: number = 0, z: number = 0) {
-    await A_Sounds.playAscendingBeep(this as any, step, x, y, z);
+    await UISystemSFX.playAscendingBeep(this as any, step, x, y, z);
   }
 
   async playCustomBeep(freq: number, x: number = 0, y: number = 0, z: number = 0) {
-    await C_Sounds.playCustomBeep(this as any, freq, x, y, z);
+    await UISystemSFX.playCustomBeep(this as any, freq, x, y, z);
   }
 
   async playBushHit(x: number = 0, y: number = 0, z: number = 0) {
-    await B_Sounds.playBushHit(this as any, x, y, z);
+    await ObstaclesSFX.playBushHit(this as any, x, y, z);
   }
 
   async playPointEarned(x: number = 0, y: number = 0, z: number = 0) {
-    await P_Sounds.playPointEarned(this as any, x, y, z);
+    await ObjectsItemsSFX.playPointEarned(this as any, x, y, z);
   }
 
   async playStartSound(x: number = 0, y: number = 0, z: number = 0) {
-    await S_Sounds.playStartSound(this as any, x, y, z);
+    await UISystemSFX.playStartSound(this as any, x, y, z);
   }
 
   async playJumpSound(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
-    await J_Sounds.playJumpSound(this as any, area, x, y, z, animal);
+    await PoodleSFX.playJumpSound(this as any, area, x, y, z, animal);
   }
 
   async playForwardSound(areaOrX: string | number = 'Foyer', yOrX: number = 0, zOrY: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
     if (typeof areaOrX === 'number') {
-      await F_Sounds.playForwardSound(this as any, 'Foyer', areaOrX, yOrX, zOrY, animal);
+      await PoodleSFX.playForwardSound(this as any, 'Foyer', areaOrX, yOrX, zOrY, animal);
     } else {
-      await F_Sounds.playForwardSound(this as any, areaOrX, yOrX, zOrY, z, animal);
+      await PoodleSFX.playForwardSound(this as any, areaOrX, yOrX, zOrY, z, animal);
     }
   }
 
   async playRampBeep(step: number, isDescending: boolean = false, x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRampBeep(this as any, step, isDescending, x, y, z);
+    await RampsSFX.playRampBeep(this as any, step, isDescending, x, y, z);
   }
 
   async playPetSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
-    await P_Sounds.playPetSound(this as any, x, y, z, volumeMultiplier, animal);
+    await PoodleSFX.playPetSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
   async playRailwayRumble(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRailwayRumble(this as any, x, y, z);
+    await VehiclesSFX.playRailwayRumble(this as any, x, y, z);
   }
 
   async playCollarGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
-    await C_Sounds.playCollarGraspSound(this as any, x, y, z, volumeMultiplier, animal);
+    await PoodleSFX.playCollarGraspSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
   async playDefaultGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0) {
-    await D_Sounds.playDefaultGraspSound(this as any, x, y, z, volumeMultiplier);
+    await PoodleSFX.playDefaultGraspSound(this as any, x, y, z, volumeMultiplier);
   }
 
   async playRibbonGraspSound(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRibbonGraspSound(this as any, x, y, z);
+    await ObjectsItemsSFX.playRibbonGraspSound(this as any, x, y, z);
   }
 
   async playLeanForwardSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
-    await L_Sounds.playLeanForwardSound(this as any, x, y, z, volumeMultiplier, animal);
+    await PoodleSFX.playLeanForwardSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
   async playReturnUprightSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
-    await R_Sounds.playReturnUprightSound(this as any, x, y, z, volumeMultiplier, animal);
+    await PoodleSFX.playReturnUprightSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
   async playOpossumSound(x: number = 0, y: number = 0, z: number = 0) {
-    await O_Sounds.playOpossumSound(this as any, x, y, z);
+    await OpossumSFX.playOpossumSound(this as any, x, y, z);
   }
 
   async playInteractSound(x: number = 0, y: number = 0, z: number = 0) {
-    await I_Sounds.playInteractSound(this as any, x, y, z);
+    await UISystemSFX.playInteractSound(this as any, x, y, z);
   }
 
   async playOpossumMoveSound(x: number = 0, y: number = 0, z: number = 0) {
-    await O_Sounds.playOpossumMoveSound(this as any, x, y, z);
+    await OpossumSFX.playOpossumMoveSound(this as any, x, y, z);
   }
 
   async playOpossumJumpSound(x: number = 0, y: number = 0, z: number = 0) {
-    await O_Sounds.playOpossumJumpSound(this as any, x, y, z);
+    await OpossumSFX.playOpossumJumpSound(this as any, x, y, z);
   }
 
   async playOpossumPetSound(x: number = 0, y: number = 0, z: number = 0) {
-    await O_Sounds.playOpossumPetSound(this as any, x, y, z);
+    await OpossumSFX.playOpossumPetSound(this as any, x, y, z);
   }
 
   async playRampAscend(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRampAscend(this as any, x, y, z);
+    await RampsSFX.playRampAscend(this as any, x, y, z);
   }
 
   async playRampDescend(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRampDescend(this as any, x, y, z);
+    await RampsSFX.playRampDescend(this as any, x, y, z);
   }
 
   async playMagicWandSound(x: number = 0, y: number = 0, z: number = 0) {
-    await M_Sounds.playMagicWandSound(this as any, x, y, z);
+    await ObjectsItemsSFX.playMagicWandSound(this as any, x, y, z);
   }
 
   async playPointDing(count: number = 1, x: number = 0, y: number = 0, z: number = 0) {
-    await P_Sounds.playPointDing(this as any, count, x, y, z);
+    await ObjectsItemsSFX.playPointDing(this as any, count, x, y, z);
   }
 
   async playNoInteractionSound(x: number = 0, y: number = 0, z: number = 0) {
-    await N_Sounds.playNoInteractionSound(this as any, x, y, z);
+    await UISystemSFX.playNoInteractionSound(this as any, x, y, z);
   }
 
   async playRabbitMoveSound(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRabbitMoveSound(this as any, x, y, z);
+    await RabbitSFX.playRabbitMoveSound(this as any, x, y, z);
   }
 
   async playRabbitPurrSound(x: number = 0, y: number = 0, z: number = 0) {
-    await R_Sounds.playRabbitPurrSound(this as any, x, y, z);
+    await RabbitSFX.playRabbitPurrSound(this as any, x, y, z);
   }
 
   async playRabbitCluckingSound(x: number = 0, y: number = 0, z: number = 0, count: number = 5) {
-    await R_Sounds.playRabbitCluckingSound(this as any, x, y, z, count);
+    await RabbitSFX.playRabbitCluckingSound(this as any, x, y, z, count);
   }
 
   async playCollisionSound(x: number = 0, y: number = 0, z: number = 0) {
-    await C_Sounds.playCollisionSound(this as any, x, y, z);
+    await ObstaclesSFX.playCollisionSound(this as any, x, y, z);
   }
 
   async playWallHit(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
-    await W_Sounds.playWallHit(this as any, area, x, y, z);
+    await ObstaclesSFX.playWallHit(this as any, area, x, y, z);
   }
 
   async playPassSound(x: number = 0, y: number = 0, z: number = 0) {
-    await P_Sounds.playPassSound(this as any, x, y, z);
+    await VehiclesSFX.playPassSound(this as any, x, y, z);
   }
 
   async playElevatorButtonIntersection(x: number = 0, y: number = 0, z: number = 0) {
-    await E_Sounds.playButtonIntersection(this as any, x, y, z);
+    await ElevatorsSFX.playButtonIntersection(this as any, x, y, z);
   }
 
   async playElevatorFloorBeep(x: number = 0, y: number = 0, z: number = 0) {
-    await E_Sounds.playFloorBeep(this as any, x, y, z);
+    await ElevatorsSFX.playFloorBeep(this as any, x, y, z);
   }
 
   async playElevatorMovement(duration: number = 1.0) {
-    await E_Sounds.playElevatorMovement(this as any, duration);
+    await ElevatorsSFX.playElevatorMovement(this as any, duration);
   }
 
   async playRotationTick(isMajor: boolean = false) {
-    this.init();
-    if (!this.ctx || this.ctx.state === 'suspended') return;
-
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sine';
-    // Major tick (15 degrees) is higher and louder
-    osc.frequency.setValueAtTime(isMajor ? 1200 : 800, this.ctx.currentTime);
-    
-    gain.gain.setValueAtTime(isMajor ? 0.08 : 0.03, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.04);
-
-    osc.connect(gain);
-    gain.connect(this.sfxGain);
-
-    osc.start();
-    osc.stop(this.ctx.currentTime + 0.04);
+    await UISystemSFX.playRotationTick(this as any, isMajor);
   }
 
   async playSqueak(x: number = 0, y: number = 0, z: number = 0) {
-    await S_Sounds.playSqueak(this as any, x, y, z);
+    await UISystemSFX.playSqueak(this as any, x, y, z);
   }
 
   async playPageTurn(x: number = 0, y: number = 0, z: number = 0) {
-    await P_Sounds.playPageTurn(this as any, x, y, z);
+    await ObjectsItemsSFX.playPageTurn(this as any, x, y, z);
   }
 
   async playProximityBeep(distance: number, x: number = 0, y: number = 0, z: number = 0) {
-    await P_Sounds.playProximityBeep(this as any, distance, x, y, z);
+    await UISystemSFX.playProximityBeep(this as any, distance, x, y, z);
   }
 
   async speak(text: string, language: TTSLanguage = 'EN_En-RP') {
-    await S_Sounds.speak(this as any, text, language);
+    await UISystemSFX.speak(this as any, text, language);
   }
 
   setTTSEngine(type: 'native' | 'gemini') {
-    S_Sounds.setTTSEngine(this as any, type);
+    UISystemSFX.setTTSEngine(this as any, type);
   }
 
   stopSpeech() {
-    S_Sounds.stopSpeech(this as any);
+    UISystemSFX.stopSpeech(this as any);
   }
 
   toggleMute() {
-    T_Sounds.toggleMute(this as any);
+    UISystemSFX.toggleMute(this as any);
   }
 
   // Background Music from src/Sound/Back_Music

@@ -6,10 +6,13 @@
 
 import { ANNINNE_AMELIA_GALLOP } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Movements/MovementPowerhouse';
 
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+
 export function playGallop(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
-  surfaceType: 'hard' | 'soft',
+  surfaceType: SynthSurfaceType,
   hasReverb: boolean,
   area: string
 ) {
@@ -72,6 +75,17 @@ export function playGallop(
     // 1-2-3 rhythm using AA Constants
     rhythm.timing.forEach((offset, i) => {
       playThump(now + offset, rhythm.volumes[i], rhythm.pitches[i]);
+    });
+  } else if (surfaceType === 'carpet') {
+    rhythm.timing.forEach((offset, i) => {
+      playCarpetStep(
+        ctx,
+        sfxConnector,
+        now + offset,
+        rhythm.volumes[i] * 0.85,
+        rhythm.pitches[i],
+        hasReverb
+      );
     });
   } else {
     // Single swish for the rhythm block
