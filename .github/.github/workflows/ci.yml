@@ -1,0 +1,62 @@
+name: CI Verification (main)
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-build:
+    name: Verify Build & Config Lock
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 📦 Install Dependencies
+        run: npm ci
+
+      - name: 🔒 Verify Locked Build Configurations (Anti-Drift)
+        run: npm run verify:config
+
+      - name: 🔍 Typecheck Source Code
+        run: npm run lint
+
+      - name: 🔧 Setup Polyglot Compilers (C, C++, C#, Rust, Go, Python, WASM)
+        run: |
+          sudo apt-get update -qq
+          PACKAGES=""
+          command -v gcc >/dev/null 2>&1 || PACKAGES="$PACKAGES gcc"
+          command -v g++ >/dev/null 2>&1 || PACKAGES="$PACKAGES g++"
+          command -v python3 >/dev/null 2>&1 || PACKAGES="$PACKAGES python3"
+          command -v rustc >/dev/null 2>&1 || PACKAGES="$PACKAGES rustc"
+          command -v go >/dev/null 2>&1 || PACKAGES="$PACKAGES golang-go"
+          command -v wat2wasm >/dev/null 2>&1 || PACKAGES="$PACKAGES wabt"
+          command -v dotnet >/dev/null 2>&1 || PACKAGES="$PACKAGES dotnet-sdk-8.0"
+          if [ -n "$PACKAGES" ]; then
+            sudo apt-get install -y --no-install-recommends $PACKAGES
+          fi
+
+      - name: 🏗️ Verify Production Bundle Build
+        run: npm run build
+
+      - name: ⚙️ Strict Compile Polyglot Assets (All Languages)
+        run: node scripts/compile_polyglot_assets.mjs --strict

@@ -1,9 +1,12 @@
-
 import { SoundContext } from '../../../SoundContext';
 import * as Poodle from './Poodle';
-import * as Points from './Points';
-import * as Book from './Book';
-import { playProximityBeep } from './Proximity_Beep';
+import {
+  playPointEarned as playCategorizedPointEarned,
+  playPointDing as playCategorizedPointDing,
+  playPageTurn as playCategorizedPageTurn,
+} from '@/src/System/Sound/SFX/Category/Objects_Items';
+import { playPassSound as playCategorizedPassSound } from '@/src/System/Sound/SFX/Category/Vehicles';
+import { playProximityBeep as playCategorizedProximityBeep } from '@/src/System/Sound/SFX/Category/UI_System';
 
 export const P_Sounds = {
   async playPoodleBark(contextState: any, x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
@@ -16,7 +19,7 @@ export const P_Sounds = {
   },
 
   async playPointEarned(context: SoundContext, x: number = 0, y: number = 0, z: number = 0) {
-    return Points.playPointEarned(context, x, y, z);
+    return playCategorizedPointEarned(context, x, y, z);
   },
 
   async playPetSound(context: SoundContext, x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
@@ -24,14 +27,14 @@ export const P_Sounds = {
   },
 
   async playPointDing(context: SoundContext, count: number = 1, x: number = 0, y: number = 0, z: number = 0) {
-    return Points.playPointDing(context, count, x, y, z);
+    return playCategorizedPointDing(context, count, x, y, z);
   },
 
   async playPassSound(context: SoundContext, x: number = 0, y: number = 0, z: number = 0) {
-    return (await import('../S/Subway')).playPassSound(context, x, y, z);
+    return playCategorizedPassSound(context, x, y, z);
   },
 
-  playProximityBeep,
+  playProximityBeep: playCategorizedProximityBeep,
 
   async playPoodleGallop(context: SoundContext, area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     return Poodle.playPoodleGallop(context, area, x, y, z, animal);
@@ -66,7 +69,6 @@ export const P_Sounds = {
   },
 
   async playPageTurn(context: SoundContext, x: number = 0, y: number = 0, z: number = 0) {
-    return Book.playPageTurn(context, x, y, z);
-  }
+    return playCategorizedPageTurn(context, x, y, z);
+  },
 };
-

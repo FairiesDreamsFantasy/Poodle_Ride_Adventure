@@ -65,3 +65,33 @@
 - **Protected Polyglot Module Suites (2000% Ultra-Broad Protections)**:
   - Equipped `src/System/Engine/`, `src/System/Visuals/`, `src/System/Sound/`, `src/System/AI/In-Game/`, `src/System/Building_Blocks/`, `src/System/Hardware_Virtualization/`, `src/System/DOM/`, `src/Levels/`, Root (`/`), and eligible `src/Characters/` with verified C, C++, C#, Python, Rust, Go, WebAssembly `.wat`/`.wasm`, and TypeScript runtime bridges + `agents.md` files.
   - **Strict Exclusions Preserved**: `Olga-Olivia_Jospehs`, `Chloe_Joseph_Gray-Michaels`, and `Priscilla` were strictly untouched and remain isolated.
+
+# 57. Categorized SFX Architecture — Phase 1 (`System/Sound/SFX/Category/`)
+- **Canonical Semantic Hierarchy (`src/System/Sound/SFX/Category/`)**:
+  - `Animal/Dog/Poodle/`: Houses canonical Poodle Bark (`Synthesis64Bit`, `BOW`, `Classic/A`, `Classic/AA`, Dymond & Yellow Poodle bark routers, echo delay preserving 120ms/250ms & 150ms/300ms timings, Zero-Fallback Policy), Movement (`Gallop/400ms`, `Gallop/300ms`, `Gallop/Nybinghi_Rhythm`, `Canter`, `Trot`, `Walk/Slow`, `Walk/Very_Slow`, `Jump`, Scoot/Thump/Forward), and Interactions (`playPetSound`, `playCollarGraspSound`, `playDefaultGraspSound`, `playLeanForwardSound`, `playReturnUprightSound`).
+  - `Animal/` Non-Poodle Submodules: `Dog/Bulldog`, `Opossum`, `Rabbit`, and `Goat` migrated cleanly with `SoundManager.ts` wired directly to `Category/Animal/`.
+  - `Building_Blocks/Flooring/`: Unifies `PHYSICAL_SURFACE_PROFILES`, `SpecialEffectsEngine`, `FLOORING_SFX_REGISTRY`, and `SurfaceResolverEngine` into one canonical acoustic flooring registry.
+- **Backward Compatibility & Folder Protection**:
+  - Every new directory under `src/System/Sound/SFX/Category/` includes an `agents.md` protection notice (28 folders).
+  - Existing `Alphabetical/` and `Gallop_Sounds_List/` entry points retain thin backward-compatible re-export shims for Phase 2 (`Building_Blocks/Doors`, `Obstacles`) and Phase 3 migration.
+
+# 58. Categorized SFX Architecture — Phase 2 (`System/Sound/SFX/Category/Building_Blocks/`)
+- **Architectural & Structural Building-Block SFX (`src/System/Sound/SFX/Category/Building_Blocks/`)**:
+  - `Doors/`: Consolidates `playDoorShut`, `playDoorLockSound`, `playSlidingDoor`, material-specific pink-noise rail synthesizers (`Open`, `Close`, `Steel/Glass`, `Steel/Solid`, `Wooden`, `Wooden/Solid`, `Aluminum_Alloy` calibrated at `0.5125 * 1.25`), and all four Crafted door suites (`Blue_Door`, `Rainbow_Glass_Sliding_Door`, `Red_Emerald_-and-Gold_Decorated_Sliding_Door`, `Simulated_Garden_Sliding_Door`).
+  - `Obstacles/`: Consolidates `playCollisionSound`, `playWallHit`, and `playBushHit`.
+  - `Ramps/`, `Elevators/`, and `Archways/`: Consolidate `playRampAscend`, `playRampDescend`, `playRampBeep`, Rasta-Manor Lobby Elevator (`playButtonIntersection`, `playFloorBeep`, `playElevatorMovement`), and `playArchwayReverb`.
+- **SoundManager & Backward Compatibility**:
+  - `SoundManager.ts` routes all Doors, Obstacles, Ramps, Elevators, and Archways SFX directly through `Category/Building_Blocks/`.
+  - `Alphabetical/{A,B,C,D,D/Door,E,R,W}` retain thin re-export shims so all existing callers and `Registry/Sound/SFX/Alphebetical/D/Door` continue working without regression ahead of Phase 3.
+  - Every new directory under `Category/Building_Blocks/` includes an `agents.md` protection notice.
+
+# 59. Categorized SFX Architecture — Phase 3 (`System/Sound/SFX/Category/` Complete)
+- **Vehicles, Objects/Items, Ambience & UI/System Categories (`src/System/Sound/SFX/Category/`)**:
+  - `Vehicles/`: Consolidates `Subway` (`playSubwayPass` 6s lowpass roar + 40Hz rumble, `playPassSound`) and `Railway` (`playRailwayRumble`).
+  - `Objects_Items/`: Consolidates `Toys` (`playRockingHorse`, `playRockingGoat`), `Magic_Wand` (`playMagicWand`, `playMagicWandSound`), `Ribbon` (`playRibbonGraspSound`), `Book` (`playPageTurn`), and `Points` (`playPointEarned`, `playPointDing`).
+  - `Ambience/`: Consolidates `Nature` (`playWindInBushes`, `playAmbientGarden`, `startAmbientGarden`), `Chimes` (`playAmbientChimes` preserving `MAX_CHIME_OSCILLATORS = 12` and strict WebAudio GC cleanup), and `Environments` (`playAmbientFarm`, `playAmbientStreet`).
+  - `UI_System/`: Consolidates `Feedback` (`playAscendingBeep`, `playCustomBeep`, `playInteractSound`, `playNoInteractionSound`, `playStartSound`, `playSqueak`, `playProximityBeep`, `playRotationTick`), `Audio_Controls` (`setBitMode`, `setSynthMode`, `setReverbProfile`, `setMuted`, `setVolume`, `toggleMute`, `duckMusic`, `playSynthVoice`), and `TTS_Controls` (`speak`, `setTTSEngine`, `stopSpeech`).
+- **Complete `SoundManager.ts` Migration & Backward Compatibility**:
+  - `SoundManager.ts` now imports zero `Alphabetical/` modules, routing all SFX, Audio Controls, and TTS Controls directly through `Category/` (`Animal`, `Building_Blocks`, `Vehicles`, `Objects_Items`, `Ambience`, `UI_System`) alongside existing `BGM/` registries.
+  - Legacy `Alphabetical/{A,C,D/General,I,M,N,P,P/Book/Page_Turn,P/Points/{Earned,Ding},P/Proximity_Beep,R,S,S/Subway/Pass,T,W}` remain intact as thin backward-compatible shims under **20000% Ultra-Broad Protections**, and every Phase 3 directory under `Category/` includes its own `agents.md`.
+

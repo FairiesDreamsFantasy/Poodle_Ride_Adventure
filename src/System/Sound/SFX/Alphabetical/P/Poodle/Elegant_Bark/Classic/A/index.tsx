@@ -1,5 +1,1 @@
-import { playPoodleBark } from '../../index';
-
-export async function playPoodleBarkClassicA(contextState: any, x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone') {
-  return playPoodleBark(contextState, x, y, z, area, animal, 'Classic_A');
-}
+export { playPoodleBarkClassicA } from '@/src/System/Sound/SFX/Category/Animal/Dog/Poodle/Bark/Classic/A';

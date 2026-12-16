@@ -1,0 +1,29 @@
+import { SoundContext } from '@/src/System/Sound/SoundContext';
+
+export async function playBulldogBark(
+  context: SoundContext,
+  x: number = 0,
+  y: number = 0,
+  z: number = 0
+) {
+  const { ctx, createPanner, connectSFX } = context;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(100, now);
+  osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
+
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.4, now + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+
+  const panner = createPanner(x, y, z);
+  connectSFX(panner, true);
+  osc.connect(gain);
+  gain.connect(panner);
+
+  osc.start(now);
+  osc.stop(now + 0.2);
+}
