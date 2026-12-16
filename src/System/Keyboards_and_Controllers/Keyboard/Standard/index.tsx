@@ -1,7 +1,7 @@
 import { InputContext, InputHandlerResult } from '../../../InputTypes';
 import { handleCommonInventoryKeys } from '../Common';
 import { handleWorldInteraction } from '../Common/Interactions';
-import { getWallInteractionDescription } from '../../../Engine/Scientific_Imports/I/InputDescriptions';
+import { getWallInteractionDescription } from '../../../Engine/Input/Descriptions';
 import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
 
 /**

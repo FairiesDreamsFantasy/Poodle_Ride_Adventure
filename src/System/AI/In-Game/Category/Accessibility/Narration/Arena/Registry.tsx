@@ -8,11 +8,15 @@
 import type { GameState } from '@/src/System/Engine/Core/Types/GameState';
 import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
 import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
-import { getRuggedPlayFieldDescription } from '@/src/Description_List/Algorithms/R/RuggedPlayFieldAlgorithms';
-import { getSimulatedGardenAreaDescription } from '@/src/Description_List/Algorithms/S/SimulatedGardenAlgorithms';
-import { getMeditationHallDescription, getLibraryDescription } from '@/src/Description_List/Algorithms/M/MeditationHallAlgorithms';
-import { getPlaygroundDescription, getArcadeDescription } from '@/src/Description_List/Algorithms/A/ArcadeAlgorithms';
-import { getGymDescription } from '@/src/Description_List/Algorithms/G/GymAlgorithms';
+import {
+  getRuggedPlayFieldDescription,
+  getSimulatedGardenAreaDescription,
+  getMeditationHallDescription,
+  getLibraryDescription,
+  getPlaygroundDescription,
+  getArcadeDescription,
+  getGymDescription,
+} from '../Rooms';
 import {
   getManorsvilleSidewalkInfoDescription,
   getManorsvilleStreetInfoDescription,

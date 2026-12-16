@@ -3,7 +3,7 @@ import { GameState } from '@/src/System/Engine/Core/Types';
 import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { GRID_SIZE, RAMP_X_MAX, RAMP_Y_MAX, RAMP_Y_MIN, SW_RECT_X_MAX, SW_RECT_Y_MAX, CELLAR_RAMP_X_MIN, CELLAR_RAMP_X_MAX, CELLAR_RAMP_Y_MIN, CELLAR_RAMP_Y_MAX, CELLAR_LANDING_X_MIN, CELLAR_LANDING_X_MAX, CELLAR_LANDING_Y_MIN, CELLAR_LANDING_Y_MAX } from '@/src/System/Engine/Core/Constants';
 import { WALL_CLEARANCE_FEET, DOOR_CLEARANCE_FEET, POODLE_WIDTH_FEET } from '@/src/System/Engine/Core/Constants/Movement';
-import { FOYER_DESCRIPTIONS } from '@/src/Description_List/F/Foyer';
+import { FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { FOYER_OBSTACLES, GARDEN_OBSTACLES } from '@/src/System/Engine/Core/O/Obstacles';
 import { handleFoyerCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/Logic_and_Algorithms/Logic/FoyerCollision';
 import { handleCellarCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B1/Logic_and_Algorithms/Logic/CellarCollision';

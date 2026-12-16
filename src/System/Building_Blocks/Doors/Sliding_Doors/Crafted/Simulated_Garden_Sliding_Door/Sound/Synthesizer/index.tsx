@@ -1,5 +1,7 @@
-import { playSimulatedGardenSlidingDoorOpenAction } from '../../../../../../../Sound/SFX/Alphabetical/D/Door/Sliding_Door/Crafted/Simulated_Garden_Sliding_Door/Open';
-import { playSimulatedGardenSlidingDoorCloseAction } from '../../../../../../../Sound/SFX/Alphabetical/D/Door/Sliding_Door/Crafted/Simulated_Garden_Sliding_Door/Close';
+import {
+  playSimulatedGardenSlidingDoorOpenAction,
+  playSimulatedGardenSlidingDoorCloseAction,
+} from '@/src/System/Sound/SFX/Category/Building_Blocks/Doors/Sliding_Door/Crafted/Simulated_Garden_Sliding_Door';
 
 export const SimulatedGardenSoundSynthesizer = {
   playOpen: playSimulatedGardenSlidingDoorOpenAction,

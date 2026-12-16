@@ -1,6 +1,6 @@
 import { GameState, FOYER_DESCRIPTIONS, getWallDescription } from '../../../../AI/In-Game/Logic/GameLogic';
 import { PlaceResolverGeneralEngine } from '../../../../Engine/Resolver/Place';
-import { getSkyFoyerWestArchwayDescription, getSkyFoyerGlassBarrierAheadDescription } from '../../../../../Description_List/Algorithms/F/FoyerSkyAlgorithms';
+import { getSkyFoyerWestArchwayDescription, getSkyFoyerGlassBarrierAheadDescription } from '../../../../AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { convertText } from '../../../../Engine/Mathematics/Measurement';
 import { resolveArenaDescription } from '../../../../AI/In-Game/Category/Accessibility/Narration/Arena';
 import { buildPositionReport } from '../../../../AI/In-Game/Category/Accessibility/Narration/Position';

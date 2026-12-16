@@ -1,4 +1,4 @@
-import { ART_DESCRIPTIONS } from '../../../../Description_List/A/Art';
+import { ART_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 
 export const RABBIT_CARVINGS = {
   wall: "North",

@@ -1,5 +1,4 @@
-import { CELLAR_DESCRIPTIONS } from '../../../../../../../../../Description_List/C/Cellar';
-import { FOYER_DESCRIPTIONS } from '../../../../../../../../../Description_List/F/Foyer';
+import { CELLAR_DESCRIPTIONS, FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { CellarRampDimensions } from './Dimensions';
 
 export const CellarRampDescription = {

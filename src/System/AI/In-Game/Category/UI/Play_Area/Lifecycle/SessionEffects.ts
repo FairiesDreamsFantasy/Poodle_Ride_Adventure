@@ -16,7 +16,7 @@ import {
 import { formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { generateObstacles, getObstacleBeepInterval } from '@/src/System/Building_Blocks/Obstacles/ObstacleManager';
 import { generateCoins } from '@/src/System/Items/Coins';
-import { getDynamicWelcomeMessage } from '@/src/System/Engine/Scientific_Imports/W/Welcome';
+import { getDynamicWelcomeMessage } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Welcome_Message';
 import { findRiderByNameOrId } from '@/src/Characters/Riders';
 import { SynthMode } from '@/src/types';
 
