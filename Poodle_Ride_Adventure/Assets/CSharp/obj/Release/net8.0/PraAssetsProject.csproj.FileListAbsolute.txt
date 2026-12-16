@@ -1,0 +1,13 @@
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/compiled/PraCSharpKernels.deps.json
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/compiled/PraCSharpKernels.dll
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/compiled/PraCSharpKernels.pdb
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraAssetsProject.GeneratedMSBuildEditorConfig.editorconfig
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraAssetsProject.AssemblyInfoInputs.cache
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraAssetsProject.AssemblyInfo.cs
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraAssetsProject.csproj.CoreCompileInputs.cache
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraAssetsProject.sourcelink.json
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraCSharpKernels.dll
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/refint/PraCSharpKernels.dll
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraCSharpKernels.pdb
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/ref/PraCSharpKernels.dll
+/home/runner/work/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Poodle_Ride_Adventure/Assets/CSharp/obj/Release/net8.0/PraAsset.0DF48B61.Up2Date

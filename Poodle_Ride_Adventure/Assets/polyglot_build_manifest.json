@@ -1,0 +1,70 @@
+{
+  "strictMode": true,
+  "targetRoot": "Poodle_Ride_Adventure/Assets",
+  "compiledAt": "2026-12-16T11:34:05.891Z",
+  "languages": {
+    "WebAssembly": {
+      "compiler": "wat2wasm+WebAssembly.validate",
+      "status": "compiled",
+      "artifacts": [
+        "WebAssembly/pra_60fps_pacer.wasm",
+        "WebAssembly/pra_vector_physics.wasm",
+        "WebAssembly/pra_audio_gain.wasm",
+        "Assembly/pra_kernel_dispatch.wasm"
+      ]
+    },
+    "C": {
+      "compiler": "gcc",
+      "status": "compiled",
+      "artifacts": [
+        "C/compiled/pra_kernel_60fps.o",
+        "C/compiled/pra_physics_core.o",
+        "C/compiled/pra_audio_dsp.o",
+        "Assembly/pra_fixed_point_q16.o"
+      ]
+    },
+    "CPP": {
+      "compiler": "g++",
+      "status": "compiled",
+      "artifacts": [
+        "CPP/compiled/pra_visuals_3d.o",
+        "CPP/compiled/pra_collision_engine.o",
+        "Assembly/pra_matrix_simd.o"
+      ]
+    },
+    "Python": {
+      "compiler": "python3 -m py_compile",
+      "status": "compiled",
+      "artifacts": [
+        "Python/pra_tensor_math.py",
+        "Python/pra_level_solver.py",
+        "Python/pra_audio_spectrum.py",
+        "Assembly/pra_assembly_bridge.py"
+      ]
+    },
+    "Rust": {
+      "compiler": "rustc",
+      "status": "compiled",
+      "artifacts": [
+        "Rust/compiled/libpra_safe_kinematics.rlib",
+        "Rust/compiled/libpra_memory_arena.rlib",
+        "Assembly/libpra_safe_ring.rlib"
+      ]
+    },
+    "Go": {
+      "compiler": "go",
+      "status": "compiled",
+      "artifacts": [
+        "Go/...",
+        "Assembly/pra_arena_bus.a"
+      ]
+    },
+    "CSharp": {
+      "compiler": "dotnet",
+      "status": "compiled",
+      "artifacts": [
+        "CSharp/compiled/PraCSharpKernels.dll"
+      ]
+    }
+  }
+}
