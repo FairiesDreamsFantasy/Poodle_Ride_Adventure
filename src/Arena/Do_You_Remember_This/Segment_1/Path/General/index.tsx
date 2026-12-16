@@ -1,4 +1,5 @@
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { CourseGraphEngine, clampLaneIndex, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
 
 export interface ArenaPathProps {
   ctx: CanvasRenderingContext2D;
@@ -141,18 +142,37 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
     }
   }
 
-  // Active Lane Indicator (Maps -1/0/1 -> Lane 1/2/3 at 5ft/lane)
-  const rawLane = state.currentLane ?? 0;
-  const laneNumber = rawLane <= -1 ? 1 : rawLane >= 1 ? 3 : 2;
+  // Active Lane Indicator & Live Arc-Distance Telemetry (Maps -1/0/1 -> Lane 1/2/3 at 5ft/lane)
+  const clampedLane = clampLaneIndex(state.currentLane ?? 0);
+  const laneNumber = laneToNumber(clampedLane);
   const activeLaneY = pathTopY + (laneNumber - 0.5) * laneHeight;
+  const s = Math.max(0, state.pathDistanceFeet ?? 0);
+  const totalLen = CourseGraphEngine.getTrackLengthFeet(state.area) ?? CourseGraphEngine.getTrackLengthFeet('Do_You_Remember_This') ?? 15000;
+  const pose = CourseGraphEngine.evaluatePointAtArcLength(state.area, s, clampedLane);
+  const progressRatio = totalLen > 0 ? Math.max(0, Math.min(1, s / totalLen)) : 0;
+
   ctx.fillStyle = '#FFEA00';
   ctx.beginPath();
   ctx.arc(80 * scaleX, activeLaneY, 5.5 * scaleX, 0, Math.PI * 2);
   ctx.fill();
 
+  // Arc-Distance Progress Strip (zero raw X/Y leakage)
+  const barX = 20 * scaleX;
+  const barY = 352 * scaleY;
+  const barW = 960 * scaleX;
+  const barH = 6 * scaleY;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = '#FFEA00';
+  ctx.fillRect(barX, barY, barW * progressRatio, barH);
+
   // Information Banner
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `${Math.max(10, Math.floor(11 * scaleX))}px sans-serif`;
   ctx.textAlign = 'left';
-  ctx.fillText(`ARENA COURSE - SEGMENT 1: HONORS YOUR CHILDHOOD | 15FT 3-LANE PATH (5FT/LANE) | LANE ${laneNumber} OF 3`, 20 * scaleX, 385 * scaleY);
+  ctx.fillText(
+    `DO YOU REMEMBER THIS | ${Math.round(s)} / ${totalLen} FT (${Math.round(progressRatio * 100)}%) | ${pose.direction.toUpperCase()} (${Math.round(pose.bearingDeg)}°) | LANE ${laneNumber}/3`,
+    20 * scaleX,
+    385 * scaleY
+  );
 }

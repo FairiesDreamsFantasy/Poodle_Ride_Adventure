@@ -1,4 +1,4 @@
-import { AREA_DIMENSIONS, isOutdoorArea } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 
 export interface WorldBounds {
   width: number;
@@ -8,12 +8,12 @@ export interface WorldBounds {
 }
 
 export const getWorldAreaBoundsAI = (areaName: string): WorldBounds => {
-  const dims = AREA_DIMENSIONS[areaName] || { width: 1000, height: 1000 };
+  const place = PlaceResolverGeneralEngine.resolve(areaName);
   return {
-    width: dims.width,
-    height: dims.height,
-    isOutdoor: isOutdoorArea(areaName),
-    name: areaName,
+    width: place.width,
+    height: place.height,
+    isOutdoor: place.isOutdoor,
+    name: place.name || areaName,
   };
 };
 

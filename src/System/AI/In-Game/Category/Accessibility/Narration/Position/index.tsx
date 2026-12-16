@@ -15,6 +15,7 @@ import {
   laneToNumber,
 } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
 
 export function formatDistance(val: number, system: 'Imperial' | 'Metric' = 'Imperial'): string {
   const safeVal = Math.max(0, Number.isFinite(val) ? val : 0);
@@ -50,15 +51,24 @@ export function formatCompassBearing(rotationDeg: number, direction: Direction, 
 }
 
 export function formatLaneStatus(state: GameState): string {
-  if (!CourseGraphEngine.isTrackSegment(state.area) && !state.isStrafingEnabled) {
+  const seg = CourseGraphEngine.getSegment(state.area);
+  const place = PlaceResolverGeneralEngine.resolve(state.area);
+  if (!seg?.isTrackSegment && !place?.isPathCourse && !state.isStrafingEnabled) {
     return '';
   }
+
+  const laneCount = place?.laneCount && place.laneCount > 0
+    ? place.laneCount
+    : (seg?.laneCount || PATH_LANE_COUNT);
+  const laneWidth = place?.laneWidthFeet && place.laneWidthFeet > 0
+    ? place.laneWidthFeet
+    : (seg?.laneWidthFeet || LANE_WIDTH_FEET);
 
   const lane = clampLaneIndex(state.currentLane ?? 0);
   const laneNum = laneToNumber(lane);
   const label = laneToLabel(lane);
-  const laneWidthText = formatDistance(LANE_WIDTH_FEET, state.measurementSystem);
-  return ` Lane ${laneNum} of ${PATH_LANE_COUNT} (${label}, ${laneWidthText} per lane).`;
+  const laneWidthText = formatDistance(laneWidth, state.measurementSystem);
+  return ` Lane ${laneNum} of ${laneCount} (${label}, ${laneWidthText} per lane).`;
 }
 
 export function resolveAreaDisplayName(state: GameState): { displayName: string; ofKeyword: 'of' | 'of the' } {
@@ -75,6 +85,15 @@ export function resolveAreaDisplayName(state: GameState): { displayName: string;
   if (area === 'TheGrandPlayground') {
     return { displayName: 'The Grand Playground', ofKeyword: 'of' };
   }
+  if (area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) {
+    const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
+    if (geom) {
+      return {
+        displayName: `${geom.sector.name} (Sector ${geom.sectorIndex + 1} of ${geom.totalSectors}, Grid ${geom.gridCol},${geom.gridRow})`,
+        ofKeyword: 'of the',
+      };
+    }
+  }
 
   const record = PlaceResolverGeneralEngine.resolve(area);
   return {
@@ -90,11 +109,36 @@ export function buildPositionReport(
   laneMsg: string = '',
   progressMsg: string = ''
 ): string {
-  const { gridX, gridY, direction, rotation, announceDegreeAngleWithinPosition } = state;
+  const { gridX, gridY, direction, rotation, announceDegreeAngleWithinPosition, area } = state;
   const { displayName, ofKeyword } = resolveAreaDisplayName(state);
   const bearing = formatCompassBearing(rotation, direction, Boolean(announceDegreeAngleWithinPosition));
   const effectiveLaneMsg = laneMsg || formatLaneStatus(state);
   const normAngle = ((Math.round(rotation) % 360) + 360) % 360;
+
+  // On path-based arenas, report track arc-distance without raw X/Y coordinates
+  if (CourseGraphEngine.hasDistanceSpine(area)) {
+    const progress = CourseGraphEngine.getProgressAlongSegment(
+      area,
+      gridX,
+      gridY,
+      state.pathDistanceFeet ?? 0
+    );
+    const totalLength =
+      progress?.totalFeet ??
+      CourseGraphEngine.getTrackLengthFeet(area) ??
+      PlaceResolverGeneralEngine.getDimensions(area).height;
+    const forwardFeet = progress?.forwardFeet ?? (state.pathDistanceFeet ?? 0);
+    const remainingFeet = progress?.remainingFeet ?? Math.max(0, totalLength - forwardFeet);
+    const forwardText = formatDistance(forwardFeet, state.measurementSystem);
+    const totalText = formatDistance(totalLength, state.measurementSystem);
+    const remText = formatDistance(remainingFeet, state.measurementSystem);
+    const pct = Math.round(progress?.percent ?? (totalLength > 0 ? (forwardFeet / totalLength) * 100 : 0));
+
+    if (announceDegreeAngleWithinPosition) {
+      return `Track distance telemetry: ${forwardText} of ${totalText} (${pct}%, ${remText} remaining) ${ofKeyword} ${displayName}, facing ${bearing} at precise angle ${normAngle} degrees. ${aheadSummary}${obstacleMsg}${effectiveLaneMsg}${progressMsg}`;
+    }
+    return `You are at track distance ${forwardText} of ${totalText} (${pct}%, ${remText} remaining) ${ofKeyword} ${displayName}, facing ${bearing}. ${aheadSummary}${obstacleMsg}${effectiveLaneMsg}${progressMsg}`;
+  }
 
   if (announceDegreeAngleWithinPosition) {
     return `Position radar telemetry: X ${Math.round(gridX)}, Y ${Math.round(gridY)} ${ofKeyword} ${displayName}, facing ${bearing} at precise angle ${normAngle} degrees. ${aheadSummary}${obstacleMsg}${effectiveLaneMsg}${progressMsg}`;

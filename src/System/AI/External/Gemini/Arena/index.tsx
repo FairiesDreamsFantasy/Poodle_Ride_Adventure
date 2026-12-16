@@ -6,3 +6,4 @@ export * from '@/src/System/AI/External/Gemini/Arena/_Wildcard_';
 export * from '@/src/System/AI/External/Gemini/Arena/World';
 export * as ArenaTemplates from '@/src/System/AI/External/Gemini/Arena/Template';
 export * from '@/src/System/AI/External/Gemini/Arena/Template';
+export * from '@/src/System/AI/External/Gemini/Arena/ArenaPolyglotBridge';

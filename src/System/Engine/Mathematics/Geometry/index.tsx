@@ -8,3 +8,5 @@ export * from './Projective';
 export * from './Differential';
 export * from './Computational';
 export * from './Fractal';
+export * from './Raycasting';
+

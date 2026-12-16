@@ -1,6 +1,7 @@
 import { AISafetyFilter } from '@/src/System/AI/External/Gemini/Safety';
 import { GEMINI_MODELS } from '@/src/System/AI/External/Gemini/Models';
 import { GEMINI_CLIENT_DEFAULTS } from '@/src/System/AI/External/Gemini/Defaults';
+export * from './GeneralPolyglotBridge';
 
 export function getPlayerGeminiKey(): string {
   if (typeof window === 'undefined') return '';

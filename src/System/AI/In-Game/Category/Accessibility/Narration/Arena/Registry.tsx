@@ -6,7 +6,8 @@
  */
 
 import type { GameState } from '@/src/System/Engine/Core/Types/GameState';
-import { AREA_DIMENSIONS, GRID_SIZE } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
 import { getRuggedPlayFieldDescription } from '@/src/Description_List/Algorithms/R/RuggedPlayFieldAlgorithms';
 import { getSimulatedGardenAreaDescription } from '@/src/Description_List/Algorithms/S/SimulatedGardenAlgorithms';
 import { getMeditationHallDescription, getLibraryDescription } from '@/src/Description_List/Algorithms/M/MeditationHallAlgorithms';
@@ -26,6 +27,7 @@ import {
   laneToNumber,
 } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { getWorld1BlueprintByArea } from '@/src/World/1/Progression';
 
 export interface ArenaDescriptionContext {
   state: GameState;
@@ -67,8 +69,33 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
   },
   Do_You_Remember_This: ({ state }) => {
     const lane = clampLaneIndex(state.currentLane ?? 0);
-    const remaining = Math.max(0, Math.round(15000 - state.gridX));
-    return `You are on the Do You Remember This arena course, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane, ${TOTAL_PATH_WIDTH_FEET} feet wide) Eastbound track running 15,000 feet through childhood neighborhood memories. Currently in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}), with ${remaining} feet remaining to the Finish Gate.`;
+    const s = state.pathDistanceFeet ?? 0;
+    const total =
+      CourseGraphEngine.getTrackLengthFeet('Do_You_Remember_This') ??
+      PlaceResolverGeneralEngine.getDimensions('Do_You_Remember_This').height;
+    const remaining = Math.max(0, Math.round(total - s));
+    const pose = CourseGraphEngine.evaluatePointAtArcLength('Do_You_Remember_This', s, lane);
+    return `You are on the Do You Remember This arena course, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane, ${TOTAL_PATH_WIDTH_FEET} feet wide) track running ${total} feet through 8 cardinal bearings. Currently at ${Math.round(s)} feet in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}), heading ${pose.direction} (${Math.round(pose.bearingDeg)} degrees), with ${remaining} feet remaining to the Goal Gate.`;
+  },
+  SelectorHouse: ({ width, height }) =>
+    `You are inside the ${width}x${height} Selector House with green and black glass tiles and white grid lines. Gates line the perimeter: East Gate leads to World 1 Level 1 Arena, North Gate leads to Main Game, West Gate 1 leads back to Rasta-Manor, West Gate 2 enters World 1 Level 1 AI-Generated Arena, and the South Oak Door is locked behind you.`,
+  Selector_House: ({ width, height }) =>
+    `You are inside the ${width}x${height} Selector House with green and black glass tiles. East Gate leads to World 1 Level 1 Arena, North Gate leads to Main Game, West Gate 1 leads to Rasta-Manor, and West Gate 2 enters World 1 Level 1 AI-Generated Arena.`,
+  AIGeneratedLevel: ({ state, width, height }) => {
+    const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(state.area);
+    const activeArena = geom?.arena || SmartArenaRamDisk.getActiveArena();
+    const sector = geom?.sector || activeArena?.sectors?.[0];
+    const arenaName = sector?.name || activeArena?.name || 'AI-Generated Arena';
+    const mode = sector?.movementMode || 'Exploratory';
+    const surface = sector?.surfaceType || sector?.material || 'Dynamic Surface';
+    const sectorLabel = geom ? `Sector ${geom.sectorIndex + 1} of ${geom.totalSectors}` : 'Sector 1 of 1';
+    const portalsDesc = geom?.portals.length
+      ? ` Connected gateways: ${geom.portals.map((p) => p.label).join('; ')}.`
+      : '';
+    const scenery = sector?.visuals?.scenery?.length
+      ? ` Scenery: ${sector.visuals.scenery.slice(0, 4).join(', ')}.`
+      : '';
+    return `You are in World 1, Level 1 AI-Generated Arena "${arenaName}" (${sectorLabel}, ${width} by ${height} feet, ${mode} mode, ${surface} surface). Solid South perimeter wall with no South exit, facing ${state.direction}.${portalsDesc}${scenery}`;
   },
   AllisonsPorch: () =>
     `You are on the grand white porch of Allison's Manor. The entrance to the foyer is to the North.`,
@@ -154,7 +181,8 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
 
 export function resolveArenaDescription(state: GameState): string {
   const { area, gridX, gridY, direction, level } = state;
-  const dims = AREA_DIMENSIONS[area] || { width: GRID_SIZE, height: GRID_SIZE };
+  const place = PlaceResolverGeneralEngine.resolve(area);
+  const dims = { width: place.width, height: place.height };
 
   const exactBuilder = EXACT_AREA_BUILDERS[area];
   if (exactBuilder) {
@@ -171,11 +199,26 @@ export function resolveArenaDescription(state: GameState): string {
     return getGymDescription(area, gridX, gridY, direction);
   }
 
+  // World 1 Arena Blueprints (Levels 2-20 Path-Based & Exploratory)
+  const world1Bp = getWorld1BlueprintByArea(area);
+  if (world1Bp) {
+    if (world1Bp.arenaStyle === 'path-based') {
+      const lane = clampLaneIndex(state.currentLane ?? 0);
+      const s = state.pathDistanceFeet ?? 0;
+      const total = CourseGraphEngine.getTrackLengthFeet(area) ?? world1Bp.lengthFeet;
+      const remaining = Math.max(0, Math.round(total - s));
+      const pose = CourseGraphEngine.evaluatePointAtArcLength(area, s, lane);
+      return `You are on World 1, Level ${world1Bp.levelNumber}: ${world1Bp.name}, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane) path course running ${total} feet (${world1Bp.material} surface). Currently at ${Math.round(s)} feet in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}), heading ${pose.direction} (${Math.round(pose.bearingDeg)} degrees), with ${remaining} feet remaining to the Goal Gate.`;
+    } else {
+      return `You are in World 1, Level ${world1Bp.levelNumber}: ${world1Bp.name}, an exploratory arena (${world1Bp.width} by ${world1Bp.height} feet, ${world1Bp.material} surface). North Portal Gate lies at the center North boundary (${world1Bp.northGateWidthFeet} feet wide) to advance.`;
+    }
+  }
+
   // Dynamic Computer Science CourseGraph lookup (StoryBook, Pixel Garden Gallop, ElevatedPath, Manor Paths)
   const seg = CourseGraphEngine.getSegment(area);
   if (seg) {
     const lane = clampLaneIndex(state.currentLane ?? 0);
-    const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY);
+    const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY, state.pathDistanceFeet);
     if (seg.isTrackSegment) {
       const remText = progress ? ` ${Math.round(progress.remainingFeet)} feet remaining.` : '';
       return `You are on ${seg.name}, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane) course oriented ${seg.direction} (${seg.bearingDeg} degrees). Currently in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}).${remText}`;
@@ -183,8 +226,17 @@ export function resolveArenaDescription(state: GameState): string {
     return `You are in ${seg.name} (${seg.widthFeet} by ${seg.lengthFeet} feet, ${seg.surface} surface). Manual steering is active across this open zone.`;
   }
 
+  if (area.startsWith('ai_gen_')) {
+    const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
+    if (geom) {
+      const { sector, sectorIndex, totalSectors, portals, doorways } = geom;
+      const portalsDesc = portals.length ? ` Gateways: ${portals.map((p) => p.label).join('; ')}.` : '';
+      const archDesc = doorways.length ? ` Interior openings: ${doorways.map((d) => d.label).join(', ')}.` : '';
+      return `You are in AI-Generated Sector ${sectorIndex + 1} of ${totalSectors}: "${sector.name}" (${sector.widthFeet} by ${sector.lengthFeet} feet, ${sector.movementMode} mode, ${sector.surfaceType || sector.material} surface, facing ${direction}).${archDesc}${portalsDesc}`;
+    }
+  }
+
   // Unified PlaceResolver guarantee so every Arena always has a full spatial narration
-  const place = PlaceResolverGeneralEngine.resolve(area);
   if (place) {
     return `You are in ${place.name} on the ${level || 'Floor'} level (${place.width} by ${place.height} feet, ${place.material} surface, facing ${direction} at X ${Math.round(gridX)}, Y ${Math.round(gridY)}).`;
   }

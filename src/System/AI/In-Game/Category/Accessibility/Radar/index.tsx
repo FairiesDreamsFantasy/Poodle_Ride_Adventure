@@ -19,6 +19,10 @@ import { SortingAndSearching } from '@/src/System/Engine/Computer_Science/Algori
 import { SpatialHashGrid } from '@/src/System/Engine/Computer_Science/Data_Structures';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 import { evaluateObstacleProximityAI } from '@/src/System/AI/In-Game/Category/Building_Blocks/Obstacles/General';
+import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
+import { RaycastingEngine } from '@/src/System/Engine/Mathematics/Geometry/Raycasting';
+
 import {
   CELLAR_DOOR_Y,
   CELLAR_EXTERIOR_MIRROR_X,
@@ -90,21 +94,29 @@ export class InGameRadarScanner {
     const spatialGrid = new SpatialHashGrid<RadarDetection>(Math.max(50, Math.round(rangeFeet / 5)));
 
     // 1. Index collectible coins in current area
+    const hasSpine = CourseGraphEngine.hasDistanceSpine(area);
+    const riderS = state.pathDistanceFeet ?? 0;
     for (const coin of coins || []) {
       if (coin.area !== area || coin.collected) continue;
-      const dx = coin.x - gridX;
-      const dy = coin.y - gridY;
-      const dist = Math.hypot(dx, dy);
-      if (dist > rangeFeet) continue;
-
+      let dist: number;
       let coinLane: PathLaneIndex | undefined;
-      if (seg && seg.isTrackSegment) {
-        const center = seg.dynamicCenterline
-          ? seg.dynamicCenterline(seg.axis === 'X' ? coin.x : coin.y)
-          : seg.centerCoord;
-        const offset = seg.axis === 'X' ? center - coin.y : coin.x - center;
-        coinLane = clampLaneIndex(Math.round(offset / LANE_WIDTH_FEET));
+      let dx = coin.x - gridX;
+      let dy = coin.y - gridY;
+
+      if (hasSpine && typeof (coin as any).pathDistanceFeet === 'number') {
+        dist = Math.abs((coin as any).pathDistanceFeet - riderS);
+        coinLane = typeof (coin as any).lane === 'number' ? clampLaneIndex((coin as any).lane) : undefined;
+      } else {
+        dist = Math.hypot(dx, dy);
+        if (seg && seg.isTrackSegment && !hasSpine) {
+          const center = seg.dynamicCenterline
+            ? seg.dynamicCenterline(seg.axis === 'X' ? coin.x : coin.y)
+            : seg.centerCoord;
+          const offset = seg.axis === 'X' ? center - coin.y : coin.x - center;
+          coinLane = clampLaneIndex(Math.round(offset / LANE_WIDTH_FEET));
+        }
       }
+      if (dist > rangeFeet) continue;
 
       const detection: RadarDetection = {
         id: coin.id,
@@ -122,27 +134,51 @@ export class InGameRadarScanner {
     }
 
     // 2. Index active course obstacles ahead
-    for (const obs of obstacles || []) {
-      if (obs.isJumped) continue;
-      const obsX = seg?.axis === 'X' ? obs.distance : gridX;
-      const obsY = seg?.axis === 'X' ? gridY : obs.distance;
-      const dx = obsX - gridX;
-      const dy = obsY - gridY;
-      const dist = Math.hypot(dx, dy);
-      if (dist > rangeFeet) continue;
+    if (CourseGraphEngine.hasDistanceSpine(area)) {
+      const s = state.pathDistanceFeet ?? 0;
+      for (const obs of obstacles || []) {
+        if (obs.isJumped) continue;
+        const dist = Math.abs(obs.distance - s);
+        if (dist > rangeFeet) continue;
+        const obsPose = CourseGraphEngine.advanceAlongPath(area, obs.distance, 0, activeLane ?? 0).pose;
+        const dx = obsPose.x - gridX;
+        const dy = obsPose.y - gridY;
+        const detection: RadarDetection = {
+          id: obs.id || `obs-${obs.distance}`,
+          kind: 'Obstacle',
+          label: `${obs.type || 'Obstacle'} ahead (${Math.round(dist)}ft along track)`,
+          x: obsPose.x,
+          y: obsPose.y,
+          distanceFeet: Math.round(dist),
+          bearingDeg: bearingBetween(dx, dy),
+          horizon: classifyHorizon(dist),
+          etaSeconds: safeSpeed ? Number((dist / safeSpeed).toFixed(1)) : null,
+        };
+        spatialGrid.insert(detection);
+      }
+    } else {
+      for (const obs of obstacles || []) {
+        if (obs.isJumped) continue;
+        const obsX = seg?.axis === 'X' ? obs.distance : gridX;
+        const obsY = seg?.axis === 'X' ? gridY : obs.distance;
+        const dx = obsX - gridX;
+        const dy = obsY - gridY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > rangeFeet) continue;
 
-      const detection: RadarDetection = {
-        id: obs.id || `obs-${obs.distance}`,
-        kind: 'Obstacle',
-        label: `${obs.type || 'Obstacle'} ahead`,
-        x: obsX,
-        y: obsY,
-        distanceFeet: Math.round(dist),
-        bearingDeg: bearingBetween(dx, dy),
-        horizon: classifyHorizon(dist),
-        etaSeconds: safeSpeed ? Number((dist / safeSpeed).toFixed(1)) : null,
-      };
-      spatialGrid.insert(detection);
+        const detection: RadarDetection = {
+          id: obs.id || `obs-${obs.distance}`,
+          kind: 'Obstacle',
+          label: `${obs.type || 'Obstacle'} ahead`,
+          x: obsX,
+          y: obsY,
+          distanceFeet: Math.round(dist),
+          bearingDeg: bearingBetween(dx, dy),
+          horizon: classifyHorizon(dist),
+          etaSeconds: safeSpeed ? Number((dist / safeSpeed).toFixed(1)) : null,
+        };
+        spatialGrid.insert(detection);
+      }
     }
 
     // 2b. Index architectural obstacles & Tarcist landmarks via Building_Blocks AI
@@ -215,11 +251,90 @@ export class InGameRadarScanner {
       }
     }
 
+    // 2c. Index Smart Arena hotspots, doorways, and sector portals in AI-Generated areas
+    if (area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) {
+      const activeArena = SmartArenaRamDisk.getActiveArena();
+      const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area, activeArena);
+      if (geom) {
+        for (const arch of geom.doorways) {
+          const ax = (arch.x1 + arch.x2) * 0.5;
+          const ay = (arch.y1 + arch.y2) * 0.5;
+          const d = Math.hypot(ax - gridX, ay - gridY);
+          if (d <= rangeFeet) {
+            spatialGrid.insert({
+              id: arch.id,
+              kind: 'Milestone',
+              label: arch.label,
+              x: ax,
+              y: ay,
+              distanceFeet: Math.round(d),
+              bearingDeg: bearingBetween(ax - gridX, ay - gridY),
+              horizon: classifyHorizon(d),
+              etaSeconds: safeSpeed ? Number((d / safeSpeed).toFixed(1)) : null,
+            });
+          }
+        }
+        for (const portal of geom.portals) {
+          const px = (portal.x1 + portal.x2) * 0.5;
+          const py = (portal.y1 + portal.y2) * 0.5;
+          const d = Math.hypot(px - gridX, py - gridY);
+          if (d <= rangeFeet) {
+            spatialGrid.insert({
+              id: portal.id,
+              kind: 'Milestone',
+              label: portal.label,
+              x: px,
+              y: py,
+              distanceFeet: Math.round(d),
+              bearingDeg: bearingBetween(px - gridX, py - gridY),
+              horizon: classifyHorizon(d),
+              etaSeconds: safeSpeed ? Number((d / safeSpeed).toFixed(1)) : null,
+            });
+          }
+        }
+      }
+      for (const spot of activeArena?.hotspots || []) {
+        const dx = spot.x - gridX;
+        const dy = spot.y - gridY;
+        const d = Math.hypot(dx, dy);
+        if (d <= rangeFeet) {
+          spatialGrid.insert({
+            id: `ai-hotspot-${spot.x}-${spot.y}-${spot.type}`,
+            kind: 'Milestone',
+            label: `${spot.type.replace(/_/g, ' ')} hotspot`,
+            x: spot.x,
+            y: spot.y,
+            distanceFeet: Math.round(d),
+            bearingDeg: bearingBetween(dx, dy),
+            horizon: classifyHorizon(d),
+            etaSeconds: safeSpeed ? Number((d / safeSpeed).toFixed(1)) : null,
+          });
+        }
+      }
+    }
+
     const nearby = spatialGrid.queryRadius(gridX, gridY, rangeFeet);
 
-    // 3. Add track endpoint milestone or arena wall proximity
-    if (seg && seg.isTrackSegment) {
-      const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY);
+    // 3. Add track endpoint milestone or arena wall proximity via RaycastingEngine
+    if (CourseGraphEngine.hasDistanceSpine(area)) {
+      const trackLen = CourseGraphEngine.getTrackLengthFeet(area) ?? PlaceResolverGeneralEngine.getDimensions(area).height;
+      const s = state.pathDistanceFeet ?? 0;
+      const rem = Math.max(0, trackLen - s);
+      const endPose = CourseGraphEngine.advanceAlongPath(area, trackLen, 0, 0).pose;
+      nearby.push({
+        id: `${area}-goal`,
+        kind: 'Milestone',
+        label: `${seg?.name || area} Goal Gate`,
+        x: endPose.x,
+        y: endPose.y,
+        distanceFeet: Math.round(rem),
+        bearingDeg: Math.round(endPose.bearingDeg),
+        horizon: classifyHorizon(rem),
+        lane: activeLane ?? 0,
+        etaSeconds: safeSpeed ? Number((rem / safeSpeed).toFixed(1)) : null,
+      });
+    } else if (seg && seg.isTrackSegment) {
+      const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY, state.pathDistanceFeet);
       if (progress) {
         const goalX = seg.axis === 'X' ? (seg.goalZoneStart ?? gridX) : seg.centerCoord;
         const goalY = seg.axis === 'X' ? seg.centerCoord : (seg.goalZoneStart ?? gridY);
@@ -238,22 +353,21 @@ export class InGameRadarScanner {
       }
     } else {
       const dims = PlaceResolverGeneralEngine.getDimensions(area);
-      const rad = (state.rotation * Math.PI) / 180;
-      const sinR = Math.sin(rad);
-      const cosR = Math.cos(rad);
-      const wallCandidates: number[] = [];
-      if (sinR > 1e-4) wallCandidates.push((dims.width - gridX) / sinR);
-      if (sinR < -1e-4) wallCandidates.push((0 - gridX) / sinR);
-      if (cosR > 1e-4) wallCandidates.push((dims.height - gridY) / cosR);
-      if (cosR < -1e-4) wallCandidates.push((0 - gridY) / cosR);
-      const minWallDist = wallCandidates.filter((d) => d >= 0).reduce((a, b) => Math.min(a, b), dims.width);
+      const dirVec = RaycastingEngine.computeHeadingUnitVector(state.rotation, state.direction);
+      const boundsHit = RaycastingEngine.intersectRayBounds2D(
+        { origin: { x: gridX, y: gridY }, direction: dirVec },
+        dims.width,
+        dims.height
+      );
+      const minWallDist = boundsHit.hit ? boundsHit.distance : dims.width;
+      const wallLabel = boundsHit.wallEdge ? `${boundsHit.wallEdge} perimeter wall` : `${state.direction} boundary`;
 
       nearby.push({
         id: `${area}-forward-wall`,
         kind: 'Boundary',
-        label: `${state.direction} boundary`,
-        x: gridX + sinR * minWallDist,
-        y: gridY + cosR * minWallDist,
+        label: wallLabel,
+        x: boundsHit.point?.x ?? gridX + dirVec.x * minWallDist,
+        y: boundsHit.point?.y ?? gridY + dirVec.y * minWallDist,
         distanceFeet: Math.round(minWallDist),
         bearingDeg: ((Math.round(state.rotation) % 360) + 360) % 360,
         horizon: classifyHorizon(minWallDist),

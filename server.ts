@@ -156,22 +156,86 @@ async function startServer() {
     }
   });
 
-  // API Route to download the SOURCE code
-  apiRouter.get("/download-source", (req, res) => {
+  const isExcludedFromSourceArchive = (name: string): boolean => {
+    if (
+      [
+        "node_modules",
+        "dist",
+        "Poodle_Ride_Adventure",
+        "Poodle_Ride_Adventure_Build",
+        "Poodle_Ride_Adventure_Temp_Build",
+        ".git",
+        ".DS_Store",
+        "npm-debug.log",
+        ".integrity_progress.json",
+      ].includes(name)
+    ) {
+      return true;
+    }
+    if (name.endsWith(".zip")) return true;
+    if (name.startsWith(".env") && name !== ".env.example") return true;
+    return false;
+  };
+
+  const countFilesInTree = (dirPath: string): number => {
+    if (!fs.existsSync(dirPath)) return 0;
+    let total = 0;
+    const stack = [dirPath];
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          stack.push(path.join(current, entry.name));
+        } else if (entry.isFile()) {
+          total++;
+        }
+      }
+    }
+    return total;
+  };
+
+  const getSourceArchiveStats = () => {
+    const rootDir = process.cwd();
+    let totalFiles = 0;
+    for (const item of fs.readdirSync(rootDir)) {
+      if (isExcludedFromSourceArchive(item)) continue;
+      const fullPath = path.join(rootDir, item);
+      const stats = fs.statSync(fullPath);
+      totalFiles += stats.isDirectory() ? countFilesInTree(fullPath) : 1;
+    }
+    const srcFiles = countFilesInTree(path.join(rootDir, "src"));
+    const publicFiles = countFilesInTree(path.join(rootDir, "public"));
+    return { totalFiles, srcFiles, publicFiles };
+  };
+
+  apiRouter.get("/source-integrity-summary", (_req, res) => {
+    try {
+      const stats = getSourceArchiveStats();
+      res.json({ ok: stats.srcFiles >= 7500, ...stats });
+    } catch (err: any) {
+      res.status(500).json({ ok: false, error: err?.message || String(err) });
+    }
+  });
+
+  // API Route to download the SOURCE code without AI Studio UI truncation
+  apiRouter.get("/download-source", (_req, res) => {
     console.log("Source ZIP request received");
     const folderName = "Poodle_Ride_Adventure";
-    
+    const statsSummary = getSourceArchiveStats();
+
     res.set({
       "Content-Type": "application/zip",
       "Content-Disposition": `attachment; filename="${folderName}_Source.zip"`,
-      "Cache-Control": "no-cache"
+      "Cache-Control": "no-cache",
+      "X-Source-File-Count": String(statsSummary.totalFiles),
+      "X-Source-Src-Count": String(statsSummary.srcFiles),
     });
 
-    const archive = archiver('zip', {
-      zlib: { level: 9 } // Sets the compression level.
+    const archive = archiver("zip", {
+      zlib: { level: 4 },
     });
 
-    archive.on('error', (err) => {
+    archive.on("error", (err) => {
       console.error("Source Zip error:", err);
       if (!res.headersSent) {
         res.status(500).send(`Failed to generate source zip: ${err.message}`);
@@ -182,16 +246,14 @@ async function startServer() {
 
     const rootDir = process.cwd();
     const items = fs.readdirSync(rootDir);
-    
-    items.forEach(item => {
-      const fullPath = path.join(rootDir, item);
-      const stats = fs.statSync(fullPath);
-      
-      // Exclude build artifacts, dependencies, and environment files
-      if (['node_modules', 'dist', 'Poodle_Ride_Adventure', 'Poodle_Ride_Adventure_Build', 'Poodle_Ride_Adventure_Temp_Build', '.git', '.env', '.env.local', '.DS_Store', 'npm-debug.log'].includes(item)) {
+
+    items.forEach((item) => {
+      if (isExcludedFromSourceArchive(item)) {
         return;
       }
-      
+      const fullPath = path.join(rootDir, item);
+      const stats = fs.statSync(fullPath);
+
       if (stats.isDirectory()) {
         archive.directory(fullPath, `${folderName}/${item}`);
       } else {
@@ -280,7 +342,7 @@ async function startServer() {
         console.log("Background build: generating Source code ZIP to place in production build...");
 
         const sourceZipPath = path.join(tempBuildPath, `${folderName}_Source.zip`);
-        const sourceArchive = archiver('zip', { zlib: { level: 9 } });
+        const sourceArchive = archiver('zip', { zlib: { level: 4 } });
         const sourceOutput = fs.createWriteStream(sourceZipPath);
 
         const sourceZipFinished = new Promise((resolve, reject) => {
@@ -294,12 +356,11 @@ async function startServer() {
         const rootDir = process.cwd();
         const items = fs.readdirSync(rootDir);
         items.forEach(item => {
-          const fullPath = path.join(rootDir, item);
-          const stats = fs.statSync(fullPath);
-
-          if (['node_modules', 'dist', '.git', '.env', '.env.local', '.DS_Store', 'npm-debug.log', buildFolderName, tempBuildFolderName].includes(item)) {
+          if (isExcludedFromSourceArchive(item)) {
             return;
           }
+          const fullPath = path.join(rootDir, item);
+          const stats = fs.statSync(fullPath);
 
           if (stats.isDirectory()) {
             sourceArchive.directory(fullPath, item);

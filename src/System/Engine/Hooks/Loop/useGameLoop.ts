@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react';
 import { GameState, MOVE_COOLDOWN, Direction } from '../../../AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '../../../Sound/SoundManager';
 import { checkCollision } from '../../Core/C/Collision';
-import { AREA_DIMENSIONS } from '../../Core/Constants';
+import { PlaceResolverGeneralEngine } from '../../Resolver/Place';
 import { generateObstacles, checkObstacleCollision } from '../../../Building_Blocks/Obstacles/ObstacleManager';
 import { DiagnosticManager } from '../../../Diagnostics/DiagnosticManager';
-import { CourseGraphEngine } from '../../Computer_Science/Course_Graph';
+import { CourseGraphEngine, clampLaneIndex } from '../../Computer_Science/Course_Graph';
+import { playActiveGaitAudio } from '../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
+import { generateCoins } from '../../../Items/Coins';
 
 export function useGameLoop(
   gameState: GameState,
@@ -269,30 +271,51 @@ export function useGameLoop(
         }
       }
 
-      // Sound logic for Beta movement
+      // Sound logic for Beta movement (Zero-fallback 6-gait routing)
       if (Math.abs(newSpeed) > 10) {
         if (now - (lastSoundTimeRef.current || 0) > MOVE_COOLDOWN) {
-          if (isShift) {
-            audio.playPoodleWalk(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
-          } else {
-            audio.playPoodleGallop(state.area, state.gridX, state.gridY, 0, state.ridingAnimal);
-          }
+          playActiveGaitAudio(
+            audio,
+            state.movementMode,
+            state.area,
+            state.gridX,
+            state.gridY,
+            state.ridingAnimal
+          );
           lastSoundTimeRef.current = now;
         }
       }
 
       // Calculate travel direction (taking into account strafing/joystick)
       const travelAngle = (joystickAngle !== null) ? joystickAngle : newRotation;
+      const hasDistanceSpine = CourseGraphEngine.hasDistanceSpine(state.area);
 
-      // Update position
-      const dx = newSpeed * Math.sin(travelAngle * Math.PI / 180) * dt;
-      const dy = newSpeed * Math.cos(travelAngle * Math.PI / 180) * dt;
-      
-      const nextX = state.gridX + dx;
-      const nextY = state.gridY + dy;
+      let nextX = state.gridX;
+      let nextY = state.gridY;
+      let nextPathDistanceFeet = state.pathDistanceFeet;
+      let moveDist = 0;
+
+      if (hasDistanceSpine) {
+        const alignCos = joystickAngle !== null
+          ? Math.cos(((travelAngle - newRotation) * Math.PI) / 180)
+          : 1;
+        const deltaForwardFeet = newSpeed * alignCos * dt;
+        const lane = clampLaneIndex(state.currentLane ?? 0);
+        const adv = CourseGraphEngine.advanceAlongPath(state.area, state.pathDistanceFeet ?? 0, deltaForwardFeet, lane);
+        nextPathDistanceFeet = adv.rawNextS;
+        nextX = adv.pose.x;
+        nextY = adv.pose.y;
+        newRotation = adv.pose.bearingDeg;
+        moveDist = Math.abs(deltaForwardFeet);
+      } else {
+        const dx = newSpeed * Math.sin(travelAngle * Math.PI / 180) * dt;
+        const dy = newSpeed * Math.cos(travelAngle * Math.PI / 180) * dt;
+        nextX = state.gridX + dx;
+        nextY = state.gridY + dy;
+        moveDist = Math.sqrt(dx * dx + dy * dy);
+      }
 
       // Distance accumulation for step tracking
-      const moveDist = Math.sqrt(dx * dx + dy * dy);
       let newAccumulated = state.accumulatedDistance + moveDist;
       
       if (newAccumulated >= stepSize) {
@@ -301,7 +324,7 @@ export function useGameLoop(
       }
 
       // Determine direction for checkCollision
-      const finalNormalized = ((travelAngle % 360) + 360) % 360;
+      const finalNormalized = ((newRotation % 360) + 360) % 360;
       let currentDir: Direction = 'North';
       if (finalNormalized >= 22.5 && finalNormalized < 67.5) currentDir = 'Northeast';
       else if (finalNormalized >= 67.5 && finalNormalized < 112.5) currentDir = 'East';
@@ -311,6 +334,9 @@ export function useGameLoop(
       else if (finalNormalized >= 247.5 && finalNormalized < 292.5) currentDir = 'West';
       else if (finalNormalized >= 292.5 && finalNormalized < 337.5) currentDir = 'Northwest';
 
+      const stateWithProposedS: GameState =
+        nextPathDistanceFeet !== undefined ? { ...state, pathDistanceFeet: nextPathDistanceFeet } : state;
+
       const collision = checkCollision(
         state.gridX, 
         state.gridY, 
@@ -318,13 +344,16 @@ export function useGameLoop(
         nextY, 
         state.level as any, 
         state.area, 
-        state.direction,
+        currentDir,
         state.doorwayStep,
-        state
+        stateWithProposedS
       );
 
       // Obstacle Collision Check in Beta Mode
-      const obstacleResult = checkObstacleCollision({ ...state, gridX: nextX, gridY: nextY }, state.obstacles);
+      const obstacleResult = checkObstacleCollision(
+        { ...state, gridX: nextX, gridY: nextY, pathDistanceFeet: nextPathDistanceFeet },
+        state.obstacles
+      );
       if (obstacleResult.collision && obstacleResult.obstacle && !state.isJumping) {
         speak(`You hit a ${obstacleResult.obstacle.type}! You need to jump over it.`, 'EN_US');
         audio.playBushHit();
@@ -337,6 +366,17 @@ export function useGameLoop(
       if (collision.nextDirection && collision.nextDirection !== currentDir) {
         currentDir = collision.nextDirection;
       }
+      if (collision.nextRotation !== undefined) {
+        newRotation = collision.nextRotation;
+      }
+
+      const nextSeg = CourseGraphEngine.getSegment(collision.nextArea);
+      const resolvedPathS =
+        collision.nextArea !== state.area
+          ? (collision.nextPathDistanceFeet ?? 0)
+          : nextSeg?.hasDistanceSpine && nextPathDistanceFeet !== undefined
+          ? Math.max(0, Math.min(nextSeg.lengthFeet, nextPathDistanceFeet))
+          : state.pathDistanceFeet ?? 0;
 
       let newState = { ...state };
       if (collision.isBlocked) {
@@ -347,6 +387,7 @@ export function useGameLoop(
           ...newState,
           gridX: collision.nextX,
           gridY: collision.nextY,
+          pathDistanceFeet: state.pathDistanceFeet ?? 0,
           speed: 0,
           rotation: newRotation,
           direction: currentDir,
@@ -369,6 +410,7 @@ export function useGameLoop(
           ...newState,
           gridX: collision.nextX,
           gridY: collision.nextY,
+          pathDistanceFeet: resolvedPathS,
           speed: newSpeed,
           rotation: newRotation,
           direction: currentDir,
@@ -385,8 +427,13 @@ export function useGameLoop(
       }
 
       if (newState.area !== state.area) {
-        const nextDims = AREA_DIMENSIONS[newState.area] || { width: 100, height: 100 };
+        const nextDims = PlaceResolverGeneralEngine.getDimensions(newState.area);
         newState.obstacles = generateObstacles(newState.area, nextDims.height);
+        newState.coins = generateCoins(newState.area, nextDims.height);
+        newState.arrowKeyTurningMode = PlaceResolverGeneralEngine.getTurningMode(newState.area);
+        newState.isStrafingEnabled = CourseGraphEngine.isTrackSegment(newState.area);
+        newState.currentLane = 0;
+        newState.laneVisualOffset = 0;
       }
 
       // Update ref synchronously for physics

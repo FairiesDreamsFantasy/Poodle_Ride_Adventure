@@ -1,4 +1,5 @@
-import { GameState, AREA_DIMENSIONS, GRID_SIZE, FOYER_DESCRIPTIONS, RUGGED_PLAY_FIELD_DESCRIPTIONS, MEDITATION_HALL_DESCRIPTIONS, GARDEN_DESCRIPTIONS, CELLAR_DESCRIPTIONS, getWallDescription } from '../../../../../../AI/In-Game/Logic/GameLogic';
+import { GameState, FOYER_DESCRIPTIONS, RUGGED_PLAY_FIELD_DESCRIPTIONS, MEDITATION_HALL_DESCRIPTIONS, GARDEN_DESCRIPTIONS, CELLAR_DESCRIPTIONS } from '../../../../../../AI/In-Game/Logic/GameLogic';
+import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 import { 
   MANORSVILLE_PORCH_AHEAD_DESCRIPTION, 
   MANORSVILLE_PORCH_BEHIND_DESCRIPTION, 
@@ -19,7 +20,7 @@ import {
 
 export function getWallInteractionDescription(state: GameState): string {
   const { area, gridX, gridY, direction, level } = state;
-  const currentDims = AREA_DIMENSIONS[area] || { width: GRID_SIZE, height: GRID_SIZE };
+  const currentDims = PlaceResolverGeneralEngine.getDimensions(area);
   const isUpper = level === 'Sky';
   
   let desc = "";

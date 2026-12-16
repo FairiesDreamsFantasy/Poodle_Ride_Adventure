@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Cpu, Key, Save, AlertCircle, Info } from 'lucide-react';
+import { SmartArenaPreloader } from '@/src/System/AI/External/Gemini/Smart_Arenas/Preloader';
 
 interface InsertAIModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export const InsertAIModal: React.FC<InsertAIModalProps> = ({ isOpen, onClose })
         localStorage.setItem('GEMINI_API_KEY', trimmed);
         localStorage.setItem('GEMINI_API_KEY_OVERRIDE', trimmed);
         (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY = trimmed;
+        void SmartArenaPreloader.triggerAheadOfTimePreGeneration(1, 'insert_ai_modal');
       } else {
         localStorage.removeItem('GEMINI_API_KEY');
         localStorage.removeItem('GEMINI_API_KEY_OVERRIDE');

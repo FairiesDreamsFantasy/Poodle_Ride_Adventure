@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
-    "build": "node scripts/ensure_workspace_integrity.mjs && node scripts/verify_build_config.mjs && vite build && node scripts/verify_build_config.mjs --verify-output",
+    "build": "node scripts/ensure_workspace_integrity.mjs && node scripts/verify_build_config.mjs && vite build && node scripts/compile_polyglot_assets.mjs && node scripts/verify_build_config.mjs --verify-output",
+    "compile:polyglot": "node scripts/compile_polyglot_assets.mjs",
     "preview": "vite preview",
     "clean": "rm -rf Poodle_Ride_Adventure Poodle_Ride_Adventure_Build",
     "lint": "tsc --noEmit",

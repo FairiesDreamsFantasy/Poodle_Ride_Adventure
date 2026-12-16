@@ -177,4 +177,7 @@ export const INITIAL_STATE: GameState = {
   wandaEastDoorUnlocked: true,
   measurementSystem: 'Imperial',
   announceDegreeAngleWithinPosition: false,
+  pathDistanceFeet: 0,
+  currentWorldNumber: 0,
+  currentWorldLevel: 0,
 };

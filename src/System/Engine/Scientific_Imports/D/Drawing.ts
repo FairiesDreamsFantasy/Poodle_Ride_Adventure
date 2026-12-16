@@ -1,4 +1,5 @@
-import { GameState, AREA_DIMENSIONS } from '../../../AI/In-Game/Logic/GameLogic';
+import { GameState } from '../../../AI/In-Game/Logic/GameLogic';
+import { PlaceResolverGeneralEngine } from '../../Resolver/Place';
 
 /**
  * 2D Canvas rendering utilities.
@@ -10,9 +11,9 @@ export function draw2DView(ctx: CanvasRenderingContext2D, width: number, height:
   ctx.fillStyle = '#1a1a1a';
   ctx.fillRect(0, 0, width, height);
 
-  const currentDims = AREA_DIMENSIONS[state.area] || { width: 2000, height: 2000 };
-  const scaleX = width / currentDims.width;
-  const scaleY = height / currentDims.height;
+  const currentDims = PlaceResolverGeneralEngine.getDimensions(state.area);
+  const scaleX = width / Math.max(1, currentDims.width);
+  const scaleY = height / Math.max(1, currentDims.height);
 
   // Draw Grid
   ctx.strokeStyle = '#333';

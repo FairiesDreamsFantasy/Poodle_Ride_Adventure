@@ -47,9 +47,9 @@ export function evaluateOrientationAndStrafing(context: OrientationPredictorCont
     announceToScreenReader(msg);
   };
 
-  // 1. Resolve algorithmic turning mode via PlaceResolver / CourseGraph
+  // 1. Resolve algorithmic turning mode via CourseGraph segment or PlaceResolver
   const targetMode = isTrack
-    ? 'FourDirection'
+    ? (seg?.turningMode ?? 'FourDirection')
     : PlaceResolverGeneralEngine.getTurningMode(currentArea);
 
   const stateUpdates: Partial<GameState> = {};
@@ -78,7 +78,18 @@ export function evaluateOrientationAndStrafing(context: OrientationPredictorCont
   // 3. Graph-Based Automated Compass Orientation on Area Transitions
   if (prevArea && prevArea !== currentArea) {
     const edge = CourseGraphEngine.resolveEdge(prevArea, currentArea);
-    if (edge) {
+    if (seg?.hasDistanceSpine) {
+      const startS = Math.max(0, Math.min(seg.lengthFeet, gameState.pathDistanceFeet ?? 0));
+      const pose = CourseGraphEngine.evaluatePointAtArcLength(currentArea, startS, 0);
+      stateUpdates.pathDistanceFeet = startS;
+      stateUpdates.gridX = pose.x;
+      stateUpdates.gridY = pose.y;
+      stateUpdates.rotation = pose.bearingDeg;
+      stateUpdates.direction = pose.direction;
+      stateUpdates.currentLane = 0;
+      stateUpdates.laneVisualOffset = 0;
+      maybeAnnounceAuto(edge?.steeringMessage ?? `Automatically oriented ${pose.direction} along ${seg.name}.`);
+    } else if (edge) {
       stateUpdates.rotation = edge.bearingDeg;
       stateUpdates.direction = edge.direction;
       if (isTrack) {
@@ -87,7 +98,6 @@ export function evaluateOrientationAndStrafing(context: OrientationPredictorCont
       }
       maybeAnnounceAuto(edge.steeringMessage);
     } else if (seg && seg.isTrackSegment) {
-      // Entering a 3-lane track segment directly (e.g. from portal/warp): snap cleanly to track axis
       stateUpdates.rotation = seg.bearingDeg;
       stateUpdates.direction = seg.direction;
       stateUpdates.currentLane = 0;

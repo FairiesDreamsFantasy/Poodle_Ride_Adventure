@@ -7,16 +7,22 @@
  * Implements:
  * 1. Calibrated 3-Lane Track Specification (5 ft / lane, 15 ft total width)
  *    scientifically verified against crafted poodle body/head dimensions.
- * 2. Single-Source-of-Truth Piecewise Path Segment Table & Directed Adjacency Graph
+ * 2. Parametric Arc-Distance Path Engine (`pathDistanceFeet` s in [0, lengthFeet])
+ *    supporting all 8 cardinal headings and smooth 360-degree corner steering
+ *    without exposing or depending on raw X/Y coordinates.
+ * 3. Single-Source-of-Truth Piecewise Path Segment Table & Directed Adjacency Graph
  *    with O(1) lookup, O(log N) distance interval binary search, and DSU connectivity.
- * 3. Unified Automated Compass Orientation & Lane Strafing Transition Evaluator
- *    (replacing duplicated hardcoded orientation blocks across Play_Area & OrientationPredictor).
- * 4. Clean deprecation boundary for legacy AdventurePath modules.
+ * 4. Unified Automated Compass Orientation & Lane Strafing Transition Evaluator.
  */
 
 import type { Direction } from '@/src/types';
 import { POODLE_BODY_WIDTH_MAP } from '@/src/System/Registry/Characters/Poodles/Body_Width/General';
 import { POODLE_HEAD_WIDTH_MAP } from '@/src/System/Registry/Characters/Poodles/Head_Width/General';
+import { WORLD_1_LEVEL_LINEUP } from '@/src/World/1/Levels';
+import {
+  WORLD_1_EIGHT_CARDINAL_TOUR_BEARINGS,
+  computeWorld1PathZoneMetrics,
+} from '@/src/World/1/Progression';
 import { DisjointSetUnion } from '../Data_Structures';
 import { SortingAndSearching } from '../Algorithms';
 
@@ -39,9 +45,6 @@ export interface PoodleLaneCalibration {
   fitsStrictly: boolean;
 }
 
-/**
- * Computes lateral margin inside a 5-foot (60-inch) lane for any crafted poodle.
- */
 export function calibrateCraftedPoodleLane(poodleName: string): PoodleLaneCalibration {
   const bodyIn = POODLE_BODY_WIDTH_MAP[poodleName] ?? 0;
   const headIn = POODLE_HEAD_WIDTH_MAP[poodleName] ?? 0;
@@ -77,9 +80,6 @@ export function getLaneCenterOffsetFeet(lane: PathLaneIndex): number {
   return lane * LANE_WIDTH_FEET;
 }
 
-/**
- * Legacy AdventurePath areas deprecated in favor of unified 3-lane course architecture.
- */
 export const DEPRECATED_ADVENTURE_PATH_AREAS: ReadonlySet<string> = new Set([
   'AdventurePath',
   'HedgePath',
@@ -93,6 +93,26 @@ export function isDeprecatedAdventurePathArea(areaId: string): boolean {
   return DEPRECATED_ADVENTURE_PATH_AREAS.has(areaId);
 }
 
+export interface PathSplineLeg {
+  startS: number;
+  endS: number;
+  startX: number;
+  startY: number;
+  bearingDeg: number;
+  direction: Direction;
+}
+
+export interface EvaluatedPathPose {
+  s: number;
+  x: number;
+  y: number;
+  bearingDeg: number;
+  tangentBearingDeg: number;
+  direction: Direction;
+  legIndex: number;
+  isTurningZone: boolean;
+}
+
 export interface PathCourseSegment {
   id: string;
   courseId: string;
@@ -104,13 +124,16 @@ export interface PathCourseSegment {
   direction: Direction;
   widthFeet: number;
   lengthFeet: number;
-  startS: number; // Cumulative course arc-length start (ft)
-  endS: number;   // Cumulative course arc-length end (ft)
-  centerCoord: number; // Perpendicular centerline coordinate (Y for X-axis tracks, X for Y-axis tracks)
+  startS: number;
+  endS: number;
+  centerCoord: number;
   laneCount: number;
   laneWidthFeet: number;
   isTrackSegment: boolean;
   isWideZone: boolean;
+  hasDistanceSpine?: boolean;
+  turnTransitionFeet?: number;
+  legs?: readonly PathSplineLeg[];
   surface: 'Hardwood' | 'Grass' | 'Dirt' | 'Concrete' | 'Stone' | 'Ceramic';
   isOutdoor: boolean;
   startZoneLength?: number;
@@ -128,8 +151,127 @@ export interface CourseEdgeTransition {
   gateMessage: string;
   steeringMessage: string;
   requiresStarScore?: number;
-  triggerCondition: (nextX: number, nextY: number, width: number, height: number) => boolean;
+  triggerCondition: (nextX: number, nextY: number, width: number, height: number, pathDistanceFeet?: number) => boolean;
 }
+
+export function normalizeDeg(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
+export function bearingToDirection8(bearingDeg: number): Direction {
+  const norm = normalizeDeg(bearingDeg);
+  if (norm >= 22.5 && norm < 67.5) return 'Northeast';
+  if (norm >= 67.5 && norm < 112.5) return 'East';
+  if (norm >= 112.5 && norm < 157.5) return 'Southeast';
+  if (norm >= 157.5 && norm < 202.5) return 'South';
+  if (norm >= 202.5 && norm < 247.5) return 'Southwest';
+  if (norm >= 247.5 && norm < 292.5) return 'West';
+  if (norm >= 292.5 && norm < 337.5) return 'Northwest';
+  return 'North';
+}
+
+function lerpAngleShortestArc(aDeg: number, bDeg: number, t: number): number {
+  const a = normalizeDeg(aDeg);
+  const b = normalizeDeg(bDeg);
+  let diff = ((b - a + 540) % 360) - 180;
+  return normalizeDeg(a + diff * t);
+}
+
+function smoothstep01(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+const EIGHT_CARDINAL_TOUR_BEARINGS = WORLD_1_EIGHT_CARDINAL_TOUR_BEARINGS;
+
+function buildSequentialLegs(
+  startX: number,
+  startY: number,
+  legDefs: ReadonlyArray<{ lengthFeet: number; bearingDeg: number }>
+): PathSplineLeg[] {
+  const legs: PathSplineLeg[] = [];
+  let curS = 0;
+  let curX = startX;
+  let curY = startY;
+  for (const def of legDefs) {
+    const rad = (def.bearingDeg * Math.PI) / 180;
+    const nextS = curS + def.lengthFeet;
+    legs.push({
+      startS: curS,
+      endS: nextS,
+      startX: curX,
+      startY: curY,
+      bearingDeg: normalizeDeg(def.bearingDeg),
+      direction: bearingToDirection8(def.bearingDeg),
+    });
+    curX += Math.sin(rad) * def.lengthFeet;
+    curY += Math.cos(rad) * def.lengthFeet;
+    curS = nextS;
+  }
+  return legs;
+}
+
+// Do You Remember This: 15,000ft continuous spline across all 8 cardinal headings + smooth 360 turns
+const DO_YOU_REMEMBER_THIS_LEGS: readonly PathSplineLeg[] = buildSequentialLegs(0, 200, [
+  { lengthFeet: 2000, bearingDeg: 90 },  // East (Start Zone -> Childhood path)
+  { lengthFeet: 1600, bearingDeg: 45 },  // Northeast
+  { lengthFeet: 1600, bearingDeg: 0 },   // North
+  { lengthFeet: 1600, bearingDeg: 315 }, // Northwest
+  { lengthFeet: 1600, bearingDeg: 270 }, // West
+  { lengthFeet: 1600, bearingDeg: 225 }, // Southwest
+  { lengthFeet: 1600, bearingDeg: 180 }, // South
+  { lengthFeet: 1600, bearingDeg: 135 }, // Southeast
+  { lengthFeet: 1800, bearingDeg: 90 },  // East -> Goal Gate (15,000ft)
+]);
+
+function buildWorld1PathCourseSegment(levelNumber: number, entryId: string, name: string): PathCourseSegment {
+  const { lengthFeet: totalLength, startZoneLength, goalZoneStart } = computeWorld1PathZoneMetrics(levelNumber);
+  const legCount = 9;
+  const baseLeg = Math.floor(totalLength / legCount);
+  const rotatedStart = (levelNumber % 8);
+  const legDefs = Array.from({ length: legCount }, (_, idx) => {
+    const bearingDeg = EIGHT_CARDINAL_TOUR_BEARINGS[(rotatedStart + idx) % EIGHT_CARDINAL_TOUR_BEARINGS.length];
+    const lengthFeet = idx === legCount - 1 ? totalLength - baseLeg * (legCount - 1) : baseLeg;
+    return { lengthFeet, bearingDeg };
+  });
+  const legs = buildSequentialLegs(0, 200, legDefs);
+  const startDir = bearingToDirection8(legs[0].bearingDeg);
+  const surface: PathCourseSegment['surface'] =
+    levelNumber === 11 || levelNumber === 15 ? 'Stone'
+    : levelNumber === 5 || levelNumber === 9 || levelNumber === 13 ? 'Hardwood'
+    : 'Dirt';
+
+  return {
+    id: entryId,
+    courseId: entryId,
+    name,
+    steeringMode: 'AutoCompassStrafe',
+    turningMode: 'Full360',
+    axis: legs[0].bearingDeg === 90 || legs[0].bearingDeg === 270 ? 'X' : 'Y',
+    bearingDeg: legs[0].bearingDeg,
+    direction: startDir,
+    widthFeet: TOTAL_PATH_WIDTH_FEET,
+    lengthFeet: totalLength,
+    startS: 0,
+    endS: totalLength,
+    centerCoord: 200,
+    laneCount: PATH_LANE_COUNT,
+    laneWidthFeet: LANE_WIDTH_FEET,
+    isTrackSegment: true,
+    isWideZone: false,
+    hasDistanceSpine: true,
+    turnTransitionFeet: 120,
+    legs,
+    surface,
+    isOutdoor: true,
+    startZoneLength,
+    goalZoneStart,
+  };
+}
+
+const WORLD_1_PATH_SEGMENTS: readonly PathCourseSegment[] = WORLD_1_LEVEL_LINEUP
+  .filter((lvl) => lvl.arenaStyle === 'path-based' && lvl.levelNumber > 1)
+  .map((lvl) => buildWorld1PathCourseSegment(lvl.levelNumber, lvl.entryArea, lvl.name));
 
 export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
   // Story Book Course Graph (X-axis Eastbound, 50ft arena width with 15ft 3-lane track centered at Y=25)
@@ -386,13 +528,13 @@ export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
     isOutdoor: true,
   },
 
-  // Do You Remember This Arena (Eastbound 15,000ft total, 3 lanes x 5ft = 15ft centered at Y=200)
+  // Do You Remember This Arena (World 1, Level 1 — 15,000ft arc-distance spline spanning all 8 cardinals & 360 steering)
   {
     id: 'Do_You_Remember_This',
     courseId: 'Do_You_Remember_This',
     name: 'Do You Remember This Arena',
     steeringMode: 'AutoCompassStrafe',
-    turningMode: 'FourDirection',
+    turningMode: 'Full360',
     axis: 'X',
     bearingDeg: 90,
     direction: 'East',
@@ -405,11 +547,17 @@ export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
     laneWidthFeet: LANE_WIDTH_FEET,
     isTrackSegment: true,
     isWideZone: false,
+    hasDistanceSpine: true,
+    turnTransitionFeet: 120,
+    legs: DO_YOU_REMEMBER_THIS_LEGS,
     surface: 'Concrete',
     isOutdoor: true,
     startZoneLength: 750,
     goalZoneStart: 14250,
   },
+
+  // World 1 Odd Path-Based Arenas (Levels 3, 5, 7, ..., 19)
+  ...WORLD_1_PATH_SEGMENTS,
 
   // Soca Path (Northbound 10,000ft snaking course with 3 calibrated 5ft lanes around dynamic centerline)
   {
@@ -417,7 +565,7 @@ export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
     courseId: 'Soca_Path',
     name: 'Soca Path',
     steeringMode: 'AutoCompassStrafe',
-    turningMode: 'FourDirection',
+    turningMode: 'Full360',
     axis: 'Y',
     bearingDeg: 0,
     direction: 'North',
@@ -430,12 +578,13 @@ export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
     laneWidthFeet: LANE_WIDTH_FEET,
     isTrackSegment: true,
     isWideZone: false,
+    hasDistanceSpine: true,
     surface: 'Dirt',
     isOutdoor: true,
     dynamicCenterline: (y: number) => 150 + Math.sin(y / 300) * 80,
   },
 
-  // Elevated Path & Manor Side Paths (Northbound 3 lanes x 5ft = 15ft)
+  // Elevated Path & Manor Side Paths
   {
     id: 'ElevatedPath',
     courseId: 'Allisons_Paths',
@@ -546,15 +695,11 @@ export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
   }),
 ];
 
-/**
- * Monotonic StoryBook course segments for O(log N) binary interval search.
- */
 const STORYBOOK_MONOTONIC_SEGMENTS: readonly PathCourseSegment[] = COURSE_SEGMENTS.filter(
   (s) => s.courseId === 'PoodleRideStoryBook' && s.id !== 'PoodleRideStoryBookCourse'
 );
 
 export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
-  // Decision Zone -> Initial Path
   {
     fromArea: 'PoodleRideStoryBookDecisionZone',
     toArea: 'PoodleRideStoryBookInitialPath',
@@ -566,7 +711,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented East along the course path.',
     triggerCondition: (nextX) => nextX >= 48,
   },
-  // Initial Path -> Pink House / Decision Zone
   {
     fromArea: 'PoodleRideStoryBookInitialPath',
     toArea: 'PinkHouseFoyer',
@@ -589,7 +733,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West returning to the Decision Zone.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Pink House Foyer <-> Seg 1
   {
     fromArea: 'PinkHouseFoyer',
     toArea: 'PoodleRideStoryBookCourse1_Seg1',
@@ -599,7 +742,7 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     nextY: 25,
     gateMessage: 'You ride through the ornate North Gate at the East end of the foyer and enter the Story Book Adventure Course!',
     steeringMessage: 'Automatically oriented East along the course path.',
-    triggerCondition: () => false, // Handled by PinkHouseTransitions door threshold
+    triggerCondition: () => false,
   },
   {
     fromArea: 'PoodleRideStoryBookCourse1_Seg1',
@@ -612,7 +755,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West returning to Pink House Foyer.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Seg 1 <-> Break 1
   {
     fromArea: 'PoodleRideStoryBookCourse1_Seg1',
     toArea: 'PoodleRideStoryBookCourse1_Break1',
@@ -635,7 +777,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West along the course path.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Break 1 <-> Seg 2
   {
     fromArea: 'PoodleRideStoryBookCourse1_Break1',
     toArea: 'PoodleRideStoryBookCourse1_Seg2',
@@ -658,7 +799,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West along the course path.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Seg 2 <-> Break 2
   {
     fromArea: 'PoodleRideStoryBookCourse1_Seg2',
     toArea: 'PoodleRideStoryBookCourse1_Break2',
@@ -681,7 +821,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West along the course path.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Break 2 <-> Seg 3
   {
     fromArea: 'PoodleRideStoryBookCourse1_Break2',
     toArea: 'PoodleRideStoryBookCourse1_Seg3',
@@ -704,7 +843,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West along the course path.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Seg 3 <-> Break 3
   {
     fromArea: 'PoodleRideStoryBookCourse1_Seg3',
     toArea: 'PoodleRideStoryBookCourse1_Break3',
@@ -727,7 +865,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West along the course path.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Break 3 <-> Seg 4
   {
     fromArea: 'PoodleRideStoryBookCourse1_Break3',
     toArea: 'PoodleRideStoryBookCourse1_Seg4',
@@ -750,7 +887,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Automatically oriented West along the course path.',
     triggerCondition: (nextX) => nextX <= 1,
   },
-  // Seg 4 <-> GoalZone
   {
     fromArea: 'PoodleRideStoryBookCourse1_Seg4',
     toArea: 'PoodleRideStoryBookGoalZone',
@@ -773,7 +909,6 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: 'Facing West returning to course segment 4.',
     triggerCondition: (_nextX, nextY) => nextY >= 48,
   },
-  // GoalZone -> WandasWarpHouse
   {
     fromArea: 'PoodleRideStoryBookGoalZone',
     toArea: 'WandasWarpHouse',
@@ -786,17 +921,27 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     steeringMessage: "Facing South entering Wanda's Warp House.",
     triggerCondition: (_nextX, nextY) => nextY <= 5,
   },
-  // SelectorHouse <-> Do_You_Remember_This
   {
     fromArea: 'SelectorHouse',
     toArea: 'Do_You_Remember_This',
     bearingDeg: 90,
     direction: 'East',
-    nextX: 10,
+    nextX: 0,
     nextY: 200,
-    gateMessage: 'You step through the East Gate into the Do You Remember This arena!',
-    steeringMessage: 'Automatically oriented East along the 3-lane childhood arena path.',
+    gateMessage: 'You step through the East Gate into World 1, Level 1: Do You Remember This!',
+    steeringMessage: 'Automated 360-degree 8-cardinal steering active along the 15,000-foot track.',
     triggerCondition: () => false,
+  },
+  {
+    fromArea: 'Do_You_Remember_This',
+    toArea: 'World_1_Level_2',
+    bearingDeg: 0,
+    direction: 'North',
+    nextX: 400,
+    nextY: 24,
+    gateMessage: 'You pass through the Goal Gate of Do You Remember This! Advancing automatically to World 1, Level 2: Sunlit Courtyard Promenade.',
+    steeringMessage: 'Exploratory Arena mode active with Full 360 turning.',
+    triggerCondition: (_nextX, _nextY, _w, _h, s) => s !== undefined && s >= computeWorld1PathZoneMetrics(1).lengthFeet,
   },
   {
     fromArea: 'Do_You_Remember_This',
@@ -807,7 +952,7 @@ export const COURSE_TRANSITION_EDGES: readonly CourseEdgeTransition[] = [
     nextY: 1000,
     gateMessage: 'You exit the arena course and return to Selector House.',
     steeringMessage: 'Facing West returning to Selector House.',
-    triggerCondition: (nextX) => nextX <= 10,
+    triggerCondition: (_nextX, _nextY, _w, _h, s) => s !== undefined && s <= 0,
   },
 ];
 
@@ -845,6 +990,31 @@ export class CourseGraphEngine {
     return this.segmentMap.get(areaId)?.isTrackSegment ?? false;
   }
 
+  public static hasDistanceSpine(areaId: string): boolean {
+    if (isDeprecatedAdventurePathArea(areaId)) return false;
+    return Boolean(this.segmentMap.get(areaId)?.hasDistanceSpine);
+  }
+
+  public static getTrackLengthFeet(areaId: string): number | undefined {
+    return this.segmentMap.get(areaId)?.lengthFeet;
+  }
+
+  public static getZoneBounds(areaId: string): {
+    lengthFeet: number;
+    startZoneLength: number;
+    goalZoneStart: number;
+  } | null {
+    const seg = this.segmentMap.get(areaId);
+    if (!seg) return null;
+    const startZoneLength = seg.startZoneLength ?? Math.round(seg.lengthFeet * 0.05);
+    const goalZoneStart = seg.goalZoneStart ?? Math.max(startZoneLength, seg.lengthFeet - startZoneLength);
+    return {
+      lengthFeet: seg.lengthFeet,
+      startZoneLength,
+      goalZoneStart,
+    };
+  }
+
   public static isWideZone(areaId: string): boolean {
     return this.segmentMap.get(areaId)?.isWideZone ?? false;
   }
@@ -858,12 +1028,13 @@ export class CourseGraphEngine {
     nextX: number,
     nextY: number,
     width: number,
-    height: number
+    height: number,
+    pathDistanceFeet?: number
   ): CourseEdgeTransition | null {
     const edges = this.outgoingEdges.get(areaId);
     if (!edges) return null;
     for (const edge of edges) {
-      if (edge.triggerCondition(nextX, nextY, width, height)) {
+      if (edge.triggerCondition(nextX, nextY, width, height, pathDistanceFeet)) {
         return edge;
       }
     }
@@ -879,62 +1050,206 @@ export class CourseGraphEngine {
   }
 
   /**
-   * Resolves the exact 5ft-lane perpendicular world coordinate for a rider on an active path segment.
+   * Evaluates canonical centerline & 5ft-lane perpendicular world coordinates at arc-length s (feet).
+   * Pure distance-driven geometry with smooth 360-degree transitions at leg junctions.
    */
+  public static evaluatePointAtArcLength(
+    areaId: string,
+    s: number,
+    lane: PathLaneIndex = 0
+  ): EvaluatedPathPose {
+    const seg = this.segmentMap.get(areaId);
+    if (!seg) {
+      return {
+        s: Math.max(0, s),
+        x: s,
+        y: 0,
+        bearingDeg: 90,
+        tangentBearingDeg: 90,
+        direction: 'East',
+        legIndex: 0,
+        isTurningZone: false,
+      };
+    }
+
+    const clampedS = Math.max(0, Math.min(seg.lengthFeet, Number.isFinite(s) ? s : 0));
+    const laneOffset = getLaneCenterOffsetFeet(clampLaneIndex(lane));
+
+    // Snaking continuous Y-axis path (e.g., Soca_Path)
+    if (!seg.legs || seg.legs.length === 0) {
+      const centerX = seg.dynamicCenterline
+        ? seg.dynamicCenterline(seg.axis === 'Y' ? clampedS : seg.centerCoord)
+        : seg.axis === 'Y'
+        ? seg.centerCoord
+        : clampedS;
+      const centerY = seg.axis === 'X' ? seg.centerCoord : clampedS;
+      const baseBearing = seg.bearingDeg;
+      let tangentBearing = baseBearing;
+      if (seg.dynamicCenterline && seg.axis === 'Y') {
+        const eps = 1;
+        const dx = seg.dynamicCenterline(clampedS + eps) - seg.dynamicCenterline(clampedS - eps);
+        const dy = 2 * eps;
+        tangentBearing = normalizeDeg((Math.atan2(dx, dy) * 180) / Math.PI);
+      }
+      const rad = (tangentBearing * Math.PI) / 180;
+      const rightNx = Math.cos(rad);
+      const rightNy = -Math.sin(rad);
+      return {
+        s: clampedS,
+        x: centerX + rightNx * laneOffset,
+        y: centerY + rightNy * laneOffset,
+        bearingDeg: tangentBearing,
+        tangentBearingDeg: tangentBearing,
+        direction: bearingToDirection8(tangentBearing),
+        legIndex: 0,
+        isTurningZone: false,
+      };
+    }
+
+    // Piecewise multi-leg 8-cardinal spline with smooth C1 360-degree corner blending
+    const legs = seg.legs;
+    let legIdx = legs.length - 1;
+    for (let i = 0; i < legs.length; i++) {
+      if (clampedS <= legs[i].endS) {
+        legIdx = i;
+        break;
+      }
+    }
+    const leg = legs[legIdx];
+    const localS = clampedS - leg.startS;
+    const radLeg = (leg.bearingDeg * Math.PI) / 180;
+    const centerX = leg.startX + Math.sin(radLeg) * localS;
+    const centerY = leg.startY + Math.cos(radLeg) * localS;
+
+    const halfTurn = Math.max(20, Math.min(200, seg.turnTransitionFeet ?? 120));
+    let tangentBearing = leg.bearingDeg;
+    let isTurningZone = false;
+
+    // Check distance to junction at leg.startS (joining previous leg)
+    if (legIdx > 0 && localS < halfTurn) {
+      const prevLeg = legs[legIdx - 1];
+      const t = smoothstep01(0.5 + (localS / halfTurn) * 0.5);
+      tangentBearing = lerpAngleShortestArc(prevLeg.bearingDeg, leg.bearingDeg, t);
+      isTurningZone = true;
+    } else if (legIdx < legs.length - 1 && leg.endS - clampedS < halfTurn) {
+      const nextLeg = legs[legIdx + 1];
+      const distBeforeCorner = leg.endS - clampedS;
+      const t = smoothstep01(0.5 * (1 - distBeforeCorner / halfTurn));
+      tangentBearing = lerpAngleShortestArc(leg.bearingDeg, nextLeg.bearingDeg, t);
+      isTurningZone = true;
+    }
+
+    const radTangent = (tangentBearing * Math.PI) / 180;
+    // Perpendicular Right unit normal for screen/compass bearing theta (0=North(+Y), 90=East(+X))
+    const rightNx = Math.cos(radTangent);
+    const rightNy = -Math.sin(radTangent);
+
+    return {
+      s: clampedS,
+      x: centerX + rightNx * laneOffset,
+      y: centerY + rightNy * laneOffset,
+      bearingDeg: tangentBearing,
+      tangentBearingDeg: tangentBearing,
+      direction: bearingToDirection8(tangentBearing),
+      legIndex: legIdx,
+      isTurningZone,
+    };
+  }
+
+  /**
+   * Advances or reverses along a distance-spine track purely by arc distance s (feet),
+   * never modifying lateral X/Y directly.
+   */
+  public static advanceAlongPath(
+    areaId: string,
+    currentS: number,
+    deltaForwardFeet: number,
+    lane: PathLaneIndex
+  ): {
+    nextS: number;
+    rawNextS: number;
+    pose: EvaluatedPathPose;
+    reachedGoalGate: boolean;
+    reachedStartGate: boolean;
+  } {
+    const seg = this.segmentMap.get(areaId);
+    const maxS = seg?.lengthFeet ?? 15000;
+    const rawNextS = (Number.isFinite(currentS) ? currentS : 0) + deltaForwardFeet;
+    const reachedGoalGate = rawNextS >= maxS;
+    const reachedStartGate = rawNextS <= 0;
+    const nextS = Math.max(0, Math.min(maxS, rawNextS));
+    const pose = this.evaluatePointAtArcLength(areaId, nextS, lane);
+    return {
+      nextS,
+      rawNextS,
+      pose,
+      reachedGoalGate,
+      reachedStartGate,
+    };
+  }
+
   public static resolveLaneWorldCoordinates(
     areaId: string,
     gridX: number,
     gridY: number,
-    lane: PathLaneIndex
+    lane: PathLaneIndex,
+    pathDistanceFeet?: number
   ): { x: number; y: number } {
     const seg = this.segmentMap.get(areaId);
     if (!seg || !seg.isTrackSegment) {
       return { x: gridX, y: gridY };
     }
 
+    if (seg.hasDistanceSpine && pathDistanceFeet !== undefined) {
+      const pose = this.evaluatePointAtArcLength(areaId, pathDistanceFeet, lane);
+      return { x: pose.x, y: pose.y };
+    }
+
     const offsetFeet = getLaneCenterOffsetFeet(lane);
     if (seg.axis === 'X') {
-      // Eastbound (90 deg): perpendicular Right (+90 -> 180 deg = -Y), Left (-1) = +Y
       const centerlineY = seg.dynamicCenterline ? seg.dynamicCenterline(gridX) : seg.centerCoord;
-      const targetY = centerlineY - offsetFeet;
-      return { x: gridX, y: targetY };
+      return { x: gridX, y: centerlineY - offsetFeet };
     } else {
-      // Northbound (0 deg): perpendicular Right (+90 -> 90 deg = +X), Left (-1) = -X
       const centerlineX = seg.dynamicCenterline ? seg.dynamicCenterline(gridY) : seg.centerCoord;
-      const targetX = centerlineX + offsetFeet;
-      return { x: targetX, y: gridY };
+      return { x: centerlineX + offsetFeet, y: gridY };
     }
   }
 
-  /**
-   * Maps a relative left (-1) or right (+1) input press to the canonical 3-lane track index,
-   * accounting for whether the rider faces along or opposite the track's forward bearing.
-   */
   public static shiftLaneRelativeToHeading(
     areaId: string,
     currentLane: PathLaneIndex,
     inputDelta: -1 | 1,
-    riderRotationDeg: number
+    riderRotationDeg: number,
+    pathDistanceFeet?: number
   ): PathLaneIndex {
     const seg = this.segmentMap.get(areaId);
     if (!seg) return clampLaneIndex(currentLane + inputDelta);
 
-    const diffRad = ((riderRotationDeg - seg.bearingDeg) * Math.PI) / 180;
+    const localBearing =
+      seg.hasDistanceSpine && pathDistanceFeet !== undefined
+        ? this.evaluatePointAtArcLength(areaId, pathDistanceFeet, currentLane).tangentBearingDeg
+        : seg.bearingDeg;
+
+    const diffRad = ((riderRotationDeg - localBearing) * Math.PI) / 180;
     const alignmentSign = Math.cos(diffRad) >= 0 ? 1 : -1;
     return clampLaneIndex(currentLane + inputDelta * alignmentSign);
   }
 
-  /**
-   * Computes forward progress along the active course segment (feet) and remaining distance to end.
-   */
   public static getProgressAlongSegment(
     areaId: string,
     gridX: number,
-    gridY: number
+    gridY: number,
+    pathDistanceFeet?: number
   ): { forwardFeet: number; totalFeet: number; remainingFeet: number; percent: number } | null {
     const seg = this.segmentMap.get(areaId);
     if (!seg) return null;
-    const raw = seg.axis === 'X' ? gridX : gridY;
+
+    const raw = seg.hasDistanceSpine
+      ? (pathDistanceFeet ?? (seg.axis === 'X' ? gridX : gridY))
+      : seg.axis === 'X'
+      ? gridX
+      : gridY;
+
     const forwardFeet = Math.max(0, Math.min(seg.lengthFeet, raw));
     const remainingFeet = Math.max(0, seg.lengthFeet - forwardFeet);
     const percent = seg.lengthFeet > 0 ? (forwardFeet / seg.lengthFeet) * 100 : 0;

@@ -3,10 +3,10 @@
  *
  * Unified Forward Boundary, Doorway, Course Milestone, Obstacle & 3-Lane Telemetry Engine
  * for multi-tap distance inquiries (Cedella `a-a-a` & Arden Denis `u-u-u`).
+ * Uses 2D geometric RaycastingEngine + PlaceResolverGeneralEngine with zero 2000x2000 fallbacks.
  */
 
 import type { GameState } from '@/src/System/Engine/Core/Types/GameState';
-import { AREA_DIMENSIONS, GRID_SIZE } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import {
   getFloorFoyerSWRectangleDescription,
   getFloorFoyerNorthDoorsAhead,
@@ -20,6 +20,11 @@ import { getMeditationHallAhead, getLibraryAhead } from '@/src/Description_List/
 import { getPlaygroundAhead, getArcadeAhead } from '@/src/Description_List/Algorithms/A/ArcadeAlgorithms';
 import { getGymAhead } from '@/src/Description_List/Algorithms/G/GymAlgorithms';
 import {
+  SW_RECT_X_MAX,
+  SW_RECT_Y_MAX,
+  RAMP_Y_MAX,
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+import {
   CourseGraphEngine,
   LANE_WIDTH_FEET,
   PATH_LANE_COUNT,
@@ -27,7 +32,12 @@ import {
   laneToLabel,
   laneToNumber,
 } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import { RaycastingEngine } from '@/src/System/Engine/Mathematics/Geometry/Raycasting';
 import { formatDistance } from '../../Narration/Position';
+import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { castForwardSpatialRay } from './SpatialRayTargets';
+
+export * from './SpatialRayTargets';
 
 export interface ForwardNavigationTarget {
   aheadText: string;
@@ -37,25 +47,7 @@ export interface ForwardNavigationTarget {
   nearestDistanceFeet: number;
 }
 
-function computeForwardBoundaryPaces(state: GameState, width: number, height: number): number {
-  const { direction, gridX, gridY } = state;
-  if (direction === 'South') return Math.max(0, gridY);
-  if (direction === 'North') return Math.max(0, height - gridY);
-  if (direction === 'East') return Math.max(0, width - gridX);
-  if (direction === 'West') return Math.max(0, gridX);
-
-  const rad = (state.rotation * Math.PI) / 180;
-  const sinR = Math.sin(rad);
-  const cosR = Math.cos(rad);
-  const candidates: number[] = [];
-  if (sinR > 1e-4) candidates.push((width - gridX) / sinR);
-  if (sinR < -1e-4) candidates.push((0 - gridX) / sinR);
-  if (cosR > 1e-4) candidates.push((height - gridY) / cosR);
-  if (cosR < -1e-4) candidates.push((0 - gridY) / cosR);
-
-  const positive = candidates.filter((d) => d >= 0);
-  return positive.length > 0 ? Math.min(...positive) : 0;
-}
+const CARDINAL_DIRECTIONS = new Set(['North', 'South', 'East', 'West']);
 
 export function computeForwardNavigationTarget(state: GameState): ForwardNavigationTarget {
   const {
@@ -69,18 +61,31 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
     measurementSystem,
   } = state;
 
-  const currentDims = AREA_DIMENSIONS[area] || { width: GRID_SIZE, height: GRID_SIZE };
+  const placeMeta = PlaceResolverGeneralEngine.resolve(area);
+  const currentDims = { width: placeMeta.width, height: placeMeta.height };
   const isSky = level === 'Sky';
-  const paces = computeForwardBoundaryPaces(state, currentDims.width, currentDims.height);
+  const isCardinal = CARDINAL_DIRECTIONS.has(direction);
   const seg = CourseGraphEngine.getSegment(area);
+  const doorCenterX = Math.floor(currentDims.width / 2);
+  const foyerDoorHalf = 10;
+
+  const rayResult = castForwardSpatialRay(state, currentDims.width, currentDims.height);
+  const paces = rayResult.boundaryHit.distanceFeet;
+  const feature = rayResult.nearestFeatureHit;
 
   let aheadText = '';
 
-  // 1. Exploratory Manor Rooms & Exterior Preserved Doorway Algorithms
-  if (direction === 'South') {
+  // 1. Exploratory Manor Rooms & Exterior Preserved Doorway Algorithms (cardinal alignment)
+  // If a ray hits a barrier/mirror strictly closer than the room perimeter, surface it accurately
+  // so barriers, mirrors, doors, and outer walls are never mixed up.
+  if (feature && feature.kind === 'barrier' && feature.distanceFeet < Math.max(0, paces - 1)) {
+    aheadText = `A barrier (${feature.label}) is ${formatDistance(feature.distanceFeet, measurementSystem)} ahead.`;
+  } else if (feature && feature.kind === 'mirror' && feature.distanceFeet < Math.max(0, paces - 1)) {
+    aheadText = `The ${feature.label} is ${formatDistance(feature.distanceFeet, measurementSystem)} ahead.`;
+  } else if (isCardinal && direction === 'South') {
     if (area === 'Foyer') {
       aheadText =
-        gridX >= 990 && gridX <= 1010
+        gridX >= doorCenterX - foyerDoorHalf && gridX <= doorCenterX + foyerDoorHalf
           ? getFloorFoyerSouthArchwayAhead(paces)
           : getFoyerBoundaryAhead('South', paces);
     } else if (area === 'RuggedPlayField') {
@@ -100,7 +105,10 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
     } else if (area === 'Garden') {
       aheadText = `The 40-foot barrier is ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'FrontPorch') {
-      aheadText = `The house doors are ${formatDistance(paces, measurementSystem)} ahead.`;
+      aheadText =
+        feature && (feature.kind === 'door' || feature.kind === 'archway')
+          ? `The ${feature.label} is ${formatDistance(feature.distanceFeet, measurementSystem)} ahead.`
+          : `The house doors are ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'BackPorch') {
       aheadText = `The garden is ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'Sidewalk') {
@@ -108,13 +116,13 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
     } else if (area === 'Street') {
       aheadText = `The sidewalk is ${formatDistance(paces, measurementSystem)} ahead.`;
     }
-  } else if (direction === 'North') {
+  } else if (isCardinal && direction === 'North') {
     if (area === 'Foyer') {
       if (isSky) {
         aheadText = getFoyerBoundaryAhead('North', paces);
-      } else if (gridX >= 1 && gridX <= 20 && gridY < 1320) {
+      } else if (gridX >= 1 && gridX <= SW_RECT_X_MAX && gridY < SW_RECT_Y_MAX) {
         aheadText = getFloorFoyerSWRectangleDescription(gridX, gridY, paces);
-      } else if (gridX >= 990 && gridX <= 1010) {
+      } else if (gridX >= doorCenterX - foyerDoorHalf && gridX <= doorCenterX + foyerDoorHalf) {
         aheadText = getFloorFoyerNorthDoorsAhead(paces);
       } else {
         aheadText = getFoyerBoundaryAhead('North', paces);
@@ -134,17 +142,23 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
     } else if (area.includes('Gym')) {
       aheadText = getGymAhead(area, gridX, gridY, direction);
     } else if (area === 'Garden') {
-      aheadText = `The rainbow glass doors are ${formatDistance(paces, measurementSystem)} ahead.`;
+      aheadText =
+        feature && feature.kind === 'door'
+          ? `The rainbow glass doors are ${formatDistance(feature.distanceFeet, measurementSystem)} ahead.`
+          : `The North house wall is ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'FrontPorch') {
       aheadText = `The sidewalk is ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'BackPorch') {
-      aheadText = `The house doors are ${formatDistance(paces, measurementSystem)} ahead.`;
+      aheadText =
+        feature && feature.kind === 'door'
+          ? `The house doors are ${formatDistance(feature.distanceFeet, measurementSystem)} ahead.`
+          : `The North house wall is ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'Sidewalk') {
       aheadText = `The street is ${formatDistance(paces, measurementSystem)} ahead.`;
     } else if (area === 'Street') {
       aheadText = `The Adventure House is ${formatDistance(paces, measurementSystem)} ahead.`;
     }
-  } else if (direction === 'East') {
+  } else if (isCardinal && direction === 'East') {
     if (area === 'TheGrandPlayground') {
       aheadText = getPlaygroundAhead(gridX, gridY, direction, level);
     } else if (area === 'RuggedPlayField') {
@@ -156,7 +170,7 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
     } else if (area.includes('MeditationHallLibrary')) {
       aheadText = getLibraryAhead(gridX, gridY, direction);
     }
-  } else if (direction === 'West') {
+  } else if (isCardinal && direction === 'West') {
     if (area === 'TheGrandPlayground') {
       aheadText = getPlaygroundAhead(gridX, gridY, direction, level);
     } else if (area === 'RuggedPlayField') {
@@ -169,17 +183,31 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
       aheadText = getMeditationHallAhead(gridX, gridY, direction);
     } else if (area.includes('MeditationHallLibrary')) {
       aheadText = getLibraryAhead(gridX, gridY, direction);
-    } else if (area === 'Foyer' && gridY >= 1980 && gridY <= 2000) {
+    } else if (area === 'Foyer' && gridY >= RAMP_Y_MAX - 20 && gridY <= currentDims.height) {
       aheadText = getFloorFoyerWestArchwayAhead(paces);
     }
   }
 
   // 2. CourseGraph 3-Lane Track Milestone Distance (handles a-a-a & u-u-u cleanly on path courses)
   let progressMsg = '';
-  let nearestDistanceFeet = paces;
+  let nearestDistanceFeet = feature ? Math.min(paces, feature.distanceFeet) : paces;
 
-  if (seg && seg.isTrackSegment) {
-    const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY);
+  if (CourseGraphEngine.hasDistanceSpine(area)) {
+    const bounds = CourseGraphEngine.getZoneBounds(area);
+    const total = bounds?.lengthFeet ?? CourseGraphEngine.getTrackLengthFeet(area) ?? currentDims.height;
+    const startZoneLength = bounds?.startZoneLength ?? 0;
+    const goalZoneStart = bounds?.goalZoneStart ?? total;
+    const s = state.pathDistanceFeet ?? 0;
+    const milestoneDist = Math.max(0, total - s);
+    nearestDistanceFeet = milestoneDist;
+    aheadText = `The Goal Gate is ${formatDistance(milestoneDist, measurementSystem)} ahead along the track.`;
+    if (startZoneLength > 0 && s < startZoneLength) {
+      progressMsg = ` Main 3-lane track opens in ${formatDistance(startZoneLength - s, measurementSystem)}.`;
+    } else if (goalZoneStart < total && s < goalZoneStart) {
+      progressMsg = ` Goal zone is ${formatDistance(goalZoneStart - s, measurementSystem)} ahead.`;
+    }
+  } else if (seg && seg.isTrackSegment) {
+    const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY, state.pathDistanceFeet);
     if (progress) {
       const forwardFacingTrack =
         (seg.axis === 'X' && direction === 'East') ||
@@ -192,43 +220,84 @@ export function computeForwardNavigationTarget(state: GameState): ForwardNavigat
         aheadText = `The ${targetLabel} is ${formatDistance(milestoneDist, measurementSystem)} ahead.`;
       }
 
-      if (area === 'Do_You_Remember_This' && forwardFacingTrack && seg.goalZoneStart && seg.startZoneLength) {
-        if (gridX < seg.startZoneLength) {
-          const toTrack = seg.startZoneLength - gridX;
+      if (forwardFacingTrack && seg.goalZoneStart && seg.startZoneLength) {
+        const forwardPos = progress.forwardFeet;
+        if (forwardPos < seg.startZoneLength) {
+          const toTrack = seg.startZoneLength - forwardPos;
           progressMsg = ` Main 3-lane track opens in ${formatDistance(toTrack, measurementSystem)}.`;
-        } else if (gridX < seg.goalZoneStart) {
-          const toGoal = seg.goalZoneStart - gridX;
+        } else if (forwardPos < seg.goalZoneStart) {
+          const toGoal = seg.goalZoneStart - forwardPos;
           progressMsg = ` Goal zone is ${formatDistance(toGoal, measurementSystem)} ahead.`;
         }
       }
     }
   }
 
+  // 3. Dynamic Raycast Feature / Gate / Doorway / Wall Resolution (handles SelectorHouse, AIGeneratedLevel & Diagonal Rays)
   if (!aheadText) {
-    aheadText = `The ${direction} boundary is ${formatDistance(paces, measurementSystem)} ahead.`;
+    if (feature && feature.distanceFeet <= paces + 1) {
+      const article =
+        feature.kind === 'barrier' || feature.kind === 'obstacle' ? 'A' : 'The';
+      aheadText = `${article} ${feature.label} is ${formatDistance(feature.distanceFeet, measurementSystem)} ahead.`;
+    } else {
+      aheadText = `The ${rayResult.boundaryHit.label} is ${formatDistance(paces, measurementSystem)} ahead.`;
+    }
   }
 
-  // 3. Upcoming Obstacle Query along active track axis
-  const coordAlongTrack = seg?.axis === 'X' ? gridX : gridY;
-  const nextObstacle = (obstacles || []).find(
-    (o) => !o.isJumped && typeof o.distance === 'number' && o.distance > coordAlongTrack
-  );
+  // 4. Upcoming Obstacle Query (fixed for bidirectional travel + raycasted hotspots)
   let obstacleMsg = '';
-  if (nextObstacle) {
-    const obsDist = nextObstacle.distance - coordAlongTrack;
-    nearestDistanceFeet = Math.min(nearestDistanceFeet, obsDist);
-    obstacleMsg = ` Next ${nextObstacle.type} is ${formatDistance(obsDist, measurementSystem)} ahead.`;
+  if (CourseGraphEngine.hasDistanceSpine(area)) {
+    const s = state.pathDistanceFeet ?? 0;
+    const upcomingTrackObstacles = (obstacles || [])
+      .filter((o) => !o.isJumped && typeof o.distance === 'number' && o.distance > s)
+      .sort((a, b) => a.distance - b.distance);
+    const nextObstacle = upcomingTrackObstacles[0];
+    if (nextObstacle) {
+      const obsDist = nextObstacle.distance - s;
+      nearestDistanceFeet = Math.min(nearestDistanceFeet, obsDist);
+      obstacleMsg = ` Next ${nextObstacle.type} is ${formatDistance(obsDist, measurementSystem)} ahead.`;
+    }
+  } else {
+    const headingVec = RaycastingEngine.computeHeadingUnitVector(state.rotation, direction);
+    const coordAlongTrack = seg?.axis === 'X' ? gridX : gridY;
+    const facingPositiveAxis = seg?.axis === 'X' ? headingVec.x >= -1e-4 : headingVec.y >= -1e-4;
+
+    const upcomingTrackObstacles = (obstacles || [])
+      .filter((o) => {
+        if (o.isJumped || typeof o.distance !== 'number') return false;
+        return facingPositiveAxis ? o.distance > coordAlongTrack : o.distance < coordAlongTrack;
+      })
+      .sort((a, b) => Math.abs(a.distance - coordAlongTrack) - Math.abs(b.distance - coordAlongTrack));
+
+    const nextObstacle = upcomingTrackObstacles[0];
+    if (nextObstacle) {
+      const obsDist = Math.abs(nextObstacle.distance - coordAlongTrack);
+      nearestDistanceFeet = Math.min(nearestDistanceFeet, obsDist);
+      obstacleMsg = ` Next ${nextObstacle.type} is ${formatDistance(obsDist, measurementSystem)} ahead.`;
+    } else if (rayResult.nearestHotspotHit) {
+      const hs = rayResult.nearestHotspotHit;
+      nearestDistanceFeet = Math.min(nearestDistanceFeet, hs.distanceFeet);
+      obstacleMsg = ` Raycast detected ${hs.label} ${formatDistance(hs.distanceFeet, measurementSystem)} ahead.`;
+    } else if (feature && feature.kind === 'obstacle' && feature.distanceFeet < paces - 1) {
+      nearestDistanceFeet = Math.min(nearestDistanceFeet, feature.distanceFeet);
+      obstacleMsg = ` Obstacle ahead: ${feature.label} at ${formatDistance(feature.distanceFeet, measurementSystem)}.`;
+    }
   }
 
-  // 4. Calibrated 3-Lane (5 ft / lane) or General Strafing Telemetry
+  // 5. Calibrated Multi-Lane or General Strafing Telemetry (axis-aware for X vs Y tracks)
   let laneMsg = '';
-  if (CourseGraphEngine.isTrackSegment(area)) {
+  if (CourseGraphEngine.isTrackSegment(area) || placeMeta.isPathCourse) {
     const lane = clampLaneIndex(state.currentLane ?? 0);
-    laneMsg = ` Calibrated Path Position: Lane ${laneToNumber(lane)} of ${PATH_LANE_COUNT} (${laneToLabel(lane)}, ${formatDistance(LANE_WIDTH_FEET, measurementSystem)} wide).`;
+    const laneCount = placeMeta.laneCount > 0 ? placeMeta.laneCount : (seg?.laneCount || PATH_LANE_COUNT);
+    const laneWidth = placeMeta.laneWidthFeet > 0 ? placeMeta.laneWidthFeet : (seg?.laneWidthFeet || LANE_WIDTH_FEET);
+    laneMsg = ` Calibrated Path Position: Lane ${laneToNumber(lane)} of ${laneCount} (${laneToLabel(lane)}, ${formatDistance(laneWidth, measurementSystem)} wide).`;
   } else if (isStrafingEnabled) {
-    const centerX = currentDims.width / 2;
-    const offset = Math.round(gridX - centerX);
-    const side = offset < 0 ? 'West' : offset > 0 ? 'East' : 'Center';
+    const useYAxis = seg?.axis === 'X';
+    const center = seg?.centerCoord ?? (useYAxis ? currentDims.height / 2 : currentDims.width / 2);
+    const offset = Math.round((useYAxis ? gridY : gridX) - center);
+    const side = useYAxis
+      ? (offset < 0 ? 'South' : offset > 0 ? 'North' : 'Center')
+      : (offset < 0 ? 'West' : offset > 0 ? 'East' : 'Center');
     laneMsg = ` Strafing Position: ${formatDistance(Math.abs(offset), measurementSystem)} ${side} of the center.`;
   }
 

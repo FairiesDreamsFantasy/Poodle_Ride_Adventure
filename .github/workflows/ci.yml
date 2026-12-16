@@ -40,5 +40,23 @@ jobs:
       - name: 🔍 Typecheck Source Code
         run: npm run lint
 
+      - name: 🔧 Setup Polyglot Compilers (C, C++, C#, Rust, Go, Python, WASM)
+        run: |
+          sudo apt-get update -qq
+          PACKAGES=""
+          command -v gcc >/dev/null 2>&1 || PACKAGES="$PACKAGES gcc"
+          command -v g++ >/dev/null 2>&1 || PACKAGES="$PACKAGES g++"
+          command -v python3 >/dev/null 2>&1 || PACKAGES="$PACKAGES python3"
+          command -v rustc >/dev/null 2>&1 || PACKAGES="$PACKAGES rustc"
+          command -v go >/dev/null 2>&1 || PACKAGES="$PACKAGES golang-go"
+          command -v wat2wasm >/dev/null 2>&1 || PACKAGES="$PACKAGES wabt"
+          command -v dotnet >/dev/null 2>&1 || PACKAGES="$PACKAGES dotnet-sdk-8.0"
+          if [ -n "$PACKAGES" ]; then
+            sudo apt-get install -y --no-install-recommends $PACKAGES
+          fi
+
       - name: 🏗️ Verify Production Bundle Build
         run: npm run build
+
+      - name: ⚙️ Strict Compile Polyglot Assets (All Languages)
+        run: node scripts/compile_polyglot_assets.mjs --strict
