@@ -99,3 +99,11 @@
 - **Per-Directory `README.md` Inventory (13 Directories)**:
   - Added detailed `README.md` documentation across `Accessibility/`, `Key_Taps/`, `Key_Taps/Forward_Obstacle/`, `Radar/`, `Narration/`, `Narration/Arena/`, `Narration/Position/`, `Narration/Animal/`, `Narration/Animal/Poodle/{Crafted,Classic}/`, `Narration/Rider/`, and `Narration/Welcome_Message/`.
   - Catalogs all TypeScript modules, exported classes/functions, TTS narration formats, multi-tap (`a-a`, `a-a-a`, `u-u`, `u-u-u`, `R`, `Shift-R`) callers, polyglot companion files, and `AGENTS.md` protection scopes without modifying any protected runtime logic.
+
+# 61. Unobstructed Level Paths, Scenery Bushes & Preserved Jumping System (`ObstacleManager.ts`)
+- **All-Levels Jumpable Obstacle Spawning Paused (`JUMPABLE_OBSTACLE_SPAWNING_ENABLED = false`)**:
+  - `src/System/Building_Blocks/Obstacles/ObstacleManager.ts` returns `[]` from `generateObstacles` across all levels (including World 1 arena-based courses East of `SelectorHouse`—`Do_You_Remember_This` and `World_1_Level_2`..`20`—as well as `Soca_Path` and legacy courses) so paths stay uncluttered until the future obstacle-jumping system is perfected.
+- **Bushes Preserved Strictly as Scenery**:
+  - Roadside decorative bushes in `src/World/1/Levels/Renderer/index.tsx` and wind-in-bushes ambience (`path_wind_bushes`) in `src/System/Engine/Scientific_Imports/A/Ambient.ts` remain non-blocking scenery and atmosphere, never jumpable path obstacles.
+- **Jumping & Obstacle Functions Intact**:
+  - `executePoodleJump` (`src/System/AI/In-Game/Category/UI/Play_Area/Actions/JumpAction.ts`), `checkObstacleCollision`, `getObstacleBeepInterval`, scoring helpers, and movement/loop hooks remain preserved and ready for future obstacle implementation.

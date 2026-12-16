@@ -71,3 +71,9 @@
 
 ## 31. Accessibility AI `README.md` Tracking Suite (`System/AI/In-Game/Category/Accessibility/`)
 - **Full 13-Folder Documentation Coverage**: Added `README.md` tracking code inventories, narration compilers, raycasting/radar engines, key triggers (`a-a`, `a-a-a`, `u-u`, `u-u-u`, `R`, `Shift-R`), and caller maps across `Accessibility/`, `Key_Taps/`, `Key_Taps/Forward_Obstacle/`, `Radar/`, `Narration/`, `Narration/Arena/`, `Narration/Position/`, `Narration/Animal/`, `Narration/Animal/Poodle/`, `Narration/Animal/Poodle/Classic/`, `Narration/Animal/Poodle/Crafted/`, `Narration/Rider/`, and `Narration/Welcome_Message/`.
+
+
+## 32. Unobstructed Level Paths, Scenery Bushes & Preserved Jumping System
+- **Zero Jumpable Obstacle Spawning Across All Levels**: `src/System/Building_Blocks/Obstacles/ObstacleManager.ts` sets `JUMPABLE_OBSTACLE_SPAWNING_ENABLED = false`, returning `[]` from `generateObstacles` for all levels (World 1 Arena Mode East of `SelectorHouse`—`Do_You_Remember_This`, `World_1_Level_2`..`20`—plus `Soca_Path` and legacy courses) while arenas are planned offline.
+- **Bushes Are Always Scenery**: Roadside decorative bushes (`World/1/Levels/Renderer/index.tsx`) and `path_wind_bushes` ambience (`Ambient.ts`) remain strictly non-blocking scenery/atmosphere, and future `hasDistanceSpine` obstacle generation excludes `Bush` obstacles.
+- **Jumping & Obstacle Functions Intact**: `JumpAction.ts` (`executePoodleJump`), standing/running jumps, elevator button interaction, `checkObstacleCollision`, `getObstacleBeepInterval`, and all movement/audio hooks remain fully operational.
