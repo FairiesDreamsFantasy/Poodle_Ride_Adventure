@@ -20,32 +20,40 @@ import { SmartArenaOfflineGenerator } from './Offline';
 import { SmartArenaRamDisk } from './RamDisk';
 import { GeminiLocalArenaStore } from './LocalArenaStoreBridge';
 import { buildPredictableArenaName } from './Naming';
+import { GeminiBuildingBlockWorldGenerator, GeminiBuildingBlockValidator } from '../Components/Building_Blocks';
+import { MeaningfulNamerEngine, MemoryGuardEngine, ProceduralMathEngine } from '../Paradigms';
+import {
+  GeminiCodeLearningCache,
+  PolyglotWasmKernel,
+  RustSafeMath,
+} from '../Computer_Science';
 
 export class SmartArenaAIgenerator {
   public static activateArenaForGameplay(
     arena: SmartArenaConfig,
     targetAreaId: string = 'AIGeneratedLevel'
   ): SmartArenaConfig {
+    MemoryGuardEngine.enforceSafety();
     SmartArenaRamDisk.put(arena);
-    const primarySector = arena.sectors[0];
-    if (primarySector) {
+    arena.sectors.forEach((sector, idx) => {
+      const regId = idx === 0 ? targetAreaId : (sector.placeId || `ai_gen_sector_${arena.id}_${idx + 1}`);
       PlaceResolverGeneralEngine.registerDynamicPlace({
-        id: targetAreaId,
-        name: primarySector.name,
-        width: primarySector.widthFeet,
-        height: primarySector.lengthFeet,
-        material: primarySector.material,
-        isOutdoor: primarySector.isOutdoor,
+        id: regId,
+        name: sector.name,
+        width: sector.widthFeet,
+        height: sector.lengthFeet,
+        material: sector.material,
+        isOutdoor: sector.isOutdoor,
       });
 
-      SurfaceResolverEngine.registerDynamicArenaSurface(targetAreaId, {
-        areaId: targetAreaId,
-        primarySurfaceId: primarySector.primarySurfaceId,
-        substrateSurfaceId: primarySector.substrateSurfaceId,
-        substrateCoupling: primarySector.substrateCoupling,
-        isOutdoor: primarySector.isOutdoor,
+      SurfaceResolverEngine.registerDynamicArenaSurface(regId, {
+        areaId: regId,
+        primarySurfaceId: sector.primarySurfaceId,
+        substrateSurfaceId: sector.substrateSurfaceId,
+        substrateCoupling: sector.substrateCoupling,
+        isOutdoor: sector.isOutdoor,
       });
-    }
+    });
     return arena;
   }
 
@@ -81,6 +89,14 @@ export class SmartArenaAIgenerator {
     return combined;
   }
 
+  public static getComputerScienceReport() {
+    return {
+      memoryAudit: MemoryGuardEngine.runPolyglotMemoryAudit(),
+      polyglotDiagnostic: PolyglotWasmKernel.runSelfDiagnostic(),
+      learnedPatternCount: GeminiCodeLearningCache.loadPatterns().length,
+    };
+  }
+
   public static async generateArena(
     arenaId: number,
     options?: {
@@ -94,6 +110,7 @@ export class SmartArenaAIgenerator {
   ): Promise<SmartArenaConfig> {
     const startedAt = Date.now();
     const model = GEMINI_MODELS.BASIC_TEXT;
+    void PolyglotWasmKernel.warmWasmMicroKernel();
 
     if (!options?.forceRegenerate) {
       const ramHit = SmartArenaRamDisk.get(arenaId);
@@ -115,6 +132,8 @@ export class SmartArenaAIgenerator {
       throw new Error(preCheck.reason || `Zion Safeguard blocked arena prompt (${preCheck.category}).`);
     }
 
+    const learnedContext = GeminiCodeLearningCache.buildLearnedContext(promptText);
+
     options?.onProgress?.(25, 'Synthesizing Poodle Arena via Gemini...', {
       phase: 'connecting',
       elapsedMs: Date.now() - startedAt,
@@ -130,7 +149,7 @@ export class SmartArenaAIgenerator {
       '';
 
     const systemInstruction =
-      'You are an artistic world designer for Poodle Ride Adventure (family-friendly game). Strictly zero sex, erotica, pornography, or fetishism. Respond ONLY with valid JSON containing keys: name, theme, widthFeet (between 800 and 3200, never 2000x2000), lengthFeet (between 800 and 3600), skyColor (hex), horizonColor (hex), scenery (array of 3 wholesome strings), longDescription (2 kid-safe architectural/acoustic sentences).';
+      'You are an artistic world designer for Poodle Ride Adventure (family-friendly game). Strictly zero sex, erotica, pornography, or fetishism. Respond ONLY with valid JSON containing keys: name (poetic architectural sanctuary name, never generic "AI-Generated Arena"), theme, renderStyle (one of Simulated_3-D, 2-D, 3-D, Pixelated, Hybrid), widthFeet (between 800 and 3200, never 2000x2000), lengthFeet (between 800 and 3600), skyColor (hex), horizonColor (hex), scenery (array of 3 wholesome strings), longDescription (2 kid-safe architectural/acoustic sentences).';
 
     const res = await fetch(GEMINI_CLIENT_DEFAULTS.generateEndpoint, {
       method: 'POST',
@@ -140,7 +159,7 @@ export class SmartArenaAIgenerator {
       },
       body: JSON.stringify({
         model,
-        prompt: `Create an original arena inspired by "${baseTemplate.name}" (${baseTemplate.category}/${baseTemplate.subcategory}, surface: ${baseTemplate.surfaceType}, movement: ${baseTemplate.movementMode}). User direction: ${promptText}`,
+        prompt: `Create an original arena inspired by "${baseTemplate.name}" (${baseTemplate.category}/${baseTemplate.subcategory}, surface: ${baseTemplate.surfaceType}, movement: ${baseTemplate.movementMode}). User direction: ${promptText}. ${learnedContext.summaryInstruction}`,
         systemInstruction,
         responseMimeType: 'application/json',
         thinkingLevel: 'LOW',
@@ -175,45 +194,67 @@ export class SmartArenaAIgenerator {
       throw new Error('Gemini returned malformed JSON for Smart Arena blueprint.');
     }
 
-    const arena = SmartArenaOfflineGenerator.generateFromTemplate(arenaId, baseTemplate, {
-      placeId: 'AIGeneratedLevel',
-      isAIGenerated: true,
-    });
+    const seedTitle = typeof parsed.name === 'string' && MeaningfulNamerEngine.isMeaningfulName(parsed.name)
+      ? parsed.name.trim()
+      : MeaningfulNamerEngine.generateTitle(arenaId, options?.customThemePrompt || baseTemplate.name).fullName;
 
-    const rawW = Number(parsed.widthFeet);
-    const rawH = Number(parsed.lengthFeet);
-    const widthFeet = Number.isFinite(rawW) && rawW >= 40 && rawW <= 6400 ? Math.round(rawW) : baseTemplate.dimensions.width;
-    const lengthFeet = Number.isFinite(rawH) && rawH >= 40 && rawH <= 8000 ? Math.round(rawH) : baseTemplate.dimensions.height;
+    const manifest = GeminiBuildingBlockWorldGenerator.preGenerateWorld(arenaId, seedTitle);
+    const validation = GeminiBuildingBlockValidator.validateManifest(manifest);
+    if (!validation.valid) {
+      console.warn('[SmartArenaAIgenerator] Manifest repairs triggered:', validation.errors);
+    }
 
-    const cleanName = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : arena.name;
-    arena.name = cleanName;
-    arena.predictableName = buildPredictableArenaName(arenaId, cleanName);
+    const arena = GeminiBuildingBlockWorldGenerator.manifestToSmartArena(manifest, arenaId);
+
+    const wResult = RustSafeMath.checkedFinite(Number(parsed.widthFeet), 40, 6400, 'widthFeet');
+    const lResult = RustSafeMath.checkedFinite(Number(parsed.lengthFeet), 40, 8000, 'lengthFeet');
+    const widthFeet = wResult.ok ? Math.round(wResult.value) : baseTemplate.dimensions.width;
+    const lengthFeet = lResult.ok ? Math.round(lResult.value) : baseTemplate.dimensions.height;
+
+    const parsedRenderStyleRaw = typeof parsed.renderStyle === 'string' ? parsed.renderStyle.trim() : '';
+    const resolvedStyle =
+      parsedRenderStyleRaw === 'Simulated_3-D' ||
+      parsedRenderStyleRaw === '2-D' ||
+      parsedRenderStyleRaw === '3-D' ||
+      parsedRenderStyleRaw === 'Pixelated' ||
+      parsedRenderStyleRaw === 'Hybrid'
+        ? parsedRenderStyleRaw
+        : ProceduralMathEngine.mapProceduralToTemplateRenderStyle(
+            ProceduralMathEngine.resolveProceduralRenderStyle(arenaId, promptText)
+          );
+
+    arena.name = seedTitle;
+    arena.predictableName = buildPredictableArenaName(arenaId, seedTitle);
     arena.theme = typeof parsed.theme === 'string' && parsed.theme.trim() ? parsed.theme.trim() : arena.theme;
 
-    arena.sectors[0] = {
-      ...arena.sectors[0],
-      name: cleanName,
-      widthFeet: baseTemplate.movementMode === 'Path' ? baseTemplate.dimensions.width : widthFeet,
-      lengthFeet,
-      longDescription:
-        typeof parsed.longDescription === 'string' && parsed.longDescription.trim()
-          ? parsed.longDescription.trim()
-          : arena.sectors[0].longDescription,
-      visuals: {
-        ...arena.sectors[0].visuals,
-        skyColor:
-          typeof parsed.skyColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(parsed.skyColor)
-            ? parsed.skyColor
-            : arena.sectors[0].visuals.skyColor,
-        horizonColor:
-          typeof parsed.horizonColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(parsed.horizonColor)
-            ? parsed.horizonColor
-            : arena.sectors[0].visuals.horizonColor,
-        scenery: Array.isArray(parsed.scenery) && parsed.scenery.length > 0 ? parsed.scenery.slice(0, 6).map(String) : arena.sectors[0].visuals.scenery,
-        isGeminiSky: true,
-      },
-    };
+    if (arena.sectors[0]) {
+      arena.sectors[0] = {
+        ...arena.sectors[0],
+        name: seedTitle,
+        renderStyle: resolvedStyle,
+        widthFeet: baseTemplate.movementMode === 'Path' ? baseTemplate.dimensions.width : widthFeet,
+        lengthFeet,
+        longDescription:
+          typeof parsed.longDescription === 'string' && parsed.longDescription.trim()
+            ? parsed.longDescription.trim()
+            : arena.sectors[0].longDescription,
+        visuals: {
+          ...arena.sectors[0].visuals,
+          skyColor:
+            typeof parsed.skyColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(parsed.skyColor)
+              ? parsed.skyColor
+              : arena.sectors[0].visuals.skyColor,
+          horizonColor:
+            typeof parsed.horizonColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(parsed.horizonColor)
+              ? parsed.horizonColor
+              : arena.sectors[0].visuals.horizonColor,
+          scenery: Array.isArray(parsed.scenery) && parsed.scenery.length > 0 ? parsed.scenery.slice(0, 6).map(String) : arena.sectors[0].visuals.scenery,
+          isGeminiSky: true,
+        },
+      };
+    }
 
+    GeminiCodeLearningCache.recordGeneratedArena(arena, 1.0, 0.96);
     this.activateArenaForGameplay(arena);
     GeminiLocalArenaStore.saveArena(arena, Boolean(options?.saveLocal));
 

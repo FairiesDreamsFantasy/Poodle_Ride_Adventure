@@ -16,6 +16,7 @@ export interface MovementUpdate {
   rotation: number;
   direction: Direction;
   strafeSpeed: number;
+  pathDistanceFeet?: number;
   currentLane?: PathLaneIndex;
   laneVisualOffset?: number;
   announcement?: string;
@@ -50,6 +51,7 @@ export const calculateMovement = (
   const isShift = keysPressed.has('ShiftLeft') || keysPressed.has('ShiftRight');
 
   const isTrackSegment = CourseGraphEngine.isTrackSegment(state.area);
+  const hasDistanceSpine = CourseGraphEngine.hasDistanceSpine(state.area);
 
   // Numpad Joystick Logic (Cedella Layout)
   let joystickAngle: number | null = null;
@@ -165,7 +167,13 @@ export const calculateMovement = (
     if ((isLeft || isRight) && now - lastRotateTime > 260) {
       const delta: -1 | 1 = isLeft ? -1 : 1;
       const shifted = isTrackSegment
-        ? CourseGraphEngine.shiftLaneRelativeToHeading(state.area, nextLane, delta, newRotation)
+        ? CourseGraphEngine.shiftLaneRelativeToHeading(
+            state.area,
+            nextLane,
+            delta,
+            newRotation,
+            state.pathDistanceFeet
+          )
         : clampLaneIndex(nextLane + delta);
 
       if (shifted !== nextLane) {
@@ -228,7 +236,48 @@ export const calculateMovement = (
     }
   }
 
-  // Determine canonical compass direction label
+  let nextX = state.gridX;
+  let nextY = state.gridY;
+  let nextPathDistanceFeet = state.pathDistanceFeet;
+  let currentDir: Direction = state.direction;
+
+  if (hasDistanceSpine) {
+    // Pure Arc-Distance Kinematics with Automated 8-Cardinal & 360-Degree Steering
+    const travelAngle = joystickAngle !== null ? joystickAngle : newRotation;
+    const alignCos = joystickAngle !== null
+      ? Math.cos(((travelAngle - newRotation) * Math.PI) / 180)
+      : 1;
+    const forwardDelta = newSpeed * alignCos * dt;
+    const currentS = state.pathDistanceFeet ?? 0;
+
+    const adv = CourseGraphEngine.advanceAlongPath(state.area, currentS, forwardDelta, nextLane);
+    nextPathDistanceFeet = adv.rawNextS;
+    nextX = adv.pose.x;
+    nextY = adv.pose.y;
+    newRotation = adv.pose.bearingDeg;
+    currentDir = adv.pose.direction;
+
+    if (currentDir !== state.direction && !announcement) {
+      announcement = state.notifications.truncateTurning
+        ? currentDir
+        : `Steering ${currentDir}`;
+    }
+
+    return {
+      gridX: nextX,
+      gridY: nextY,
+      speed: newSpeed,
+      rotation: newRotation,
+      direction: currentDir,
+      strafeSpeed,
+      pathDistanceFeet: nextPathDistanceFeet,
+      currentLane: nextLane,
+      laneVisualOffset,
+      announcement,
+    };
+  }
+
+  // Canonical compass direction label for non-spine areas
   const normalized = ((newRotation % 360) + 360) % 360;
   const prevNormalized = ((state.rotation % 360) + 360) % 360;
 
@@ -251,7 +300,7 @@ export const calculateMovement = (
     announcement = state.notifications.truncateTurning ? match.label : `Facing ${match.label}`;
   }
 
-  let currentDir: Direction = 'North';
+  currentDir = 'North';
   if (normalized >= 22.5 && normalized < 67.5) currentDir = 'Northeast';
   else if (normalized >= 67.5 && normalized < 112.5) currentDir = 'East';
   else if (normalized >= 112.5 && normalized < 157.5) currentDir = 'Southeast';
@@ -266,8 +315,8 @@ export const calculateMovement = (
   const dx = newSpeed * Math.sin(moveAngleRad) * dt;
   const dy = newSpeed * Math.cos(moveAngleRad) * dt;
 
-  let nextX = state.gridX + dx;
-  let nextY = state.gridY + dy;
+  nextX = state.gridX + dx;
+  nextY = state.gridY + dy;
 
   // Smooth lateral interpolation toward calibrated 5ft lane center on 3-lane tracks
   if (isTrackSegment) {
@@ -304,6 +353,7 @@ export const calculateMovement = (
     rotation: newRotation,
     direction: currentDir,
     strafeSpeed,
+    pathDistanceFeet: nextPathDistanceFeet,
     currentLane: nextLane,
     laneVisualOffset,
     announcement,

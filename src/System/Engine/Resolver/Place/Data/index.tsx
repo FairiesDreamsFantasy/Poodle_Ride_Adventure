@@ -7,7 +7,7 @@
  */
 
 import { ArenaRegistryConfig, AreaRegistryDefinition } from '@/src/System/Registry/AI/In-Game/Category/Arena';
-import { AREA_BGM_PROFILES, BGMTrackProfile } from '@/src/System/AI/In-Game/Category/Sound/BGM/General/BGMEngine';
+import { BGMTrackProfile, resolveBGMProfileForArea } from '@/src/System/AI/In-Game/Category/Sound/BGM/General/BGMEngine';
 import {
   CourseGraphEngine,
   CourseSteeringMode,
@@ -43,6 +43,8 @@ function resolveDefaultTurningMode(areaId: string, steeringMode: CourseSteeringM
     return 'FourDirection';
   }
   if (
+    areaId.startsWith('World_1_Level_') ||
+    areaId === 'Do_You_Remember_This' ||
     areaId.includes('StoryBookCourse') ||
     areaId.includes('StoryBookDecision') ||
     areaId.includes('StoryBookInitialPath') ||
@@ -65,11 +67,7 @@ export function buildPlaceEntry(def: AreaRegistryDefinition): ResolvedPlaceMetad
     ? 'Exploratory'
     : 'Exploratory';
 
-  const bgmProfile =
-    AREA_BGM_PROFILES[def.id] ||
-    (def.id.includes('StoryBook')
-      ? AREA_BGM_PROFILES['PoodleRideStoryBookCourse1_Seg1']
-      : AREA_BGM_PROFILES['Foyer']);
+  const bgmProfile = resolveBGMProfileForArea(def.id);
 
   return {
     id: def.id,

@@ -193,4 +193,7 @@ export interface GameState {
   poodleRotation?: number;
   poodleSpeed?: number;
   announceDegreeAngleWithinPosition?: boolean;
+  pathDistanceFeet?: number;
+  currentWorldNumber?: number;
+  currentWorldLevel?: number;
 }

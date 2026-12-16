@@ -7,6 +7,8 @@
  * to physical flooring materials and acoustic substrates.
  */
 
+import { WORLD_1_ARENA_BLUEPRINTS } from '@/src/World/1/Progression';
+
 export type SurfaceShapeSpec =
   | { kind: 'rect'; xMin: number; xMax: number; yMin: number; yMax: number }
   | { kind: 'circle'; centerX: number; centerY: number; radius: number }
@@ -352,4 +354,22 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   PinkHouseDiningRoom: { areaId: 'PinkHouseDiningRoom', primarySurfaceId: 'hardwood', isOutdoor: false },
   PinkHouseKitchen: { areaId: 'PinkHouseKitchen', primarySurfaceId: 'stone', isOutdoor: false },
   PoodleRideStoryBookDecisionZone: { areaId: 'PoodleRideStoryBookDecisionZone', primarySurfaceId: 'hardwood', isOutdoor: false },
+
+  // World 1 Levels 2-20 (Dynamically derived from WORLD_1_ARENA_BLUEPRINTS - Zero Hardcoding)
+  ...Object.fromEntries(
+    WORLD_1_ARENA_BLUEPRINTS.filter((bp) => bp.areaId !== 'Do_You_Remember_This').map((bp) => [
+      bp.areaId,
+      {
+        areaId: bp.areaId,
+        primarySurfaceId: bp.surfaceId,
+        substrateSurfaceId: bp.isOutdoor
+          ? bp.surfaceId === 'grass' || bp.surfaceId === 'dirt'
+            ? 'soil'
+            : 'concrete'
+          : 'stone',
+        substrateCoupling: bp.surfaceId === 'grass' || bp.surfaceId === 'dirt' ? 0.24 : 0.16,
+        isOutdoor: bp.isOutdoor,
+      } satisfies AreaSurfaceBlueprint,
+    ])
+  ),
 };

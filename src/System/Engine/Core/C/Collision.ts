@@ -46,6 +46,8 @@ import { handleLevel0ExternalCollision } from '@/src/Main_Game/World/0/Levels/Le
 import { handleWandaCollision } from '@/src/Warp_Houses/Wandas_Warp_House/WandaCollision';
 import { handleMariaCollision } from '@/src/Warp_Houses/Marias_Warp_Castle/MariaCollision';
 import { handleTransitions } from '@/src/System/Engine/Science/Graphical_Renderer/T';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
+import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 
 export interface CollisionResult {
   isBlocked: boolean;
@@ -63,6 +65,8 @@ export interface CollisionResult {
   nextX: number;
   nextY: number;
   nextDirection?: Direction;
+  nextPathDistanceFeet?: number;
+  nextRotation?: number;
   isLevelComplete?: boolean;
 }
 
@@ -90,6 +94,8 @@ export const checkCollision = (
   let barkCount = 0;
   let barkArea: string | undefined = undefined;
   let nextDirection: Direction | undefined = undefined;
+  let nextPathDistanceFeet: number | undefined = undefined;
+  let nextRotation: number | undefined = undefined;
 
   const currentAreaMetrics = formulateAreaMetrics(area);
   const currentDims = { width: currentAreaMetrics.width, height: currentAreaMetrics.height };
@@ -170,6 +176,8 @@ export const checkCollision = (
   isRampStep = transitionResult.isRampStep;
   isDescending = transitionResult.isDescending;
   nextDirection = transitionResult.nextDirection;
+  nextPathDistanceFeet = transitionResult.nextPathDistanceFeet;
+  nextRotation = transitionResult.nextRotation;
   isLevelComplete = transitionResult.isLevelComplete || false;
 
   // Elegant Bark Sequence Logic (Additional checks)
@@ -433,6 +441,34 @@ export const checkCollision = (
       const barnResult = handleBarnCollision(area, nextX, nextY, state);
       isBlocked = barnResult.isBlocked || false;
       wallDesc = barnResult.wallDesc || "";
+    } else if ((area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) && nextArea === area) {
+      const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
+      const clearance = WALL_CLEARANCE_FEET;
+      if (geom) {
+        for (const slab of geom.interiorWalls) {
+          if (
+            nextX >= slab.xMin - clearance &&
+            nextX <= slab.xMax + clearance &&
+            nextY >= slab.yMin - clearance &&
+            nextY <= slab.yMax + clearance
+          ) {
+            isBlocked = true;
+            wallDesc = `You encounter ${slab.description} inside ${geom.sector.name}.`;
+            break;
+          }
+        }
+      }
+      if (!isBlocked && (nextX < 0 || nextX > currentDims.width || nextY < 0 || nextY > currentDims.height)) {
+        isBlocked = true;
+        const sectorLabel = geom?.sector.name || area;
+        const hasSouthPortal = Boolean(geom?.portals.some((p) => p.direction === 'South'));
+        if (nextY >= currentDims.height) wallDesc = `You have reached the North wall of ${sectorLabel}.`;
+        else if (nextY <= 0) wallDesc = !hasSouthPortal
+          ? `The solid South perimeter wall of ${sectorLabel} has no South exit.`
+          : `You have reached the South wall of ${sectorLabel}.`;
+        else if (nextX >= currentDims.width) wallDesc = `You have reached the East wall of ${sectorLabel}.`;
+        else if (nextX <= 0) wallDesc = `You have reached the West wall of ${sectorLabel}.`;
+      }
     } else if (nextArea === area && nextDoorwayStep === 0) {
       // Default boundary check for all other areas (only if not in transition)
       if (nextX < 0 || nextX > currentDims.width || nextY < 0 || nextY > currentDims.height) {
@@ -448,7 +484,8 @@ export const checkCollision = (
   }
 
   // Final Boundary Capping (Accuracy Refinement: Wall Clearance)
-  if (nextArea === area && nextDoorwayStep === 0) {
+  // Distance-spine path arenas follow piecewise splines and do not use rectangular perimeter bounds
+  if (nextArea === area && nextDoorwayStep === 0 && !CourseGraphEngine.hasDistanceSpine(area)) {
     const clearance = WALL_CLEARANCE_FEET;
     if (nextX < clearance) { 
       nextX = clearance; 
@@ -488,6 +525,8 @@ export const checkCollision = (
     nextX,
     nextY,
     nextDirection,
+    nextPathDistanceFeet,
+    nextRotation,
     isLevelComplete
   };
 };

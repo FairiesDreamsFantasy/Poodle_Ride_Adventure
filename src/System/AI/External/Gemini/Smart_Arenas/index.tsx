@@ -5,6 +5,9 @@ export * from './RamDisk';
 export * from './LocalArenaStoreBridge';
 export * from './Offline';
 export * from './Generator';
+export * from './SectorGeometryEngine';
+export * from './Preloader';
+export * from './SmartArenasPolyglotBridge';
 export * from '../Arena/Template';
 
 import { SmartArenaAIgenerator } from './Generator';

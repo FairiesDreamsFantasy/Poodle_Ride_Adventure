@@ -22,9 +22,13 @@ export const ClassicCraftedHUD: React.FC<ClassicCraftedHUDProps> = ({ gameState 
           <p className="text-white font-bold">{gameState.area}</p>
         </div>
         <div className="space-y-1">
-          <p className="text-stone-500 uppercase text-[10px]">Position (X, Y)</p>
+          <p className="text-stone-500 uppercase text-[10px]">
+            {CourseGraphEngine.hasDistanceSpine(gameState.area) ? "Track Distance" : "Position (X, Y)"}
+          </p>
           <p className="text-white font-bold">
-            {m(Math.round(gameState.gridX), 'distance')}, {m(Math.round(gameState.gridY), 'distance')}
+            {CourseGraphEngine.hasDistanceSpine(gameState.area)
+              ? `${m(Math.round(gameState.pathDistanceFeet ?? 0), 'distance')} / ${m(CourseGraphEngine.getTrackLengthFeet(gameState.area) ?? CourseGraphEngine.getSegment(gameState.area)?.lengthFeet ?? 0, 'distance')}`
+              : `${m(Math.round(gameState.gridX), 'distance')}, ${m(Math.round(gameState.gridY), 'distance')}`}
           </p>
         </div>
         <div className="space-y-1 relative">

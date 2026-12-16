@@ -29,6 +29,20 @@ export interface ArenaGenerationMeta {
   detail?: string;
 }
 
+export type SectorPortalDirection = 'North' | 'South' | 'East' | 'West';
+
+export interface SectorGridPosition {
+  col: number;
+  row: number;
+}
+
+export interface SectorPortalLinks {
+  North?: string;
+  South?: string;
+  East?: string;
+  West?: string;
+}
+
 export interface SmartArenaSector {
   id: number;
   name: string;
@@ -51,6 +65,8 @@ export interface SmartArenaSector {
   windSpeed: number;
   surfaceType: string;
   longDescription: string;
+  gridPosition?: SectorGridPosition;
+  portals?: SectorPortalLinks;
   acoustics: {
     reverbDecaySec: number;
     helmholtzHz: number;

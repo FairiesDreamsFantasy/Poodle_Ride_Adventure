@@ -80,8 +80,8 @@ export const SELECTOR_HOUSE_ROUTES: Record<'East' | 'North' | 'West_1' | 'West_2
   West_2: {
     gate: 'West_2',
     gameMode: 'ai-generated',
-    worldNumber: null,
-    levelNumber: null,
+    worldNumber: 1,
+    levelNumber: 1,
     worldId: 'AI-Generated',
     levelId: 'AIGeneratedLevel',
     entryArea: 'AIGeneratedLevel',

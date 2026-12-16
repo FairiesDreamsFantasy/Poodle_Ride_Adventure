@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { InterstitialAd } from '@/src/System/Registry/UI/Ads';
+import { InterstitialAd, InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
 import { manageDoorProximity } from '@/src/System/UI/Play_Area/General/DoorManager';
 import {
@@ -97,7 +97,10 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const readHUD = useCallback(() => {
     const state = gameStateRef.current;
     const speedInfo = getSpeedDescription(state.speed, state.measurementSystem);
-    const msg = `HUD Status: Current Location: ${state.area}. Position: ${m(Math.round(state.gridX), 'distance')} X, ${m(Math.round(state.gridY), 'distance')} Y. Heading: ${DIRECTIONS[Math.round(state.rotation / 45) % 8]}. Movement Mode: ${state.movementMode}. Current Speed: ${speedInfo}.`;
+    const posOrDist = CourseGraphEngine.hasDistanceSpine(state.area)
+      ? `Track Distance: ${m(Math.round(state.pathDistanceFeet ?? 0), 'distance')} of ${m(CourseGraphEngine.getTrackLengthFeet(state.area) ?? formulateArenaMetrics(state.area).height, 'distance')}`
+      : `Position: ${m(Math.round(state.gridX), 'distance')} X, ${m(Math.round(state.gridY), 'distance')} Y`;
+    const msg = `HUD Status: Current Location: ${state.area}. ${posOrDist}. Heading: ${DIRECTIONS[Math.round(state.rotation / 45) % 8]}. Movement Mode: ${state.movementMode}. Current Speed: ${speedInfo}.`;
     speak(mt(msg), 'EN_US');
   }, [m, mt, speak]);
 
@@ -561,11 +564,12 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
   if (showAd) {
     const targetArea = pendingState?.nextArea || pendingState?.area;
-    const adLevel = targetArea === 'Soca_Path' ? 'Level0' :
-                    (targetArea?.startsWith('PinkHouse') || targetArea === 'WandaPlatform' || targetArea === 'WandasWarpHouse') ? 'Level1' : 'Default';
+    const adLevel =
+      pendingState?.adLevelTheme ||
+      InterstitialAdPolicyEngine.resolveThemeForArea(targetArea, pendingState?.type);
     return (
       <InterstitialAd
-        levelTheme={adLevel as any}
+        levelTheme={adLevel}
         onClose={() => {
           if (pendingState) {
             if (pendingState.type === 'START_GAME') {
@@ -577,7 +581,17 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
                 pendingState.poodleBarkType
               );
             } else {
-              setGameState(prev => ({ ...prev, ...pendingState, currentAdLevel: pendingState.currentAdLevel || 0 }));
+              const { adLevelTheme: _ignoredTheme, type: _ignoredType, ...nextStatePatch } = pendingState;
+              setGameState(prev => {
+                const merged: GameState = {
+                  ...prev,
+                  ...nextStatePatch,
+                  showInterstitialAd: false,
+                  currentAdLevel: nextStatePatch.currentAdLevel ?? prev.currentAdLevel ?? 0
+                };
+                gameStateRef.current = merged;
+                return merged;
+              });
             }
             setPendingState(null);
           }
@@ -594,14 +608,21 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         score={gameState.score}
         onRestart={() => {
           setGameState(INITIAL_STATE);
-          setPendingState({
-            type: 'START_GAME',
-            isBeta: false,
-            viewMode: pendingViewMode,
-            characterName: selectedRiderName,
-            ridingAnimal: selectedMountName
-          });
-          setShowAd(true);
+          const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
+          if (adDecision.shouldShowAd) {
+            setPendingState({
+              type: 'START_GAME',
+              isBeta: false,
+              viewMode: pendingViewMode,
+              characterName: selectedRiderName,
+              ridingAnimal: selectedMountName,
+              adLevelTheme: adDecision.levelTheme,
+              currentAdLevel: adDecision.targetAdLevel
+            });
+            setShowAd(true);
+          } else {
+            startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
+          }
         }}
         onHome={() => {
           setNavigationScreen('landing');
@@ -656,15 +677,22 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           const chosenMount = findInitialMountByName(selectedMountName);
           const chosenBarkType: 'Generic' | 'BOW' = chosenMount.category === 'Classic' ? 'Generic' : 'BOW';
           setNavigationScreen('playing');
-          setPendingState({
-            type: 'START_GAME',
-            isBeta: false,
-            viewMode: pendingViewMode,
-            characterName: selectedRiderName,
-            ridingAnimal: chosenMount.name,
-            poodleBarkType: chosenBarkType
-          });
-          setShowAd(true);
+          const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RIDE_NOW');
+          if (adDecision.shouldShowAd) {
+            setPendingState({
+              type: 'START_GAME',
+              isBeta: false,
+              viewMode: pendingViewMode,
+              characterName: selectedRiderName,
+              ridingAnimal: chosenMount.name,
+              poodleBarkType: chosenBarkType,
+              adLevelTheme: adDecision.levelTheme,
+              currentAdLevel: adDecision.targetAdLevel
+            });
+            setShowAd(true);
+          } else {
+            startGame(false, pendingViewMode, selectedRiderName, chosenMount.name, chosenBarkType);
+          }
         }}
       />
     );
@@ -681,16 +709,35 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             <p className="text-lg mb-8">This is an example of scoring as you play this game.</p>
             <button
               onClick={() => {
-                setGameState(prev => ({
-                  ...prev,
+                const nextPatch = {
                   isLevelComplete: false,
-                  area: 'Soca_Path',
-                  level: 'Floor',
+                  area: 'Soca_Path' as const,
+                  level: 'Floor' as const,
                   gridX: Math.floor(formulateArenaMetrics('Soca_Path').width / 2),
                   gridY: 1,
-                  direction: 'North',
-                  score: prev.score + 1000
-                }));
+                  direction: 'North' as const,
+                  score: gameState.score + 1000
+                };
+                const adDecision = InterstitialAdPolicyEngine.evaluateAreaTransition({
+                  fromArea: gameState.area,
+                  toArea: 'Soca_Path',
+                  gameMode: 'main-game',
+                  isLevelComplete: true
+                });
+                if (adDecision.shouldShowAd) {
+                  setPendingState({
+                    ...nextPatch,
+                    adLevelTheme: adDecision.levelTheme,
+                    currentAdLevel: adDecision.targetAdLevel
+                  });
+                  setShowAd(true);
+                } else {
+                  setGameState(prev => ({
+                    ...prev,
+                    ...nextPatch,
+                    score: prev.score + 1000
+                  }));
+                }
                 speak('Starting next level. You are now on the Soca Path.', 'EN_US');
               }}
               className="px-8 py-3 bg-emerald-600 text-white rounded-full font-bold text-lg hover:bg-emerald-500 transition-all active:scale-95"
@@ -706,8 +753,21 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           score={gameState.score}
           onRestart={() => {
             setGameState(INITIAL_STATE);
-            setPendingState({ type: 'START_GAME', isBeta: false });
-            setShowAd(true);
+            const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
+            if (adDecision.shouldShowAd) {
+              setPendingState({
+                type: 'START_GAME',
+                isBeta: false,
+                viewMode: pendingViewMode,
+                characterName: selectedRiderName,
+                ridingAnimal: selectedMountName,
+                adLevelTheme: adDecision.levelTheme,
+                currentAdLevel: adDecision.targetAdLevel
+              });
+              setShowAd(true);
+            } else {
+              startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
+            }
           }}
           onHome={() => {
             setShowLanding(true);

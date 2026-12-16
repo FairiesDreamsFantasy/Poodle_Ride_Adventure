@@ -12,12 +12,17 @@ export const handleStoryBookCourseTransitions = (
   nextY: number,
   currentDims: { width: number; height: number }
 ) => {
+  if (!state.area.includes('StoryBook')) {
+    return null;
+  }
+
   const edge = CourseGraphEngine.evaluateTransition(
     state.area,
     nextX,
     nextY,
     currentDims.width,
-    currentDims.height
+    currentDims.height,
+    state.pathDistanceFeet
   );
 
   if (!edge) return null;

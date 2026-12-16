@@ -116,6 +116,111 @@ export class AdvancedSynth implements ISynth {
     noise.start(time);
   }
 
+  private resolvePoodleFMProfile(animal: string): {
+    gallopOffsets: [number, number, number];
+    gallopFreqs: [number, number, number];
+    gallopDurations: [number, number, number];
+    gallopModDepths: [number, number, number];
+    canterOffsets: [number, number, number];
+    canterFreqs: [number, number, number];
+    trotOffset: number;
+    trotFreqs: [number, number];
+    walkOffset: number;
+    walkFreqs: [number, number];
+    slowWalkOffset: number;
+    verySlowWalkOffset: number;
+    barkBasePitch: number;
+  } {
+    if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
+      // AA Standardization: 300ms 1-2-3 gallop rhythm & bright agile cadence
+      return {
+        gallopOffsets: [0, 0.06, 0.15],
+        gallopFreqs: [65, 60, 55],
+        gallopDurations: [0.16, 0.16, 0.20],
+        gallopModDepths: [400, 300, 600],
+        canterOffsets: [0, 0.10, 0.20],
+        canterFreqs: [68, 62, 56],
+        trotOffset: 0.15,
+        trotFreqs: [62, 56],
+        walkOffset: 0.22,
+        walkFreqs: [54, 49],
+        slowWalkOffset: 0.36,
+        verySlowWalkOffset: 0.50,
+        barkBasePitch: 940,
+      };
+    }
+    if (animal === 'Anninne-Amelia Rose Julisus') {
+      // Standardized 400ms 1-2-3 rhythm with resonant Anninne-Amelia timbre
+      return {
+        gallopOffsets: [0, 0.08, 0.20],
+        gallopFreqs: [62, 57, 52],
+        gallopDurations: [0.20, 0.20, 0.25],
+        gallopModDepths: [420, 315, 630],
+        canterOffsets: [0, 0.12, 0.24],
+        canterFreqs: [66, 60, 54],
+        trotOffset: 0.18,
+        trotFreqs: [60, 54],
+        walkOffset: 0.25,
+        walkFreqs: [52, 47],
+        slowWalkOffset: 0.40,
+        verySlowWalkOffset: 0.55,
+        barkBasePitch: 880,
+      };
+    }
+    if (animal === 'Dymond Daisy Qin-Reynolds') {
+      // Standardized 400ms 1-2-3 rhythm with deeper warm peach resonance
+      return {
+        gallopOffsets: [0, 0.08, 0.20],
+        gallopFreqs: [58, 53, 48],
+        gallopDurations: [0.20, 0.20, 0.25],
+        gallopModDepths: [390, 290, 580],
+        canterOffsets: [0, 0.12, 0.24],
+        canterFreqs: [61, 55, 49],
+        trotOffset: 0.18,
+        trotFreqs: [56, 50],
+        walkOffset: 0.25,
+        walkFreqs: [47, 42],
+        slowWalkOffset: 0.40,
+        verySlowWalkOffset: 0.55,
+        barkBasePitch: 860,
+      };
+    }
+    if (animal === 'Classic White Poodle' || animal === 'White Poodle') {
+      // Classic Female White Poodle 400ms 1-2-3 gallop & crisp vintage FM profile
+      return {
+        gallopOffsets: [0, 0.08, 0.20],
+        gallopFreqs: [56, 52, 47],
+        gallopDurations: [0.19, 0.19, 0.24],
+        gallopModDepths: [370, 280, 560],
+        canterOffsets: [0, 0.12, 0.24],
+        canterFreqs: [62, 56, 50],
+        trotOffset: 0.18,
+        trotFreqs: [57, 51],
+        walkOffset: 0.25,
+        walkFreqs: [49, 44],
+        slowWalkOffset: 0.40,
+        verySlowWalkOffset: 0.55,
+        barkBasePitch: 915,
+      };
+    }
+    // Empress Abigay Rose Kone: Iconic 400ms 1-2-3 FM rhythm (preserved baseline)
+    return {
+      gallopOffsets: [0, 0.08, 0.20],
+      gallopFreqs: [60, 55, 50],
+      gallopDurations: [0.20, 0.20, 0.25],
+      gallopModDepths: [400, 300, 600],
+      canterOffsets: [0, 0.12, 0.24],
+      canterFreqs: [65, 58, 52],
+      trotOffset: 0.18,
+      trotFreqs: [58, 52],
+      walkOffset: 0.25,
+      walkFreqs: [50, 45],
+      slowWalkOffset: 0.40,
+      verySlowWalkOffset: 0.55,
+      barkBasePitch: 900,
+    };
+  }
+
   playPoodleGallop(
     ctx: AudioContext,
     destination: AudioNode,
@@ -126,54 +231,28 @@ export class AdvancedSynth implements ISynth {
   ): void {
     const now = ctx.currentTime;
     const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.68 : 0.6;
+    const profile = this.resolvePoodleFMProfile(animal);
+    const [t0, t1, t2] = profile.gallopOffsets;
+    const [f0, f1, f2] = profile.gallopFreqs;
+    const [d0, d1, d2] = profile.gallopDurations;
+    const [m0, m1, m2] = profile.gallopModDepths;
 
     if (surfaceType === 'hard') {
-      if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
-        // AA Standardization: 1-2-3 (300ms) FM rhythm
-        this.playFMSound(ctx, now, 65, 0.16, 1.4, 400 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.06, 60, 0.16, 1.4, 300 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.15, 55, 0.20, 1.4, 600 * volScale, hasReverb);
-      } else if (animal === 'Anninne-Amelia Rose Julisus') {
-        // Standardized 1-2-3 (400ms) FM rhythm with personal resonant timbre
-        this.playFMSound(ctx, now, 62, 0.20, 1.4, 420 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.08, 57, 0.20, 1.4, 315 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.20, 52, 0.25, 1.4, 630 * volScale, hasReverb);
-      } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-        // Standardized 1-2-3 (400ms) FM pattern with peach-resonance
-        this.playFMSound(ctx, now, 58, 0.20, 1.4, 390 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.08, 53, 0.20, 1.4, 290 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.20, 48, 0.25, 1.4, 580 * volScale, hasReverb);
-      } else {
-        // Empress Abigay Rose Kone: Iconic 1-2-3 (400ms) FM rhythm
-        this.playFMSound(ctx, now, 60, 0.20, 1.4, 400 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.08, 55, 0.20, 1.4, 300 * volScale, hasReverb);
-        this.playFMSound(ctx, now + 0.20, 50, 0.25, 1.4, 600 * volScale, hasReverb);
-      }
+      this.playFMSound(ctx, now + t0, f0, d0, 1.4, m0 * volScale, hasReverb);
+      this.playFMSound(ctx, now + t1, f1, d1, 1.4, m1 * volScale, hasReverb);
+      this.playFMSound(ctx, now + t2, f2, d2, 1.4, m2 * volScale, hasReverb);
     } else if (surfaceType === 'carpet') {
       // Indoor Carpet/Rug: Damped viscoelastic FM steps matching each poodle's exact rhythm (zero grass swish)
-      if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
-        this.playCarpetFMStep(ctx, now, 65, 0.12, 1.4, 240, hasReverb, volScale * 0.72);
-        this.playCarpetFMStep(ctx, now + 0.06, 60, 0.12, 1.4, 190, hasReverb, volScale * 0.78);
-        this.playCarpetFMStep(ctx, now + 0.15, 55, 0.15, 1.4, 300, hasReverb, volScale);
-      } else if (animal === 'Anninne-Amelia Rose Julisus') {
-        this.playCarpetFMStep(ctx, now, 62, 0.14, 1.4, 240, hasReverb, volScale * 0.72);
-        this.playCarpetFMStep(ctx, now + 0.08, 57, 0.14, 1.4, 190, hasReverb, volScale * 0.78);
-        this.playCarpetFMStep(ctx, now + 0.20, 52, 0.16, 1.4, 300, hasReverb, volScale);
-      } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-        this.playCarpetFMStep(ctx, now, 58, 0.14, 1.4, 220, hasReverb, volScale * 0.72);
-        this.playCarpetFMStep(ctx, now + 0.08, 53, 0.14, 1.4, 180, hasReverb, volScale * 0.78);
-        this.playCarpetFMStep(ctx, now + 0.20, 48, 0.16, 1.4, 280, hasReverb, volScale);
-      } else {
-        this.playCarpetFMStep(ctx, now, 60, 0.14, 1.4, 240, hasReverb, volScale * 0.72);
-        this.playCarpetFMStep(ctx, now + 0.08, 55, 0.14, 1.4, 180, hasReverb, volScale * 0.78);
-        this.playCarpetFMStep(ctx, now + 0.20, 50, 0.16, 1.4, 300, hasReverb, volScale);
-      }
+      this.playCarpetFMStep(ctx, now + t0, f0, Math.min(0.14, d0 * 0.7), 1.4, m0 * 0.58, hasReverb, volScale * 0.72);
+      this.playCarpetFMStep(ctx, now + t1, f1, Math.min(0.14, d1 * 0.7), 1.4, m1 * 0.60, hasReverb, volScale * 0.78);
+      this.playCarpetFMStep(ctx, now + t2, f2, Math.min(0.16, d2 * 0.65), 1.4, m2 * 0.50, hasReverb, volScale);
     } else {
-      // Outdoor soft terrain: Grassy swish layered with mellow FM thumps
-      this.playGrassSwish(ctx, now, 0.3 * volScale);
-      this.playFMSound(ctx, now, 60, 0.15, 1.4, 240 * volScale, false);
-      this.playFMSound(ctx, now + 0.08, 55, 0.15, 1.4, 180 * volScale, false);
-      this.playFMSound(ctx, now + 0.20, 50, 0.20, 1.4, 360 * volScale, false);
+      // Outdoor soft terrain: Grassy swish layered with each poodle's preserved gallop rhythm & frequencies
+      this.playGrassSwish(ctx, now + t0, 0.28 * volScale);
+      this.playGrassSwish(ctx, now + t2, 0.34 * volScale);
+      this.playFMSound(ctx, now + t0, f0, d0 * 0.75, 1.4, m0 * 0.6 * volScale, false);
+      this.playFMSound(ctx, now + t1, f1, d1 * 0.75, 1.4, m1 * 0.6 * volScale, false);
+      this.playFMSound(ctx, now + t2, f2, d2 * 0.80, 1.4, m2 * 0.6 * volScale, false);
     }
   }
 
@@ -187,15 +266,18 @@ export class AdvancedSynth implements ISynth {
   ): void {
     const now = ctx.currentTime;
     const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
+    const profile = this.resolvePoodleFMProfile(animal);
+    const [f0, f1] = profile.walkFreqs;
+    const dt = profile.walkOffset;
     if (surfaceType === 'hard') {
-      this.playFMSound(ctx, now, 50, 0.25, 1.2, 200 * volScale, hasReverb);
-      this.playFMSound(ctx, now + 0.25, 45, 0.25, 1.2, 250 * volScale, hasReverb);
+      this.playFMSound(ctx, now, f0, 0.25, 1.2, 200 * volScale, hasReverb);
+      this.playFMSound(ctx, now + dt, f1, 0.25, 1.2, 250 * volScale, hasReverb);
     } else if (surfaceType === 'carpet') {
-      this.playCarpetFMStep(ctx, now, 50, 0.14, 1.2, 120, hasReverb, volScale * 0.75);
-      this.playCarpetFMStep(ctx, now + 0.25, 45, 0.14, 1.2, 140, hasReverb, volScale * 0.85);
+      this.playCarpetFMStep(ctx, now, f0, 0.14, 1.2, 120, hasReverb, volScale * 0.75);
+      this.playCarpetFMStep(ctx, now + dt, f1, 0.14, 1.2, 140, hasReverb, volScale * 0.85);
     } else {
       this.playGrassSwish(ctx, now, 0.2 * volScale);
-      this.playGrassSwish(ctx, now + 0.25, 0.25 * volScale);
+      this.playGrassSwish(ctx, now + dt, 0.25 * volScale);
     }
   }
 
@@ -209,15 +291,19 @@ export class AdvancedSynth implements ISynth {
   ): void {
     const now = ctx.currentTime;
     const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
+    const profile = this.resolvePoodleFMProfile(animal);
+    const f0 = Math.max(36, profile.walkFreqs[0] - 2);
+    const f1 = Math.max(34, profile.walkFreqs[1] - 2);
+    const dt = profile.slowWalkOffset;
     if (surfaceType === 'hard') {
-      this.playFMSound(ctx, now, 48, 0.35, 1.15, 180 * volScale, hasReverb);
-      this.playFMSound(ctx, now + 0.40, 43, 0.35, 1.15, 220 * volScale, hasReverb);
+      this.playFMSound(ctx, now, f0, 0.35, 1.15, 180 * volScale, hasReverb);
+      this.playFMSound(ctx, now + dt, f1, 0.35, 1.15, 220 * volScale, hasReverb);
     } else if (surfaceType === 'carpet') {
-      this.playCarpetFMStep(ctx, now, 48, 0.16, 1.15, 100, hasReverb, volScale * 0.72);
-      this.playCarpetFMStep(ctx, now + 0.40, 43, 0.16, 1.15, 120, hasReverb, volScale * 0.80);
+      this.playCarpetFMStep(ctx, now, f0, 0.16, 1.15, 100, hasReverb, volScale * 0.72);
+      this.playCarpetFMStep(ctx, now + dt, f1, 0.16, 1.15, 120, hasReverb, volScale * 0.80);
     } else {
       this.playGrassSwish(ctx, now, 0.18 * volScale);
-      this.playGrassSwish(ctx, now + 0.40, 0.22 * volScale);
+      this.playGrassSwish(ctx, now + dt, 0.22 * volScale);
     }
   }
 
@@ -231,15 +317,19 @@ export class AdvancedSynth implements ISynth {
   ): void {
     const now = ctx.currentTime;
     const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.65 : 0.6;
+    const profile = this.resolvePoodleFMProfile(animal);
+    const f0 = Math.max(34, profile.walkFreqs[0] - 5);
+    const f1 = Math.max(32, profile.walkFreqs[1] - 5);
+    const dt = profile.verySlowWalkOffset;
     if (surfaceType === 'hard') {
-      this.playFMSound(ctx, now, 45, 0.45, 1.1, 160 * volScale, hasReverb);
-      this.playFMSound(ctx, now + 0.55, 40, 0.45, 1.1, 200 * volScale, hasReverb);
+      this.playFMSound(ctx, now, f0, 0.45, 1.1, 160 * volScale, hasReverb);
+      this.playFMSound(ctx, now + dt, f1, 0.45, 1.1, 200 * volScale, hasReverb);
     } else if (surfaceType === 'carpet') {
-      this.playCarpetFMStep(ctx, now, 45, 0.16, 1.1, 90, hasReverb, volScale * 0.68);
-      this.playCarpetFMStep(ctx, now + 0.55, 40, 0.16, 1.1, 110, hasReverb, volScale * 0.76);
+      this.playCarpetFMStep(ctx, now, f0, 0.16, 1.1, 90, hasReverb, volScale * 0.68);
+      this.playCarpetFMStep(ctx, now + dt, f1, 0.16, 1.1, 110, hasReverb, volScale * 0.76);
     } else {
       this.playGrassSwish(ctx, now, 0.15 * volScale);
-      this.playGrassSwish(ctx, now + 0.55, 0.18 * volScale);
+      this.playGrassSwish(ctx, now + dt, 0.18 * volScale);
     }
   }
 
@@ -253,18 +343,21 @@ export class AdvancedSynth implements ISynth {
   ): void {
     const now = ctx.currentTime;
     const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.68 : 0.6;
+    const profile = this.resolvePoodleFMProfile(animal);
+    const [t0, t1, t2] = profile.canterOffsets;
+    const [f0, f1, f2] = profile.canterFreqs;
     if (surfaceType === 'hard') {
-      this.playFMSound(ctx, now, 65, 0.18, 1.6, 350 * volScale, hasReverb);
-      this.playFMSound(ctx, now + 0.12, 58, 0.18, 1.6, 280 * volScale, hasReverb);
-      this.playFMSound(ctx, now + 0.24, 52, 0.22, 1.6, 500 * volScale, hasReverb);
+      this.playFMSound(ctx, now + t0, f0, 0.18, 1.6, 350 * volScale, hasReverb);
+      this.playFMSound(ctx, now + t1, f1, 0.18, 1.6, 280 * volScale, hasReverb);
+      this.playFMSound(ctx, now + t2, f2, 0.22, 1.6, 500 * volScale, hasReverb);
     } else if (surfaceType === 'carpet') {
-      this.playCarpetFMStep(ctx, now, 65, 0.13, 1.4, 200, hasReverb, volScale * 0.78);
-      this.playCarpetFMStep(ctx, now + 0.12, 58, 0.13, 1.4, 160, hasReverb, volScale * 0.74);
-      this.playCarpetFMStep(ctx, now + 0.24, 52, 0.15, 1.4, 240, hasReverb, volScale * 0.92);
+      this.playCarpetFMStep(ctx, now + t0, f0, 0.13, 1.4, 200, hasReverb, volScale * 0.78);
+      this.playCarpetFMStep(ctx, now + t1, f1, 0.13, 1.4, 160, hasReverb, volScale * 0.74);
+      this.playCarpetFMStep(ctx, now + t2, f2, 0.15, 1.4, 240, hasReverb, volScale * 0.92);
     } else {
-      this.playGrassSwish(ctx, now, 0.25 * volScale);
-      this.playGrassSwish(ctx, now + 0.12, 0.25 * volScale);
-      this.playGrassSwish(ctx, now + 0.24, 0.35 * volScale);
+      this.playGrassSwish(ctx, now + t0, 0.25 * volScale);
+      this.playGrassSwish(ctx, now + t1, 0.25 * volScale);
+      this.playGrassSwish(ctx, now + t2, 0.35 * volScale);
     }
   }
 
@@ -278,15 +371,18 @@ export class AdvancedSynth implements ISynth {
   ): void {
     const now = ctx.currentTime;
     const volScale = surfaceType === 'hard' ? 1.0 : surfaceType === 'carpet' ? 0.66 : 0.6;
+    const profile = this.resolvePoodleFMProfile(animal);
+    const [f0, f1] = profile.trotFreqs;
+    const dt = profile.trotOffset;
     if (surfaceType === 'hard') {
-      this.playFMSound(ctx, now, 58, 0.16, 1.3, 300 * volScale, hasReverb);
-      this.playFMSound(ctx, now + 0.18, 52, 0.16, 1.3, 300 * volScale, hasReverb);
+      this.playFMSound(ctx, now, f0, 0.16, 1.3, 300 * volScale, hasReverb);
+      this.playFMSound(ctx, now + dt, f1, 0.16, 1.3, 300 * volScale, hasReverb);
     } else if (surfaceType === 'carpet') {
-      this.playCarpetFMStep(ctx, now, 58, 0.12, 1.3, 160, hasReverb, volScale * 0.80);
-      this.playCarpetFMStep(ctx, now + 0.18, 52, 0.12, 1.3, 160, hasReverb, volScale * 0.80);
+      this.playCarpetFMStep(ctx, now, f0, 0.12, 1.3, 160, hasReverb, volScale * 0.80);
+      this.playCarpetFMStep(ctx, now + dt, f1, 0.12, 1.3, 160, hasReverb, volScale * 0.80);
     } else {
       this.playGrassSwish(ctx, now, 0.25 * volScale);
-      this.playGrassSwish(ctx, now + 0.18, 0.25 * volScale);
+      this.playGrassSwish(ctx, now + dt, 0.25 * volScale);
     }
   }
 
@@ -424,14 +520,7 @@ export class AdvancedSynth implements ISynth {
     animal: string = 'Abigay Rose Kone'
   ): void {
     const now = ctx.currentTime;
-    let basePitch = 900;
-    if (animal === 'Anninne-Amelia Rose Julisus') {
-      basePitch = 880;
-    } else if (animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta') {
-      basePitch = 940;
-    } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-      basePitch = 860;
-    }
+    const basePitch = this.resolvePoodleFMProfile(animal).barkBasePitch;
 
     // Authentic Yamaha FM Elegant Bark: resonant bell-yip with frequency modulation
     this.playFMSound(ctx, now, basePitch, 0.12, 1.5, 600, hasReverb);

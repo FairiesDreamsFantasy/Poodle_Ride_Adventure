@@ -11,6 +11,8 @@ import { AREA_BGM_PROFILES } from '@/src/System/AI/In-Game/Category/Sound/BGM/Ge
 import { CourseGraphEngine, isDeprecatedAdventurePathArea } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { AreaRegistryDefinition } from '@/src/System/Registry/AI/In-Game/Category/Arena';
 import { SurfaceResolverEngine } from '@/src/System/Engine/Resolver/Surface';
+import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
 
 export class PlaceResolverGeneralEngine {
   public static registerDynamicPlace(def: AreaRegistryDefinition): ResolvedPlaceMetadata {
@@ -20,6 +22,33 @@ export class PlaceResolverGeneralEngine {
   }
 
   public static resolve(areaId: string): ResolvedPlaceMetadata {
+    if (areaId === 'AIGeneratedLevel' || areaId.startsWith('ai_gen_')) {
+      const matched = SmartArenaSectorGeometryEngine.findSectorByAreaId(areaId);
+      const activeSector = matched?.sector || SmartArenaRamDisk.getActiveSector();
+      if (activeSector) {
+        const isPath = activeSector.movementMode === 'Path';
+        const dynamicEntry = buildPlaceEntry({
+          id: areaId,
+          name: activeSector.name,
+          width: activeSector.widthFeet,
+          height: activeSector.lengthFeet,
+          material: activeSector.material,
+          isOutdoor: activeSector.isOutdoor,
+        });
+        return {
+          ...dynamicEntry,
+          steeringMode: isPath ? 'AutoCompassStrafe' : 'Exploratory',
+          defaultTurningMode: isPath ? 'FourDirection' : 'Full360',
+          isPathCourse: isPath,
+          laneCount: isPath ? (activeSector.laneCount ?? 3) : 0,
+          laneWidthFeet: isPath ? (activeSector.laneWidthFeet ?? 5) : 0,
+          totalTrackWidthFeet: isPath
+            ? (activeSector.laneCount ?? 3) * (activeSector.laneWidthFeet ?? 5)
+            : activeSector.widthFeet,
+        };
+      }
+    }
+
     const found = DYNAMIC_PLACE_REGISTRY.get(areaId) ?? MASTER_PLACE_REGISTRY.get(areaId);
     if (found) return found;
 

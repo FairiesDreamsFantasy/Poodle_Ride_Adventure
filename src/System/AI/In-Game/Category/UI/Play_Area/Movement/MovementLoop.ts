@@ -27,6 +27,9 @@ import { ActionDispatcher } from '@/src/System/State/ActionDispatcher';
 import { GeminiService } from '@/src/System/AI/External';
 import { AutomationManager } from '@/src/System/Automation/AutomationManager';
 import { DiagnosticManager } from '@/src/System/Diagnostics/DiagnosticManager';
+import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import { playActiveGaitAudio } from '@/src/System/AI/In-Game/Category/Sound/MovementAcousticsAI';
+import { VisualEngine } from '@/src/System/Visuals/Engine/General';
 
 export interface MovementLoopContext {
   gameStateRef: MutableRefObject<GameState>;
@@ -148,7 +151,7 @@ export function runStandardMovementFrame(ctx: MovementLoopContext): void {
   }
 }
 
-export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext): void {
+export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, overrideDeltaMs?: number): void {
   const {
     gameStateRef,
     setGameState,
@@ -168,11 +171,15 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
   const now = Date.now();
   if (state.isAutomated) return;
 
-  if (!lastFrameTime.current) {
+  const rawDeltaMs = overrideDeltaMs !== undefined
+    ? overrideDeltaMs
+    : (lastFrameTime.current ? time - lastFrameTime.current : VisualEngine.getFrameBudgetMs(60));
+  if (overrideDeltaMs === undefined && !lastFrameTime.current) {
     lastFrameTime.current = time;
     return;
   }
-  let dt = (time - lastFrameTime.current) / 1000;
+  const normalizedFrames = VisualEngine.computeWasmNormalizedFrameRatio(rawDeltaMs, 60);
+  let dt = (normalizedFrames * VisualEngine.getFrameBudgetMs(60)) / 1000;
   if (dt > 0.1) dt = 0.1;
   lastFrameTime.current = time;
 
@@ -190,6 +197,7 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
     speed: newSpeed,
     rotation: newRotation,
     direction: currentDir,
+    pathDistanceFeet: proposedS,
     currentLane: nextLane,
     laneVisualOffset: nextLaneOffset,
     announcement
@@ -220,6 +228,9 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
     }
   }
 
+  const stateWithProposedS: GameState =
+    proposedS !== undefined ? { ...state, pathDistanceFeet: proposedS } : state;
+
   const collision = checkCollision(
     state.gridX,
     state.gridY,
@@ -229,7 +240,7 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
     state.area,
     currentDir,
     state.doorwayStep,
-    state
+    stateWithProposedS
   );
 
   if (collision.shouldBark) {
@@ -243,6 +254,14 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
     collision.nextY
   );
 
+  const nextSeg = CourseGraphEngine.getSegment(collision.nextArea);
+  const resolvedPathS =
+    collision.nextArea !== state.area
+      ? (collision.nextPathDistanceFeet ?? 0)
+      : nextSeg?.hasDistanceSpine && proposedS !== undefined
+      ? Math.max(0, Math.min(nextSeg.lengthFeet, proposedS))
+      : state.pathDistanceFeet ?? 0;
+
   let newState: GameState = { ...state, ...announcementUpdates };
 
   if (collision.isBlocked) {
@@ -251,6 +270,7 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
       ...newState,
       gridX: collision.nextX,
       gridY: collision.nextY,
+      pathDistanceFeet: state.pathDistanceFeet ?? 0,
       speed: 0,
       rotation: newRotation,
       direction: currentDir as Direction,
@@ -271,15 +291,18 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
     if (Math.abs(newSpeed) > 1) {
       DiagnosticManager.logMovement(collision.nextX, collision.nextY, state.area, newSpeed);
     }
+    const nextDir = (collision.nextDirection || currentDir) as Direction;
+    const nextRot = collision.nextRotation ?? newRotation;
     newState = {
       ...newState,
       gridX: collision.nextX,
       gridY: collision.nextY,
+      pathDistanceFeet: resolvedPathS,
       speed: newSpeed,
-      rotation: newRotation,
-      direction: currentDir as Direction,
-      currentLane: nextLane ?? state.currentLane ?? 0,
-      laneVisualOffset: nextLaneOffset ?? state.laneVisualOffset ?? 0,
+      rotation: nextRot,
+      direction: nextDir,
+      currentLane: collision.nextArea !== state.area ? 0 : (nextLane ?? state.currentLane ?? 0),
+      laneVisualOffset: collision.nextArea !== state.area ? 0 : (nextLaneOffset ?? state.laneVisualOffset ?? 0),
       doorwayStep: collision.nextDoorwayStep,
       isRampStep: collision.isRampStep || false,
       isDescending: collision.isDescending || false,
@@ -306,9 +329,9 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
   // Step & Ramp Audio Logic
   const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
   const stepDist = getMovementStepSize(state.movementMode, isShift);
-  const moveDist = Math.sqrt(
-    Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2)
-  );
+  const moveDist = CourseGraphEngine.hasDistanceSpine(state.area) && proposedS !== undefined && collision.nextArea === state.area
+    ? Math.abs(resolvedPathS - (state.pathDistanceFeet ?? 0))
+    : Math.sqrt(Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2));
   let nextAccumulated = state.accumulatedDistance + moveDist;
   let nextRampStepCount = state.rampStepCount;
 
@@ -317,10 +340,14 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
     nextAccumulated %= stepDist;
 
     for (let i = 0; i < stepsToProcess; i++) {
-      if (state.movementMode === 'Walk') audio.playPoodleWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
-      else if (state.movementMode === 'Slow Walk') audio.playPoodleSlowWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
-      else if (state.movementMode === 'Very Slow Walk') audio.playPoodleVerySlowWalk(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
-      else audio.playPoodleGallop(state.area, collision.nextX, collision.nextY, 0, state.ridingAnimal);
+      playActiveGaitAudio(
+        audio,
+        state.movementMode,
+        state.area,
+        collision.nextX,
+        collision.nextY,
+        state.ridingAnimal
+      );
 
       if (collision.isRampStep) {
         nextRampStepCount++;
@@ -393,6 +420,7 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext):
       criticalTransition ||
       newState.gridX !== state.gridX ||
       newState.gridY !== state.gridY ||
+      newState.pathDistanceFeet !== state.pathDistanceFeet ||
       newState.rotation !== state.rotation ||
       newState.speed !== state.speed ||
       newState.direction !== state.direction ||
@@ -408,8 +436,12 @@ export function runPlayAreaMovementTick(time: number, ctx: MovementLoopContext):
   const { gameStateRef, lastFrameTime, audio, speak } = ctx;
   const state = gameStateRef.current;
 
+  const deltaMs = lastFrameTime.current
+    ? Math.max(1, Math.min(100, time - lastFrameTime.current))
+    : VisualEngine.getFrameBudgetMs(60);
+
   if (lastFrameTime.current) {
-    DiagnosticManager.recordFrame(time - lastFrameTime.current);
+    DiagnosticManager.recordFrame(deltaMs);
   }
   lastFrameTime.current = time;
 
@@ -425,7 +457,7 @@ export function runPlayAreaMovementTick(time: number, ctx: MovementLoopContext):
   }
 
   if (state.isPositioningEnabled) {
-    runPreciseMovementFrame(time, ctx);
+    runPreciseMovementFrame(time, ctx, deltaMs);
   } else {
     runStandardMovementFrame(ctx);
   }

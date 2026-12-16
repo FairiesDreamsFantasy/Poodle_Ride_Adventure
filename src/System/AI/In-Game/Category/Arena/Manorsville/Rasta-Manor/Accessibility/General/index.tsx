@@ -8,13 +8,14 @@
  */
 
 import type { GameState } from '@/src/System/Engine/Core/Types/GameState';
-import { AREA_DIMENSIONS, GRID_SIZE } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
 
 export function resolveManorsvilleInputNarration(state: GameState): string {
   const { area, gridX, gridY, direction, level } = state;
-  const dims = AREA_DIMENSIONS[area] || { width: GRID_SIZE, height: GRID_SIZE };
+  const place = PlaceResolverGeneralEngine.resolve(area);
+  const dims = { width: place.width, height: place.height };
   const isSky = level === 'Sky';
 
   // 1. Check Course Segment / Track telemetry if on a calibrated path
@@ -23,14 +24,35 @@ export function resolveManorsvilleInputNarration(state: GameState): string {
     const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY);
     const lane = state.currentLane ?? 0;
     const laneName = lane === -1 ? 'Left' : lane === 1 ? 'Right' : 'Center';
+    const laneCount = seg.laneCount || place.laneCount || 3;
+    const laneWidth = seg.laneWidthFeet || place.laneWidthFeet || 5;
     const distText = progress ? ` Approximately ${Math.round(progress.remainingFeet)} feet remaining to the end gate.` : '';
-    return `You are inspecting ${seg.name} along axis ${seg.axis}, oriented ${seg.direction} (${seg.bearingDeg}°). Active lane: Lane ${lane + 2} of 3 (${laneName}, 5 feet wide). Surface material: ${seg.surface}.${distText}`;
+    return `You are inspecting ${seg.name} along axis ${seg.axis}, oriented ${seg.direction} (${seg.bearingDeg}°). Active lane: Lane ${lane + 2} of ${laneCount} (${laneName}, ${laneWidth} feet wide). Surface material: ${seg.surface}.${distText}`;
   }
 
   // 2. Check Place Resolver metadata for structured exploratory environments
-  const place = PlaceResolverGeneralEngine.resolve(area);
   if (place && place.isPathCourse) {
     return `You are inspecting path course ${place.name} (${place.width} by ${place.height} feet, ${place.material} surface, outdoor status: ${place.isOutdoor}).`;
+  }
+
+  // 2b. Selector House & Live AI-Generated Arena Inspection
+  if (area === 'SelectorHouse' || area === 'Selector_House') {
+    return `You are inspecting the Selector House (${dims.width} by ${dims.height} feet, 4x4 green and black glass tiles). Active gates: East Gate (Y980-1020) to World 1 Level 1 Arena, North Gate (X980-1020) to Main Game, West Gate 1 (Y1480-1520) to Rasta-Manor, West Gate 2 (Y480-520) to World 1 Level 1 AI-Generated Arena, and locked South Oak Door (X980-1020). Coordinates X ${Math.round(gridX)}, Y ${Math.round(gridY)}, facing ${direction}.`;
+  }
+
+  if (area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) {
+    const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
+    const sector = geom?.sector;
+    const sectorPos = geom ? `Sector ${geom.sectorIndex + 1} of ${geom.totalSectors} (Grid ${geom.gridCol},${geom.gridRow})` : 'Sector 1';
+    const hasSouthPortal = Boolean(geom?.portals.some((p) => p.direction === 'South'));
+    const southClause = hasSouthPortal ? '' : ' Solid South perimeter enclosure (no South exit).';
+    const portalDesc = geom?.portals.length
+      ? ` Active gateways: ${geom.portals.map((p) => `${p.direction} to ${p.targetSectorName}`).join('; ')}.`
+      : '';
+    const sceneryList = sector?.visuals?.scenery?.length
+      ? ` Scenery features: ${sector.visuals.scenery.join(', ')}.`
+      : '';
+    return `You are inspecting World 1, Level 1 AI-Generated Arena "${sector?.name || place.name}", ${sectorPos} (${dims.width} by ${dims.height} feet, ${sector?.movementMode || 'Exploratory'} mode, ${sector?.surfaceType || place.material} surface).${southClause}${portalDesc} Coordinates X ${Math.round(gridX)}, Y ${Math.round(gridY)}, facing ${direction}.${sceneryList}`;
   }
 
   // 3. Precise Structural Inspection for Rasta-Manor Foyer, Cellar Ramp, & Level 0

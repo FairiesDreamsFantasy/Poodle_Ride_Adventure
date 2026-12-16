@@ -11,6 +11,7 @@ import {
   CELLAR_RAMP_SPEC,
   RASTA_MANOR_RAMPS
 } from '@/src/System/Building_Blocks/Ramps/General';
+import { WORLD_1_ARENA_BLUEPRINTS } from '@/src/World/1/Progression';
 
 export { SKY_RAMP_SPEC, CELLAR_RAMP_SPEC, RASTA_MANOR_RAMPS };
 
@@ -178,5 +179,13 @@ export const ArenaRegistryConfig: ArenaRegistryConfigType = {
     { id: 'PrincessTrinikasPathDecisionZone', name: "Princess Trinika's Path Decision Zone", width: 50, height: 50, material: 'Hardwood', isOutdoor: false },
     { id: 'AllisonsDecisionZone', name: "Allison's Decision Zone", width: 100, height: 100, material: 'Hardwood', isOutdoor: false },
     { id: 'PrincessTrinikasRidingPaths', name: "Princess Trinika's Riding Paths", width: 50, height: 26400, material: 'Dirt', isOutdoor: true },
+    ...WORLD_1_ARENA_BLUEPRINTS.filter((bp) => bp.areaId !== 'Do_You_Remember_This').map((bp) => ({
+      id: bp.areaId,
+      name: bp.name,
+      width: bp.width,
+      height: bp.height,
+      material: bp.material,
+      isOutdoor: bp.isOutdoor,
+    })),
   ],
 };

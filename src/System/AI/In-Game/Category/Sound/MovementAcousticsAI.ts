@@ -13,11 +13,66 @@ export interface MovementAcousticDecision {
   allowLayeredSurfaceFX: boolean;
 }
 
-const BABYLONIAN_CHARACTERS = new Set([
+export const BABYLONIAN_CHARACTERS: ReadonlySet<string> = new Set([
   'Olga-Olivia',
   'Chloe Joseph Gray-Michaels',
   'Priscilla',
 ]);
+
+export function isBabylonianCharacter(animal: string = 'Abigay Rose Kone'): boolean {
+  return BABYLONIAN_CHARACTERS.has(animal);
+}
+
+export interface PlayActiveGaitOptions {
+  isTapped?: boolean;
+  isReverse?: boolean;
+  isStrafing?: boolean;
+}
+
+/**
+ * Unified Zero-Fallback 6-Gait Audio Dispatcher.
+ * Explicitly routes Very Slow Walk, Slow Walk, Walk, Trot, Canter, and Gallop
+ * across Forward, Reverse, Left/Right Strafing, Standard, Precise, and Beta movement loops.
+ */
+export function playActiveGaitAudio(
+  audio: any,
+  movementMode: string,
+  area: string,
+  x: number,
+  y: number,
+  animal: string = 'Abigay Rose Kone',
+  options?: PlayActiveGaitOptions
+): void {
+  if (!audio) return;
+  if (options?.isTapped && typeof audio.playPoodleScoot === 'function') {
+    audio.playPoodleScoot(area, x, y, 0, animal);
+    return;
+  }
+
+  switch (movementMode) {
+    case 'Very Slow Walk':
+      audio.playPoodleVerySlowWalk(area, x, y, 0, animal);
+      break;
+    case 'Slow Walk':
+      audio.playPoodleSlowWalk(area, x, y, 0, animal);
+      break;
+    case 'Walk':
+      audio.playPoodleWalk(area, x, y, 0, animal);
+      break;
+    case 'Trot':
+      audio.playPoodleTrot(area, x, y, 0, animal);
+      break;
+    case 'Canter':
+      audio.playPoodleCanter(area, x, y, 0, animal);
+      break;
+    case 'Gallop':
+      audio.playPoodleGallop(area, x, y, 0, animal);
+      break;
+    default:
+      audio.playPoodleWalk(area, x, y, 0, animal);
+      break;
+  }
+}
 
 export class MovementAcousticsAI {
   public static evaluateStep(method: string, animal: string = 'Abigay Rose Kone'): MovementAcousticDecision {

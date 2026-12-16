@@ -1,5 +1,8 @@
-import { GameState, AREA_DIMENSIONS, GRID_SIZE, getCSTTime } from '../../../AI/In-Game/Logic/GameLogic';
+import { GameState, getCSTTime } from '../../../AI/In-Game/Logic/GameLogic';
+import { PlaceResolverGeneralEngine } from '../../Resolver/Place';
 import { SoundManager } from '../../../Sound/SoundManager';
+import { getWorld1BlueprintByArea } from '@/src/World/1/Progression';
+import { CourseGraphEngine } from '../../Computer_Science/Course_Graph';
 
 /**
  * Ambient environmental sound logic.
@@ -25,7 +28,7 @@ export function getChimesVolume(gameState: GameState): number {
   
   if (area === 'Garden') {
     // Chimes are located at the North entrance of the Garden (at Meditation Hall South wall, Y = AreaHeight)
-    const currentDims = AREA_DIMENSIONS[area] || { width: 2000, height: 2000 };
+    const currentDims = PlaceResolverGeneralEngine.getDimensions(area);
     const distanceToNorthSource = Math.abs(currentDims.height - gridY);
     
     // Faint wind chimes from a distance when going South, coming up when going North
@@ -36,13 +39,24 @@ export function getChimesVolume(gameState: GameState): number {
   if (area === 'Kitchen' || area === 'DishWasherArea') {
     return 0.025;
   }
-  
+
+  const world1Bp = getWorld1BlueprintByArea(area);
+  if (world1Bp) {
+    if (world1Bp.arenaStyle === 'path-based') {
+      const trackLen = CourseGraphEngine.getTrackLengthFeet(area) ?? world1Bp.lengthFeet;
+      const distToGoal = Math.max(0, trackLen - (gameState.pathDistanceFeet ?? 0));
+      return Math.max(0.004, 0.045 / (1 + distToGoal / 600));
+    }
+    const distToNorthGate = Math.max(0, world1Bp.height - gridY);
+    return Math.max(0.005, 0.048 / (1 + distToNorthGate / 350));
+  }
+
   return 0.05;
 }
 
 export function getStreetSoundParams(gameState: GameState): { volume: number; filterFreq: number } | null {
   const { area, gridY, direction } = gameState;
-  const currentDims = AREA_DIMENSIONS[area] || { width: 2000, height: 2000 };
+  const currentDims = PlaceResolverGeneralEngine.getDimensions(area);
   
   if (
     area === 'BackPorch' || 
@@ -96,7 +110,7 @@ export function triggerAmbientSounds(gameState: GameState, audio: SoundManager) 
   const cstDate = getCSTTime();
   const hour = cstDate.getHours();
 
-  const currentDims = AREA_DIMENSIONS[area] || { width: GRID_SIZE, height: GRID_SIZE };
+  const currentDims = PlaceResolverGeneralEngine.getDimensions(area);
   
   // Play refined Street Sounds if any are applicable
   const streetParams = getStreetSoundParams(gameState);
@@ -210,5 +224,82 @@ export function triggerAmbientSounds(gameState: GameState, audio: SoundManager) 
     }
   } else if (area === 'PablotsFarm' || area === 'PablotsPonyField') {
     audio.playAmbientFarm(0, 0, 0);
+  } else {
+    // Scientific World 1 Arena Ambience (Wind, Bushes, Courtyard Breeze, & Logarithmic Gate Chimes)
+    const world1Bp = getWorld1BlueprintByArea(area);
+    if (world1Bp) {
+      const panX = Math.random() * 2 - 1;
+      const panZ = Math.random() * 2 - 1;
+      const chimeVol = getChimesVolume(gameState);
+
+      switch (world1Bp.ambienceTheme) {
+        case 'path_wind_bushes': {
+          // Calibrated wind-in-bushes along outdoor 3-lane courses + subtle garden air + Goal Gate chimes
+          if (Math.random() < 0.38) {
+            audio.playWindInBushes(panX, 0, panZ);
+          }
+          if (Math.random() < 0.25) {
+            audio.playAmbientGarden(0, 0, -1, 0.032);
+          }
+          const bounds = CourseGraphEngine.getZoneBounds(area);
+          if ((gameState.pathDistanceFeet ?? 0) >= bounds.goalZoneStart && Math.random() < 0.32) {
+            audio.playAmbientChimes(0, 0, -1, chimeVol);
+          }
+          break;
+        }
+        case 'botanical_garden':
+        case 'conservatory': {
+          audio.playAmbientGarden(0, 0, 0, 0.046);
+          if (Math.random() < 0.35) {
+            audio.playWindInBushes(panX, 0, panZ);
+          }
+          if (Math.random() < 0.24) {
+            audio.playAmbientChimes(0, 0, -1, chimeVol);
+          }
+          break;
+        }
+        case 'wind_courtyard':
+        case 'meadow_breeze':
+        case 'cypress_wind': {
+          if (Math.random() < 0.42) {
+            audio.playWindInBushes(panX, 0, panZ);
+          }
+          if (Math.random() < 0.28) {
+            audio.playAmbientGarden(0, 0, -1, 0.036);
+          }
+          if (Math.random() < 0.22) {
+            audio.playAmbientChimes(0, 0, -1, chimeVol);
+          }
+          break;
+        }
+        case 'water_plaza':
+        case 'fountain_plaza':
+        case 'mirror_courtyard': {
+          if (Math.random() < 0.28) {
+            audio.playWindInBushes(panX, 0, panZ);
+          }
+          if (Math.random() < 0.32) {
+            audio.playAmbientChimes(0, 0, -1, chimeVol);
+          }
+          if (Math.random() < 0.2) {
+            audio.playArchwayReverb(panX, 0, -1);
+          }
+          break;
+        }
+        case 'glass_chimes':
+        case 'grand_finale': {
+          if (Math.random() < 0.45) {
+            audio.playAmbientChimes(0, 0, -1, chimeVol);
+          }
+          if (Math.random() < 0.24) {
+            audio.playArchwayReverb(panX, 0, -1);
+          }
+          if (world1Bp.isOutdoor && Math.random() < 0.22) {
+            audio.playWindInBushes(panX, 0, panZ);
+          }
+          break;
+        }
+      }
+    }
   }
 }

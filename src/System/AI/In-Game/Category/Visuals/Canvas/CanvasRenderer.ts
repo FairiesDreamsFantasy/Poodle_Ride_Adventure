@@ -41,6 +41,8 @@ import { applyLegacyConstraints } from '@/src/System/HardwareOptimization';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { getRelativePositionDescription } from '@/src/System/Engine/Scientific_Imports/P/Positions';
 import { getFootage } from '@/src/System/Engine/Science/Physics/Measurements';
+import { CourseGraphEngine, clampLaneIndex, laneToLabel, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import { VisualEngine } from '@/src/System/Visuals/Engine/General';
 
 export interface CanvasRenderParams {
   canvas: HTMLCanvasElement;
@@ -65,14 +67,14 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
   const hw = hardwareProfile.current;
   const state = gameStateRef.current;
 
-  // Hardware-aware throttling
-  const fpsLimit = hw.targetFPS;
-  const interval = 1000 / fpsLimit;
-  if (time - lastRenderTime.current < interval) {
+  // Hardware-aware 60 FPS phase-locked pacing
+  const fpsLimit = Math.max(60, hw?.targetFPS || 60);
+  if (!VisualEngine.shouldStepFrame(time, lastRenderTime.current, fpsLimit)) {
     requestNextFrame(time);
     return;
   }
-  lastRenderTime.current = time;
+  VisualEngine.computeSmoothDelta(time);
+  lastRenderTime.current = VisualEngine.advancePhaseTimestamp(time, lastRenderTime.current, fpsLimit);
 
   const cstDate = getCSTTime();
   const currentHour = cstDate.getHours();
@@ -468,20 +470,28 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     const currentAreaMetrics = formulateArenaMetrics(state.area);
     const currentDims = { width: currentAreaMetrics.width, height: currentAreaMetrics.height };
     ctx.fillText(`POSITIONING ACTIVE`, 20, 25);
-    if (state.useCoordinates) {
-      ctx.fillText(
-        `POS: ${getRelativePositionDescription(
-          state.gridX,
-          state.gridY,
-          currentDims.width / 2,
-          currentDims.height
-        )}`,
-        20,
-        40
-      );
-    }
-    if (state.showMeasurements) {
-      ctx.fillText(`FEET: ${getFootage(state.gridX)}x${getFootage(state.gridY)}`, 20, 55);
+    if (CourseGraphEngine.hasDistanceSpine(state.area)) {
+      const trackLen = CourseGraphEngine.getTrackLengthFeet(state.area) ?? currentDims.height;
+      const s = Math.round(state.pathDistanceFeet ?? 0);
+      const lane = clampLaneIndex(state.currentLane ?? 0);
+      ctx.fillText(`DIST: ${s} / ${trackLen} FT (LANE ${laneToNumber(lane)}: ${laneToLabel(lane)})`, 20, 40);
+      ctx.fillText(`HEADING: ${Math.round(state.rotation)}° (${state.direction})`, 20, 55);
+    } else {
+      if (state.useCoordinates) {
+        ctx.fillText(
+          `POS: ${getRelativePositionDescription(
+            state.gridX,
+            state.gridY,
+            currentDims.width / 2,
+            currentDims.height
+          )}`,
+          20,
+          40
+        );
+      }
+      if (state.showMeasurements) {
+        ctx.fillText(`FEET: ${getFootage(state.gridX)}x${getFootage(state.gridY)}`, 20, 55);
+      }
     }
   }
 
