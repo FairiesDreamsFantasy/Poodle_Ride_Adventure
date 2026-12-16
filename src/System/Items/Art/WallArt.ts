@@ -1,5 +1,5 @@
 
-import { FOYER_DESCRIPTIONS } from '../../../Description_List/F/Foyer';
+import { FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { LIONS_PICTURE } from './L/LionsPicture';
 import { RABBIT_CARVINGS } from './R/RabbitCarvings';
 import { MIRROR } from './M/Mirror';

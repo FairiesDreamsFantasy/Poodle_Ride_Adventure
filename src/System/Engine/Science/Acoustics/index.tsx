@@ -6,10 +6,11 @@
 export * from './AcousticStabilizer';
 export * from './WavePropagationPhysics';
 export * from './SurfaceImpactResonance';
+export * from './ReverbProfiles';
 export * from './RoomReverbAcoustics';
 
 import { RoomReverbAcoustics } from './RoomReverbAcoustics';
-import { ReverbProfile } from '@/src/System/Sound/Reverberation_Effects_List';
+import { ReverbProfile } from './ReverbProfiles';
 
 export function resolveAcousticReverbProfile(
   area: string,

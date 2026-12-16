@@ -7,14 +7,7 @@
  */
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
-import { NO_REVERB } from '@/src/System/Sound/Reverberation_Effects_List';
-import {
-  getReverbProfileForArea,
-  shouldResetReverbForArea,
-  getEffectiveEchoState,
-  isMeditationArea,
-  isInternalReverbEnabled,
-} from '@/src/System/Sound/Reverberation_Effects_List/Algorithms';
+import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
 import { playModularElegantEcho } from '@/src/System/Engine/Audio/General';
 import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
 import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
@@ -80,18 +73,19 @@ export async function playPoodleBark(
     contextState.init();
     const { ctx, sfxGain, reverbDelay } = contextState;
 
-    const profile = getReverbProfileForArea(area);
-    const hasReverb = profile && profile !== NO_REVERB;
-    const disableInternalEcho = profile.disableInternalEcho || false;
+    const normalizedAnimal = animal === 'White Poodle' ? 'Classic White Poodle' : animal;
+    const isClassic = normalizedAnimal === 'Classic White Poodle' || animal.includes('Classic');
 
-    if (hasReverb) {
-      contextState.setReverbProfile(profile);
-    } else if (shouldResetReverbForArea(area)) {
-      contextState.setReverbProfile(null);
-    }
+    // Dynamic acoustic & reverb profile resolution via System/AI/In-Game/Category/Sound for ANY place
+    const acoustics = ReverbProfileAI.resolveBarkAcoustics(area, normalizedAnimal, x, y);
+    const {
+      reverbProfile,
+      hasReverb,
+      disableInternalEcho: effectiveDisableInternalEcho,
+      internalReverbEnabled,
+    } = acoustics;
 
-    const isSpecificMeditationArea = isMeditationArea(area);
-    const effectiveDisableInternalEcho = getEffectiveEchoState(area, disableInternalEcho);
+    contextState.setReverbProfile(hasReverb ? reverbProfile : null);
 
     const barkGain = ctx.createGain();
     barkGain.connect(sfxGain);
@@ -99,11 +93,8 @@ export async function playPoodleBark(
       barkGain.connect(reverbDelay);
     }
 
-    const internalReverbEnabled = isInternalReverbEnabled(area, isSpecificMeditationArea);
     const disableDescendingPitch = false;
 
-    const normalizedAnimal = animal === 'White Poodle' ? 'Classic White Poodle' : animal;
-    const isClassic = normalizedAnimal === 'Classic White Poodle' || animal.includes('Classic');
     const isAllowedElegantAnimal =
       normalizedAnimal === 'Abigay Rose Kone' ||
       normalizedAnimal === 'Anninne-Amelia Rose Julisus' ||

@@ -13,12 +13,14 @@ import {
   getFloorFoyerSouthArchwayAhead,
   getFloorFoyerWestArchwayAhead,
   getFoyerBoundaryAhead,
-} from '@/src/Description_List/Algorithms/F/FoyerFloorAlgorithms';
-import { getRuggedPlayFieldAhead } from '@/src/Description_List/Algorithms/R/RuggedPlayFieldAlgorithms';
-import { getSimulatedGardenAreaAhead } from '@/src/Description_List/Algorithms/S/SimulatedGardenAlgorithms';
-import { getMeditationHallAhead, getLibraryAhead } from '@/src/Description_List/Algorithms/M/MeditationHallAlgorithms';
-import { getPlaygroundAhead, getArcadeAhead } from '@/src/Description_List/Algorithms/A/ArcadeAlgorithms';
-import { getGymAhead } from '@/src/Description_List/Algorithms/G/GymAlgorithms';
+  getRuggedPlayFieldAhead,
+  getSimulatedGardenAreaAhead,
+  getMeditationHallAhead,
+  getLibraryAhead,
+  getPlaygroundAhead,
+  getArcadeAhead,
+  getGymAhead,
+} from '../../Narration/Rooms';
 import {
   SW_RECT_X_MAX,
   SW_RECT_Y_MAX,

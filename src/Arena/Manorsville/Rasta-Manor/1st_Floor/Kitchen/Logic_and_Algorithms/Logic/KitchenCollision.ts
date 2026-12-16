@@ -1,5 +1,5 @@
 import { AREA_DIMENSIONS } from "@/src/System/Engine/Core/Constants";
-import { KITCHEN_DESCRIPTIONS } from "@/src/Description_List/K/Kitchen";
+import { KITCHEN_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 
 export function handleKitchenCollision(nextX: number, nextY: number) {
   let isBlocked = false;

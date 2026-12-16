@@ -95,3 +95,24 @@
   - `SoundManager.ts` now imports zero `Alphabetical/` modules, routing all SFX, Audio Controls, and TTS Controls directly through `Category/` (`Animal`, `Building_Blocks`, `Vehicles`, `Objects_Items`, `Ambience`, `UI_System`) alongside existing `BGM/` registries.
   - Legacy `Alphabetical/{A,C,D/General,I,M,N,P,P/Book/Page_Turn,P/Points/{Earned,Ding},P/Proximity_Beep,R,S,S/Subway/Pass,T,W}` remain intact as thin backward-compatible shims under **20000% Ultra-Broad Protections**, and every Phase 3 directory under `Category/` includes its own `agents.md`.
 
+# 60. In-Game Accessibility AI Documentation Suite (`System/AI/In-Game/Category/Accessibility/`)
+- **Per-Directory `README.md` Inventory (13 Directories)**:
+  - Added detailed `README.md` documentation across `Accessibility/`, `Key_Taps/`, `Key_Taps/Forward_Obstacle/`, `Radar/`, `Narration/`, `Narration/Arena/`, `Narration/Position/`, `Narration/Animal/`, `Narration/Animal/Poodle/{Crafted,Classic}/`, `Narration/Rider/`, and `Narration/Welcome_Message/`.
+  - Catalogs all TypeScript modules, exported classes/functions, TTS narration formats, multi-tap (`a-a`, `a-a-a`, `u-u`, `u-u-u`, `R`, `Shift-R`) callers, polyglot companion files, and `AGENTS.md` protection scopes without modifying any protected runtime logic.
+
+# 61. Unobstructed Level Paths, Scenery Bushes & Preserved Jumping System (`ObstacleManager.ts`)
+- **All-Levels Jumpable Obstacle Spawning Paused (`JUMPABLE_OBSTACLE_SPAWNING_ENABLED = false`)**:
+  - `src/System/Building_Blocks/Obstacles/ObstacleManager.ts` returns `[]` from `generateObstacles` across all levels (including World 1 arena-based courses East of `SelectorHouse`—`Do_You_Remember_This` and `World_1_Level_2`..`20`—as well as `Soca_Path` and legacy courses) so paths stay uncluttered until the future obstacle-jumping system is perfected.
+- **Bushes Preserved Strictly as Scenery**:
+  - Roadside decorative bushes in `src/World/1/Levels/Renderer/index.tsx` and wind-in-bushes ambience (`path_wind_bushes`) in `src/System/Engine/Audio/Ambient.ts` remain non-blocking scenery and atmosphere, never jumpable path obstacles.
+- **Jumping & Obstacle Functions Intact**:
+  - `executePoodleJump` (`src/System/AI/In-Game/Category/UI/Play_Area/Actions/JumpAction.ts`), `checkObstacleCollision`, `getObstacleBeepInterval`, scoring helpers, and movement/loop hooks remain preserved and ready for future obstacle implementation.
+
+# 62. Dynamic Place-Based Reverb, Flat Advanced Synth & Computer-Science Domain Consolidation
+- **Dynamic Reverb & Crafted Bark Acoustics (`src/System/Engine/Science/Acoustics/`, `src/System/AI/In-Game/Category/Sound/ReverbProfileAI.ts`, `src/System/Sound/SFX/Category/Animal/Dog/Poodle/Bark/index.tsx`)**:
+  - Migrated all 12 acoustic presets into `ReverbProfiles.ts` and unified `RoomReverbAcoustics` + `ReverbProfileAI.resolveBarkAcoustics` so any crafted or classic poodle bark and synthesizer dynamically adopts any place's reverb profile and echo timing without hardcoded area maps, preserving Zero-Fallback Babylonian isolation and Classic `'Classic_A'` / `'Classic_AA'` synthesis.
+- **Flat Advanced Synth Modules (`src/System/Sound/Synths/Advanced_Synth/`)**:
+  - Structured into flat domain modules (`FMCore.ts`, `ReverbAdapter.ts`, `SFXSynthesizer.ts`, `BGMSynthesizer.ts`, `index.tsx`) while preserving **every FM synthesis sound verbatim as-is** (carrier/modulator frequencies, harmonic ratios, modulation depths, envelopes, durations, and poodle gait timings) and replacing hardcoded `hasReverb = false` / `if/else` branches with table-driven `POODLE_FM_PROFILE_REGISTRY` and dynamic `ReverbAdapter`.
+- **Computer-Science Consolidation & Legacy Alphabetical Removal**:
+  - Consolidated `Scientific_Imports/` into `Engine/{Audio,Input,Positions,Core}`, `Science/Graphical_Renderer/2-D/Drawing.ts`, and `Narration/Welcome_Message/`; consolidated `Description_List/` into `Narration/Rooms/{RoomDescriptions,RoomAlgorithms}.ts`; relocated `HonoredChildhoodBGMEngine` into `BGM/Caribbean/Reggae/Honored_Childhood.ts`.
+  - Cleanly cleared out legacy alphabetical and redundant root folders (`src/Algorithms/`, `src/Description_List/`, `src/System/Engine/Scientific_Imports/`, `src/System/Sound/Reverberation_Effects_List/`, `src/System/Sound/SFX/Alphabetical/`, `src/System/Sound/BGM/Alphabetical/`).

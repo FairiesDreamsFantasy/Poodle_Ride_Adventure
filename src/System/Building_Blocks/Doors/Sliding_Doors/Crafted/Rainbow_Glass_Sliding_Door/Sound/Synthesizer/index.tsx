@@ -1,5 +1,7 @@
-import { playRainbowGlassSlidingDoorOpenAction } from '../../../../../../../Sound/SFX/Alphabetical/D/Door/Sliding_Door/Crafted/Rainbow_Glass_Sliding_Door/Open';
-import { playRainbowGlassSlidingDoorCloseAction } from '../../../../../../../Sound/SFX/Alphabetical/D/Door/Sliding_Door/Crafted/Rainbow_Glass_Sliding_Door/Close';
+import {
+  playRainbowGlassSlidingDoorOpenAction,
+  playRainbowGlassSlidingDoorCloseAction,
+} from '@/src/System/Sound/SFX/Category/Building_Blocks/Doors/Sliding_Door/Crafted/Rainbow_Glass_Sliding_Door';
 
 export const RainbowGlassSoundSynthesizer = {
   playOpen: playRainbowGlassSlidingDoorOpenAction,
