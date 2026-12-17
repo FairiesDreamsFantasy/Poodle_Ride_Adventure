@@ -1,8 +1,0 @@
-import { TwoD } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Accessories/Left_Arm/2-D';
-import { ThreeD } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Accessories/Left_Arm/3-D';
-import { Polygons } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Accessories/Left_Arm/Polygons';
-import { Pixelations } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Accessories/Left_Arm/Pixelations';
-import { ColorPalette } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Accessories/Left_Arm/Color_Palette';
-import { Geometry } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Accessories/Left_Arm/Geometry';
-
-export { TwoD, ThreeD, Polygons, Pixelations, ColorPalette, Geometry };

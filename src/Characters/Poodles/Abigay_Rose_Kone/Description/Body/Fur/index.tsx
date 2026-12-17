@@ -1,8 +1,0 @@
-import { TwoD } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Fur/2-D';
-import { ThreeD } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Fur/3-D';
-import { Polygons } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Fur/Polygons';
-import { Pixelations } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Fur/Pixelations';
-import { ColorPalette } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Fur/Color_Palette';
-import { Geometry } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Fur/Geometry';
-
-export { TwoD, ThreeD, Polygons, Pixelations, ColorPalette, Geometry };

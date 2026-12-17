@@ -1,1 +1,0 @@
-export const FRONT_PORCH_DIMENSIONS_GENERAL = true;

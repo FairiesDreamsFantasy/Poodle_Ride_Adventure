@@ -1,1 +1,0 @@
-export const POODLE_SELECTION_TABS_GENERAL = true;

@@ -1,1 +1,0 @@
-export const ABIGAIL_SYNTHESIZER_GENERAL = true;

@@ -1,1 +1,0 @@
-// Coves logic

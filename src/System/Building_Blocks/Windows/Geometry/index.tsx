@@ -1,5 +1,0 @@
-import React from 'react';
-
-export const WindowsGeometry: React.FC<any> = (props) => {
-  return <div id="windows-geometry">{props.children}</div>;
-};

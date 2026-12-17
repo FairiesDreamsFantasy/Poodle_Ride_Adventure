@@ -1,2 +1,0 @@
-// Chloe Animations Registry
-export {};

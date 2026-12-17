@@ -1,2 +1,0 @@
-// Priscilla Sounds Registry
-export {};

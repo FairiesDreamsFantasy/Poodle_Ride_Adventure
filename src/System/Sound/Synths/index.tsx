@@ -1,8 +1,0 @@
-/**
- * Rasta-Manor Synthesizers
- */
-
-export * from './I_Synth';
-export * from './CarpetAcoustics';
-export * from './Classic_Synth';
-export * from './Advanced_Synth';

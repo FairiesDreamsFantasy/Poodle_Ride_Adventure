@@ -1,2 +1,0 @@
-// Priscilla Animations Registry
-export {};

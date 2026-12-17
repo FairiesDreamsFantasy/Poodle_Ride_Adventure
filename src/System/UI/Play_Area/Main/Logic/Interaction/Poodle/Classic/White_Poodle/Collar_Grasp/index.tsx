@@ -1,9 +1,0 @@
-export * from './General';
-
-export function getClassicWhitePoodleCollarGraspMessage(): string {
-  return "Grasping the pink collar with horizontal white diamonds.";
-}
-
-export function getClassicWhitePoodleCollarReleaseMessage(): string {
-  return "Returning hands to default position.";
-}
