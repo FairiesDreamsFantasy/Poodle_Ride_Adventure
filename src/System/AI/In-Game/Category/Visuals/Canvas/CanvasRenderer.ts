@@ -35,6 +35,7 @@ import { drawAnninneAmeliaRiderView, drawAnninneAmelia3D } from '@/src/Character
 import { drawAbigailRiderView, drawAbigail3D } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
 import { drawDymondRiderView, drawDymond3D } from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds';
 import { drawClassicWhitePoodleRiderView, drawClassicWhitePoodle3D } from '@/src/Characters/Poodles/Classic/White_Poodle';
+import { drawOlgaOlivia3D } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations';
 import { drawPriscillaRiderView, drawPriscillaPOV } from '@/src/Characters/Riders/Priscilla/Animations/PriscillaRiderRenderer';
 import { drawPoodlePOV } from '@/src/Characters/Riders/Fairy-Rider/POV';
 import { applyLegacyConstraints } from '@/src/System/HardwareOptimization';
@@ -161,7 +162,9 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
     if (state.viewMode === 'Rider') {
       if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
-        if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
+        if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
+          drawOlgaOlivia3D(ctx, sw, sh, nowSeconds, state);
+        } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
           drawAnninneAmelia3D(ctx, sw, sh, nowSeconds, 0);
         } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
           drawAbigail3D(ctx, sw, sh, nowSeconds, 0);
@@ -183,7 +186,10 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
             isGraspingCollar,
             nowSeconds,
             state.isPetting,
-            state.lastPetTime
+            state.lastPetTime,
+            state.isJumping,
+            state.isRunningJump,
+            state.movementMode
           );
         } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
           drawAnninneAmeliaRiderView(
@@ -249,7 +255,9 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
           isGraspingCollar,
           nowSeconds,
           state.isPetting,
-          state.lastPetTime
+          state.lastPetTime,
+          state.isRunningJump,
+          state.movementMode
         );
       } else {
         drawPoodlePOV(
@@ -286,7 +294,9 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
     if (state.viewMode === 'Rider') {
       if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
-        if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
+        if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
+          drawOlgaOlivia3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, state);
+        } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
           drawAnninneAmelia3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
         } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
           drawAbigail3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
@@ -308,7 +318,10 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
             isGraspingCollar,
             nowSeconds,
             state.isPetting,
-            state.lastPetTime
+            state.lastPetTime,
+            state.isJumping,
+            state.isRunningJump,
+            state.movementMode
           );
         } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
           drawAnninneAmeliaRiderView(
@@ -374,7 +387,9 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
           isGraspingCollar,
           nowSeconds,
           state.isPetting,
-          state.lastPetTime
+          state.lastPetTime,
+          state.isRunningJump,
+          state.movementMode
         );
       } else {
         drawPoodlePOV(

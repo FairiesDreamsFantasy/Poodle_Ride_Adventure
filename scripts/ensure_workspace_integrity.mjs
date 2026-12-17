@@ -42,7 +42,7 @@ const SHADOW_ROOT_ENTRIES = [
   '.DS_Store',
 ];
 
-const HYDRATE_DIRS = ['src', 'public', 'scripts', 'Architecture_Listing', '.github'];
+const HYDRATE_DIRS = ['src', 'public', 'scripts', '.github'];
 
 let activeHydrationPromise = null;
 

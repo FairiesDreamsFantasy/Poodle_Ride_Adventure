@@ -1,11 +1,12 @@
 # Accessibility / Narration / Animal / Poodle
 
-Poodle-specific narration dispatcher isolating Crafted poodles from Classic and Babylonian poodles without shared fallbacks.
+Poodle-specific narration dispatcher isolating Crafted, Classic, and Uncategorized poodles without shared fallbacks.
 
 ## Code Inventory
 - **`index.ts`**:
-  - Re-exports `./Crafted` and `./Classic`.
-  - Exports `compilePoodleMountNarration(animalName: string): string | null`: Checks `compileCraftedPoodleNarration(animalName)` first, then `compileClassicPoodleNarration(animalName)`.
+  - Re-exports `./Crafted`, `./Classic`, and `./Uncategorized`.
+  - Exports `compilePoodleMountNarration(animalName: string): string | null`: Checks `compileCraftedPoodleNarration(animalName)`, then `compileClassicPoodleNarration(animalName)`, then `compileUncategorizedPoodleNarration(animalName)`.
 - **`Crafted/`**: Masterpiece narration profiles for `Abigay Rose Kone`, `Anninne-Amelia Rose Julisus`, `Dymond Daisy Qin-Reynolds`, and `Abigail Marigold Kenyatta`.
-- **`Classic/`**: Classic and Babylonian vanity narration profiles (`Classic White Poodle` and `Olga-Olivia`).
+- **`Classic/`**: Classic poodle narration profiles (`Classic White Poodle`).
+- **`Uncategorized/`**: Uncategorized Babylonian poodle narration profiles (`Olga-Olivia`).
 - **Polyglot Companion Suite** & **`AGENTS.md`**.

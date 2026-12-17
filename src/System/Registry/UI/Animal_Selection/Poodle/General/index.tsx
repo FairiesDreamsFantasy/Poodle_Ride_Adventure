@@ -2,7 +2,7 @@ export interface RegisteredPoodle {
   id: string;
   name: string;
   description: string;
-  category: 'Crafted' | 'Classic';
+  category: 'Crafted' | 'Classic' | 'Uncategorized';
   color: string;
   supportsBarkToggle?: boolean;
   barkTypes?: string[];

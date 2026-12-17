@@ -18,6 +18,7 @@ import {
 } from '../../../../../../Engine/Computer_Science/Course_Graph';
 import { playActiveGaitAudio } from '../../../../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
 import { InterstitialAdPolicyEngine } from '../../../../../../AI/In-Game/Category/UI/Ads';
+import { resolveOlgaSetGait } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement';
 import { useLevelLogic } from '../../../../../../../Levels/Logic/LevelLogic';
 
 
@@ -94,12 +95,15 @@ export function handleMoveForward(
     case 'Gallop': stepSize = 16; break;
   }
 
-  // SCIENTIFIC MANDATE: Babylonian characters (Olga-Olivia, etc.) MUST NOT use the elegant 16-unit system.
-  // They utilize jerky, superficial movement with variable offsets.
-  if (state.ridingAnimal === 'Olga-Olivia' || state.ridingAnimal === 'Chloe Joseph Gray-Michaels' || state.ridingAnimal === 'Priscilla') {
+  // SCIENTIFIC MANDATE: Olga-Olivia uses her own fixed Set Gait System (ordinary real-world poodle),
+  // strictly separated from the crafted 16-unit 6-gait system.
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    const olgaGait = resolveOlgaSetGait(state.movementMode);
+    const jerkyFactor = 0.9 + Math.sin(Date.now() / 110) * 0.1;
+    stepSize = olgaGait.stepUnits * jerkyFactor;
+  } else if (state.ridingAnimal === 'Chloe Joseph Gray-Michaels' || state.ridingAnimal === 'Priscilla') {
     if (stepSize > 8) stepSize = 8; // Cap Babylonian speed
-    // Apply jerky movement factor (non-elegant)
-    const jerkyFactor = 0.85 + (Math.sin(Date.now() / 100) * 0.15); 
+    const jerkyFactor = 0.85 + (Math.sin(Date.now() / 100) * 0.15);
     stepSize *= jerkyFactor;
   }
 
