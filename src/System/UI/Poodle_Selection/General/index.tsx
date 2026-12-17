@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { GameState } from '../../../Engine/Core/Types/GameState';
 import { POODLES, RegisteredPoodle } from '../../../Registry/UI/Animal_Selection';
+import {
+  POODLE_SELECTION_TABS,
+  PoodleSelectionTabType,
+  navigatePoodleSelectionTab,
+} from '@/src/System/AI/In-Game/Category/Components/Animal_Selection/General';
 
 interface PoodleSelectionMenuProps {
   state: GameState;
@@ -10,8 +15,7 @@ interface PoodleSelectionMenuProps {
   audio: any;
 }
 
-type TabType = 'Crafted' | 'Classic' | 'Uncategorized';
-const POODLE_SELECTION_TABS: TabType[] = ['Crafted', 'Classic', 'Uncategorized'];
+type TabType = PoodleSelectionTabType;
 
 export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameState, speak, audio }) => {
   const currentArea = state.area;
@@ -123,14 +127,12 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
       if (activeFocus === 'Tabs') {
          if (isLeftKey || isRightKey) {
              e.preventDefault();
-             const currentTabIdx = POODLE_SELECTION_TABS.indexOf(activeTab);
-             const nextTabIdx = isRightKey
-               ? (currentTabIdx + 1) % POODLE_SELECTION_TABS.length
-               : (currentTabIdx - 1 + POODLE_SELECTION_TABS.length) % POODLE_SELECTION_TABS.length;
-             const newTab = POODLE_SELECTION_TABS[nextTabIdx];
-             setActiveTab(newTab);
-             setGameState(prev => ({ ...prev, selectedPoodleIndex: -1, poodleMenuMode: 'Selection' }));
-             speak(newTab);
+             const nav = navigatePoodleSelectionTab(activeTab, isLeftKey ? 'LEFT' : 'RIGHT');
+             if (nav.changed) {
+               setActiveTab(nav.nextTab);
+               setGameState(prev => ({ ...prev, selectedPoodleIndex: -1, poodleMenuMode: 'Selection' }));
+               speak(nav.nextTab);
+             }
          } else if (isSelectKey) {
              e.preventDefault();
              setActiveFocus('Grid');
@@ -202,7 +204,7 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [state.isPoodleSelectionOpen, poodleMenuMode, validSelectedIndex, selectedPoodleActionIndex, poodleBarkType, activeFocus, activeTab, actions]);
 
-  const tabs: TabType[] = POODLE_SELECTION_TABS;
+  const tabs: readonly TabType[] = POODLE_SELECTION_TABS;
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/80 backdrop-blur-md p-8">

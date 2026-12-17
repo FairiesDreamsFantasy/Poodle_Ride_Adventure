@@ -3,6 +3,11 @@ import { motion } from 'motion/react';
 import { GameState } from '../../../../Engine/Core/Types/GameState';
 import { POODLES, RegisteredPoodle } from '../../../../Registry/UI/Animal_Selection';
 import { handlePoodleAboutAI } from '@/src/System/AI/In-Game/Category/Animal/Poodle/General';
+import {
+  POODLE_SELECTION_TABS,
+  PoodleSelectionTabType,
+  navigatePoodleSelectionTab,
+} from '@/src/System/AI/In-Game/Category/Components/Animal_Selection/General';
 
 interface PoodleSelectionMenuProps {
   state: GameState;
@@ -11,7 +16,7 @@ interface PoodleSelectionMenuProps {
   audio: any;
 }
 
-type TabType = 'Crafted' | 'Classic';
+type TabType = PoodleSelectionTabType;
 
 export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameState, speak, audio }) => {
   const currentArea = state.area;
@@ -74,7 +79,7 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
              const displayName = nextType === 'Generic' ? 'Classic' : nextType;
              speak(displayName);
           } else {
-            speak("Classic");
+            speak(poodle.category === 'Uncategorized' ? "Ordinary" : "Classic");
           }
           break;
         case "Go Back":
@@ -124,9 +129,11 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
       if (activeFocus === 'Tabs') {
          if (isLeftKey || isRightKey) {
              e.preventDefault();
-             const newTab = activeTab === 'Crafted' ? 'Classic' : 'Crafted';
-             setActiveTab(newTab);
-             speak(newTab);
+             const nav = navigatePoodleSelectionTab(activeTab, isLeftKey ? 'LEFT' : 'RIGHT');
+             if (nav.changed) {
+               setActiveTab(nav.nextTab);
+               speak(nav.nextTab);
+             }
          } else if (isSelectKey) {
              e.preventDefault();
              setActiveFocus('Grid');
@@ -198,7 +205,7 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [state.isPoodleSelectionOpen, poodleMenuMode, validSelectedIndex, selectedPoodleActionIndex, poodleBarkType, activeFocus, activeTab, actions]);
 
-  const tabs: TabType[] = ['Crafted', 'Classic'];
+  const tabs: readonly TabType[] = POODLE_SELECTION_TABS;
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/80 backdrop-blur-md p-8">
@@ -295,7 +302,7 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
                              label = "Info";
                            } else if (action === "Bark Type") {
                              if (!poodle.supportsBarkToggle) {
-                               label = "Bark: Classic";
+                               label = poodle.category === 'Uncategorized' ? "Bark: Ordinary" : "Bark: Classic";
                              } else {
                                label = `Bark: ${poodleBarkType === 'Generic' ? 'Classic' : 'BOW'}`;
                              }

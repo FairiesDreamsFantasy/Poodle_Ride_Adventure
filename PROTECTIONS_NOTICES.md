@@ -132,3 +132,14 @@
 - **`Uncategorized/` Menu, Registry & Narration Placement**:
   - Moved Olga-Olivia out of `Classic/` and into dedicated `Uncategorized/` modules across `Initial_Mount_Selection_Screen/Animal/Poodle/Uncategorized/`, `Poodle_Selection/Uncategorized/`, `Registry/UI/Animal_Selection/Poodle/Uncategorized/`, `Components/Animal_Selection/Poodle/Uncategorized/`, and `Accessibility/Narration/Animal/Poodle/Uncategorized/` (with `AGENTS.md` protection notices in every new folder and strict polyglot exclusion preserved for Babylonian characters).
 
+# 64. Live In-Game Poodle Selection Screen Alphabetical Non-Looping Tabs (`System/AI/In-Game/`) & Component `README.md` Suite
+- **Bounded Non-Looping In-Game Tab Navigation AI (`src/System/AI/In-Game/Category/Components/Animal_Selection/General/index.tsx`)**:
+  - Added `PoodleSelectionTabType`, alphabetical `POODLE_SELECTION_TABS` (`['Classic', 'Crafted', 'Uncategorized']`), and `navigatePoodleSelectionTab(currentTab, direction)` so keyboard-driven and blind-accessible navigation stops cleanly at `'Classic'` (left boundary) and `'Uncategorized'` (right boundary) with zero wrap-around loopbacks.
+- **Crafted In-Game Poodle Selection Screen Preservation (`src/System/UI/Animal_Selection/Poodle/General/index.tsx` & synced `src/System/UI/Poodle_Selection/General/index.tsx`)**:
+  - Added `'Uncategorized'` in exact alphabetical order (`Classic`, `Crafted`, `Uncategorized`) driven by `navigatePoodleSelectionTab`, without altering the crafted screen's layout, starting `'Crafted'` tab, Up/Down navigation, Action mode, Ride Now magic wand transition, or `Initial_Mount_Selection_Screen`.
+- **Zero-Fallback `About` Routing (`src/System/AI/In-Game/Category/Animal/Poodle/General/index.tsx`)**:
+  - Added explicit `white_poodle` (`compileClassicWhitePoodleNarration`) and `olga_olivia` (`compileOlgaOliviaNarration`) cases to `handlePoodleAboutAI`.
+- **Component & AI `README.md` Documentation Suite**:
+  - Added `README.md` tracking files in `src/System/UI/Animal_Selection/`, `Animal_Selection/Poodle/`, `Animal_Selection/Poodle/General/`, `src/System/UI/Poodle_Selection/`, `src/System/AI/In-Game/Category/Components/Animal_Selection/`, and `src/System/AI/In-Game/Category/Animal/Poodle/`.
+
+
