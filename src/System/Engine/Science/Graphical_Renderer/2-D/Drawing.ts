@@ -1,5 +1,6 @@
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { drawOlgaOlivia } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations';
 
 /**
  * 2D Canvas rendering utilities (Engine/Science/Graphical_Renderer/2-D/Drawing).
@@ -30,11 +31,15 @@ export function draw2DView(ctx: CanvasRenderingContext2D, width: number, height:
     ctx.stroke();
   }
 
-  // Draw Poodle as a dot
-  ctx.fillStyle = '#ff69b4';
-  ctx.beginPath();
-  ctx.arc(state.gridX * scaleX, state.gridY * scaleY, 10, 0, Math.PI * 2);
-  ctx.fill();
+  // Draw Poodle (Olga-Olivia uses her dedicated isolated 2-D non-elegant animation renderer)
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    drawOlgaOlivia(ctx, state.gridX * scaleX, state.gridY * scaleY, state, false);
+  } else {
+    ctx.fillStyle = '#ff69b4';
+    ctx.beginPath();
+    ctx.arc(state.gridX * scaleX, state.gridY * scaleY, 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Draw direction indicator
   ctx.strokeStyle = '#fff';

@@ -93,7 +93,9 @@ export function startPlayAreaSession(params: StartSessionParams): void {
   });
   speak(welcomeMsg, 'EN_US');
   announceToScreenReader(welcomeMsg);
-  if (activeMount !== 'Olga-Olivia') {
+  if (activeMount === 'Olga-Olivia') {
+    audio.playOlgaOrdinaryBark?.(0, 0, 0, 'Foyer');
+  } else {
     const startBarkArg = isClassicWhite ? 'Classic_A' : activeBarkType;
     audio.playPoodleBark(0, 0, 0, 'Foyer', activeMount, startBarkArg);
   }

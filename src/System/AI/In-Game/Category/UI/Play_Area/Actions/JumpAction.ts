@@ -78,9 +78,81 @@ export function executePoodleJump(context: JumpActionContext): void {
     return;
   }
 
-  // 2. SCIENTIFIC MANDATE: Olga-Olivia and other Babylonian characters MUST NOT use the crafted jump system.
+  // 2. SCIENTIFIC MANDATE: Olga-Olivia MUST NOT use the crafted/classic jump system.
+  // Instead, she uses her own separate non-crafted real-world poodle jump & audio system.
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    const nonCraftedJumpState = { isJumping: true, isRunningJump: isRunning };
+    if (isRunning) {
+      audio.playOlgaOrdinaryRunningJump(area, gridX, gridY, 0);
+      // Shorter, ordinary non-crafted hop (16ft vs crafted 35ft leap)
+      const ordinaryHopDistance = 16;
+      let nextX = gridX;
+      let nextY = gridY;
+      const is3D =
+        state.visualPrefs === '3D' ||
+        state.visualPrefs === '3DPlus' ||
+        state.visualPrefs === 'Super3D';
+
+      if (is3D || state.keyboardLayout === 'Arden Denis' || state.keyboardLayout === 'Cedella') {
+        const moveAngle = (rotation * Math.PI) / 180;
+        nextX += ordinaryHopDistance * Math.sin(moveAngle);
+        nextY += ordinaryHopDistance * Math.cos(moveAngle);
+      } else {
+        switch (direction) {
+          case 'North': nextY += ordinaryHopDistance; break;
+          case 'South': nextY -= ordinaryHopDistance; break;
+          case 'East': nextX += ordinaryHopDistance; break;
+          case 'West': nextX -= ordinaryHopDistance; break;
+        }
+      }
+
+      const collision = checkCollision(
+        gridX,
+        gridY,
+        nextX,
+        nextY,
+        level,
+        area,
+        direction,
+        state.doorwayStep,
+        state
+      );
+
+      setGameState((prev) => ({
+        ...prev,
+        ...nonCraftedJumpState,
+        gridX: collision.nextX,
+        gridY: collision.nextY,
+        area: collision.nextArea as any,
+        level: collision.nextLevel as any,
+        doorwayStep: collision.nextDoorwayStep,
+        isLevelComplete: collision.isLevelComplete || false,
+      }));
+
+      if (collision.isBlocked && collision.wallDesc) {
+        speak(mt(collision.wallDesc), 'EN_US');
+        announceToScreenReader(mt(collision.wallDesc));
+        audio.playWallHit(area);
+      }
+    } else {
+      setGameState((prev) => ({ ...prev, ...nonCraftedJumpState }));
+      audio.playOlgaOrdinaryJump(area, gridX, gridY, 0);
+      if (state.notifications.jump) {
+        announceToScreenReader('Olga-Olivia ordinary hop');
+      }
+    }
+
+    const ordinaryJumpDuration = isRunning ? 520 : 360;
+    setTimeout(() => {
+      const latest = gameStateRef.current;
+      audio.playOlgaOrdinaryLandingThump(latest.area || area, latest.gridX ?? gridX, latest.gridY ?? gridY, 0);
+      setGameState((prev) => ({ ...prev, isJumping: false, isRunningJump: false }));
+    }, ordinaryJumpDuration);
+    return;
+  }
+
+  // Other Babylonian characters remain isolated from crafted jump maneuvers
   if (
-    state.ridingAnimal === 'Olga-Olivia' ||
     state.ridingAnimal === 'Chloe Joseph Gray-Michaels' ||
     state.ridingAnimal === 'Priscilla'
   ) {

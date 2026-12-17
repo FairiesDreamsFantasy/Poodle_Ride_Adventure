@@ -103,6 +103,10 @@ export async function playLeanForwardSound(
   animal: string = 'Abigay Rose Kone'
 ) {
   const { ctx, sfxGain, createPanner } = context;
+  if (animal === 'Olga-Olivia') {
+    OlgaSynth.playOrdinaryLeanSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+    return;
+  }
   const synthMap: Record<string, any> = {
     'Abigay Rose Kone': AbigaySynth,
     'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,
@@ -125,6 +129,10 @@ export async function playReturnUprightSound(
   animal: string = 'Abigay Rose Kone'
 ) {
   const { ctx, sfxGain, createPanner } = context;
+  if (animal === 'Olga-Olivia') {
+    OlgaSynth.playOrdinaryReturnUprightSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+    return;
+  }
   const synthMap: Record<string, any> = {
     'Abigay Rose Kone': AbigaySynth,
     'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,

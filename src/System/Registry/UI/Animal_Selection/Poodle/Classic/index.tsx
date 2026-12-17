@@ -10,13 +10,4 @@ export const CLASSIC_POODLES: RegisteredPoodle[] = [
     supportsBarkToggle: false,
     barkTypes: ['Classic'],
   },
-  {
-    id: 'olga_olivia',
-    name: 'Olga-Olivia',
-    description: 'A Babylonian companion with chaotic, jerky 2-D movements and unique petting sounds. Expressive and vanity-focused.',
-    category: 'Classic',
-    color: '#708090', // Slate Grey
-    supportsBarkToggle: false,
-    barkTypes: ['Classic'],
-  }
 ];

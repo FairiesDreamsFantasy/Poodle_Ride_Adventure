@@ -8,6 +8,7 @@ import {
   laneToNumber,
   type PathLaneIndex,
 } from '../../Computer_Science/Course_Graph';
+import { resolveOlgaSetGait } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement';
 
 export interface MovementUpdate {
   gridX: number;
@@ -129,7 +130,22 @@ export const calculateMovement = (
       break;
   }
 
-  if (isShift) {
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    const olgaGait = resolveOlgaSetGait(effectiveMode);
+    if (olgaGait.id === 'Ordinary_Stroll') {
+      maxSpeed = 60;
+      accel = 35;
+    } else if (olgaGait.id === 'Ordinary_Walk') {
+      maxSpeed = 105;
+      accel = 60;
+    } else if (olgaGait.id === 'Ordinary_Trot') {
+      maxSpeed = 180;
+      accel = 100;
+    } else {
+      maxSpeed = 240;
+      accel = 135;
+    }
+  } else if (isShift) {
     maxSpeed *= 1.5;
     accel *= 1.5;
   }
