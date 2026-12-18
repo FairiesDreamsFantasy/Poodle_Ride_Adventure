@@ -6,6 +6,10 @@ import { MovementMode } from '../../../Engine/Core/Types';
 import { handleRegularMultiTap, handleShiftMultiTap } from '../Multitap';
 import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
 import { InGameRadarScanner } from '../../../AI/In-Game/Category/Accessibility/Radar';
+import {
+  resolveArdenDenisSmartGait,
+  resetGallopRunUpState,
+} from '../../../AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 /**
  * Arden Denis Keyboard Layout Logic
@@ -105,19 +109,47 @@ export const handleArdenDenisKeyDown = (e: KeyboardEvent, ctx: InputContext): bo
     return true;
   }
 
-  // I and K: Cruise Control (Target Speed)
+  // I and K: Cruise Control (Target Speed) + Arden Denis Exclusive Smart Gait
   if (e.code === 'KeyI' && !isShift) {
     const nextSpeed = Math.min(100, state.targetSpeed + 5);
-    setGameState(prev => ({ ...prev, targetSpeed: nextSpeed }));
-    const msg = `Target speed increased to ${nextSpeed}.`;
+    const smartGait = resolveArdenDenisSmartGait({
+      currentMode: state.movementMode,
+      targetSpeed: nextSpeed,
+      animalName: state.ridingAnimal,
+      area: state.area,
+      level: state.level,
+    });
+    setGameState(prev => ({
+      ...prev,
+      targetSpeed: nextSpeed,
+      movementMode: smartGait.applied ? smartGait.nextMode : prev.movementMode,
+      ...(smartGait.resetGallopRunUp ? resetGallopRunUpState() : {}),
+    }));
+    const msg = smartGait.changed && smartGait.announcement
+      ? `Target speed increased to ${nextSpeed}. ${smartGait.announcement}`
+      : `Target speed increased to ${nextSpeed}.`;
     speak(msg);
     announceToScreenReader(msg);
     return true;
   }
   if (e.code === 'KeyK' && !isShift) {
     const nextSpeed = Math.max(0, state.targetSpeed - 5);
-    setGameState(prev => ({ ...prev, targetSpeed: nextSpeed }));
-    const msg = `Target speed decreased to ${nextSpeed}.`;
+    const smartGait = resolveArdenDenisSmartGait({
+      currentMode: state.movementMode,
+      targetSpeed: nextSpeed,
+      animalName: state.ridingAnimal,
+      area: state.area,
+      level: state.level,
+    });
+    setGameState(prev => ({
+      ...prev,
+      targetSpeed: nextSpeed,
+      movementMode: smartGait.applied ? smartGait.nextMode : prev.movementMode,
+      ...(smartGait.resetGallopRunUp || nextSpeed === 0 ? resetGallopRunUpState() : {}),
+    }));
+    const msg = smartGait.changed && smartGait.announcement
+      ? `Target speed decreased to ${nextSpeed}. ${smartGait.announcement}`
+      : `Target speed decreased to ${nextSpeed}.`;
     speak(msg);
     announceToScreenReader(msg);
     return true;

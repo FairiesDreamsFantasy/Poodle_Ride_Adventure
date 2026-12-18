@@ -8,6 +8,13 @@ import { DiagnosticManager } from '../../../Diagnostics/DiagnosticManager';
 import { CourseGraphEngine, clampLaneIndex } from '../../Computer_Science/Course_Graph';
 import { playActiveGaitAudio } from '../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
 import { generateCoins } from '../../../Items/Coins';
+import {
+  resolveEffectiveGait,
+  getCalibratedForwardStepFeet,
+  getCalibratedMovementCooldownMs,
+  advanceGallopRunUpState,
+  resetGallopRunUpState,
+} from '../../../AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 export function useGameLoop(
   gameState: GameState,
@@ -29,17 +36,14 @@ export function useGameLoop(
   const lastSoundTimeRef = useRef<number>(0);
   const lastReactUpdateTime = useRef<number>(0);
 
-  const getStepSize = (mode: string, isShift: boolean) => {
-    let base = 4;
-    switch (mode) {
-      case 'Very Slow Walk': base = 1; break;
-      case 'Slow Walk': base = 2; break;
-      case 'Walk': base = 4; break;
-      case 'Trot': base = 8; break;
-      case 'Canter': base = 12; break;
-      case 'Gallop': base = 16; break;
-    }
-    return isShift ? base * 1.5 : base;
+  const getStepSize = (state: GameState, isShift: boolean) => {
+    const effectiveMode = resolveEffectiveGait(
+      state.movementMode,
+      state.area,
+      state.level,
+      state.ridingAnimal
+    );
+    return getCalibratedForwardStepFeet(effectiveMode, state.ridingAnimal, isShift);
   };
 
   useEffect(() => {
@@ -59,7 +63,18 @@ export function useGameLoop(
 
     const handleStableMovement = (time: number) => {
       const state = gameStateRef.current;
-      const cooldown = MOVE_COOLDOWN; 
+      const effectiveMode = resolveEffectiveGait(
+        state.movementMode,
+        state.area,
+        state.level,
+        state.ridingAnimal
+      );
+      const cooldown = getCalibratedMovementCooldownMs(
+        state.ridingAnimal,
+        effectiveMode,
+        state.targetSpeed,
+        MOVE_COOLDOWN
+      );
       const isCedella = state.keyboardLayout === 'Cedella';
 
       if (time - lastMoveTime.current > cooldown) {
@@ -185,9 +200,21 @@ export function useGameLoop(
         }
       }
 
-      // Acceleration / Deceleration
-      const stepSize = getStepSize(state.movementMode, isShift);
-      const modeSpecificSpeed = stepSize / (MOVE_COOLDOWN / 1000); 
+      // Acceleration / Deceleration (Scientifically Calibrated Gait Kinematics)
+      const effectiveMode = resolveEffectiveGait(
+        state.movementMode,
+        state.area,
+        state.level,
+        state.ridingAnimal
+      );
+      const stepSize = getStepSize(state, isShift);
+      const calibratedCooldownMs = getCalibratedMovementCooldownMs(
+        state.ridingAnimal,
+        effectiveMode,
+        state.targetSpeed,
+        MOVE_COOLDOWN
+      );
+      const modeSpecificSpeed = stepSize / (calibratedCooldownMs / 1000);
       const accel = isShift ? modeSpecificSpeed * 2 : modeSpecificSpeed * 4;
 
       if (joystickAngle !== null) {
@@ -273,7 +300,7 @@ export function useGameLoop(
 
       // Sound logic for Beta movement (Zero-fallback 6-gait routing)
       if (Math.abs(newSpeed) > 10) {
-        if (now - (lastSoundTimeRef.current || 0) > MOVE_COOLDOWN) {
+        if (now - (lastSoundTimeRef.current || 0) > calibratedCooldownMs) {
           playActiveGaitAudio(
             audio,
             state.movementMode,
@@ -315,11 +342,29 @@ export function useGameLoop(
         moveDist = Math.sqrt(dx * dx + dy * dy);
       }
 
-      // Distance accumulation for step tracking
+      // Distance accumulation for step tracking & scientific gallop run-up state
       let newAccumulated = state.accumulatedDistance + moveDist;
-      
-      if (newAccumulated >= stepSize) {
+      let nextRunUp = {
+        consecutiveGallopStrides: state.consecutiveGallopStrides ?? 0,
+        gallopRunUpDistanceFeet: state.gallopRunUpDistanceFeet ?? 0,
+        lastForwardGallopTimeMs: state.lastForwardGallopTimeMs ?? 0,
+      };
+
+      if (newSpeed <= 0.1) {
+        nextRunUp = resetGallopRunUpState();
+      } else if (newAccumulated >= stepSize) {
         if (onStep) onStep();
+        nextRunUp = advanceGallopRunUpState({
+          current: nextRunUp,
+          animalName: state.ridingAnimal,
+          movementMode: state.movementMode,
+          area: state.area,
+          level: state.level,
+          forwardDistanceDeltaFeet: stepSize,
+          stridesCompleted: 1,
+          nowMs: now,
+          isForwardIntent: true,
+        });
         newAccumulated -= stepSize;
       }
 
@@ -359,7 +404,7 @@ export function useGameLoop(
         audio.playBushHit();
         newSpeed = 0;
         // Don't update position
-        gameStateRef.current = { ...state, speed: 0 };
+        gameStateRef.current = { ...state, speed: 0, ...resetGallopRunUpState() };
         return;
       }
 
@@ -395,7 +440,8 @@ export function useGameLoop(
           area: collision.nextArea as any,
           level: collision.nextLevel as any,
           accumulatedDistance: 0,
-          isLevelComplete: collision.isLevelComplete || false
+          isLevelComplete: collision.isLevelComplete || false,
+          ...resetGallopRunUpState(),
         };
         if (collision.wallDesc) {
           speak(collision.wallDesc, 'EN_US');
@@ -418,7 +464,8 @@ export function useGameLoop(
           area: collision.nextArea as any,
           level: collision.nextLevel as any,
           accumulatedDistance: newAccumulated,
-          isLevelComplete: collision.isLevelComplete || false
+          isLevelComplete: collision.isLevelComplete || false,
+          ...nextRunUp,
         };
         if (collision.msg) {
           speak(collision.msg, 'EN_US');

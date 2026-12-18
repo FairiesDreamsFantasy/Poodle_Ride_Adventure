@@ -17,6 +17,11 @@ import { Dispatch, SetStateAction, MutableRefObject } from 'react';
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { checkObstacleCollision } from '@/src/System/Building_Blocks/Obstacles/ObstacleManager';
 import { DiagnosticManager } from '@/src/System/Diagnostics/DiagnosticManager';
+import { CourseGraphEngine, clampLaneIndex } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import {
+  evaluateCalibratedPoodleJump,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 export interface JumpActionContext {
   gameStateRef: MutableRefObject<GameState>;
@@ -53,7 +58,9 @@ export function executePoodleJump(context: JumpActionContext): void {
   const isRunning =
     keysPressed.current.has('ArrowUp') ||
     (state.keyboardLayout === 'Arden Denis' && keysPressed.current.has('KeyW')) ||
+    (state.keyboardLayout === 'Arden Denis' && keysPressed.current.has('Numpad8')) ||
     state.targetSpeed > 0;
+  const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
 
   const { area, level, direction, gridX, gridY, rotation } = state;
 
@@ -161,41 +168,89 @@ export function executePoodleJump(context: JumpActionContext): void {
     return;
   }
 
-  const jumpingStateProps = { isJumping: true, isRunningJump: isRunning };
+  // 3. Scientific Calibration for Crafted & Classic Poodles (including all future crafted poodles)
+  const jumpDecision = evaluateCalibratedPoodleJump({
+    animalName: state.ridingAnimal,
+    movementMode: state.movementMode,
+    area,
+    level,
+    isForwardIntent: isRunning,
+    isShift,
+    runUp: {
+      consecutiveGallopStrides: state.consecutiveGallopStrides ?? 0,
+      gallopRunUpDistanceFeet: state.gallopRunUpDistanceFeet ?? 0,
+      lastForwardGallopTimeMs: state.lastForwardGallopTimeMs ?? 0,
+    },
+    nowMs: Date.now(),
+  });
 
-  if (isRunning) {
-    audio.playRunningJumpSound(area, gridX, gridY, 0, state.ridingAnimal);
+  const isValidatedRunningJump = jumpDecision ? jumpDecision.isRunningJump : false;
+  const calibratedForwardDistance = jumpDecision ? jumpDecision.forwardDistanceFeet : 0;
+  const jumpDuration = jumpDecision ? jumpDecision.durationMs : 500;
+  const clearedRunUp = resetGallopRunUpState();
 
-    // Forward translation during jump using rotation for continuous angle travel
-    const jumpDistance = 35; // Calibrated to ensure 10ft range obstacles are fully cleared
+  const jumpingStateProps = {
+    isJumping: true,
+    isRunningJump: isValidatedRunningJump,
+    ...clearedRunUp,
+  };
+
+  if (calibratedForwardDistance > 0) {
+    if (isValidatedRunningJump) {
+      audio.playRunningJumpSound(area, gridX, gridY, 0, state.ridingAnimal);
+    } else {
+      audio.playJumpSound(area, gridX, gridY, 0, state.ridingAnimal);
+    }
+
     let nextX = gridX;
     let nextY = gridY;
+    let nextPathDistanceFeet = state.pathDistanceFeet;
+    let nextRotation = rotation;
+    let nextDirection = direction;
 
-    const is3D =
-      state.visualPrefs === '3D' ||
-      state.visualPrefs === '3DPlus' ||
-      state.visualPrefs === 'Super3D';
-
-    if (is3D || state.keyboardLayout === 'Arden Denis' || state.keyboardLayout === 'Cedella') {
-      const moveAngle = (rotation * Math.PI) / 180;
-      nextX += jumpDistance * Math.sin(moveAngle);
-      nextY += jumpDistance * Math.cos(moveAngle);
+    if (CourseGraphEngine.hasDistanceSpine(area)) {
+      const lane = clampLaneIndex(state.currentLane ?? 0);
+      const adv = CourseGraphEngine.advanceAlongPath(
+        area,
+        state.pathDistanceFeet ?? 0,
+        calibratedForwardDistance,
+        lane
+      );
+      nextPathDistanceFeet = adv.nextS;
+      nextX = adv.pose.x;
+      nextY = adv.pose.y;
+      nextRotation = adv.pose.bearingDeg;
+      nextDirection = adv.pose.direction;
     } else {
-      switch (direction) {
-        case 'North':
-          nextY += jumpDistance;
-          break;
-        case 'South':
-          nextY -= jumpDistance;
-          break;
-        case 'East':
-          nextX += jumpDistance;
-          break;
-        case 'West':
-          nextX -= jumpDistance;
-          break;
+      const is3D =
+        state.visualPrefs === '3D' ||
+        state.visualPrefs === '3DPlus' ||
+        state.visualPrefs === 'Super3D';
+
+      if (is3D || state.keyboardLayout === 'Arden Denis' || state.keyboardLayout === 'Cedella') {
+        const moveAngle = (rotation * Math.PI) / 180;
+        nextX += calibratedForwardDistance * Math.sin(moveAngle);
+        nextY += calibratedForwardDistance * Math.cos(moveAngle);
+      } else {
+        switch (direction) {
+          case 'North':
+            nextY += calibratedForwardDistance;
+            break;
+          case 'South':
+            nextY -= calibratedForwardDistance;
+            break;
+          case 'East':
+            nextX += calibratedForwardDistance;
+            break;
+          case 'West':
+            nextX -= calibratedForwardDistance;
+            break;
+        }
       }
     }
+
+    const stateWithProposedS: GameState =
+      nextPathDistanceFeet !== undefined ? { ...state, pathDistanceFeet: nextPathDistanceFeet } : state;
 
     const collision = checkCollision(
       gridX,
@@ -204,14 +259,20 @@ export function executePoodleJump(context: JumpActionContext): void {
       nextY,
       level,
       area,
-      direction,
+      nextDirection,
       state.doorwayStep,
-      state
+      stateWithProposedS
     );
 
     // Check for obstacle collision during the jump to mark it as cleared
     const jumpObstacleResult = checkObstacleCollision(
-      { ...state, gridX: collision.nextX, gridY: collision.nextY, isJumping: true },
+      {
+        ...state,
+        gridX: collision.nextX,
+        gridY: collision.nextY,
+        pathDistanceFeet: nextPathDistanceFeet,
+        isJumping: true,
+      },
       state.obstacles
     );
 
@@ -229,11 +290,27 @@ export function executePoodleJump(context: JumpActionContext): void {
         speak(`You jumped over a ${jumpObstacleResult.obstacle.type}! +10 points.`, 'EN_US');
       }
 
+      const didChangeArea = collision.nextArea !== prev.area;
       return {
         ...prev,
         ...jumpingStateProps,
         gridX: collision.nextX,
         gridY: collision.nextY,
+        pathDistanceFeet: didChangeArea
+          ? (collision.nextPathDistanceFeet ?? 0)
+          : CourseGraphEngine.hasDistanceSpine(collision.nextArea)
+          ? nextPathDistanceFeet
+          : prev.pathDistanceFeet,
+        rotation: didChangeArea
+          ? (collision.nextRotation ?? prev.rotation)
+          : CourseGraphEngine.hasDistanceSpine(collision.nextArea)
+          ? nextRotation
+          : prev.rotation,
+        direction: didChangeArea
+          ? (collision.nextDirection || prev.direction)
+          : CourseGraphEngine.hasDistanceSpine(collision.nextArea)
+          ? nextDirection
+          : prev.direction,
         area: collision.nextArea as any,
         level: collision.nextLevel as any,
         doorwayStep: collision.nextDoorwayStep,
@@ -245,6 +322,14 @@ export function executePoodleJump(context: JumpActionContext): void {
         obstacles: nextObstacles
       };
     });
+
+    if (state.notifications.jumpForward && !collision.isBlocked) {
+      announceToScreenReader(
+        isValidatedRunningJump
+          ? `Running jump forward ${calibratedForwardDistance} feet.`
+          : `Jump forward ${calibratedForwardDistance} feet.`
+      );
+    }
 
     if (collision.isBlocked && collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
@@ -266,8 +351,6 @@ export function executePoodleJump(context: JumpActionContext): void {
         : mt('You jump high towards the 45-foot vaulted ceiling.');
     announceToScreenReader(ceilingMsg);
   }
-
-  const jumpDuration = isRunning ? 800 : 500;
 
   setTimeout(() => {
     const latest = gameStateRef.current;

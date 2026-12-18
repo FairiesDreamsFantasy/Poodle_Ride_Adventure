@@ -4,6 +4,7 @@ import { compileOlgaOliviaNarration } from '@/src/System/AI/In-Game/Category/Acc
 
 export * from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted/index.tsx';
 export * from '@/src/System/AI/In-Game/Category/Animal/Poodle/Classic/index.tsx';
+export * from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 export const handlePoodleAboutAI = (
   id: string,

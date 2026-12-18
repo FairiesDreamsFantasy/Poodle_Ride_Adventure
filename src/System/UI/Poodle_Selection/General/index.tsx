@@ -7,6 +7,7 @@ import {
   PoodleSelectionTabType,
   navigatePoodleSelectionTab,
 } from '@/src/System/AI/In-Game/Category/Components/Animal_Selection/General';
+import { resetGallopRunUpState } from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 interface PoodleSelectionMenuProps {
   state: GameState;
@@ -97,8 +98,10 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
       setGameState(prev => ({ 
         ...prev, 
         ridingAnimal: name, 
+        movementMode: (name === 'White Poodle' || name === 'Classic White Poodle') ? 'Gallop' : prev.movementMode,
         isPoodleSelectionOpen: false,
-        poodleMenuMode: 'Selection'
+        poodleMenuMode: 'Selection',
+        ...resetGallopRunUpState(),
       }));
       speak(`${name} is now ready to ride!`);
     }, 2000);

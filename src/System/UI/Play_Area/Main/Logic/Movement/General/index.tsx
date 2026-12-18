@@ -19,6 +19,12 @@ import {
 import { playActiveGaitAudio } from '../../../../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
 import { InterstitialAdPolicyEngine } from '../../../../../../AI/In-Game/Category/UI/Ads';
 import { resolveOlgaSetGait } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement';
+import {
+  advanceGallopRunUpState,
+  getCalibratedForwardStepFeet,
+  getCalibratedReverseStepFeet,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 import { useLevelLogic } from '../../../../../../../Levels/Logic/LevelLogic';
 
 
@@ -85,15 +91,7 @@ export function handleMoveForward(
   let nextX = gridX;
   let nextY = gridY;
   
-  let stepSize = 4;
-  switch (state.movementMode) {
-    case 'Very Slow Walk': stepSize = 1; break;
-    case 'Slow Walk': stepSize = 2; break;
-    case 'Walk': stepSize = 4; break;
-    case 'Trot': stepSize = 8; break;
-    case 'Canter': stepSize = 12; break;
-    case 'Gallop': stepSize = 16; break;
-  }
+  let stepSize = getCalibratedForwardStepFeet(state.movementMode, state.ridingAnimal, isShift);
 
   // SCIENTIFIC MANDATE: Olga-Olivia uses her own fixed Set Gait System (ordinary real-world poodle),
   // strictly separated from the crafted 16-unit 6-gait system.
@@ -107,8 +105,7 @@ export function handleMoveForward(
     stepSize *= jerkyFactor;
   }
 
-  if (isShift && stepSize < 16) stepSize *= 1.5;
-  else if (isTapped) stepSize = 1;
+  if (isTapped) stepSize = 1;
   
   const finalStepSize = state.isRunningJump ? stepSize * 2 : stepSize;
   const timeSinceLastMove = Math.max(MOVE_COOLDOWN, Math.min(1000, Date.now() - lastMoveTime.current));
@@ -344,8 +341,9 @@ export function handleMoveForward(
   if (collision.isBlocked) {
     const clampedX = collision.nextArea === area ? collision.nextX : state.gridX;
     const clampedY = collision.nextArea === area ? collision.nextY : state.gridY;
-    gameStateRef.current = { ...state, gridX: clampedX, gridY: clampedY, speed: 0 };
-    setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
+    const clearedRunUp = resetGallopRunUpState();
+    gameStateRef.current = { ...state, ...clearedRunUp, gridX: clampedX, gridY: clampedY, speed: 0 };
+    setGameState(prev => ({ ...prev, ...clearedRunUp, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
       audio.playWallHit(area);
@@ -430,11 +428,31 @@ export function handleMoveForward(
       })
     : null;
 
+  const nextGallopRunUp = advanceGallopRunUpState({
+    current: {
+      consecutiveGallopStrides: state.consecutiveGallopStrides ?? 0,
+      gallopRunUpDistanceFeet: state.gallopRunUpDistanceFeet ?? 0,
+      lastForwardGallopTimeMs: state.lastForwardGallopTimeMs ?? 0,
+    },
+    animalName: state.ridingAnimal,
+    movementMode: state.movementMode,
+    area: nextArea,
+    level: collision.nextLevel as any,
+    forwardDistanceDeltaFeet: isTapped ? 0 : finalStepSize,
+    stridesCompleted: isTapped ? 0 : 1,
+    nowMs: Date.now(),
+    isForwardIntent: !isTapped && !isReverseMode && !strafeDir,
+    isBlocked: collision.isBlocked,
+    isReverse: Boolean(isReverseMode),
+    isStrafing: Boolean(strafeDir),
+  });
+
   if (isLevelTransition || transitionAdDecision?.shouldShowAd) {
     const nextLength = CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height;
     const updatedState: GameState = {
       ...state,
       ...announcementUpdates,
+      ...nextGallopRunUp,
       gridX: collision.nextX,
       gridY: collision.nextY,
       speed: transitionAdDecision?.shouldShowAd ? 0 : (state.targetSpeed > 0 ? state.targetSpeed : finalStepSize * 10),
@@ -457,7 +475,7 @@ export function handleMoveForward(
     };
 
     if (transitionAdDecision?.shouldShowAd) {
-      setGameState(prev => ({ ...prev, speed: 0 }));
+      setGameState(prev => ({ ...prev, speed: 0, ...resetGallopRunUpState() }));
       setPendingState({
         ...updatedState,
         adLevelTheme: transitionAdDecision.levelTheme,
@@ -474,6 +492,7 @@ export function handleMoveForward(
   setGameState(prev => ({
     ...prev,
     ...announcementUpdates,
+    ...nextGallopRunUp,
     gridX: collision.nextX,
     gridY: collision.nextY,
     speed: prev.targetSpeed > 0 ? prev.targetSpeed : finalStepSize * 10,
@@ -507,15 +526,7 @@ export function handleMoveReverse(ctx: MovementContext) {
   let nextX = gridX;
   let nextY = gridY;
   
-  let reverseStep = 4;
-  switch (state.movementMode) {
-    case 'Very Slow Walk': reverseStep = 1; break;
-    case 'Slow Walk': reverseStep = 2; break;
-    case 'Walk': reverseStep = 4; break;
-    case 'Trot': reverseStep = 6; break;
-    case 'Canter': reverseStep = 8; break;
-    case 'Gallop': reverseStep = 10; break;
-  }
+  const reverseStep = getCalibratedReverseStepFeet(state.movementMode, state.ridingAnimal);
 
   let reversePathDistanceFeet = state.pathDistanceFeet ?? 0;
   let reverseRotation = state.rotation;
@@ -671,6 +682,7 @@ export function handleMoveReverse(ctx: MovementContext) {
   setGameState(prev => ({
     ...prev,
     ...reverseNextState,
+    ...resetGallopRunUpState(),
     speed: prev.targetSpeed !== 0 ? prev.targetSpeed : -10,
   }));
 }

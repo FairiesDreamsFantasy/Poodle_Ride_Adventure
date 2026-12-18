@@ -11,4 +11,5 @@ In-Game AI dispatcher for poodle-specific bios and behaviors across `Crafted/`, 
     - Uncategorized Babylonian poodle (`olga_olivia`) → `compileOlgaOliviaNarration()`.
 - **`Crafted/`**: Dedicated in-game AI handlers for the four crafted poodles.
 - **`Classic/`**: Dedicated in-game AI handlers for classic poodles.
+- **`Crafted_and_Classic/`**: Scientific movement, gait kinematics, Tomb Raider 2–style gallop run-up running jump & calibrated forward standard jump AI, Cedella adjustable gait cycling, Arden Denis Smart Gait cruise control, and declarative `Templates/` for future crafted poodles (strictly excludes Olga-Olivia, Chloe, and Priscilla).
 - **`AGENTS.md`**: Folder protection notice.

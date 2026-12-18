@@ -148,6 +148,10 @@ export interface GameState {
   isRuggedEastArcadeDoorOpen: boolean;
   ruggedEastArcadeDoorProgress: number; // 0 to 1
   accumulatedDistance: number;
+  // Scientific Gallop Run-Up Momentum State (Crafted & Classic Poodles)
+  consecutiveGallopStrides?: number;
+  gallopRunUpDistanceFeet?: number;
+  lastForwardGallopTimeMs?: number;
   // Umbrella State
   isUmbrellaEquipped: boolean;
   isUmbrellaOpen: boolean;

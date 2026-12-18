@@ -6,6 +6,10 @@ import { MovementMode } from '../../../Engine/Core/Types';
 import { handleRegularMultiTap, handleShiftMultiTap } from '../Multitap';
 import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
 import { MountNarrationEngine } from '../../../AI/In-Game/Category/Accessibility/Narration';
+import {
+  cycleCedellaAdjustableGait,
+  resetGallopRunUpState,
+} from '../../../AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 /**
  * Cedella Keyboard Layout Logic
@@ -69,20 +73,20 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
     return false; // Allow key to pass through for movement (turning left)
   }
 
-  // W Key: Toggle Movement Mode
+  // W Key: Cedella Exclusive Scientific Adjustable Gait Settings
   if (e.code === 'KeyW' && !isShift) {
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
-    if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+    const decision = cycleCedellaAdjustableGait(state.movementMode, state.ridingAnimal);
+    if (!decision.allowed) {
       // Classic White Poodle is locked to Gallop movement mode; W key is inactive
       return true;
     }
-    const modes: MovementMode[] = ['Gallop', 'Canter', 'Trot', 'Walk', 'Slow Walk', 'Very Slow Walk'];
-    const currentIndex = modes.indexOf(state.movementMode);
-    const nextIndex = (currentIndex + 1) % modes.length;
-    const nextMode = modes[nextIndex];
-    
-    setGameState(prev => ({ ...prev, movementMode: nextMode }));
-    const msg = `Movement mode toggled to ${nextMode}.`;
+    setGameState(prev => ({
+      ...prev,
+      movementMode: decision.nextMode,
+      ...(decision.resetGallopRunUp ? resetGallopRunUpState() : {}),
+    }));
+    const msg = decision.announcement ?? `Movement mode toggled to ${decision.nextMode}.`;
     speak(msg);
     announceToScreenReader(msg);
     return true;
@@ -100,7 +104,11 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
   // [ and ]: Cruise Control (Target Speed)
   if (e.code === 'BracketLeft' && !isShift) {
     const nextSpeed = Math.max(0, state.targetSpeed - 5);
-    setGameState(prev => ({ ...prev, targetSpeed: nextSpeed }));
+    setGameState(prev => ({
+      ...prev,
+      targetSpeed: nextSpeed,
+      ...(nextSpeed === 0 ? resetGallopRunUpState() : {}),
+    }));
     const msg = `Target speed decreased to ${nextSpeed}.`;
     speak(msg);
     announceToScreenReader(msg);

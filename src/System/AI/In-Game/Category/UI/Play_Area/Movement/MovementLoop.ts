@@ -29,6 +29,12 @@ import { AutomationManager } from '@/src/System/Automation/AutomationManager';
 import { DiagnosticManager } from '@/src/System/Diagnostics/DiagnosticManager';
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { playActiveGaitAudio } from '@/src/System/AI/In-Game/Category/Sound/MovementAcousticsAI';
+import {
+  advanceGallopRunUpState,
+  getCalibratedForwardStepFeet,
+  getCalibratedMovementCooldownMs,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 import { VisualEngine } from '@/src/System/Visuals/Engine/General';
 
 export interface MovementLoopContext {
@@ -56,29 +62,8 @@ export interface MovementLoopContext {
   bark: (msg?: string, isCore?: boolean, count?: number, area?: string) => void;
 }
 
-export function getMovementStepSize(mode: string, isShift: boolean): number {
-  let base = 4;
-  switch (mode) {
-    case 'Very Slow Walk':
-      base = 1;
-      break;
-    case 'Slow Walk':
-      base = 2;
-      break;
-    case 'Walk':
-      base = 4;
-      break;
-    case 'Trot':
-      base = 8;
-      break;
-    case 'Canter':
-      base = 12;
-      break;
-    case 'Gallop':
-      base = 16;
-      break;
-  }
-  return isShift ? base * 1.5 : base;
+export function getMovementStepSize(mode: string, isShift: boolean, animalName?: string): number {
+  return getCalibratedForwardStepFeet(mode, animalName, isShift);
 }
 
 export function runStandardMovementFrame(ctx: MovementLoopContext): void {
@@ -128,14 +113,20 @@ export function runStandardMovementFrame(ctx: MovementLoopContext): void {
 
   const results = handleMovementInput(inputCtx, lastReactUpdateTime.current);
 
-  // If no move command was issued and we were previously moving, reset speed to 0
+  // If no move command was issued and we were previously moving, reset speed & gallop momentum
   const now = Date.now();
+  const activeCooldown = getCalibratedMovementCooldownMs(
+    state.ridingAnimal,
+    state.movementMode,
+    state.targetSpeed,
+    MOVE_COOLDOWN
+  );
   if (
     results.lastMoveTime === undefined &&
-    state.speed !== 0 &&
-    now - lastMoveTime.current > MOVE_COOLDOWN + 50
+    (state.speed !== 0 || (state.consecutiveGallopStrides ?? 0) > 0) &&
+    now - lastMoveTime.current > activeCooldown + 50
   ) {
-    setGameState(prev => ({ ...prev, speed: 0 }));
+    setGameState(prev => ({ ...prev, speed: 0, ...resetGallopRunUpState() }));
   }
 
   if (results.lastMoveTime !== undefined) lastMoveTime.current = results.lastMoveTime;
@@ -326,17 +317,19 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
     speak('You are starting your descent down the Sky Ramp towards the floor foyer.', 'EN_US');
   }
 
-  // Step & Ramp Audio Logic
+  // Step & Ramp Audio Logic + Tomb Raider 2–style Scientific Gallop Run-Up Tracking
   const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
-  const stepDist = getMovementStepSize(state.movementMode, isShift);
+  const stepDist = getMovementStepSize(state.movementMode, isShift, state.ridingAnimal);
   const moveDist = CourseGraphEngine.hasDistanceSpine(state.area) && proposedS !== undefined && collision.nextArea === state.area
     ? Math.abs(resolvedPathS - (state.pathDistanceFeet ?? 0))
     : Math.sqrt(Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2));
   let nextAccumulated = state.accumulatedDistance + moveDist;
   let nextRampStepCount = state.rampStepCount;
+  let stepsProcessedThisFrame = 0;
 
   if (nextAccumulated >= stepDist && !collision.isBlocked) {
     const stepsToProcess = Math.floor(nextAccumulated / stepDist);
+    stepsProcessedThisFrame = stepsToProcess;
     nextAccumulated %= stepDist;
 
     for (let i = 0; i < stepsToProcess; i++) {
@@ -360,12 +353,37 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
     }
   }
 
+  const isForwardIntent =
+    isUp ||
+    keysPressed.current.has('Numpad8') ||
+    state.targetSpeed > 0;
+
+  const nextGallopRunUp = advanceGallopRunUpState({
+    current: {
+      consecutiveGallopStrides: state.consecutiveGallopStrides ?? 0,
+      gallopRunUpDistanceFeet: state.gallopRunUpDistanceFeet ?? 0,
+      lastForwardGallopTimeMs: state.lastForwardGallopTimeMs ?? 0,
+    },
+    animalName: state.ridingAnimal,
+    movementMode: state.movementMode,
+    area: collision.nextArea,
+    level: collision.nextLevel as any,
+    forwardDistanceDeltaFeet: newSpeed > 0 ? moveDist : 0,
+    stridesCompleted: newSpeed > 0 ? stepsProcessedThisFrame : 0,
+    nowMs: now,
+    isForwardIntent: isForwardIntent && newSpeed > 0,
+    isBlocked: collision.isBlocked,
+    isReverse: isDown || newSpeed < 0,
+    isStrafing: false,
+  });
+
   if (collision.nextLevel !== state.level) {
     nextRampStepCount = 0;
   }
 
   newState = {
     ...newState,
+    ...nextGallopRunUp,
     accumulatedDistance: nextAccumulated,
     rampStepCount: nextRampStepCount
   };

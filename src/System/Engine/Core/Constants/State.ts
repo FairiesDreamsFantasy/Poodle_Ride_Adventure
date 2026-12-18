@@ -138,6 +138,9 @@ export const INITIAL_STATE: GameState = {
   isRuggedEastArcadeDoorOpen: false,
   ruggedEastArcadeDoorProgress: 0,
   accumulatedDistance: 0,
+  consecutiveGallopStrides: 0,
+  gallopRunUpDistanceFeet: 0,
+  lastForwardGallopTimeMs: 0,
   // Umbrella State
   isUmbrellaEquipped: false,
   isUmbrellaOpen: false,

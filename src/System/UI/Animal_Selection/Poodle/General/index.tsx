@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { GameState } from '../../../../Engine/Core/Types/GameState';
 import { POODLES, RegisteredPoodle } from '../../../../Registry/UI/Animal_Selection';
-import { handlePoodleAboutAI } from '@/src/System/AI/In-Game/Category/Animal/Poodle/General';
+import {
+  handlePoodleAboutAI,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/General';
 import {
   POODLE_SELECTION_TABS,
   PoodleSelectionTabType,
@@ -100,7 +103,8 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
         ridingAnimal: name,
         movementMode: (name === 'White Poodle' || name === 'Classic White Poodle') ? 'Gallop' : prev.movementMode,
         isPoodleSelectionOpen: false,
-        poodleMenuMode: 'Selection'
+        poodleMenuMode: 'Selection',
+        ...resetGallopRunUpState(),
       }));
       speak(`${name} is now ready to ride!`);
     }, 2000);
