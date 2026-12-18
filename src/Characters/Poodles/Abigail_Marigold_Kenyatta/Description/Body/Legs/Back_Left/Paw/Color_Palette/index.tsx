@@ -1,0 +1,10 @@
+/** Color Palette with Patterns and Textures */
+export * from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Body/Legs/Back_Left/Paw/Color_Palette/Pattern_Palette';
+export * from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Body/Legs/Back_Left/Paw/Color_Palette/Texture_Palette';
+
+export const ColorPalette = {
+  primary: "#FFFFFF",
+  secondary: "#000000",
+  accent: "#FF0000",
+  shading: true
+};

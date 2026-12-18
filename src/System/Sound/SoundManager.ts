@@ -1,0 +1,818 @@
+/**
+ * Rabbit Rider: Zion Garden - Sound Manager
+ * Located in src/Sound/SoundManager.ts
+ */
+
+import { TTSLanguage, BitMode, SynthMode } from '../../types';
+import { TTSManager } from './TTS/General/TTSManager';
+import { ClassicSynth, AdvancedSynth, ISynth } from "./Synths";
+import { VoiceManager } from "./Synth_Voices/VoiceManager";
+import {
+  SurfaceProfilesAI,
+  LayeredSurfaceAI,
+  MovementAcousticsAI,
+  ReverbProfileAI,
+} from '@/src/System/AI/In-Game/Category/Sound';
+import { specialEffectsEngine, BitDepthMode } from './SFX/Special_Effects/General';
+import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+
+import * as VehiclesSFX from './SFX/Category/Vehicles';
+import * as ObjectsItemsSFX from './SFX/Category/Objects_Items';
+import * as AmbienceSFX from './SFX/Category/Ambience';
+import * as UISystemSFX from './SFX/Category/UI_System';
+
+import * as PoodleSFX from './SFX/Category/Animal/Dog/Poodle';
+import * as OlgaSynth from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds';
+import * as BulldogSFX from './SFX/Category/Animal/Dog/Bulldog';
+import * as OpossumSFX from './SFX/Category/Animal/Opossum';
+import * as RabbitSFX from './SFX/Category/Animal/Rabbit';
+import * as GoatSFX from './SFX/Category/Animal/Goat';
+
+import * as DoorsSFX from './SFX/Category/Building_Blocks/Doors';
+import * as ObstaclesSFX from './SFX/Category/Building_Blocks/Obstacles';
+import * as RampsSFX from './SFX/Category/Building_Blocks/Ramps';
+import * as ElevatorsSFX from './SFX/Category/Building_Blocks/Elevators';
+import * as ArchwaysSFX from './SFX/Category/Building_Blocks/Archways';
+
+import { AmbienceRegistry } from './BGM/Ambience';
+import { InstrumentSampleRegistry } from './BGM/Instrument_Sample';
+import { CaribbeanRegistry } from './BGM/Caribbean';
+
+export class SoundManager {
+  private ctx!: AudioContext;
+  private masterGain!: GainNode;
+  private musicGain!: GainNode;
+  private sfxGain!: GainNode;
+  private ttsGain!: GainNode;
+  private reverbGain!: GainNode;
+  private reverbDelay!: DelayNode;
+  private reverbFilter!: BiquadFilterNode;
+  private reverbFeedback!: GainNode;
+  private listener!: AudioListener;
+  private musicInterval: any = null;
+  private currentBitMode: BitMode = '64-bit';
+  private currentSynthMode: SynthMode = 'Classic';
+  private ttsManager!: TTSManager;
+  private lastScheduledTime: number = 0;
+
+  private classicSynth!: ClassicSynth;
+  private advancedSynth!: AdvancedSynth;
+  private voiceManager!: VoiceManager;
+
+  constructor() {
+    // Bind all public methods to 'this' to prevent context loss in callbacks
+    this.init = this.init.bind(this);
+    this.createPanner = this.createPanner.bind(this);
+    this.connectSFX = this.connectSFX.bind(this);
+    this.setBitMode = this.setBitMode.bind(this);
+    this.setSynthMode = this.setSynthMode.bind(this);
+    this.playWithSynth = this.playWithSynth.bind(this);
+    this.setReverbProfile = this.setReverbProfile.bind(this);
+    this.setMuted = this.setMuted.bind(this);
+    this.setVolume = this.setVolume.bind(this);
+    this.playPoodleBark = this.playPoodleBark.bind(this);
+    this.playOlgaOrdinaryBark = this.playOlgaOrdinaryBark.bind(this);
+    this.playOlgaOrdinaryJump = this.playOlgaOrdinaryJump.bind(this);
+    this.playOlgaOrdinaryRunningJump = this.playOlgaOrdinaryRunningJump.bind(this);
+    this.playOlgaOrdinaryLandingThump = this.playOlgaOrdinaryLandingThump.bind(this);
+    this.playPoodleThump = this.playPoodleThump.bind(this);
+    this.playPoodleGallop = this.playPoodleGallop.bind(this);
+    this.playPoodleWalk = this.playPoodleWalk.bind(this);
+    this.playPoodleSlowWalk = this.playPoodleSlowWalk.bind(this);
+    this.playPoodleVerySlowWalk = this.playPoodleVerySlowWalk.bind(this);
+    this.playPoodleCanter = this.playPoodleCanter.bind(this);
+    this.playPoodleTrot = this.playPoodleTrot.bind(this);
+    this.playPoodleScoot = this.playPoodleScoot.bind(this);
+    this.playOpossumVocal = this.playOpossumVocal.bind(this);
+    this.playOpossumHunt = this.playOpossumHunt.bind(this);
+    this.playOpossumSound = this.playOpossumSound.bind(this);
+    this.playOpossumMoveSound = this.playOpossumMoveSound.bind(this);
+    this.playOpossumHiss = this.playOpossumHiss.bind(this);
+    this.playOpossumJumpSound = this.playOpossumJumpSound.bind(this);
+    this.playOpossumPetSound = this.playOpossumPetSound.bind(this);
+    this.playAmbientChimes = this.playAmbientChimes.bind(this);
+    this.playAmbientFarm = this.playAmbientFarm.bind(this);
+    this.playAmbientStreet = this.playAmbientStreet.bind(this);
+    this.playAmbientGarden = this.playAmbientGarden.bind(this);
+    this.playArchwayReverb = this.playArchwayReverb.bind(this);
+    this.playPianoMusic = this.playPianoMusic.bind(this);
+    this.playBulldogBark = this.playBulldogBark.bind(this);
+    this.playYellowPoodleBark = this.playYellowPoodleBark.bind(this);
+    this.playSubwayPass = this.playSubwayPass.bind(this);
+    this.playWindInBushes = this.playWindInBushes.bind(this);
+    this.speak = this.speak.bind(this);
+    this.stopSpeech = this.stopSpeech.bind(this);
+    this.toggleMute = this.toggleMute.bind(this);
+    this.playCollisionSound = this.playCollisionSound.bind(this);
+    this.playWallHit = this.playWallHit.bind(this);
+    this.playElevatorButtonIntersection = this.playElevatorButtonIntersection.bind(this);
+    this.playElevatorFloorBeep = this.playElevatorFloorBeep.bind(this);
+    this.playElevatorMovement = this.playElevatorMovement.bind(this);
+    this.playRotationTick = this.playRotationTick.bind(this);
+    this.playSqueak = this.playSqueak.bind(this);
+    this.playPageTurn = this.playPageTurn.bind(this);
+    this.playDoorShut = this.playDoorShut.bind(this);
+    this.playSimulatedGardenSlidingDoorSound = this.playSimulatedGardenSlidingDoorSound.bind(this);
+    this.playSimulatedGardenSlidingDoorCloseSound = this.playSimulatedGardenSlidingDoorCloseSound.bind(this);
+    this.playBlueDoorOpenSound = this.playBlueDoorOpenSound.bind(this);
+    this.playBlueDoorCloseSound = this.playBlueDoorCloseSound.bind(this);
+    this.playRuggedWestArcadeDoorOpenSound = this.playRuggedWestArcadeDoorOpenSound.bind(this);
+    this.playRuggedWestArcadeDoorCloseSound = this.playRuggedWestArcadeDoorCloseSound.bind(this);
+    this.playRuggedEastArcadeDoorOpenSound = this.playRuggedEastArcadeDoorOpenSound.bind(this);
+    this.playRuggedEastArcadeDoorCloseSound = this.playRuggedEastArcadeDoorCloseSound.bind(this);
+    this.playDymondElegantBark = this.playDymondElegantBark.bind(this);
+  }
+
+  init() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      this.masterGain = this.ctx.createGain();
+      
+      this.musicGain = this.ctx.createGain();
+      this.sfxGain = this.ctx.createGain();
+      this.ttsGain = this.ctx.createGain();
+      this.reverbGain = this.ctx.createGain();
+      this.reverbDelay = this.ctx.createDelay(2.0); // Max delay 2s
+      this.reverbFilter = this.ctx.createBiquadFilter();
+      this.reverbFeedback = this.ctx.createGain();
+      
+      this.musicGain.connect(this.masterGain);
+      this.sfxGain.connect(this.masterGain);
+      this.ttsGain.connect(this.masterGain);
+      
+      // Reverb Chain: SFX -> Reverb Delay -> Reverb Filter -> Reverb Gain -> Master
+      // Feedback loop: Filter -> Feedback Gain -> Delay
+      this.reverbDelay.delayTime.value = 0.1; 
+      this.reverbFilter.type = 'lowpass';
+      this.reverbFilter.frequency.value = 2000;
+      this.reverbFeedback.gain.value = 0.2;
+      this.reverbGain.gain.value = 0.33; // Amplified 10% for ambient depth
+
+      this.reverbDelay.connect(this.reverbFilter);
+      this.reverbFilter.connect(this.reverbGain);
+      this.reverbGain.connect(this.masterGain);
+      
+      // Feedback loop
+      this.reverbFilter.connect(this.reverbFeedback);
+      this.reverbFeedback.connect(this.reverbDelay);
+      
+      this.masterGain.connect(this.ctx.destination);
+
+      // Spatial Audio: Listener
+      this.listener = this.ctx.listener;
+      if (this.listener.positionX) {
+        this.listener.positionX.setValueAtTime(0, this.ctx.currentTime);
+        this.listener.positionY.setValueAtTime(0, this.ctx.currentTime);
+        this.listener.positionZ.setValueAtTime(0, this.ctx.currentTime);
+        this.listener.forwardX.setValueAtTime(0, this.ctx.currentTime);
+        this.listener.forwardY.setValueAtTime(0, this.ctx.currentTime);
+        this.listener.forwardZ.setValueAtTime(-1, this.ctx.currentTime);
+        this.listener.upX.setValueAtTime(0, this.ctx.currentTime);
+        this.listener.upY.setValueAtTime(1, this.ctx.currentTime);
+        this.listener.upZ.setValueAtTime(0, this.ctx.currentTime);
+      } else {
+        // Fallback for older browsers
+        this.listener.setPosition(0, 0, 0);
+        this.listener.setOrientation(0, 0, -1, 0, 1, 0);
+      }
+
+      // Set initial volumes (BGM -25%, SFX +12.5%, Ambience +10%)
+      this.musicGain.gain.value = 0.375; 
+      this.sfxGain.gain.value = 1.06875; 
+      this.ttsGain.gain.value = 0.75; 
+
+      this.ttsManager = new TTSManager(this.ctx, this.ttsGain);
+      this.ttsManager.setEngine('native');
+
+      // Initialize Synths
+      const pannerFactory = (x: number, y: number, z: number) => this.createPanner(x, y, z);
+      const sfxConnector = (node: AudioNode, hasReverb: boolean) => this.connectSFX(node, hasReverb);
+      
+      this.classicSynth = new ClassicSynth(pannerFactory, sfxConnector);
+      this.advancedSynth = new AdvancedSynth(pannerFactory, sfxConnector);
+      this.voiceManager = new VoiceManager(this.ctx, this.sfxGain);
+    } else if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(e => console.error("Failed to resume AudioContext:", e));
+    }
+  }
+
+  private createPanner(x: number, y: number, z: number): PannerNode {
+    const panner = this.ctx.createPanner();
+    panner.panningModel = 'equalpower';
+    panner.distanceModel = 'linear';
+    panner.refDistance = 10000; // Effectively no attenuation for most distances
+    panner.maxDistance = 10000;
+    panner.rolloffFactor = 0; // No attenuation
+    panner.coneInnerAngle = 360;
+    panner.coneOuterAngle = 0;
+    panner.coneOuterGain = 0;
+
+    // We still set position for simple stereo panning if needed, 
+    // but with rolloffFactor 0 it won't affect volume.
+    if (panner.positionX) {
+      panner.positionX.setValueAtTime(x, this.ctx.currentTime);
+      panner.positionY.setValueAtTime(y, this.ctx.currentTime);
+      panner.positionZ.setValueAtTime(z, this.ctx.currentTime);
+    } else {
+      panner.setPosition(x, y, z);
+    }
+    return panner;
+  }
+
+  private connectSFX(node: AudioNode, hasReverb: boolean = false) {
+    node.connect(this.sfxGain);
+    if (hasReverb) {
+      node.connect(this.reverbDelay);
+    }
+  }
+
+  setBitMode(mode: BitMode) {
+    UISystemSFX.setBitMode(this, mode);
+  }
+
+  setSynthMode(mode: SynthMode) {
+    UISystemSFX.setSynthMode(this as any, mode);
+  }
+
+  setReverbProfile(profile: any | null) {
+    UISystemSFX.setReverbProfile(this as any, profile);
+  }
+
+  setMuted(muted: boolean) {
+    UISystemSFX.setMuted(this as any, muted);
+  }
+
+  setVolume(volume: number) {
+    UISystemSFX.setVolume(this as any, volume);
+  }
+
+  private duckMusic(duration: number) {
+    UISystemSFX.duckMusic(this as any, duration);
+  }
+
+  // SFX from src/System/Sound/SFX/Category/Building_Blocks/Doors
+  async playDoorShut(x: number = 0, y: number = 0, z: number = 0) {
+    await DoorsSFX.playDoorShut(this as any, x, y, z);
+  }
+
+  async playSimulatedGardenSlidingDoorSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playSimulatedGardenSlidingDoorOpen(this as any, x, y, z);
+  }
+
+  async playSimulatedGardenSlidingDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playSimulatedGardenSlidingDoorClose(this as any, x, y, z);
+  }
+
+  async playBlueDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playBlueDoorOpen(this as any, x, y, z);
+  }
+
+  async playBlueDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playBlueDoorClose(this as any, x, y, z);
+  }
+
+  async playRuggedWestArcadeDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playRedEmeraldSlidingDoorOpen(this as any, x, y, z);
+  }
+
+  async playRuggedWestArcadeDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playRedEmeraldSlidingDoorClose(this as any, x, y, z);
+  }
+
+  async playRuggedEastArcadeDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playRedEmeraldSlidingDoorOpen(this as any, x, y, z);
+  }
+
+  async playRuggedEastArcadeDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playRedEmeraldSlidingDoorClose(this as any, x, y, z);
+  }
+
+  async playRainbowGlassSlidingDoorOpenSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playRainbowGlassSlidingDoorOpen(this as any, x, y, z);
+  }
+
+  async playRainbowGlassSlidingDoorCloseSound(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await DoorsSFX.playRainbowGlassSlidingDoorClose(this as any, x, y, z);
+  }
+
+  async playDymondElegantBark() {
+    this.init();
+    await PoodleSFX.playDymondElegantBark(this as any);
+  }
+
+  async playOpossumVocal(x: number = 0, y: number = 0, z: number = 0) {
+    await OpossumSFX.playOpossumVocal(this as any, x, y, z);
+  }
+
+  playRabbitGrunt() {
+    RabbitSFX.playRabbitGrunt(this as any);
+  }
+
+  async playRabbitJumpSound(x: number = 0, y: number = 0, z: number = 0) {
+    await RabbitSFX.playRabbitJumpSound(this as any, x, y, z);
+  }
+
+  async playThump(time: number, x: number, y: number, z: number) {
+    await RabbitSFX.playThump(this as any, time, x, y, z);
+  }
+
+  async playOpossumHiss(x: number = 0, y: number = 0, z: number = 0) {
+    await OpossumSFX.playOpossumHiss(this as any, x, y, z);
+  }
+
+  public async playWithSynth(method: keyof ISynth, ...args: any[]) {
+    this.init();
+    const [
+      area = 'Foyer',
+      x = 0,
+      y = 0,
+      _z = 0,
+      animal = 'Abigay Rose Kone'
+    ] = args;
+
+    const coordX = typeof x === 'number' && Number.isFinite(x) ? x : 0;
+    const coordY = typeof y === 'number' && Number.isFinite(y) ? y : 0;
+
+    // Resolve authentic dynamic surface & coordinate-based rug/subfloor layers in O(1)
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, coordX, coordY);
+    const surfaceType: SynthSurfaceType = surfaceDecision.synthSurfaceType;
+
+    // Resolve area reverberation via Eyring-Norris RT60 physics
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, coordX, coordY);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+
+    // SCIENTIFIC MANDATE: Olga-Olivia is Babylonian / uncrafted and MUST NEVER enter
+    // ClassicSynth, AdvancedSynth, or any crafted/classic poodle gait/jump audio pipeline.
+    if (animal === 'Olga-Olivia') {
+      OlgaSynth.dispatchOlgaOrdinarySoundMethod(
+        String(method),
+        this.ctx,
+        this.sfxGain,
+        (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+        surfaceType,
+        hasReverb,
+        this.reverbDelay || null,
+        coordX,
+        coordY,
+        typeof _z === 'number' ? _z : 0
+      );
+      return;
+    }
+
+    // Crafted poodle synths & Babylonian voices remain 100% intact
+    if (this.currentSynthMode === 'Classic' || this.currentSynthMode === 'Mix') {
+      const classicFn = (this.classicSynth as any)?.[method];
+      if (typeof classicFn === 'function') {
+        classicFn.call(this.classicSynth, this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      }
+    }
+    if (this.currentSynthMode === 'Advanced' || this.currentSynthMode === 'Advanced Yamaha' || this.currentSynthMode === 'ADVANCED' || this.currentSynthMode === 'Mix') {
+      const advancedFn = (this.advancedSynth as any)?.[method];
+      if (typeof advancedFn === 'function') {
+        advancedFn.call(this.advancedSynth, this.ctx, this.sfxGain, surfaceType, hasReverb, area, animal);
+      }
+    }
+
+    // Add subtle 64-bit layered surface coupling (rug/carpet fibers over tile/wood/stone/grass)
+    // ONLY for movement steps of non-Babylonian characters so barks and Babylonian voices stay isolated.
+    const movementDecision = MovementAcousticsAI.evaluateStep(String(method), String(animal));
+    if (movementDecision.allowLayeredSurfaceFX && this.ctx && this.sfxGain) {
+      const bitStr = String(this.currentBitMode);
+      const bitDepth: BitDepthMode =
+        bitStr === '8-bit'
+          ? 8
+          : bitStr === '16-bit'
+          ? 16
+          : bitStr === '32-bit'
+          ? 32
+          : 64;
+
+      const layeredParams = LayeredSurfaceAI.computeLayerParameters(
+        surfaceDecision.surfaceContext,
+        movementDecision.gaitIntensity
+      );
+
+      specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
+        topSurface: layeredParams.topSurfaceId,
+        substrateSurface: layeredParams.substrateSurfaceId,
+        substrateCoupling: layeredParams.substrateCoupling,
+        substrateResonanceFreq: layeredParams.substrateResonanceFreq,
+        bitDepth,
+        fiberTextureGain: layeredParams.fiberTextureGain,
+        substrateThudGain: layeredParams.substrateThudGain,
+      });
+    }
+  }
+
+  public playSynthVoice(id: number, freq: number, duration: number, volume: number) {
+    UISystemSFX.playSynthVoice(this as any, id, freq, duration, volume);
+  }
+
+  async playPoodleGallop(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleGallop(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleWalk(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleSlowWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleSlowWalk(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleVerySlowWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleCanter(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleCanter(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleTrot(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleTrot(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleScoot(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleScoot(this as any, area, x, y, z, animal);
+  }
+
+  async playRunningJumpSound(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
+  }
+
+  async playPoodleThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal);
+  }
+
+  /**
+   * Dedicated ordinary real-world sound methods for Olga-Olivia Jospehs.
+   * Completely isolated from crafted and classic poodle sound pipelines.
+   */
+  async playOlgaOrdinaryBark(x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', volumeMultiplier: number = 1.0) {
+    this.init();
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryBark(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      { x, y, z, volumeMultiplier, hasReverb, reverbDelay: this.reverbDelay || null }
+    );
+  }
+
+  async playOlgaOrdinaryJump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryJumpSound(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      surfaceDecision.synthSurfaceType,
+      x,
+      y,
+      z,
+      hasReverb,
+      this.reverbDelay || null
+    );
+  }
+
+  async playOlgaOrdinaryRunningJump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryRunningJumpSound(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      surfaceDecision.synthSurfaceType,
+      x,
+      y,
+      z,
+      hasReverb,
+      this.reverbDelay || null
+    );
+  }
+
+  async playOlgaOrdinaryLandingThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryLandingThump(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      surfaceDecision.synthSurfaceType,
+      x,
+      y,
+      z,
+      hasReverb,
+      this.reverbDelay || null
+    );
+  }
+
+  async playOpossumHunt(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await OpossumSFX.playOpossumHunt(this as any, x, y, z);
+  }
+
+  async playAmbientChimes(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.06) {
+    this.init();
+    await AmbienceRegistry.WindChimes.Classic.playAmbientChimes(this as any, x, y, z, volume);
+  }
+
+  async playArchwayReverb(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.4) {
+    this.init();
+    await ArchwaysSFX.playArchwayReverb(this as any, x, y, z, volume);
+  }
+
+  async playRockingHorse(x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playRockingHorse(this as any, x, y, z);
+  }
+
+  async playRockingGoat(x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playRockingGoat(this as any, x, y, z);
+  }
+
+  async playPianoMusic(x: number = 0, y: number = 0, z: number = 0) {
+    await InstrumentSampleRegistry.Piano.Short.Generic.playPianoMusic(this as any, x, y, z);
+  }
+
+  async playBulldogBark(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await BulldogSFX.playBulldogBark(this as any, x, y, z);
+  }
+
+  async playYellowPoodleBark(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await PoodleSFX.playYellowPoodleBark(this as any, x, y, z);
+  }
+
+  async playAmbientFarm(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await AmbienceRegistry.Farm.playAmbientFarm(this as any, x, y, z);
+  }
+
+  async playAmbientStreet(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.055, filterFreq: number = 400) {
+    this.init();
+    await AmbienceRegistry.Streets.playAmbientStreet(this as any, x, y, z, volume, filterFreq);
+  }
+
+  async playAmbientGarden(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.04) {
+    this.init();
+    await AmbienceRegistry.Garden.playAmbientGarden(this as any, x, y, z, volume);
+  }
+
+  async playSubwayPass(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await VehiclesSFX.playSubwayPass(this as any, x, y, z);
+  }
+
+  async playWindInBushes(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    await AmbienceSFX.playWindInBushes(this as any, x, y, z);
+  }
+
+  async playGoatMunch(x: number = 0, y: number = 0, z: number = 0) {
+    await GoatSFX.playGoatMunch(this as any, x, y, z);
+  }
+
+  async playGoatSound(isLong: boolean = false, area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    await GoatSFX.playGoatSound(this as any, isLong, area, x, y, z);
+  }
+
+  async playPoodleBark(x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
+    this.init();
+    await PoodleSFX.playPoodleBark(this as any, x, y, z, area, animal, barkType);
+  }
+
+  async playMagicWand() {
+    await ObjectsItemsSFX.playMagicWand(this as any);
+  }
+
+  async playMultipleBarks(count: number, x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
+    await PoodleSFX.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
+  }
+
+  async playAscendingBeep(step: number, x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playAscendingBeep(this as any, step, x, y, z);
+  }
+
+  async playCustomBeep(freq: number, x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playCustomBeep(this as any, freq, x, y, z);
+  }
+
+  async playBushHit(x: number = 0, y: number = 0, z: number = 0) {
+    await ObstaclesSFX.playBushHit(this as any, x, y, z);
+  }
+
+  async playPointEarned(x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playPointEarned(this as any, x, y, z);
+  }
+
+  async playStartSound(x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playStartSound(this as any, x, y, z);
+  }
+
+  async playJumpSound(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    await PoodleSFX.playJumpSound(this as any, area, x, y, z, animal);
+  }
+
+  async playForwardSound(areaOrX: string | number = 'Foyer', yOrX: number = 0, zOrY: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+    this.init();
+    if (typeof areaOrX === 'number') {
+      await PoodleSFX.playForwardSound(this as any, 'Foyer', areaOrX, yOrX, zOrY, animal);
+    } else {
+      await PoodleSFX.playForwardSound(this as any, areaOrX, yOrX, zOrY, z, animal);
+    }
+  }
+
+  async playRampBeep(step: number, isDescending: boolean = false, x: number = 0, y: number = 0, z: number = 0) {
+    await RampsSFX.playRampBeep(this as any, step, isDescending, x, y, z);
+  }
+
+  async playPetSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+    await PoodleSFX.playPetSound(this as any, x, y, z, volumeMultiplier, animal);
+  }
+
+  async playRailwayRumble(x: number = 0, y: number = 0, z: number = 0) {
+    await VehiclesSFX.playRailwayRumble(this as any, x, y, z);
+  }
+
+  async playCollarGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+    await PoodleSFX.playCollarGraspSound(this as any, x, y, z, volumeMultiplier, animal);
+  }
+
+  async playDefaultGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0) {
+    await PoodleSFX.playDefaultGraspSound(this as any, x, y, z, volumeMultiplier);
+  }
+
+  async playRibbonGraspSound(x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playRibbonGraspSound(this as any, x, y, z);
+  }
+
+  async playLeanForwardSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+    await PoodleSFX.playLeanForwardSound(this as any, x, y, z, volumeMultiplier, animal);
+  }
+
+  async playReturnUprightSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+    await PoodleSFX.playReturnUprightSound(this as any, x, y, z, volumeMultiplier, animal);
+  }
+
+  async playOpossumSound(x: number = 0, y: number = 0, z: number = 0) {
+    await OpossumSFX.playOpossumSound(this as any, x, y, z);
+  }
+
+  async playInteractSound(x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playInteractSound(this as any, x, y, z);
+  }
+
+  async playOpossumMoveSound(x: number = 0, y: number = 0, z: number = 0) {
+    await OpossumSFX.playOpossumMoveSound(this as any, x, y, z);
+  }
+
+  async playOpossumJumpSound(x: number = 0, y: number = 0, z: number = 0) {
+    await OpossumSFX.playOpossumJumpSound(this as any, x, y, z);
+  }
+
+  async playOpossumPetSound(x: number = 0, y: number = 0, z: number = 0) {
+    await OpossumSFX.playOpossumPetSound(this as any, x, y, z);
+  }
+
+  async playRampAscend(x: number = 0, y: number = 0, z: number = 0) {
+    await RampsSFX.playRampAscend(this as any, x, y, z);
+  }
+
+  async playRampDescend(x: number = 0, y: number = 0, z: number = 0) {
+    await RampsSFX.playRampDescend(this as any, x, y, z);
+  }
+
+  async playMagicWandSound(x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playMagicWandSound(this as any, x, y, z);
+  }
+
+  async playPointDing(count: number = 1, x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playPointDing(this as any, count, x, y, z);
+  }
+
+  async playNoInteractionSound(x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playNoInteractionSound(this as any, x, y, z);
+  }
+
+  async playRabbitMoveSound(x: number = 0, y: number = 0, z: number = 0) {
+    await RabbitSFX.playRabbitMoveSound(this as any, x, y, z);
+  }
+
+  async playRabbitPurrSound(x: number = 0, y: number = 0, z: number = 0) {
+    await RabbitSFX.playRabbitPurrSound(this as any, x, y, z);
+  }
+
+  async playRabbitCluckingSound(x: number = 0, y: number = 0, z: number = 0, count: number = 5) {
+    await RabbitSFX.playRabbitCluckingSound(this as any, x, y, z, count);
+  }
+
+  async playCollisionSound(x: number = 0, y: number = 0, z: number = 0) {
+    await ObstaclesSFX.playCollisionSound(this as any, x, y, z);
+  }
+
+  async playWallHit(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    await ObstaclesSFX.playWallHit(this as any, area, x, y, z);
+  }
+
+  async playPassSound(x: number = 0, y: number = 0, z: number = 0) {
+    await VehiclesSFX.playPassSound(this as any, x, y, z);
+  }
+
+  async playElevatorButtonIntersection(x: number = 0, y: number = 0, z: number = 0) {
+    await ElevatorsSFX.playButtonIntersection(this as any, x, y, z);
+  }
+
+  async playElevatorFloorBeep(x: number = 0, y: number = 0, z: number = 0) {
+    await ElevatorsSFX.playFloorBeep(this as any, x, y, z);
+  }
+
+  async playElevatorMovement(duration: number = 1.0) {
+    await ElevatorsSFX.playElevatorMovement(this as any, duration);
+  }
+
+  async playRotationTick(isMajor: boolean = false) {
+    await UISystemSFX.playRotationTick(this as any, isMajor);
+  }
+
+  async playSqueak(x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playSqueak(this as any, x, y, z);
+  }
+
+  async playPageTurn(x: number = 0, y: number = 0, z: number = 0) {
+    await ObjectsItemsSFX.playPageTurn(this as any, x, y, z);
+  }
+
+  async playProximityBeep(distance: number, x: number = 0, y: number = 0, z: number = 0) {
+    await UISystemSFX.playProximityBeep(this as any, distance, x, y, z);
+  }
+
+  async speak(text: string, language: TTSLanguage = 'EN_En-RP') {
+    await UISystemSFX.speak(this as any, text, language);
+  }
+
+  setTTSEngine(type: 'native' | 'gemini') {
+    UISystemSFX.setTTSEngine(this as any, type);
+  }
+
+  stopSpeech() {
+    UISystemSFX.stopSpeech(this as any);
+  }
+
+  toggleMute() {
+    UISystemSFX.toggleMute(this as any);
+  }
+
+  // Background Music from src/Sound/Back_Music
+  startAmbientGarden() {
+    AmbienceRegistry.Garden.startAmbientGarden(this as any);
+  }
+
+  startReggae() {
+    CaribbeanRegistry.Reggae.startReggae(this as any);
+  }
+
+  stopReggae() {
+    CaribbeanRegistry.Reggae.stopReggae(this as any);
+  }
+
+  startSocaMusic() {
+    CaribbeanRegistry.Soca.startSocaMusic(this as any);
+  }
+
+  stopSocaMusic() {
+    CaribbeanRegistry.Soca.stopSocaMusic(this as any);
+  }
+}

@@ -1,0 +1,13 @@
+import { NorthWallGeneral } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Back_Porch/Wall/North/General';
+import { NorthWallDescription } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Back_Porch/Wall/North/Description';
+import { NorthWallAnimations } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Back_Porch/Wall/North/Animations';
+
+export const NorthWall = {
+  id: 'Back_Porch_North_Wall',
+  name: 'North Wall',
+  general: NorthWallGeneral,
+  description: NorthWallDescription,
+  animations: NorthWallAnimations,
+};
+
+export default NorthWall;

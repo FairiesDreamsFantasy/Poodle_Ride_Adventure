@@ -1,0 +1,6 @@
+import { ART_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
+
+export const GRAND_TAPESTRY = {
+  wall: "East",
+  description: ART_DESCRIPTIONS.GRAND_TAPESTRY
+};
