@@ -9,6 +9,7 @@ import {
   InsertAITrigger,
   KeyboardCommandsTrigger,
   OfflineDownloadsTrigger,
+  ExploreGitHubTrigger,
   LandingPageFooter
 } from './index';
 import { CreditsModal, InsertAIModal } from '../../Modal';
@@ -50,23 +51,29 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
 
     const channels = ["Front Left", "Front Center", "Front Right", "Back Left", "Back Right", "Back Center"];
     
-    for (const channel of channels) {
-      const utterance = new SpeechSynthesisUtterance(channel);
-      const voices = window.speechSynthesis.getVoices();
-      utterance.voice = voices.find(v => v.name.includes('Female')) || voices[0];
-      utterance.rate = 0.8;
-      
-      window.speechSynthesis.speak(utterance);
-      await new Promise(resolve => setTimeout(resolve, 1500));
+    if ('speechSynthesis' in window) {
+      for (const channel of channels) {
+        const utterance = new SpeechSynthesisUtterance(channel);
+        const voices = window.speechSynthesis.getVoices();
+        const preferredVoice = voices.find(v => v.name.includes('Female')) || voices[0];
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+        }
+        utterance.rate = 0.8;
+
+        window.speechSynthesis.speak(utterance);
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      }
     }
     audioCtx.close();
   };
 
   return (
-    <div 
-      className="min-h-screen bg-black text-white flex flex-col items-center p-6 font-sans overflow-y-auto w-full"
-      aria-hidden={isCreditsOpen || isExternalModalOpen}
-    >
+    <>
+      <div 
+        className="min-h-screen bg-black text-white flex flex-col items-center p-6 font-sans overflow-y-auto w-full"
+        aria-hidden={isCreditsOpen || isAIModalOpen || isExternalModalOpen}
+      >
       <header id="Header" className="text-center mb-8">
         <h1 className="text-5xl md:text-7xl font-black text-pink-500 uppercase italic leading-none tracking-tighter">
           Poodle Ride<br/>Adventure
@@ -98,20 +105,23 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
             </button>
             <KeyboardCommandsTrigger onClick={onOpenKeyboardModal} />
             <button 
+              type="button"
               onClick={() => setIsCreditsOpen(true)}
               className="px-10 py-4 bg-stone-800 hover:bg-stone-700 text-white rounded-full font-bold text-xl transition-all shadow-lg shadow-stone-800/20 active:scale-95 text-center border border-pink-500/20"
             >
               Credits
             </button>
             {onOpenDownloads && <OfflineDownloadsTrigger onClick={onOpenDownloads} />}
+            <ExploreGitHubTrigger />
           </div>
         </div>
-        
-        <CreditsModal isOpen={isCreditsOpen} onClose={() => setIsCreditsOpen(false)} />
-        <InsertAIModal isOpen={isAIModalOpen} onClose={() => setIsAIModalOpen(false)} />
       </main>
 
       <LandingPageFooter />
-    </div>
+      </div>
+
+      <CreditsModal isOpen={isCreditsOpen} onClose={() => setIsCreditsOpen(false)} />
+      <InsertAIModal isOpen={isAIModalOpen} onClose={() => setIsAIModalOpen(false)} />
+    </>
   );
 };
