@@ -19,23 +19,6 @@ export const CLASSIC_INITIAL_MOUNTS: MountSelectionDescriptor[] = [
     gallopCadence: 'Classic Gallop',
     babylonFree: true,
   },
-  {
-    id: 'olga_olivia',
-    name: 'Olga-Olivia',
-    species: 'Poodle',
-    category: 'Classic',
-    description:
-      'A Babylonian companion featuring cold wet nose, chaotic 2-D movements, and strictly isolated non-elegant audio.',
-    detailedNarration:
-      'Olga-Olivia is a strictly isolated Babylonian classic poodle using independent non-elegant audio and chaotic 2-D stepping without the 1-2-3 gallop or crafted/classic elegant bark system.',
-    color: '#708090',
-    shoulderHeightLabel: 'Standard Companion',
-    lengthLabel: 'Compact length',
-    noseStyle: 'Cold & Wet (Standardization C)',
-    barkProfile: 'NonElegant',
-    gallopCadence: 'Non-Elegant Step',
-    babylonFree: false,
-  },
 ];
 
 export interface ClassicMountGridProps {

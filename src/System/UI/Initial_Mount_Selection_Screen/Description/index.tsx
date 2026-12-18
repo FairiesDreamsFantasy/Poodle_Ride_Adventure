@@ -64,7 +64,7 @@ export const MountDescriptionPanel: React.FC<MountDescriptionPanelProps> = ({
               ? 'BOW Elegant Bark'
               : mount.barkProfile === 'Classic_A'
               ? 'Classic_A Elegant Bark'
-              : 'Non-Elegant Isolated'} • {mount.gallopCadence}
+              : 'Ordinary Non-Elegant Bark'} • {mount.gallopCadence}
           </span>
         </div>
       </div>

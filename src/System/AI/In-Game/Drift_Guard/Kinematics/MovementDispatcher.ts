@@ -25,6 +25,12 @@ import { handleMovementInput } from '@/src/System/InputHandler';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { playActiveGaitAudio } from '@/src/System/AI/In-Game/Category/Sound/MovementAcousticsAI';
+import {
+  advanceGallopRunUpState,
+  getCalibratedForwardStepFeet,
+  getCalibratedMovementCooldownMs,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 export interface MovementDispatcherContext {
   gameStateRef: MutableRefObject<GameState>;
@@ -91,14 +97,20 @@ export function handleStandardKinematics(
 
   const results = handleMovementInput(inputCtx, lastReactUpdateTime.current);
 
-  // If no move command was issued and we were previously moving, reset speed to 0
+  // If no move command was issued and we were previously moving, reset speed & gallop momentum
   const now = Date.now();
+  const activeCooldown = getCalibratedMovementCooldownMs(
+    state.ridingAnimal,
+    state.movementMode,
+    state.targetSpeed,
+    MOVE_COOLDOWN
+  );
   if (
     results.lastMoveTime === undefined &&
-    state.speed !== 0 &&
-    now - lastMoveTime.current > MOVE_COOLDOWN + 50
+    (state.speed !== 0 || (state.consecutiveGallopStrides ?? 0) > 0) &&
+    now - lastMoveTime.current > activeCooldown + 50
   ) {
-    setGameState(prev => ({ ...prev, speed: 0 }));
+    setGameState(prev => ({ ...prev, speed: 0, ...resetGallopRunUpState() }));
   }
 
   if (results.lastMoveTime !== undefined) lastMoveTime.current = results.lastMoveTime;
@@ -290,42 +302,19 @@ export function handlePreciseKinematics(
     speak('You are starting your descent down the Sky Ramp towards the floor foyer.', 'EN_US');
   }
 
-  // Step audio & rhythm calculation
+  // Step audio, rhythm & scientific gallop run-up calculation
   const isShift = keysPressed.current.has('ShiftLeft') || keysPressed.current.has('ShiftRight');
-  const getStepSize = (mode: string, shift: boolean) => {
-    let base = 4;
-    switch (mode) {
-      case 'Very Slow Walk':
-        base = 1;
-        break;
-      case 'Slow Walk':
-        base = 2;
-        break;
-      case 'Walk':
-        base = 4;
-        break;
-      case 'Trot':
-        base = 8;
-        break;
-      case 'Canter':
-        base = 12;
-        break;
-      case 'Gallop':
-        base = 16;
-        break;
-    }
-    return shift ? base * 1.5 : base;
-  };
-
-  const stepDist = getStepSize(state.movementMode, isShift);
+  const stepDist = getCalibratedForwardStepFeet(state.movementMode, state.ridingAnimal, isShift);
   const moveDist = CourseGraphEngine.hasDistanceSpine(state.area) && proposedS !== undefined && collision.nextArea === state.area
     ? Math.abs(resolvedPathS - (state.pathDistanceFeet ?? 0))
     : Math.sqrt(Math.pow(collision.nextX - state.gridX, 2) + Math.pow(collision.nextY - state.gridY, 2));
   let nextAccumulated = state.accumulatedDistance + moveDist;
   let nextRampStepCount = state.rampStepCount;
+  let stepsProcessedThisFrame = 0;
 
   if (nextAccumulated >= stepDist && !collision.isBlocked) {
     const stepsToProcess = Math.floor(nextAccumulated / stepDist);
+    stepsProcessedThisFrame = stepsToProcess;
     nextAccumulated %= stepDist;
 
     for (let i = 0; i < stepsToProcess; i++) {
@@ -350,6 +339,30 @@ export function handlePreciseKinematics(
     }
   }
 
+  const isForwardIntent =
+    isUp ||
+    keysPressed.current.has('Numpad8') ||
+    state.targetSpeed > 0;
+
+  const nextGallopRunUp = advanceGallopRunUpState({
+    current: {
+      consecutiveGallopStrides: state.consecutiveGallopStrides ?? 0,
+      gallopRunUpDistanceFeet: state.gallopRunUpDistanceFeet ?? 0,
+      lastForwardGallopTimeMs: state.lastForwardGallopTimeMs ?? 0,
+    },
+    animalName: state.ridingAnimal,
+    movementMode: state.movementMode,
+    area: collision.nextArea,
+    level: collision.nextLevel as any,
+    forwardDistanceDeltaFeet: newSpeed > 0 ? moveDist : 0,
+    stridesCompleted: newSpeed > 0 ? stepsProcessedThisFrame : 0,
+    nowMs: now,
+    isForwardIntent: isForwardIntent && newSpeed > 0,
+    isBlocked: collision.isBlocked,
+    isReverse: isDown || newSpeed < 0,
+    isStrafing: false,
+  });
+
   // Reset ramp count if leaving ramp area
   if (collision.nextLevel !== state.level) {
     nextRampStepCount = 0;
@@ -357,6 +370,7 @@ export function handlePreciseKinematics(
 
   newState = {
     ...newState,
+    ...nextGallopRunUp,
     accumulatedDistance: nextAccumulated,
     rampStepCount: nextRampStepCount
   };

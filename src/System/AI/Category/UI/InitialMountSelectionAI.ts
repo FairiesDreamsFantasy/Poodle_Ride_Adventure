@@ -1,13 +1,13 @@
 import type { RegisteredPoodle } from '@/src/System/Registry/UI/Animal_Selection';
 
 export type MountSpecies = 'Poodle' | 'OtherAnimal' | 'CustomCreature';
-export type MountSelectionTab = 'Crafted' | 'Classic' | 'Custom';
+export type MountSelectionTab = 'Crafted' | 'Classic' | 'Uncategorized' | 'Custom';
 
 export interface MountSelectionDescriptor {
   id: string;
   name: string;
   species: MountSpecies;
-  category: 'Crafted' | 'Classic' | 'Custom';
+  category: 'Crafted' | 'Classic' | 'Uncategorized' | 'Custom';
   description: string;
   detailedNarration: string;
   color: string;
@@ -23,25 +23,29 @@ export const MOUNT_SELECTION_PAGE_SIZE = 12;
 
 export function buildMountBarkRequest(mount: Pick<MountSelectionDescriptor, 'name' | 'category' | 'barkProfile'>): {
   canPlayElegantBark: boolean;
+  canPlayOrdinaryBark: boolean;
   animalKey: string;
-  barkType: 'BOW' | 'Classic_A';
+  barkType: 'BOW' | 'Classic_A' | 'NonElegant';
 } {
   if (mount.barkProfile === 'NonElegant') {
     return {
       canPlayElegantBark: false,
+      canPlayOrdinaryBark: mount.name === 'Olga-Olivia',
       animalKey: mount.name,
-      barkType: 'Classic_A',
+      barkType: 'NonElegant',
     };
   }
   if (mount.category === 'Classic') {
     return {
       canPlayElegantBark: true,
+      canPlayOrdinaryBark: false,
       animalKey: 'Classic White Poodle',
       barkType: 'Classic_A',
     };
   }
   return {
     canPlayElegantBark: true,
+    canPlayOrdinaryBark: false,
     animalKey: mount.name,
     barkType: 'BOW',
   };
