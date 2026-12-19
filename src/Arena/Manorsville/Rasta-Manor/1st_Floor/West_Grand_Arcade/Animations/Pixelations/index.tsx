@@ -1,4 +1,12 @@
 /**
- * West Grand Arcade Pixelation Animations
+ * WestGrandArcadePixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const WestGrandArcadePixelations = { name: 'West Grand Arcade Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { WestGrandArcade3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(WestGrandArcade3D.spec, 4);
+
+export const WestGrandArcadePixelations = {
+  ...baseModule,
+};

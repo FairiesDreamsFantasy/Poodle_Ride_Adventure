@@ -1,6 +1,10 @@
 import { Direction } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
+import {
+  evaluateDoorwayCadenceStep,
+  isNorthwardApproach,
+} from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/DoorwayCadenceAI';
 
 const EAST_ARCADE_TRANSITION_SPEC = {
   centerHalfWidth: 20,
@@ -70,29 +74,24 @@ export const handleEastGrandArcadeTransitions = (
     handled = true;
   }
 
-  // North end connected to Grand Ballroom (Northeast corner door)
+  // North end connected to Grand Ballroom (Northeast corner door) — 6 gallops, strictly 1 elegant bark per gallop
   if (
     !handled &&
-    direction === 'North' &&
+    isNorthwardApproach(direction) &&
     nextY >= currentDims.height &&
     nextX >= currentDims.width - EAST_ARCADE_TRANSITION_SPEC.northBallroomSpan &&
     nextX <= currentDims.width
   ) {
-    if (nextDoorwayStep === 6) {
-      msg = "You enter the Grand Ballroom.";
-      nextArea = 'GrandBallroom';
-      nextY_out = 10;
-      nextX_out = clampToRoom(nextX, AREA_DIMENSIONS.GrandBallroom.width);
-      nextDoorwayStep = 0;
-      handled = true;
-    } else {
-      shouldBark = true;
-      barkMsg = "The Poodle Barks Elegantly";
-      barkCount = 6;
-      nextDoorwayStep = nextDoorwayStep + 1;
-      nextY_out = currentDims.height - 1;
-      handled = true;
-    }
+    return evaluateDoorwayCadenceStep({
+      cadenceId: 'east_arcade_north_to_grand_ballroom',
+      currentArea: 'EastGrandArcade',
+      currentDoorwayStep: doorwayStep,
+      level,
+      holdX: nextX,
+      holdY: currentDims.height - 1,
+      arrivalX: clampToRoom(nextX, AREA_DIMENSIONS.GrandBallroom.width),
+      arrivalY: 10,
+    });
   }
 
   // East to East Communal Space

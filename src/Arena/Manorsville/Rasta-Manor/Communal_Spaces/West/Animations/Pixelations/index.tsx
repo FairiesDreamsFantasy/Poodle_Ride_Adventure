@@ -1,4 +1,12 @@
 /**
- * West Communal Space Pixelation Animations
+ * WestCommunalSpacePixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const WestCommunalSpacePixelations = { name: 'West Communal Space Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { WestCommunalSpace3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(WestCommunalSpace3D.spec, 4);
+
+export const WestCommunalSpacePixelations = {
+  ...baseModule,
+};

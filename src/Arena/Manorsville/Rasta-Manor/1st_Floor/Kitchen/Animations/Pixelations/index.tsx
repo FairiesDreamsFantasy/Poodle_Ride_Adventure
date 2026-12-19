@@ -1,4 +1,12 @@
 /**
- * Kitchen Pixelation Animations
+ * KitchenPixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const KitchenPixelations = { name: 'Kitchen Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { Kitchen3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(Kitchen3D.spec, 4);
+
+export const KitchenPixelations = {
+  ...baseModule,
+};

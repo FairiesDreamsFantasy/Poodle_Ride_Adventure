@@ -1,4 +1,12 @@
 /**
- * Garden Polygons
+ * GardenPolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const GardenPolygons = { name: 'Garden Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { Garden3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(Garden3D.spec);
+
+export const GardenPolygons = {
+  ...baseModule,
+};

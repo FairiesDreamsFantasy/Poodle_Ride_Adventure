@@ -1,7 +1,20 @@
 import { Direction, GameState } from '@/src/System/Engine/Core/Types';
-import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
+import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
-import { TO_ARCADE_X_MIN, TO_ARCADE_X_MAX, TO_DRESSAGE_Y_MIN, TO_DRESSAGE_Y_MAX } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym/GymConstants';
+import {
+  TO_ARCADE_X_MIN,
+  TO_ARCADE_X_MAX,
+  TO_DRESSAGE_Y_MIN,
+  TO_DRESSAGE_Y_MAX,
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym/GymConstants';
+import {
+  evaluateDoorwayCadenceStep,
+  isNorthwardApproach,
+  isWestwardApproach,
+} from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/DoorwayCadenceAI';
+
+const clampToRoom = (value: number, maxDim: number, margin = 10): number =>
+  Math.max(margin, Math.min(maxDim - margin, value));
 
 export const handleGymTransitions = (
   gridX: number,
@@ -11,56 +24,48 @@ export const handleGymTransitions = (
   level: 'Floor' | 'Sky' | 'Cellar',
   direction: Direction,
   doorwayStep: number,
-  currentDims: { width: number, height: number },
+  currentDims: { width: number; height: number },
   state: GameState
 ): TransitionResult | null => {
-  let nextArea = 'TheGrandGym';
-  let nextX_out = nextX;
-  let nextY_out = nextY;
-  let nextLevel = level;
-  let nextDoorwayStep = doorwayStep;
-  let msg = "";
-  let isBlocked = false;
-  let shouldBark = false;
-  let barkMsg = "";
-  let barkCount = 1;
-  let handled = false;
-
-  // North Transition to West Grand Arcade (x1980-2000, y2000)
-  const isArcadeArch = direction === 'North' && nextY >= currentDims.height && nextX >= TO_ARCADE_X_MIN && nextX <= TO_ARCADE_X_MAX;
+  // North Transition to West Grand Arcade (7 gallops, 1 elegant bark per gallop)
+  const isArcadeArch =
+    isNorthwardApproach(direction) &&
+    nextY >= currentDims.height &&
+    nextX >= TO_ARCADE_X_MIN &&
+    nextX <= TO_ARCADE_X_MAX;
   if (isArcadeArch) {
-    if (nextDoorwayStep === 8) {
-      msg = "You pass through the pixelated space archway and enter the West Grand Arcade.";
-      nextArea = 'WestGrandArcade';
-      nextY_out = 10;
-      nextX_out = nextX;
-      nextDoorwayStep = 0;
-      handled = true;
-    } else {
-      shouldBark = true;
-      barkMsg = "The Poodle Barks Elegantly";
-      // Gym to Arcade: Internal reverb ON, Reverb Profile NO_EFFECT
-      // We pass the area name 'GymToArcadeArch' to SoundManager to trigger specific bark logic if needed
-      nextDoorwayStep = nextDoorwayStep + 1;
-      nextY_out = currentDims.height - 1;
-      handled = true;
-    }
+    const arcadeDims = PlaceResolverGeneralEngine.getDimensions('WestGrandArcade');
+    return evaluateDoorwayCadenceStep({
+      cadenceId: 'grand_gym_north_to_west_arcade',
+      currentArea: 'TheGrandGym',
+      currentDoorwayStep: doorwayStep,
+      level,
+      holdX: clampToRoom(nextX, currentDims.width),
+      holdY: currentDims.height - 1,
+      arrivalX: clampToRoom(nextX, arcadeDims.width),
+      arrivalY: 10,
+    });
   }
 
-  // West Transition to Narrow Dressage Gym (x1, y990-1010)
-  const isDressageArch = direction === 'West' && nextX <= 1 && nextY >= TO_DRESSAGE_Y_MIN && nextY <= TO_DRESSAGE_Y_MAX;
+  // West Transition to Narrow Dressage Gym (Symmetric 7 gallops, strictly 1 elegant bark per gallop)
+  const isDressageArch =
+    isWestwardApproach(direction) &&
+    nextX <= 1 &&
+    nextY >= TO_DRESSAGE_Y_MIN &&
+    nextY <= TO_DRESSAGE_Y_MAX;
   if (isDressageArch) {
-    msg = "You enter the Narrow Dressage Gym through the equestrian-themed archway.";
-    nextArea = 'NarrowDressageGym';
-    nextX_out = AREA_DIMENSIONS.NarrowDressageGym.width - 10;
-    nextY_out = nextY;
-    handled = true;
+    const dressageDims = PlaceResolverGeneralEngine.getDimensions('NarrowDressageGym');
+    return evaluateDoorwayCadenceStep({
+      cadenceId: 'grand_gym_west_to_narrow_dressage',
+      currentArea: 'TheGrandGym',
+      currentDoorwayStep: doorwayStep,
+      level,
+      holdX: 1,
+      holdY: clampToRoom(nextY, currentDims.height),
+      arrivalX: dressageDims.width - 10,
+      arrivalY: clampToRoom(nextY, dressageDims.height),
+    });
   }
 
-  if (!handled) return null;
-
-  return {
-    nextArea: nextArea as any, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep,
-    msg, isBlocked, shouldBark, barkMsg, barkCount, isRampStep: false, isDescending: false
-  };
+  return null;
 };

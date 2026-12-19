@@ -1,4 +1,12 @@
 /**
- * The Grand Playground Polygon Animations
+ * TheGrandPlaygroundPolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const TheGrandPlaygroundPolygons = { name: 'The Grand Playground Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { TheGrandPlayground3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(TheGrandPlayground3D.spec);
+
+export const TheGrandPlaygroundPolygons = {
+  ...baseModule,
+};

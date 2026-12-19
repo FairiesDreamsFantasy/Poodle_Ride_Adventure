@@ -1,4 +1,12 @@
 /**
- * West Grand Arcade 2-D Animations
+ * WestGrandArcade2D — Scientific 2-D Architectural Blueprint Module
+ * Fortified via Category/Arena/Architecture_3D/Architectural2DEngine.
  */
-export const WestGrandArcade2D = { name: 'West Grand Arcade 2-D' };
+import { createScientificManor2DModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/Architectural2DEngine";
+import { WestGrandArcade3D } from "../3-D/index";
+
+const baseModule = createScientificManor2DModule(WestGrandArcade3D.spec);
+
+export const WestGrandArcade2D = {
+  ...baseModule,
+};

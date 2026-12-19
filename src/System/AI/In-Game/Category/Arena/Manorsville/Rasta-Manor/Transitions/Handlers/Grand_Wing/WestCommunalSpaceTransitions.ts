@@ -1,6 +1,10 @@
 import { Direction } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
+import {
+  evaluateDoorwayCadenceStep,
+  isSouthwardApproach,
+} from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/DoorwayCadenceAI';
 
 const WEST_COMMUNAL_SPEC = {
   arcadeDoorY: { min: 970, max: 1010 },
@@ -110,34 +114,27 @@ export const handleWestCommunalSpaceTransitions = (
     msg = "You pass the transition zone into the main communal space.";
   }
 
-  // Upper Level Archway to Spectator Area above Narrow Dressage Gym (South end of West Communal Space)
+  // Upper Level Archway to Spectator Area above Narrow Dressage Gym (South end of West Communal Space) — 4 gallops, 1 bark/gallop
   if (
     !handled &&
     level === 'Sky' &&
-    direction === 'South' &&
+    isSouthwardApproach(direction) &&
     nextY <= 1 &&
     nextX >= WEST_COMMUNAL_SPEC.spectatorArchX.min &&
     nextX <= WEST_COMMUNAL_SPEC.spectatorArchX.max
   ) {
-    if (nextDoorwayStep === 1) {
-      const spectatorDims = AREA_DIMENSIONS.SpectatorArea;
-      msg = "You pass through the archway into the animal spectator area above the Narrow Dressage Gym.";
-      nextArea = 'SpectatorArea';
-      nextX_out = clampToRoom(nextX, spectatorDims.width);
-      nextY_out = spectatorDims.height - 10;
-      nextLevel = 'Sky';
-      nextDoorwayStep = 0;
-      handled = true;
-    } else {
-      shouldBark = true;
-      barkMsg = "A Poodle Barks Elegantly";
-      barkCount = 4; // 4 barks entering
-      barkArea = 'WestCommunalNarrowGymArch';
-      nextDoorwayStep++;
-      nextX_out = nextX;
-      nextY_out = 1;
-      handled = true;
-    }
+    const spectatorDims = AREA_DIMENSIONS.SpectatorArea;
+    return evaluateDoorwayCadenceStep({
+      cadenceId: 'west_communal_sky_south_to_spectator',
+      currentArea: 'WestCommunalSpace',
+      currentDoorwayStep: doorwayStep,
+      level,
+      arrivalLevel: 'Sky',
+      holdX: nextX,
+      holdY: 1,
+      arrivalX: clampToRoom(nextX, spectatorDims.width),
+      arrivalY: spectatorDims.height - 10,
+    });
   }
 
   if (!handled) return null;
