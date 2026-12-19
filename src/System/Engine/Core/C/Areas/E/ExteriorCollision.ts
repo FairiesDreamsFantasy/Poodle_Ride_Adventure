@@ -1,37 +1,40 @@
+/**
+ * System/Engine/Core/C/Areas/E/ExteriorCollision.ts
+ *
+ * Delegates FrontPorch, BackPorch, Sidewalk, and Street boundary validation to
+ * the portal-graph-synchronized Arena AI Collision Engine, eliminating legacy
+ * inverted FrontPorch checks and unguarded out-of-bounds drift.
+ */
+
+import {
+  handleScientificPorchCollision,
+  handleScientificStreetAndSidewalkCollision,
+} from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Collision/PorchAndStreetCollision';
+
 export const handleExteriorCollision = (
   area: string,
   nextX: number,
   nextY: number,
-  dims: { width: number, height: number },
-  doorMin: number,
-  doorMax: number
+  dims: { width: number; height: number },
+  _doorMin?: number,
+  _doorMax?: number
 ) => {
-  let isBlocked = false;
-  let wallDesc = "";
+  if (area === 'FrontPorch' || area === 'BackPorch') {
+    return handleScientificPorchCollision(area, nextX, nextY, dims);
+  }
 
+  if (area === 'Sidewalk' || area === 'Street') {
+    return handleScientificStreetAndSidewalkCollision(area, nextX, nextY, dims);
+  }
+
+  let isBlocked = false;
+  let wallDesc = '';
   if (nextX < 0 || nextX > dims.width || nextY < 0 || nextY > dims.height) {
     isBlocked = true;
-    
-    if (area === 'FrontPorch') {
-      if (nextY >= dims.height && nextX >= doorMin && nextX <= doorMax) {
-        isBlocked = false; // To Foyer
-      } else if (nextY <= 0) {
-        isBlocked = false; // To Sidewalk
-      }
-    } else if (area === 'BackPorch') {
-      if (nextY <= 0 && nextX >= doorMin && nextX <= doorMax) {
-        isBlocked = false; // To Garden
-      }
-    } else if (area === 'Sidewalk' || area === 'Street') {
-      isBlocked = false; // Wide open spaces with transitions handled elsewhere
-    }
-
-    if (isBlocked && wallDesc === "") {
-      if (nextY >= dims.height) wallDesc = "You have reached the North boundary of the porch.";
-      else if (nextY <= 0) wallDesc = "You have reached the South boundary of the porch.";
-      else if (nextX >= dims.width) wallDesc = "You have reached the East boundary of the porch.";
-      else if (nextX <= 0) wallDesc = "You have reached the West boundary of the porch.";
-    }
+    if (nextY >= dims.height) wallDesc = `You have reached the North boundary of ${area}.`;
+    else if (nextY <= 0) wallDesc = `You have reached the South boundary of ${area}.`;
+    else if (nextX >= dims.width) wallDesc = `You have reached the East boundary of ${area}.`;
+    else if (nextX <= 0) wallDesc = `You have reached the West boundary of ${area}.`;
   }
 
   return { isBlocked, wallDesc };

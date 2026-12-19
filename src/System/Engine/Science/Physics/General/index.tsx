@@ -2,6 +2,7 @@ import { handleWesternWarpRoomCollision } from '@/src/Warp_Houses/Allisons_Manor
 import { handleGardenWarpRoomCollision } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Garden_Specific_Warp_Room/GardenWarpRoomCollision';
 import { handleSoutheastCoastWarpRoomCollision } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Southeast_Coast_Warp_Room/SoutheastCoastWarpRoomCollision';
 import { handleGardenCollision } from '@/src/System/AI/In-Game/Logic/Garden/GardenCollision';
+import { handleScientificPorchCollision } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Collision/PorchAndStreetCollision';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 
 export { handleGardenCollision };
@@ -26,26 +27,7 @@ export function handleWarpRoomCollision(area: string, nextX: number, nextY: numb
 }
 
 export function handlePorchCollision(area: string, nextX: number, nextY: number, currentDims?: { width: number; height: number }): any {
-  const dims = currentDims || AREA_DIMENSIONS[area] || { width: 1000, height: 150 };
-  let isBlocked = false;
-  let wallDesc = "";
-
-  if (nextX <= 1) {
-    isBlocked = true;
-    wallDesc = "The Western railing of the porch blocks your path.";
-  } else if (nextX >= dims.width - 1) {
-    isBlocked = true;
-    wallDesc = "The Eastern railing of the porch blocks your path.";
-  }
-
-  if (nextY <= 1) {
-    isBlocked = true;
-    wallDesc = "The Southern edge of the porch blocks your path.";
-  } else if (nextY >= dims.height - 1) {
-    isBlocked = false;
-  }
-
-  return { isBlocked, wallDesc };
+  return handleScientificPorchCollision(area, nextX, nextY, currentDims);
 }
 
 export function handleCommunalSpaceCollision(area: string, nextX: number, nextY: number, level: string): any {

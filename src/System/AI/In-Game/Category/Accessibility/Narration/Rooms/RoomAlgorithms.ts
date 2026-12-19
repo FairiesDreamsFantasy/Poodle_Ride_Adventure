@@ -75,7 +75,7 @@ export const getRuggedPlayFieldDescription = (
   if (y >= 1990)
     return 'You are at the North wall of the Rugged Play Field. The green and gold striped archway leads back to the Foyer.';
 
-  return `You are in the 2000x2000 foot Rugged Play Field. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}. ${RUGGED_PLAY_FIELD_DESCRIPTIONS.MAIN || ''}`;
+  return `You are in the Rugged Play Field with ceramic tile flooring and a plush center rug. ${RUGGED_PLAY_FIELD_DESCRIPTIONS.MAIN || ''}`;
 };
 
 export const getRuggedPlayFieldAhead = (
@@ -114,7 +114,7 @@ export const getSimulatedGardenAreaDescription = (
   if (y >= 1990)
     return 'You are at the North wall of the Simulated Garden Area. The pink and white striped archway leads to the Rugged Play Field.';
 
-  return `You are in the 2000x2000 foot Simulated Garden Area. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}.`;
+  return `You are in the Simulated Garden Area with ceramic tile flooring, garden scene paintings along the West wall, and 100 circular brass-trimmed windows along the East wall.`;
 };
 
 export const getSimulatedGardenAreaAhead = (
@@ -149,7 +149,7 @@ export const getMeditationHallDescription = (
   if (y >= 1990)
     return 'You are at the North wall of the Meditation Hall. The Tarsis sliding door leads to the Simulated Garden Area.';
 
-  return `You are in the 2000x2000 foot Meditation Hall. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}.`;
+  return `You are in the serene hardwood Meditation Hall with the Tarsis sliding door to the North and rainbow glass doors to the South.`;
 };
 
 export const getMeditationHallAhead = (
@@ -182,7 +182,7 @@ export const getLibraryDescription = (
   y: number,
   direction: string
 ): string => {
-  return `You are in the Meditation Hall's Library, a 200x480 space. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}. Polished wood shelves line the North wall.`;
+  return `You are in the Meditation Hall's Library. Polished wood shelves line the North wall, archways open East and West, and the double steel Librarian Door stands at the South center.`;
 };
 
 export const getLibraryAhead = (x: number, y: number, direction: string): string => {
@@ -204,7 +204,7 @@ export const getPlaygroundDescription = (
 ): string => {
   const isSky = level === 'Sky';
   const name = isSky ? 'Sky Playground Perimeter' : 'Grand Indoor Playground';
-  return `You are in ${name}. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}.`;
+  return `You are in the ${name}, bordered by ceramic-tiled perimeters and archways linking the manor's west wing.`;
 };
 
 export const getPlaygroundAhead = (
@@ -233,7 +233,7 @@ export const getArcadeDescription = (
   y: number,
   direction: string
 ): string => {
-  return `You are in the ${name}. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}.`;
+  return `You are in the ${name}, lined with brass-trimmed portals and arcade cabinets.`;
 };
 
 export const getArcadeAhead = (
@@ -259,7 +259,7 @@ export const getGymDescription = (
   y: number,
   direction: string
 ): string => {
-  return `You are in ${name}. Position: ${x}x, ${y}y. Facing ${direction.toLowerCase()}.`;
+  return `You are in ${name}, a sprung-hardwood equestrian dressage and training arena.`;
 };
 
 export const getGymAhead = (
