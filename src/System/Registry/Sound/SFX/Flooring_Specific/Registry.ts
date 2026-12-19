@@ -153,6 +153,14 @@ export const FLOORING_SFX_REGISTRY: Record<string, FlooringSFXRegistration> = {
     transientEmphasis: 1.08,
     supportsSubstrateThud: true,
   },
+  brick: {
+    surfaceId: 'brick',
+    baseProfile: SurfaceImpactResonance.getProfile('brick'),
+    substrateLayeringGain: 0.23,
+    maxTextureLayerGain: 0.17,
+    transientEmphasis: 1.15,
+    supportsSubstrateThud: true,
+  },
   cobblestone: {
     surfaceId: 'cobblestone',
     baseProfile: SurfaceImpactResonance.getProfile('cobblestone'),

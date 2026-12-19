@@ -20,7 +20,7 @@ export interface AreaRegistryDefinition {
   name: string;
   width: number;
   height: number;
-  material: 'Hardwood' | 'Grass' | 'Carpet' | 'Stone' | 'Dirt' | 'Concrete' | 'CeramicTile' | 'Marble' | 'Rug';
+  material: 'Hardwood' | 'Grass' | 'Carpet' | 'Stone' | 'Dirt' | 'Concrete' | 'CeramicTile' | 'Marble' | 'Rug' | 'Brick';
   isOutdoor: boolean;
 }
 
@@ -45,7 +45,7 @@ export const ArenaRegistryConfig: ArenaRegistryConfigType = {
   },
   areas: [
     { id: 'Foyer', name: 'Grand Foyer', width: 2000, height: 2000, material: 'Hardwood', isOutdoor: false },
-    { id: 'Garden', name: 'Simulated Garden', width: 8000, height: 2000, material: 'Grass', isOutdoor: true },
+    { id: 'Garden', name: 'Garden', width: 8000, height: 2000, material: 'Grass', isOutdoor: true },
     { id: 'FrontPorch', name: 'Front Porch', width: 8000, height: 250, material: 'Hardwood', isOutdoor: true },
     { id: 'BackPorch', name: 'Back Porch', width: 8000, height: 250, material: 'Hardwood', isOutdoor: true },
     { id: 'Sidewalk', name: 'Sidewalk', width: 8000, height: 40, material: 'Concrete', isOutdoor: true },
@@ -103,9 +103,10 @@ export const ArenaRegistryConfig: ArenaRegistryConfigType = {
     { id: 'RecyclingRoom', name: 'Recycling Room', width: 1000, height: 1000, material: 'Stone', isOutdoor: false },
     { id: 'MeditationHallLibrary', name: 'Meditation Hall Library', width: 2000, height: 1000, material: 'Hardwood', isOutdoor: false },
     { id: 'LobbyStairwayAndRamps', name: 'Lobby Stairway And Ramps', width: 1000, height: 1000, material: 'Stone', isOutdoor: false },
-    { id: 'WestManorPath', name: 'West Manor Path', width: 50, height: 7500, material: 'Dirt', isOutdoor: true },
-    { id: 'EastManorPath', name: 'East Manor Path', width: 50, height: 7500, material: 'Dirt', isOutdoor: true },
+    { id: 'WestManorPath', name: 'West Manor Path', width: 50, height: 7500, material: 'Brick', isOutdoor: true },
+    { id: 'EastManorPath', name: 'East Manor Path', width: 50, height: 7500, material: 'Brick', isOutdoor: true },
     { id: 'SouthwestMezzanineStairwayAndRamps', name: 'Southwest Mezzanine Stairway And Ramps', width: 1000, height: 1000, material: 'Stone', isOutdoor: false },
+    { id: 'SpectatorArea', name: 'Narrow Dressage Gym Spectator Area', width: 1000, height: 2000, material: 'Stone', isOutdoor: false },
     { id: 'GrandPlaygroundPlaceholder1', name: 'Grand Playground Placeholder 1', width: 2000, height: 2000, material: 'Grass', isOutdoor: true },
     { id: 'GrandPlaygroundPlaceholder2', name: 'Grand Playground Placeholder 2', width: 2000, height: 2000, material: 'Grass', isOutdoor: true },
     { id: 'CommunalStore', name: 'Communal Store', width: 1000, height: 2000, material: 'Hardwood', isOutdoor: false },
@@ -128,8 +129,8 @@ export const ArenaRegistryConfig: ArenaRegistryConfigType = {
     { id: 'MiniGarden', name: 'Mini Garden', width: 175, height: 50, material: 'Grass', isOutdoor: true },
     { id: 'MiniStreet', name: 'Mini Street', width: 1000, height: 60, material: 'Concrete', isOutdoor: true },
     { id: 'MiniSidewalk', name: 'Mini Sidewalk', width: 1000, height: 40, material: 'Concrete', isOutdoor: true },
-    { id: 'MiniWestManorPath', name: 'Mini West Manor Path', width: 40, height: 200, material: 'Dirt', isOutdoor: true },
-    { id: 'MiniEastManorPath', name: 'Mini East Manor Path', width: 40, height: 200, material: 'Dirt', isOutdoor: true },
+    { id: 'MiniWestManorPath', name: 'Mini West Manor Path', width: 40, height: 200, material: 'Brick', isOutdoor: true },
+    { id: 'MiniEastManorPath', name: 'Mini East Manor Path', width: 40, height: 200, material: 'Brick', isOutdoor: true },
     { id: 'WesternWarpRoom', name: 'Western Warp Room', width: 250, height: 185, material: 'Stone', isOutdoor: false },
     { id: 'GardenSpecificWarpRoom', name: 'Garden Specific Warp Room', width: 250, height: 100, material: 'Stone', isOutdoor: false },
     { id: 'SoutheastCoastWarpRoom', name: 'Southeast Coast Warp Room', width: 250, height: 100, material: 'Stone', isOutdoor: false },

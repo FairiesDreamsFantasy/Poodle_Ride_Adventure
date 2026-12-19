@@ -27,10 +27,13 @@ export const handleMeditationHallTransitions = (
   let isDescending = false;
   let handled = false;
 
-  // North Door to Simulated Garden Area (previously Back Porch)
-  const isNorthDoorway = nextX >= 990 && nextX <= 1010 && nextY >= currentDims.height;
+  const doorCenterX = Math.floor(currentDims.width / 2);
+  const doorHalfWidth = 10;
 
-  if (direction === 'North' && isNorthDoorway) {
+  // North Door to Simulated Garden Area (previously Back Porch)
+  const isNorthDoorway = nextX >= doorCenterX - doorHalfWidth && nextX <= doorCenterX + doorHalfWidth && nextY >= currentDims.height;
+
+  if (direction === 'North' && isNorthDoorway && state.isSimulatedGardenDoorOpen) {
     if (nextDoorwayStep === 8) {
       msg = "You enter the Simulated Garden Area from the Meditation Hall.";
       nextArea = 'SimulatedGardenArea';
@@ -53,14 +56,14 @@ export const handleMeditationHallTransitions = (
   }
 
   // South Door to Back Porch
-  const isSouthDoorway = nextX >= 990 && nextX <= 1010 && nextY <= 0;
+  const isSouthDoorway = nextX >= doorCenterX - doorHalfWidth && nextX <= doorCenterX + doorHalfWidth && nextY <= 0;
 
   if (direction === 'South' && isSouthDoorway) {
     if (nextDoorwayStep === 6) {
       msg = "You enter the Back Porch from the Meditation Hall through the rainbow doors.";
       nextArea = 'BackPorch';
-      nextY_out = 240; // North end of Back Porch (height is 250)
-      nextX_out = 4000; // Center of Back Porch
+      nextY_out = AREA_DIMENSIONS.BackPorch.height - 10;
+      nextX_out = Math.floor(AREA_DIMENSIONS.BackPorch.width / 2); // Center of Back Porch
       nextDoorwayStep = 0;
       handled = true;
     } else {
@@ -163,22 +166,20 @@ export const handleMeditationHallTransitions = (
     }
   }
 
-  // Expansion Areas
-  if (nextX <= 1 && direction === 'West' && !handled) {
-    msg = "The wall here is solid wood.";
-    isBlocked = true;
-    handled = true;
-  } else if (nextX >= currentDims.width && direction === 'East') {
+  // East Wall Doorways (Solid wood elsewhere is handled by MeditationHallCollision)
+  if (!handled && nextX >= currentDims.width && direction === 'East') {
+    const eastCenterY = Math.floor(currentDims.height / 2);
     if (nextY <= 20) {
       msg = "You enter the Kitchen. The air is filled with the aroma of spices and fresh bread.";
       nextArea = 'Kitchen';
       nextX_out = 10;
-    } else {
-      msg = "You enter the Meditation Hall East placeholder area.";
+      handled = true;
+    } else if (nextY >= eastCenterY - 10 && nextY <= eastCenterY + 10) {
+      msg = "You enter the Meditation Hall East area.";
       nextArea = 'MeditationHallEast';
       nextX_out = 10;
+      handled = true;
     }
-    handled = true;
   }
 
   if (!handled) return null;

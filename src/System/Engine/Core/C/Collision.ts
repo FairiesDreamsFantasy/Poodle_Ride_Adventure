@@ -248,23 +248,6 @@ export const checkCollision = (
         nextY = medResult.nextY_out ?? nextY;
         nextDirection = medResult.nextDirection ?? nextDirection;
       }
-      return {
-        isBlocked,
-        wallDesc,
-        nextArea,
-        nextLevel,
-        nextDoorwayStep,
-        msg,
-        isRampStep,
-        isDescending,
-        shouldBark,
-        barkMsg,
-        barkCount,
-        nextX,
-        nextY,
-        nextDirection,
-        isLevelComplete: false
-      };
     } else if (area === 'AnimalRideMeditationRoom' && nextArea === 'AnimalRideMeditationRoom') {
       const arResult = handleAnimalRideMeditationRoomCollision(nextX, nextY, currentDims);
       isBlocked = arResult.isBlocked;
@@ -288,6 +271,7 @@ export const checkCollision = (
     } else if (area === 'WestGrandArcade' && nextArea === 'WestGrandArcade') {
       const wgaResult = handleWestGrandArcadeCollision(gridX, gridY, nextX, nextY, level as any, currentDims);
       isBlocked = wgaResult.isBlocked;
+      wallDesc = wgaResult.wallDesc || wallDesc;
     } else if (area === 'EastGrandArcade' && nextArea === 'EastGrandArcade') {
       const egaResult = handleEastGrandArcadeCollision(nextX, nextY);
       isBlocked = egaResult.isBlocked;
@@ -329,28 +313,18 @@ export const checkCollision = (
     } else if (area === 'LobbyStairwayAndRamps' && nextArea === 'LobbyStairwayAndRamps') {
       const lobbyResult = handleLobbyCollision(gridX, gridY, nextX, nextY, level, nextLevel, state);
       isBlocked = lobbyResult.isBlocked;
+      wallDesc = lobbyResult.wallDesc || lobbyResult.barkMsg || wallDesc;
       barkMsg = lobbyResult.barkMsg;
       nextArea = lobbyResult.nextArea || nextArea;
       nextLevel = (lobbyResult.nextLevel as any) || nextLevel;
       nextX = lobbyResult.gridX;
       nextY = lobbyResult.gridY;
     } else if (area === 'SouthwestMezzanineStairwayAndRamps' && nextArea === 'SouthwestMezzanineStairwayAndRamps') {
-      const mezResult = handleMezzanineCollision(gridX, gridY, nextX, nextY);
+      const mezResult = handleMezzanineCollision(gridX, gridY, nextX, nextY, state);
       isBlocked = mezResult.isBlocked;
       wallDesc = mezResult.wallDesc;
       msg = mezResult.msg || msg;
-    } else if (nextArea === 'LobbyStairwayAndRamps') {
-      // Direct check for elevator shaft to prevent "falling into a shaft"
-      const inElevatorShaft = nextX >= 980 && nextY >= 980;
-      const wasInElevatorShaft = gridX >= 980 && gridY >= 980;
-      const elevatorOpen = doorwayStep > 0; // Simplified check: if transitioning, it's open
-      
-      if (inElevatorShaft && !wasInElevatorShaft && !elevatorOpen) {
-          isBlocked = true;
-          wallDesc = "The elevator shaft is closed. Falling in would be a disaster. Please wait for the doors to open.";
-      }
-    }
- else if (area === 'TheGrandGym' && nextArea === 'TheGrandGym') {
+    } else if (area === 'TheGrandGym' && nextArea === 'TheGrandGym') {
       const gymResult = handleGymCollision(gridX, gridY, nextX, nextY, level as any);
       isBlocked = gymResult.isBlocked;
       wallDesc = gymResult.wallDesc;

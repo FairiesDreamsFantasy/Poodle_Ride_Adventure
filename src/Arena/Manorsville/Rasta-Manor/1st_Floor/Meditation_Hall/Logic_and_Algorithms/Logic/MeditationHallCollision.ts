@@ -23,51 +23,58 @@ export function handleMeditationHallCollision(
 
   const width = AREA_DIMENSIONS.MeditationHall.width;
   const height = AREA_DIMENSIONS.MeditationHall.height;
+  const doorCenterX = Math.floor(width / 2);
+  const doorHalfWidth = 10; // 20-foot wide central doors
 
-  // Boundaries - Clamp to actual grid limits
+  // Boundaries - Clamp to actual grid limits for feature checks
   const clampedX = Math.max(0, Math.min(width, nextX));
   const clampedY = Math.max(0, Math.min(height, nextY));
 
-  // Door/Archway segments (990-1010)
-  const isAtNorthDoor = clampedX >= 990 && clampedX <= 1010;
-  const isAtSouthDoor = clampedX >= 990 && clampedX <= 1010;
+  // Door/Archway segments centered on room width
+  const isAtCentralDoorX = clampedX >= doorCenterX - doorHalfWidth && clampedX <= doorCenterX + doorHalfWidth;
+  const isAtWestLibraryArch = clampedY >= 1 && clampedY <= 21;
+  const isAtWestAnimalRideDoor = clampedY >= height - 200;
 
-  // West Wall
-  if (clampedX < 0.1) {
-    // West Archway to Library (y1-21)
-    if (clampedY >= 1 && clampedY <= 21) {
-      isBlocked = false;
-    } else {
+  // Independent X-axis wall checks (prevents corner bypass when hitting X and Y simultaneously)
+  if (nextX < 1) {
+    if (!isAtWestLibraryArch && !isAtWestAnimalRideDoor) {
       isBlocked = true;
       wallDesc = "The West wall here is made of solid, calming wood. To the right of the archway at the south end, a 12-inch embossed gold label on a blue background reads 'Meditation Hall's Library'. Below it is an embossed orange book with white pages and green paragraph lines. A detailed picture shows a person riding a large white mouse with a pink bow tie among blue flowers and a tea party under a golden sun.";
+    } else {
+      // Reached an opening without triggering transition (e.g., diagonal/reverse): clamp cleanly at frame
+      isBlocked = true;
+      wallDesc = isAtWestLibraryArch
+        ? "You are right beside the West archway to the Meditation Hall's Library. Face West to enter."
+        : "You are right beside the Northwest entrance to the Animal Ride Meditation Room. Face West to enter.";
     }
-  } 
-  // East Wall
-  else if (clampedX > width - 0.1) {
+  } else if (nextX > width - 1) {
     isBlocked = true;
     wallDesc = MEDITATION_HALL_DESCRIPTIONS.EAST_WALL;
   }
-  // North Wall
-  else if (clampedY > height - 0.1) {
-    if (isAtNorthDoor) {
+
+  // Independent Y-axis wall checks (North & South walls)
+  if (nextY > height - 1) {
+    if (isAtCentralDoorX) {
       if (!isDoorOpen) {
         isBlocked = true;
         wallDesc = "The 20-foot wide sliding door to the Simulated Garden Area is currently closed. It is made of steel and brass with beautiful Japanese and Ethiopian themed windows.";
       } else {
-        isBlocked = false;
+        // Reached open North door without facing North (diagonal/reverse): prevent OOB clipping
+        isBlocked = true;
+        wallDesc = wallDesc || "You are at the open North sliding door to the Simulated Garden Area. Face North to pass through.";
       }
     } else {
       isBlocked = true;
-      wallDesc = "The North wall features 990-foot segments of solid wood on either side of the 20-foot wide door.";
+      wallDesc = wallDesc || `The North wall features ${doorCenterX - doorHalfWidth}-foot segments of solid wood on either side of the ${doorHalfWidth * 2}-foot wide door.`;
     }
-  } 
-  // South Wall
-  else if (clampedY < 0.1) {
-    if (isAtSouthDoor) {
-      isBlocked = false;
+  } else if (nextY < 1) {
+    if (isAtCentralDoorX) {
+      // Reached South rainbow door without facing South (diagonal/reverse): prevent OOB clipping
+      isBlocked = true;
+      wallDesc = wallDesc || "You are at the South rainbow doors leading to the Back Porch. Face South to exit.";
     } else {
       isBlocked = true;
-      wallDesc = "The South wall features 990-foot segments of solid wood on either side of the 20-foot wide door.";
+      wallDesc = wallDesc || `The South wall features ${doorCenterX - doorHalfWidth}-foot segments of solid wood on either side of the ${doorHalfWidth * 2}-foot wide door.`;
     }
   }
 

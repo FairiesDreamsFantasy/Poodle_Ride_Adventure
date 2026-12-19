@@ -1,6 +1,12 @@
 import { Direction } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
+import { checkEmployeeDoorClearance } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Ballroom/Logic_and_Algorithms/Logic/GrandBallroomCollision';
+
+const EMPLOYEE_DOOR_Y = { min: 485, max: 515 } as const;
+
+const clampToRoom = (value: number, maxDim: number, margin = 10): number =>
+  Math.max(margin, Math.min(maxDim - margin, value));
 
 export const handleGrandBallroomTransitions = (
   gridX: number,
@@ -10,7 +16,8 @@ export const handleGrandBallroomTransitions = (
   level: 'Floor' | 'Sky' | 'Cellar',
   direction: Direction,
   doorwayStep: number,
-  currentDims: { width: number, height: number }
+  currentDims: { width: number; height: number },
+  state?: any
 ): TransitionResult | null => {
   let nextArea = 'GrandBallroom';
   let nextX_out = nextX;
@@ -26,8 +33,12 @@ export const handleGrandBallroomTransitions = (
   let isDescending = false;
   let handled = false;
 
-  // West to Foyer
-  const isAtFoyerSkyNorthArchway = level === 'Sky' && nextY >= 1984 && nextY <= 1994;
+  const westSkyNorthMin = currentDims.height - 16;
+  const westSkyNorthMax = currentDims.height - 6;
+  const southDoorMinX = currentDims.width - 20;
+
+  // West to Foyer (Sky archways)
+  const isAtFoyerSkyNorthArchway = level === 'Sky' && nextY >= westSkyNorthMin && nextY <= westSkyNorthMax;
   const isAtFoyerSkySouthArchway = level === 'Sky' && nextY >= 1 && nextY <= 10;
 
   if (direction === 'West' && nextX <= 1 && (isAtFoyerSkyNorthArchway || isAtFoyerSkySouthArchway)) {
@@ -35,7 +46,7 @@ export const handleGrandBallroomTransitions = (
       msg = "You return to the Foyer.";
       nextArea = 'Foyer';
       nextX_out = AREA_DIMENSIONS.Foyer.width - 10;
-      nextY_out = nextY;
+      nextY_out = clampToRoom(nextY, AREA_DIMENSIONS.Foyer.height);
       nextDoorwayStep = 0;
       handled = true;
     } else {
@@ -48,13 +59,13 @@ export const handleGrandBallroomTransitions = (
   }
 
   // South to East Grand Arcade (Southeast corner of Ballroom, matches Northeast of Arcade)
-  const isAtSouthDoor = nextX >= 1980 && nextX <= 2000 && nextY <= 1;
-  if (direction === 'South' && isAtSouthDoor) {
+  const isAtSouthDoor = nextX >= southDoorMinX && nextX <= currentDims.width && nextY <= 1;
+  if (!handled && direction === 'South' && isAtSouthDoor) {
     if (nextDoorwayStep === 4) { // Four barks for exiting the ballroom south end
       msg = "You exit the Grand Ballroom and enter the East Grand Arcade.";
       nextArea = 'EastGrandArcade';
       nextY_out = AREA_DIMENSIONS.EastGrandArcade.height - 10;
-      nextX_out = nextX;
+      nextX_out = clampToRoom(nextX, AREA_DIMENSIONS.EastGrandArcade.width);
       nextDoorwayStep = 0;
       handled = true;
     } else {
@@ -67,20 +78,44 @@ export const handleGrandBallroomTransitions = (
     }
   }
 
-  // East to Employees' Living Quarters (Doors at y=490 to 510)
-  const isAtEastDoor = nextX >= currentDims.width - 1 && nextY >= 485 && nextY <= 515;
-  if (direction === 'East' && isAtEastDoor) {
-    msg = "You slide open the wooden Rastafari-themed doors and enter the Employees' Living Quarters.";
-    nextArea = 'EmployeesLivingQuarters';
-    nextX_out = 10;
-    nextY_out = nextY;
-    handled = true;
+  // East to Employees' Living Quarters (Doors at y=485 to 515, 8-foot head-height clearance enforced)
+  const isAtEastDoor =
+    level === 'Floor' &&
+    nextX >= currentDims.width - 1 &&
+    nextY >= EMPLOYEE_DOOR_Y.min &&
+    nextY <= EMPLOYEE_DOOR_Y.max;
+  if (!handled && direction === 'East' && isAtEastDoor) {
+    const clearance = checkEmployeeDoorClearance(state);
+    if (clearance.isBlocked) {
+      isBlocked = true;
+      msg = clearance.wallDesc;
+      nextX_out = gridX;
+      nextY_out = gridY;
+      handled = true;
+    } else {
+      msg = "You slide open the wooden Rastafari-themed doors and enter the Employees' Living Quarters.";
+      nextArea = 'EmployeesLivingQuarters';
+      nextX_out = 10;
+      nextY_out = clampToRoom(nextY, AREA_DIMENSIONS.EmployeesLivingQuarters.height);
+      handled = true;
+    }
   }
 
   if (!handled) return null;
 
   return {
-    nextArea: nextArea as any, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep,
-    msg, isBlocked, shouldBark, barkMsg, barkCount, isRampStep, isDescending
+    nextArea: nextArea as any,
+    nextX: nextX_out,
+    nextY: nextY_out,
+    nextLevel,
+    nextDoorwayStep,
+    msg,
+    isBlocked,
+    shouldBark,
+    barkMsg,
+    barkCount,
+    isRampStep,
+    isDescending,
   };
 };
+

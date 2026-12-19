@@ -241,8 +241,8 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   RastafariCave: { areaId: 'RastafariCave', primarySurfaceId: 'stone', isOutdoor: false },
   OpenTrench: { areaId: 'OpenTrench', primarySurfaceId: 'dirt', isOutdoor: true },
   Soca_Path: { areaId: 'Soca_Path', primarySurfaceId: 'dirt', isOutdoor: true },
-  WestManorPath: { areaId: 'WestManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
-  EastManorPath: { areaId: 'EastManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
+  WestManorPath: { areaId: 'WestManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
+  EastManorPath: { areaId: 'EastManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
   ElevatedPath: { areaId: 'ElevatedPath', primarySurfaceId: 'hardwood', isOutdoor: true },
   PablotsFarm: { areaId: 'PablotsFarm', primarySurfaceId: 'grass', substrateSurfaceId: 'soil', substrateCoupling: 0.24, isOutdoor: true },
   PablotsPonyField: { areaId: 'PablotsPonyField', primarySurfaceId: 'grass', isOutdoor: true },
@@ -334,8 +334,8 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   MiniGarden: { areaId: 'MiniGarden', primarySurfaceId: 'grass', isOutdoor: true },
   MiniStreet: { areaId: 'MiniStreet', primarySurfaceId: 'asphalt', isOutdoor: true },
   MiniSidewalk: { areaId: 'MiniSidewalk', primarySurfaceId: 'concrete', isOutdoor: true },
-  MiniWestManorPath: { areaId: 'MiniWestManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
-  MiniEastManorPath: { areaId: 'MiniEastManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
+  MiniWestManorPath: { areaId: 'MiniWestManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
+  MiniEastManorPath: { areaId: 'MiniEastManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
 
   // Wanda's, Maria's & Arena Courses
   WandasWarpHouse: { areaId: 'WandasWarpHouse', primarySurfaceId: 'hardwood', isOutdoor: false },

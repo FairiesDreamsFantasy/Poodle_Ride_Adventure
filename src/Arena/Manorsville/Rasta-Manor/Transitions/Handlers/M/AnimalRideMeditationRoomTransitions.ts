@@ -14,12 +14,12 @@ export const handleAnimalRideMeditationRoomTransitions = (
   let msg = "";
   let handled = false;
 
-  // East Door back to Meditation Hall's Library
+  // East Door back to Meditation Hall (Northwest entrance)
   if (direction === 'East' && nextX >= currentDims.width) {
-    msg = "You exit the Animal Ride Meditation Room and enter the Meditation Hall's Library.";
-    nextArea = 'MeditationHallLibrary';
+    msg = "You exit the Animal Ride Meditation Room and return to the Meditation Hall.";
+    nextArea = 'MeditationHall';
     nextX_out = 10;
-    nextY_out = 500; // Library West Arch center
+    nextY_out = AREA_DIMENSIONS.MeditationHall.height - 150;
     handled = true;
   }
 

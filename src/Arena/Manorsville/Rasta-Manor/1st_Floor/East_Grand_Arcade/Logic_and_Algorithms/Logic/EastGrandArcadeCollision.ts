@@ -5,21 +5,47 @@ export interface CollisionResult {
   wallDesc: string;
 }
 
+const EAST_ARCADE_DOORS = {
+  northBallroomSpan: 20,
+  centerDoorHalfWidth: 20,
+  eastCommunalY: { min: 970, max: 1005 },
+  eastExtensionY: { min: 1002, max: 1018 },
+} as const;
+
 /**
  * Handles collision logic specifically for the East Grand Arcade.
+ * Uses dimension-derived doorway bounds across all four walls so 16-ft gallops
+ * cross doorways cleanly without clipping into solid walls.
  */
 export const handleEastGrandArcadeCollision = (
   nextX: number,
   nextY: number
 ): CollisionResult => {
-  const currentDims = AREA_DIMENSIONS['EastGrandArcade'] || { width: 2000, height: 2000 };
+  const currentDims = AREA_DIMENSIONS['EastGrandArcade'];
+  const centerX = Math.floor(currentDims.width / 2);
+  const centerY = Math.floor(currentDims.height / 2);
   let isBlocked = false;
   let wallDesc = "";
 
   if (nextX < 0 || nextX > currentDims.width || nextY < 0 || nextY > currentDims.height) {
-    const isAtNorthDoor = nextY >= currentDims.height && nextX >= 1980 && nextX <= 2000; // to Grand Ballroom
-    
-    if (isAtNorthDoor) {
+    const isAtNorthDoor =
+      nextY >= currentDims.height &&
+      nextX >= currentDims.width - EAST_ARCADE_DOORS.northBallroomSpan &&
+      nextX <= currentDims.width;
+    const isAtSouthDoor =
+      nextY <= 0 &&
+      nextX >= centerX - EAST_ARCADE_DOORS.centerDoorHalfWidth &&
+      nextX <= centerX + EAST_ARCADE_DOORS.centerDoorHalfWidth;
+    const isAtWestDoor =
+      nextX <= 0 &&
+      nextY >= centerY - EAST_ARCADE_DOORS.centerDoorHalfWidth &&
+      nextY <= centerY + EAST_ARCADE_DOORS.centerDoorHalfWidth;
+    const isAtEastDoor =
+      nextX >= currentDims.width &&
+      ((nextY >= EAST_ARCADE_DOORS.eastCommunalY.min && nextY <= EAST_ARCADE_DOORS.eastCommunalY.max) ||
+        (nextY >= EAST_ARCADE_DOORS.eastExtensionY.min && nextY <= EAST_ARCADE_DOORS.eastExtensionY.max));
+
+    if (isAtNorthDoor || isAtSouthDoor || isAtWestDoor || isAtEastDoor) {
       isBlocked = false;
     } else {
       isBlocked = true;
@@ -32,3 +58,4 @@ export const handleEastGrandArcadeCollision = (
 
   return { isBlocked, wallDesc };
 };
+

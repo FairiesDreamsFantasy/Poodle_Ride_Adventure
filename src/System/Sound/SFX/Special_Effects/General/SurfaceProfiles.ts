@@ -133,6 +133,17 @@ export const PHYSICAL_SURFACE_PROFILES: Record<string, SurfaceAcousticProfile> =
     thudFrequency: 120,
     crunchFrequency: 2400,
   },
+  brick: {
+    surfaceId: 'brick',
+    name: 'Kiln-Fired Manor Brick Path',
+    category: 'street',
+    resonance: 0.78,
+    damping: 0.22,
+    frictionPitch: 1.16,
+    reverbMix: 0.32,
+    thudFrequency: 108,
+    crunchFrequency: 2150,
+  },
   cobblestone: {
     surfaceId: 'cobblestone',
     name: 'Historic Cobblestone Path',

@@ -28,7 +28,7 @@ export const handleKitchenTransitions = (
   let barkArea: string | undefined = undefined;
 
   // South Door to Back Porch (y1)
-  if (direction === 'South' && nextY <= 1 && nextX >= 980 && nextX <= 1010) {
+  if (direction === 'South' && nextY <= 1 && nextX >= currentDims.width - 20 && nextX <= currentDims.width) {
     if (nextDoorwayStep === 8) {
       msg = "You step back out onto the Back Porch.";
       nextArea = 'BackPorch';
@@ -47,8 +47,8 @@ export const handleKitchenTransitions = (
     }
   }
 
-  // North Door to Dishwasher Area (y500)
-  if (direction === 'North' && nextY >= currentDims.height && nextX >= 980 && nextX <= 1010) {
+  // North Door to Dishwasher Area (y = currentDims.height)
+  if (direction === 'North' && nextY >= currentDims.height && nextX >= currentDims.width - 20 && nextX <= currentDims.width) {
     if (nextDoorwayStep === 8) {
       msg = "You enter the Dishwasher Room.";
       nextArea = 'DishWasherArea';

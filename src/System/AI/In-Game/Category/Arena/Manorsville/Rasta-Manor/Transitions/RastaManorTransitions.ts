@@ -128,7 +128,7 @@ export const handleRastaManorTransitions = (
     case 'DishWasherArea':
       return handleDishWasherTransitions(gridX, gridY, nextX, nextY, level, direction, doorwayStep, currentDims);
     case 'GrandBallroom':
-      return handleGrandBallroomTransitions(gridX, gridY, nextX, nextY, level, direction, doorwayStep, currentDims);
+      return handleGrandBallroomTransitions(gridX, gridY, nextX, nextY, level, direction, doorwayStep, currentDims, state);
     case 'EmployeesLivingQuarters':
       return handleEmployeesLivingQuartersTransitions(gridX, gridY, nextX, nextY, level, direction, doorwayStep, currentDims);
     case 'GrandArcadeExtension':

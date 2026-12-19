@@ -44,31 +44,46 @@ export const handleManorPathTransitions = (
       handled = true;
   }
 
+  // Declarative West Manor Path -> Rasta-Manor side doors (eliminates hardcoded scattered coordinates)
+  const WEST_MANOR_SIDE_DOORS = [
+    {
+      yMin: 735,
+      yMax: 765,
+      stepsRequired: 8,
+      targetArea: 'LobbyStairwayAndRamps',
+      targetX: 10,
+      targetY: 500,
+      enterMsg: "You open the glass door and enter the Stairways and Ramps Southwest.",
+    },
+    {
+      yMin: 1485,
+      yMax: 1515,
+      stepsRequired: 6,
+      targetArea: 'CommunalStore',
+      targetX: 20,
+      targetY: 1000,
+      enterMsg: "The automatic glass sliding doors partition open, and you enter the massive Communal Store.",
+    },
+    {
+      yMin: 3235,
+      yMax: 3265,
+      stepsRequired: 8,
+      targetArea: 'NarrowDressageGym',
+      targetX: 10,
+      targetY: 1000,
+      enterMsg: "You push open the side door and re-enter the Narrow Dressage Gym.",
+    },
+  ];
+
   // Transitions into the Manor
-  if (side === 'West' && direction === 'East' && nextX >= currentDims.width) {
-      // Connect to Lobby West Door at around y=750 (mapping to Lobby y=500)
-      if (nextY >= 740 && nextY <= 760) {
-          if (nextDoorwayStep === 8) {
-              msg = "You open the glass door and enter the Stairways and Ramps Southwest.";
-              nextArea = 'LobbyStairwayAndRamps';
-              nextX_out = 10;
-              nextY_out = 500;
-              nextDoorwayStep = 0;
-              handled = true;
-          } else {
-              shouldBark = true;
-              barkMsg = "The Poodle Barks Elegantly";
-              nextDoorwayStep = nextDoorwayStep + 1;
-              nextX_out = currentDims.width - 1;
-              handled = true;
-          }
-      } else if (nextY >= 1490 && nextY <= 1510) {
-          // Connect to Communal Store West Door at y=1500 (mapping to Communal Store y=1000)
-          if (nextDoorwayStep === 6) {
-              msg = "The automatic glass sliding doors partition open, and you enter the massive Communal Store.";
-              nextArea = 'CommunalStore';
-              nextX_out = 20;
-              nextY_out = 1000;
+  if (!handled && side === 'West' && direction === 'East' && nextX >= currentDims.width - 1) {
+      const matchedDoor = WEST_MANOR_SIDE_DOORS.find(d => nextY >= d.yMin && nextY <= d.yMax);
+      if (matchedDoor) {
+          if (nextDoorwayStep >= matchedDoor.stepsRequired) {
+              msg = matchedDoor.enterMsg;
+              nextArea = matchedDoor.targetArea;
+              nextX_out = matchedDoor.targetX;
+              nextY_out = matchedDoor.targetY;
               nextDoorwayStep = 0;
               handled = true;
           } else {
@@ -85,7 +100,7 @@ export const handleManorPathTransitions = (
       }
   }
 
-  if (side === 'East' && direction === 'West' && nextX <= 0) {
+  if (!handled && side === 'East' && direction === 'West' && nextX <= 1) {
       // Future connections to East Manor rooms
       msg = "The manor wall is solid here.";
       isBlocked = true;

@@ -78,87 +78,91 @@ export const handleLobbyTransitions = (
     }
   }
 
-  // Elevator (NE)
+  // Elevator (NE Corner: x >= 980, y >= 980; entrance door faces West at y = 982..998)
   const isAtElevator = nextX >= ELEVATOR_X_MIN && nextY >= ELEVATOR_Y_MIN;
-  const isInsideElevatorAscending = doorwayStep > 0 && gridX >= ELEVATOR_X_MIN && gridY >= ELEVATOR_Y_MIN;
-  if (isAtElevator || isInsideElevatorAscending) {
-    // Check if we are already in an elevator or ramp sequence
-    // If doorwayStep > 0, we are likely in a sequence
+  const isInsideElevatorAscending = doorwayStep > 0 && gridX >= ELEVATOR_X_MIN - 20 && gridY >= ELEVATOR_Y_MIN;
+  const enteringViaWestDoor =
+    gridX < ELEVATOR_X_MIN &&
+    nextX >= ELEVATOR_X_MIN &&
+    nextY >= 982 &&
+    nextY <= 998 &&
+    direction === 'East';
+
+  if (isInsideElevatorAscending || (isAtElevator && enteringViaWestDoor && state.isElevatorDoorOpen)) {
     if (doorwayStep > 0 && doorwayStep <= 8) {
        const isFinished = doorwayStep === 8;
        if (isFinished) {
-         msg = "The elevator arrives at the Southwest Mezzanine.";
-          nextArea = 'SouthwestMezzanineStairwayAndRamps';
+         msg = "The elevator arrives at the Southwest Mezzanine and the doors glide open.";
+         nextArea = 'SouthwestMezzanineStairwayAndRamps';
          nextLevel = 'Sky';
-         nextX_out = 990;
-          nextY_out = 990;
+         // Place cleanly at the West elevator landing outside the shaft so player is never trapped
+         nextX_out = ELEVATOR_X_MIN - 5;
+         nextY_out = 990;
          nextDoorwayStep = 0;
          handled = true;
        } else {
          msg = `The elevator ascends... (Gallop ${doorwayStep}/8)`;
          nextDoorwayStep = doorwayStep + 1;
-         nextX_out = gridX;
-         nextY_out = gridY;
+         nextX_out = Math.max(ELEVATOR_X_MIN + 5, gridX);
+         nextY_out = Math.max(ELEVATOR_Y_MIN + 5, gridY);
          shouldBark = true;
          barkMsg = "The Poodle Barks Elegantly";
          handled = true;
        }
-    } else if (isAtElevator && (direction === 'North' || direction === 'East')) {
+    } else if (enteringViaWestDoor && state.isElevatorDoorOpen) {
        msg = "You enter the elevator. The doors close and the ascent begins.";
        nextDoorwayStep = 1;
-       nextX_out = gridX;
-       nextY_out = gridY;
+       nextX_out = ELEVATOR_X_MIN + 5;
+       nextY_out = 990;
        shouldBark = true;
        barkMsg = "The Poodle Barks Elegantly";
        handled = true;
     }
   }
 
-  // Tarsis Effects / Ramps (Northwest Corner Ramp System: X 1-220, Y 950-1000)
-  if (!handled && nextY >= 950 && nextX <= 220) {
-      const isEnteringRamp = gridY < 950 || gridX > 220;
-      if (isEnteringRamp) {
-          // West Wing (1-110)
-          if (nextX <= 110) {
-              if (nextX <= 55) {
-                  // Ramp 1: Mezzanine
-                  msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Westernmost ramp of the West Wing to the Southwest Mezzanine level.";
-                  nextArea = 'SouthwestMezzanineStairwayAndRamps';
-                  nextLevel = 'Sky'; // Mezzanine is tagged as Sky level in current system
-                  nextX_out = nextX; // Maintain relative X
-                  nextY_out = 945; // Place at bottom of Mezzanine triggers to avoid loop
-                  handled = true;
-              } else {
-                  // Ramp 2: Cellar
-                  msg = state.hasAnnouncedCellarRampUsed ? "" : "You ride down the Eastern ramp of the West Wing into the Cellar.";
-                  nextArea = 'Cellar';
-                  nextLevel = 'Cellar';
-                  nextX_out = 162.5; 
-                  nextY_out = 100;
-                  isDescending = true;
-                  handled = true;
-              }
-          } 
-          // East Wing (111-220)
-          else {
-              if (nextX >= 166) {
-                  // Ramp 1: Mezzanine
-                  msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Easternmost ramp of the East Wing to the Southwest Mezzanine level.";
-                  nextArea = 'SouthwestMezzanineStairwayAndRamps';
-                  nextLevel = 'Sky';
-                  nextX_out = nextX;
-                  nextY_out = 945;
-                  handled = true;
-              } else {
-                  // Ramp 2: Cellar
-                  msg = state.hasAnnouncedCellarRampUsed ? "" : "You ride down the Western ramp of the East Wing into the Cellar.";
-                  nextArea = 'Cellar';
-                  nextLevel = 'Cellar';
-                  nextX_out = 162.5;
-                  nextY_out = 100;
-                  isDescending = true;
-                  handled = true;
-              }
+  // Tarsis Effects / Ramps (Northwest Corner Ramp System: X 1-220, Corridor Y 950-975, Ramp Entry North at Y >= 976)
+  // Walking West through X=220 lets the player move along Y=950..975 to pick any of the 4 ramps before heading North.
+  if (!handled && direction === 'North' && nextY >= 976 && gridY >= 950 && nextX <= 220) {
+      // West Wing (1-110)
+      if (nextX <= 110) {
+          if (nextX <= 55) {
+              // Ramp 1: Mezzanine
+              msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Westernmost ramp of the West Wing to the Southwest Mezzanine level.";
+              nextArea = 'SouthwestMezzanineStairwayAndRamps';
+              nextLevel = 'Sky';
+              nextX_out = nextX;
+              nextY_out = 960;
+              handled = true;
+          } else {
+              // Ramp 2: Cellar
+              msg = state.hasAnnouncedCellarRampUsed ? "" : "You ride down the Eastern ramp of the West Wing into the Cellar.";
+              nextArea = 'Cellar';
+              nextLevel = 'Cellar';
+              nextX_out = 162.5;
+              nextY_out = 100;
+              isDescending = true;
+              handled = true;
+          }
+      }
+      // East Wing (111-220)
+      else {
+          if (nextX >= 166) {
+              // Ramp 1: Mezzanine
+              msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Easternmost ramp of the East Wing to the Southwest Mezzanine level.";
+              nextArea = 'SouthwestMezzanineStairwayAndRamps';
+              nextLevel = 'Sky';
+              nextX_out = nextX;
+              nextY_out = 960;
+              handled = true;
+          } else {
+              // Ramp 2: Cellar
+              msg = state.hasAnnouncedCellarRampUsed ? "" : "You ride down the Western ramp of the East Wing into the Cellar.";
+              nextArea = 'Cellar';
+              nextLevel = 'Cellar';
+              nextX_out = 162.5;
+              nextY_out = 100;
+              isDescending = true;
+              handled = true;
           }
       }
   }
