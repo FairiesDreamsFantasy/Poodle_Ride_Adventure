@@ -5,14 +5,15 @@
  * src/System/Security/Copyleft_Enforcement/DRM_Detectors/MediaAndPlatformDetectors.ts
  *
  * Modular, Scientifically Calibrated Two-Factor Unauthorized DRM Detectors.
- * Every detector targets genuine DRM / Anti-Tivoization violations while
- * strictly preserving open browsers, privacy browsers, open OSes, legitimate
- * GPL v3 forks (including DRM-free Electron/Tauri/Capacitor builds), and
- * authorized Homebrew / modified gaming consoles.
+ * Works equally well WITH or WITHOUT a web browser (physical optical discs,
+ * cartridges, tapes, and native digital builds), while strictly preserving
+ * legitimate DRM-free digital copies, player-burned CD-R/DVD-R backups, open OSes,
+ * privacy browsers, FreeDOS, Linux Mint, GPL v3 forks, and modded consoles.
  */
 
 import { CopyleftRuntimeSnapshot } from '../Environment';
 import { hasClosedBinaryDRMLock } from '../Open_Forks';
+import { fingerprintUnauthorizedDRMMedia } from '../DRM_Media_Fingerprint';
 
 export type DetectedDRMPlatformType =
   | 'PHYSICAL_OPTICAL_DISC_DRM'
@@ -21,60 +22,53 @@ export type DetectedDRMPlatformType =
   | 'VHS_TAPE_DRM'
   | 'AUDIO_CASSETTE_DRM'
   | 'NINTENDO_SWITCH_DRM_CARTRIDGE'
-  | 'CLOSED_PROPRIETARY_DRM_CONSOLE';
+  | 'CLOSED_PROPRIETARY_DRM_CONSOLE'
+  | 'DRM_ENABLING_MEDIA_FINGERPRINT';
 
 export interface DRMDetectionMatch {
   readonly platformType: DetectedDRMPlatformType;
   readonly detectedSignature: string;
+  readonly fingerprintId: string;
   readonly canRideCraftedPoodles?: boolean;
 }
 
-/** 1. Physical Optical Disc with unauthorized DRM wrappers / sector locks */
+/** 1. Physical Optical Disc with software DRM, rootkit shims ($sys$/XCP/MediaMax), or sector traps (Browser-Free Ready) */
 export function detectOpticalDiscDRM(
   snapshot: CopyleftRuntimeSnapshot
 ): DRMDetectionMatch | null {
-  const { protocol, href, win, userAgent } = snapshot;
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+  if (!fp.activeDRMVectors.includes('OPTICAL_DISC_SOFTWARE_DRM')) {
+    return null;
+  }
 
-  const isOpticalDiscEnvironment =
-    protocol === 'file:' &&
-    (href.includes('/cdrom') ||
-      href.includes('/media/cdrom') ||
-      href.includes('/mnt/cdrom') ||
-      /^[a-z]:[\\/].*(?:cd|dvd|bluray|disc)/i.test(href) ||
-      Boolean(win.__OPTICAL_DISC_SESSION__));
-
-  const hasOpticalDiscDRM =
-    isOpticalDiscEnvironment &&
-    (Boolean(win.__SECURE_DISC__) ||
-      Boolean(win.__SECTOR_VALIDATION__) ||
-      Boolean(win.__DISC_ENCRYPTED__) ||
-      Boolean(win.__DRM_DONGLE_ACTIVE__) ||
-      userAgent.includes('securom') ||
-      userAgent.includes('safedisc') ||
-      userAgent.includes('starforce'));
-
-  if (!hasOpticalDiscDRM) return null;
+  const label =
+    fp.physicalMediaTrace.lockMechanisms[0] ?? 'Physical Optical Disc DRM Infection';
 
   return {
     platformType: 'PHYSICAL_OPTICAL_DISC_DRM',
-    detectedSignature: 'Physical Optical Disc DRM Infection',
+    detectedSignature: `${label} [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
   };
 }
 
 /**
- * 2. Closed Digital Download Binary Wrapper with DRM / Closed Storefront Lock.
- * Scientifically calibrated with two-factor verification: clean DRM-free GPL v3
- * Electron/Tauri/Capacitor/Cordova forks are ALLOWED; only DRM-locked or closed
- * storefront packages (`__DIGITAL_DOWNLOAD_DRM__`, `ms-appx`, `packagedapp`, etc.) trip.
+ * 2. Closed Digital Download Binary Wrapper / Software-DRM Packer (Two-Factor).
+ * Clean DRM-free digital copies (itch.io, AppImage, Flatpak, Snap, DMG, ZIP,
+ * DRM-free Electron/Tauri/Capacitor builds) are 100% ALLOWED.
  */
 export function detectClosedBinaryWrapperDRM(
   snapshot: CopyleftRuntimeSnapshot
 ): DRMDetectionMatch | null {
   if (!hasClosedBinaryDRMLock(snapshot)) return null;
 
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+  const label =
+    fp.physicalMediaTrace.lockMechanisms[0] ?? 'Digital Download Unauthorized DRM Wrapper';
+
   return {
     platformType: 'DIGITAL_DOWNLOAD_DRM',
-    detectedSignature: 'Digital Download Unauthorized DRM Wrapper',
+    detectedSignature: `${label} [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
   };
 }
 
@@ -93,9 +87,12 @@ export function detectServerSideDRM(
 
   if (!hasServerSideDRM) return null;
 
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+
   return {
     platformType: 'SERVER_SIDE_DRM',
-    detectedSignature: 'Unauthorized Server-Side DRM / Remote License Wall',
+    detectedSignature: `Unauthorized Server-Side DRM / Remote License Wall [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
   };
 }
 
@@ -103,26 +100,18 @@ export function detectServerSideDRM(
 export function detectVHSTapeDRM(
   snapshot: CopyleftRuntimeSnapshot
 ): DRMDetectionMatch | null {
-  const { href, win, userAgent } = snapshot;
-  const isVHSTapeEnvironment =
-    href.includes('/vhs') ||
-    href.includes('/vhs_tape') ||
-    Boolean(win.__VHS_DATA_SESSION__);
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+  if (!fp.activeDRMVectors.includes('VHS_ANALOG_SIGNAL_DRM')) {
+    return null;
+  }
 
-  const hasVHSTapeDRM =
-    isVHSTapeEnvironment &&
-    (Boolean(win.__MACROVISION_ACTIVE__) ||
-      Boolean(win.__VHS_TAPE_DRM__) ||
-      Boolean(win.__ANALOG_VIDEO_DRM__) ||
-      Boolean(win.__CGMS_A_DRM__) ||
-      userAgent.includes('macrovision') ||
-      userAgent.includes('vhs_drm'));
-
-  if (!hasVHSTapeDRM) return null;
+  const label =
+    fp.physicalMediaTrace.lockMechanisms[0] ?? 'VHS Tape Analog Signal DRM Scrambling';
 
   return {
     platformType: 'VHS_TAPE_DRM',
-    detectedSignature: 'VHS Tape Analog Signal DRM Scrambling',
+    detectedSignature: `${label} [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
   };
 }
 
@@ -130,54 +119,37 @@ export function detectVHSTapeDRM(
 export function detectAudioCassetteDRM(
   snapshot: CopyleftRuntimeSnapshot
 ): DRMDetectionMatch | null {
-  const { href, win, userAgent } = snapshot;
-  const isAudioCassetteEnvironment =
-    href.includes('/cassette') ||
-    href.includes('/datasette') ||
-    href.includes('/tape_loader') ||
-    Boolean(win.__CASSETTE_DATA_SESSION__);
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+  if (!fp.activeDRMVectors.includes('CASSETTE_TONE_SCRAMBLER_DRM')) {
+    return null;
+  }
 
-  const hasAudioCassetteDRM =
-    isAudioCassetteEnvironment &&
-    (Boolean(win.__CASSETTE_DRM__) ||
-      Boolean(win.__AUDIO_TONE_LOCK__) ||
-      Boolean(win.__DATASSETTE_SCRAMBLER__) ||
-      Boolean(win.__FSK_TONE_GATE__) ||
-      userAgent.includes('datasette_drm') ||
-      userAgent.includes('cassette_scrambler'));
-
-  if (!hasAudioCassetteDRM) return null;
+  const label =
+    fp.physicalMediaTrace.lockMechanisms[0] ?? 'Audio Cassette Data Scrambled Tone DRM';
 
   return {
     platformType: 'AUDIO_CASSETTE_DRM',
-    detectedSignature: 'Audio Cassette Data Scrambled Tone DRM',
+    detectedSignature: `${label} [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
   };
 }
 
-/** 6. Unauthorized Commercial Nintendo Switch Physical Cartridge with DRM */
+/** 6. Unauthorized Commercial Nintendo Switch Physical Cartridge with DRM (Browser-Free Ready) */
 export function detectNintendoSwitchDRMCartridge(
   snapshot: CopyleftRuntimeSnapshot
 ): DRMDetectionMatch | null {
-  const { userAgent, win, href } = snapshot;
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+  if (!fp.activeDRMVectors.includes('SWITCH_CARTRIDGE_DRM_LOCK')) {
+    return null;
+  }
 
-  const isSwitchHardwareSignal =
-    userAgent.includes('nintendo switch') ||
-    Boolean(win.Nintendo) ||
-    Boolean(win.nx) ||
-    Boolean(win.__NINTENDO_CARTRIDGE__);
-
-  const hasCartridgeDRMSignal =
-    href.includes('/switch_cart') ||
-    href.includes('/gamecard') ||
-    Boolean(win.__SWITCH_CARTRIDGE_DRM__) ||
-    Boolean(win.__NX_CARD_ROM__) ||
-    userAgent.includes('lotcheck');
-
-  if (!isSwitchHardwareSignal || !hasCartridgeDRMSignal) return null;
+  const label =
+    fp.physicalMediaTrace.lockMechanisms[0] ?? 'Nintendo Switch Physical DRM Cartridge';
 
   return {
     platformType: 'NINTENDO_SWITCH_DRM_CARTRIDGE',
-    detectedSignature: 'Nintendo Switch Physical DRM Cartridge',
+    detectedSignature: `${label} [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
     canRideCraftedPoodles: false,
   };
 }
@@ -186,39 +158,42 @@ export function detectNintendoSwitchDRMCartridge(
 export function detectClosedProprietaryConsoleDRM(
   snapshot: CopyleftRuntimeSnapshot
 ): DRMDetectionMatch | null {
-  const { win, userAgent } = snapshot;
-
-  const isNintendoNativeWrapper =
-    Boolean(win.Nintendo) ||
-    Boolean(win.nx) ||
-    Boolean(win.webkit?.messageHandlers?.nintendo) ||
-    (userAgent.includes('nintendo switch') && !userAgent.includes('mozilla'));
-
-  const isPlayStationNativeWrapper =
-    Boolean(win.PlayStation) ||
-    Boolean(win.psn) ||
-    Boolean(win.webkit?.messageHandlers?.playstation) ||
-    (userAgent.includes('playstation') && !userAgent.includes('mozilla'));
-
-  const isXboxNativeWrapper = Boolean(win.Xbox) || Boolean(win.Windows?.Xbox);
-
-  if (
-    !isNintendoNativeWrapper &&
-    !isPlayStationNativeWrapper &&
-    !isXboxNativeWrapper
-  ) {
+  const fp = fingerprintUnauthorizedDRMMedia(snapshot);
+  if (!fp.activeDRMVectors.includes('CLOSED_CONSOLE_SDK_LOCK')) {
     return null;
   }
 
-  const detectedSignature = isNintendoNativeWrapper
-    ? 'Nintendo Native DRM Wrapper'
-    : isPlayStationNativeWrapper
+  const baseSignature = fp.physicalMediaTrace.mechanismCodes.includes('PSN')
     ? 'PlayStation Native DRM Wrapper'
-    : 'Xbox Native DRM Container';
+    : fp.physicalMediaTrace.mechanismCodes.includes('XBOX')
+    ? 'Xbox Native DRM Container'
+    : 'Nintendo Native DRM Wrapper';
 
   return {
     platformType: 'CLOSED_PROPRIETARY_DRM_CONSOLE',
-    detectedSignature,
+    detectedSignature: `${baseSignature} [${fp.fingerprintId}]`,
+    fingerprintId: fp.fingerprintId,
+  };
+}
+
+/**
+ * 8. Active Unauthorized DRM-Enabling Media & Software Rootkit DRM Fingerprint
+ * (CDM/EME key locks, HDCP restrictions, TPM attestation DRM, Sony XCP/MediaMax
+ * rootkit shims, encrypted hijack containers).
+ * Passive browser APIs (e.g. standard navigator.requestMediaKeySystemAccess) are ignored.
+ */
+export function detectUnauthorizedDRMEnablingMedia(
+  snapshot: CopyleftRuntimeSnapshot
+): DRMDetectionMatch | null {
+  const report = fingerprintUnauthorizedDRMMedia(snapshot);
+  if (!report.isUnauthorizedDRMMedia) return null;
+
+  return {
+    platformType: 'DRM_ENABLING_MEDIA_FINGERPRINT',
+    detectedSignature:
+      report.detectedSignature ??
+      `Unauthorized DRM-Enabling Media [${report.fingerprintId}]`,
+    fingerprintId: report.fingerprintId,
   };
 }
 
@@ -236,6 +211,7 @@ export function runAllUnauthorizedDRMDetectors(
     detectVHSTapeDRM(snapshot) ??
     detectAudioCassetteDRM(snapshot) ??
     detectNintendoSwitchDRMCartridge(snapshot) ??
-    detectClosedProprietaryConsoleDRM(snapshot)
+    detectClosedProprietaryConsoleDRM(snapshot) ??
+    detectUnauthorizedDRMEnablingMedia(snapshot)
   );
 }

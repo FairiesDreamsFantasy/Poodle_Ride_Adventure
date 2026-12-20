@@ -4,14 +4,18 @@
  *
  * src/System/Security/Copyleft_Enforcement/Open_Forks/ForkCompatibilityAI.ts
  *
- * Scientific Open-Source Fork & DRM-Free Packaging Compatibility Engine.
- * Guarantees that legitimate GNU GPL v3 forks—whether hosted on GitHub Pages,
- * Codeberg, GitLab, itch.io, self-hosted domains, localhost, offline file://
- * folders, or DRM-free Electron/Tauri/Capacitor/Cordova desktop/mobile builds—
- * are NEVER blocked or degraded.
+ * Scientific Open-Source Fork, Legitimate Digital Copy & DRM-Free Packaging Engine.
+ * Guarantees that legitimate GNU GPL v3 forks and clean DRM-free digital copies
+ * (itch.io, archive.org, GitHub Releases, AppImage, Flatpak, Snap, DMG, ZIP,
+ * DRM-free CD-R/DVD-R backups, offline file:// folders, Electron/Tauri/Capacitor)
+ * are NEVER blocked or degraded, while genuine commercial DRM wrappers and
+ * software rootkit drivers are caught strictly.
  */
 
-import { CopyleftRuntimeSnapshot } from '../Environment';
+import {
+  CopyleftRuntimeSnapshot,
+  LegitimateOrStoreDistributionSource,
+} from '../Environment';
 import { isDOSOfflineDrivePath } from '../Browsers_And_OS/Supported_OSs/FreeDOS';
 import { assessOpenOEMInstall } from '../Browsers_And_OS/OEM_Open_Systems';
 
@@ -22,6 +26,7 @@ export type ForkDistributionChannel =
   | 'OPEN_OEM_PREINSTALL'
   | 'COMMUNITY_WEB_FORK'
   | 'OPEN_DRM_FREE_WRAPPER_FORK'
+  | 'LEGITIMATE_DIGITAL_COPY'
   | 'NON_BROWSER_RUNTIME';
 
 export interface ForkCompatibilityAssessment {
@@ -32,6 +37,7 @@ export interface ForkCompatibilityAssessment {
   readonly wrapperRuntimeName?: string;
   readonly hasClosedBinaryDRMLock: boolean;
   readonly isDOSOfflineDrive?: boolean;
+  readonly distributionSource?: LegitimateOrStoreDistributionSource;
 }
 
 const OFFICIAL_HOSTS = new Set<string>([
@@ -41,6 +47,22 @@ const OFFICIAL_HOSTS = new Set<string>([
 ]);
 
 const LOCAL_HOSTS = new Set<string>(['localhost', '127.0.0.1', '::1', '0.0.0.0']);
+
+const LEGITIMATE_DIGITAL_SOURCES = new Set<LegitimateOrStoreDistributionSource>([
+  'OFFICIAL_WEB',
+  'ITCH_IO',
+  'ARCHIVE_ORG',
+  'GIT_REPO',
+  'LOCAL_ARCHIVE',
+  'DRM_FREE_DISC_BACKUP',
+  'OEM_HOMEBREW_DISC',
+  'WRITABLE_OPTICAL_DISC',
+  'APPIMAGE',
+  'FLATPAK',
+  'SNAP',
+  'DMG',
+  'ZIP',
+]);
 
 /**
  * Detects whether the runtime is an open desktop/mobile container (Electron, Tauri,
@@ -72,53 +94,108 @@ export function detectBinaryWrapperRuntime(
 }
 
 /**
- * Two-factor DRM verifier for packaged desktop/mobile binaries.
- * Only returns true when an actual closed-storefront or DRM lock signal is detected.
- * Legitimate DRM-free GPL v3 Electron/Tauri/Capacitor/Cordova forks return `false`.
+ * Two-factor DRM verifier for packaged digital binaries & standalone distributions.
+ * Only returns true when an actual closed-storefront, active DRM wrapper, or
+ * software rootkit driver is detected. Generic benign packaging metadata is NEVER flagged.
  */
 export function hasClosedBinaryDRMLock(snapshot: CopyleftRuntimeSnapshot): boolean {
-  const { win, userAgent, href } = snapshot;
+  const { win, userAgent, href, physicalMedia } = snapshot;
 
-  // Explicit DRM-free open-source fork declaration never trips unless an active DRM lock overrides it
   const hasExplicitDRMFlag =
     Boolean(win.__DIGITAL_DOWNLOAD_DRM__) ||
     Boolean(win.__DRM_LOCKED_BINARY__) ||
     Boolean(win.__CLOSED_STORE_LOCK__) ||
     Boolean(win.__STORE_RECEIPT_REQUIRED__) ||
-    Boolean(win.__DENUVO_ACTIVE__);
+    Boolean(win.__DENUVO_ACTIVE__) ||
+    Boolean(win.__IRDETO_DRM__) ||
+    Boolean(win.__ARXAN_DRM__) ||
+    Boolean(win.__VMPROTECT_DRM__) ||
+    Boolean(win.__THEMIDA_DRM__) ||
+    Boolean(win.__XCP_ROOTKIT_DRM__) ||
+    Boolean(win.__SONY_XCP_DRM__) ||
+    Boolean(win.__MEDIAMAX_DRM__) ||
+    Boolean(win.__ROOTKIT_DRM_DRIVER__) ||
+    Boolean(win.__KERNEL_DRM_SHIM__) ||
+    Boolean(win.__SOFTWARE_DRM_DAEMON__);
 
   const hasClosedStorePackageUA =
     userAgent.includes('ms-appx') ||
-    userAgent.includes('packagedapp') ||
     userAgent.includes('steam_drm') ||
     userAgent.includes('epic_drm') ||
-    userAgent.includes('drm_wrapper');
+    userAgent.includes('drm_wrapper') ||
+    userAgent.includes('denuvo-drm') ||
+    userAgent.includes('irdeto-drm') ||
+    userAgent.includes('arxan-drm') ||
+    userAgent.includes('sony-xcp') ||
+    userAgent.includes('xcp-drm') ||
+    userAgent.includes('mediamax-drm') ||
+    userAgent.includes('rootkit-drm') ||
+    userAgent.includes('software-drm-shim');
 
   const hasClosedStoreProtocol =
     href.startsWith('ms-appx://') || href.startsWith('ms-appx-web://');
 
-  return hasExplicitDRMFlag || hasClosedStorePackageUA || hasClosedStoreProtocol;
+  const hasDigitalSoftwareDrmArtifact =
+    physicalMedia.distributionSource === 'COMMERCIAL_STORE_DRM' ||
+    physicalMedia.driverOrFilterNames.some(
+      (d) =>
+        d.includes('denuvo') ||
+        d.includes('irdeto') ||
+        d.includes('arxan') ||
+        d.includes('vmprotect') ||
+        d.includes('themida') ||
+        d.includes('steam_drm') ||
+        d.includes('epic_drm')
+    );
+
+  return (
+    hasExplicitDRMFlag ||
+    hasClosedStorePackageUA ||
+    hasClosedStoreProtocol ||
+    hasDigitalSoftwareDrmArtifact
+  );
 }
 
 /**
- * Assesses distribution origin and fork compatibility without ever restricting hostnames.
+ * Assesses distribution origin, legitimate digital copies, and fork compatibility
+ * cleanly across both browser and browser-free runtimes.
  */
 export function assessForkCompatibility(
   snapshot: CopyleftRuntimeSnapshot
 ): ForkCompatibilityAssessment {
-  if (!snapshot.hasBrowserGlobals) {
-    return {
-      channel: 'NON_BROWSER_RUNTIME',
-      isLegitimateOpenDistribution: true,
-      isThirdPartyFork: false,
-      hasDesktopOrMobileWrapper: false,
-      hasClosedBinaryDRMLock: false,
-    };
-  }
-
   const wrapper = detectBinaryWrapperRuntime(snapshot);
   const drmLocked = hasClosedBinaryDRMLock(snapshot);
   const oem = assessOpenOEMInstall(snapshot);
+  const { physicalMedia } = snapshot;
+
+  if (
+    (LEGITIMATE_DIGITAL_SOURCES.has(physicalMedia.distributionSource) ||
+      physicalMedia.isWritableOpticalMedia ||
+      physicalMedia.isLegitOemHomebrewDisc) &&
+    !drmLocked
+  ) {
+    return {
+      channel: 'LEGITIMATE_DIGITAL_COPY',
+      isLegitimateOpenDistribution: true,
+      isThirdPartyFork: physicalMedia.distributionSource !== 'OFFICIAL_WEB',
+      hasDesktopOrMobileWrapper: wrapper.present,
+      wrapperRuntimeName: wrapper.runtimeName,
+      hasClosedBinaryDRMLock: false,
+      distributionSource: physicalMedia.distributionSource,
+    };
+  }
+
+  if (!snapshot.hasBrowserGlobals) {
+    return {
+      channel: wrapper.present ? 'OPEN_DRM_FREE_WRAPPER_FORK' : 'LEGITIMATE_DIGITAL_COPY',
+      isLegitimateOpenDistribution: !drmLocked,
+      isThirdPartyFork: false,
+      hasDesktopOrMobileWrapper: wrapper.present,
+      wrapperRuntimeName: wrapper.runtimeName,
+      hasClosedBinaryDRMLock: drmLocked,
+      distributionSource: physicalMedia.distributionSource,
+    };
+  }
 
   if (oem.isOpenOEMInstall && !drmLocked) {
     return {

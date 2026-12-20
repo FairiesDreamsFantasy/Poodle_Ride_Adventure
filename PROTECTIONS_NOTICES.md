@@ -246,6 +246,36 @@
 - **Universal Firmware & BIOS Compatibility (`Copyleft_Enforcement/Firmware_And_BIOS/FirmwareBiosRegistry.ts`, `General/index.tsx` v3.1.0)**:
   - Created `Firmware_And_BIOS/` (with `AGENTS.md`) supporting **Legacy BIOS** (IBM PC, Award, Phoenix, AMI, CSM, DOS INT 10h/13h), **Open-Source BIOS/Firmware** (Coreboot, Libreboot, Canoeboot, SeaBIOS, Dasharo, Heads, System76 Open Firmware, LinuxBoot, U-Boot, TianoCore EDK II/OVMF, OpenBIOS, OpenFirmware, Petitboot, Tow-Boot, Slim Bootloader, oreboot), **Modern UEFI**, **Custom BIOS**, and **Other / Unreported BIOS types** via zero-fingerprinting fail-open calibration, verified in `ultra_scientific_test.ts`.
 
+# 75. Zero-PII Active DRM-Enabling Media Fingerprinting System (`src/System/Security/Copyleft_Enforcement/DRM_Media_Fingerprint/`)
+- **Active-Only DRM Media Fingerprinting (`MediaFingerprintAI.ts`, `AGENTS.md`)**:
+  - Created `DRM_Media_Fingerprint/` producing deterministic, zero-PII 32-bit FNV-1a digests (`DRM-FP-*`, or `'NONE'` when clean) strictly from active DRM-enabling media locking mechanisms (`EME_FORCED_KEY_SESSION`, `HDCP_OUTPUT_ENFORCEMENT`, `TPM_HARDWARE_ATTESTATION_LOCK`, `ENCRYPTED_MEDIA_CONTAINER_WRAPPER`, `CLOSED_STORE_RECEIPT_CONTAINER`, and `LICENSE_STRIPPING_HIJACK`).
+  - **Strict Privacy & Open-Ecosystem Immunity**: Performs zero player/device fingerprinting (no canvas, WebGL, AudioContext, fonts, cookies, or network telemetry), leaves passive browser capabilities (`navigator.requestMediaKeySystemAccess` in Firefox, Chrome, Edge, Safari, Linux Mint) completely unaffected, and keeps legitimate GPL v3 forks, FreeDOS, privacy browsers, and modded consoles 100% immune.
+- **Orchestrator & Detector Integration (`MediaAndPlatformDetectors.ts`, `General/index.tsx` v3.2.0, `ultra_scientific_test.ts`)**:
+  - Added `detectUnauthorizedDRMEnablingMedia`, `DRM_ENABLING_MEDIA_FINGERPRINT` platform handling, and regression tests verifying passive browser EME immunity and active DRM media detection across all 6 lock vectors.
+
+# 76. Unique Physical-Media Traceability, Watermark Fingerprinting & Software/Rootkit DRM Blocking (`Copyleft_Enforcement/`)
+- **Unique Medium-Tagged Counterfeit Fingerprints (`DRM_Media_Fingerprint/MediaFingerprintAI.ts`)**:
+  - Upgraded deterministic zero-PII digests to unique medium-and-mechanism Trace IDs (`DRM-DISC-SECUROM-*`, `DRM-DISC-XCP-*`, `DRM-CART-NX-LOTCHECK-*`, `DRM-CART-NX-NXROM-*`, `DRM-VHS-MACROVISION-*`, `DRM-TAPE-FSK-*`, `DRM-DIGI-*`, `DRM-NET-*`, `DRM-CON-*`, `DRM-CDM-*`) plus `watermarkFingerprintTag` (`WM:...`) and `PhysicalMediaTraceReport` (`mediumLabel`, `carrierChannel`, `lockMechanisms`, `softwareDrmBlocked`, `consumerReportSummary`).
+- **Software DRM & Rootkit Blocking (`MediaAndPlatformDetectors.ts`, `Open_Forks/ForkCompatibilityAI.ts`)**:
+  - Strictly blocks stealth software DRM / rootkit drivers inspired by the 2005 Sony BMG XCP / MediaMax scandal (`__XCP_ROOTKIT_DRM__`, `__SONY_XCP_DRM__`, `__MEDIAMAX_DRM__`, `__ROOTKIT_DRM_DRIVER__`, `__KERNEL_DRM_SHIM__`, `__SOFTWARE_DRM_DAEMON__`, SecuROM, SafeDisc, StarForce, Tagès, ProtectDisc, Denuvo, Irdeto, Arxan, VMProtect, Themida) on both physical optical discs and digital copies, while leaving DRM-free optical discs, FreeDOS, Linux Mint, privacy browsers, and open GPL v3 forks completely permitted.
+- **Consumer Counterfeit Reporting & Watermark Stamp (`Copyleft_Enforcement/index.tsx`, `General/index.tsx` v3.3.0, `Switch_Degradation/`)**:
+  - Stamps the unique `WM:DRM-CART-NX-...` Trace Fingerprint directly onto the Switch DRM bottom-right watermark canvas and Game Over overlay, appends trace diagnostics to `enforcementMessage`, and renders an accessible **Counterfeit Media Forensic Trace (Zero-PII)** card with a one-click **Copy Trace Report** button inside `CopyleftEnforcementNotice` so consumers can easily report DRM-infected counterfeit media.
+
+# 77. Browser-Free Physical Disc Forensics & Legitimate Digital Copy Immunity (`Copyleft_Enforcement/`)
+- **Browser-Free Physical Media Snapshot (`Environment/RuntimeSnapshot.ts`)**:
+  - Added `PhysicalMediaDescriptor` and `NormalizedPhysicalMediaSnapshot` (`mediumType`, `filesystemType` (`ISO9660`, `UDF`, `CDFS`, `ROCKRIDGE`, `JOLIET`), `autorunTarget`, `driverOrFilterNames`, `sectorVerificationFlags`, `distributionSource`) so counterfeit discs and cartridges are inspected scientifically even when zero web browser globals (`window`/`navigator`) exist.
+- **Real Disc Copy-Protection Signatures (`DRM_Media_Fingerprint/MediaFingerprintAI.ts`, `DRM_Detectors/MediaAndPlatformDetectors.ts`)**:
+  - Detects and uniquely fingerprints non-browser disc traps (`$sys$aries.sys` Sony XCP rootkit, `secdrv.sys` SafeDisc, `ua80.sys` SecuROM, `sfdrv01.sys` StarForce, `ATIP_CHECK`, `SUBCHANNEL_Q_LOCK`, `BAD_SECTOR_TRAP` / `DPM_TIMING_CHECK`, `CSS_SCRAMBLE`, `AACS_BUS_ENCRYPTION`) alongside `evaluatedWithoutBrowser` forensic reporting.
+- **Zero Impact on Legitimate Digital Copies (`Open_Forks/ForkCompatibilityAI.ts`, `General/index.tsx` v3.4.0)**:
+  - Guarantees clean permission (`'LEGITIMATE_DIGITAL_COPY'` & `'NONE'` fingerprint) for official downloads, itch.io, archive.org, Git releases, local ZIP/AppImage/Flatpak/Snap/DMG builds, and player-burned DRM-free `ISO9660` CD-R/DVD-R backups, removing benign `packagedapp` false positives.
+
+# 78. Multi-Language Native & Offline Copyleft Core (`Native_And_Offline/`) & OEM/Writable Disc Immunity
+- **OEM Homebrew Discs & User-Writable Optical Discs Immunity (`Environment/RuntimeSnapshot.ts`, `Open_Forks/ForkCompatibilityAI.ts`, `General/index.tsx`)**:
+  - Added explicit `OEM_HOMEBREW_DISC`, `OEM_OPEN_SOURCE_PRESSING`, `protectionSkipped`, `oemDiscManufacturer`, and `WRITABLE_OPTICAL_DISC` (`CD-R`, `CD-RW`, `DVD-R`, `DVD+R`, `DVD-RW`, `DVD+RW`, `DVD-RAM`, `BD-R`, `BD-RE`, `M-DISC`) support so special open-source disc manufacturers (who skip copy protection) and users burning writable discs are never falsely flagged.
+- **80%+ Multi-Language Native & Offline Code Architecture (`Copyleft_Enforcement/Native_And_Offline/`)**:
+  - Implemented real, bit-exact parity native/offline copyleft engines across **C (C99)** (`C/copyleft_core.h`, `copyleft_core.c`), **C++ (C++17)** (`Cpp/CopyleftEngine.hpp`, `CopyleftEngine.cpp`), **WebAssembly 1.0** (`WebAssembly/copyleft_fnv1a.wat`, `WasmCopyleftBridge.ts` directly executing FNV-1a bytecode inside `MediaFingerprintAI.ts`), **Python 3** (`Python/copyleft_enforcement.py` with directory/ISO scanner), **Rust** (`Rust/src/lib.rs`, `Cargo.toml`), **C# (.NET 8)** (`CSharp/CopyleftEnforcementEngine.cs`, `FdfCopyleftCore.csproj`), **POSIX Shell** (`Shell_And_Batch/verify_offline_media.sh`), **FreeDOS Batch** (`Shell_And_Batch/FREEDOS_VERIFY.BAT`), and **`Makefile`**.
+
+
 
 
 

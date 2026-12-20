@@ -154,6 +154,26 @@
 - **Universal BIOS / UEFI Support (`Copyleft_Enforcement/Firmware_And_BIOS/FirmwareBiosRegistry.ts`, `General/index.tsx` v3.1.0)**: Added zero-fingerprinting fail-open firmware classification supporting Legacy BIOS, Open-Source BIOS/Firmware (Coreboot, Libreboot, Canoeboot, SeaBIOS, Dasharo, Heads, System76 Open, LinuxBoot, U-Boot, TianoCore EDK II/OVMF, OpenBIOS, OpenFirmware, Petitboot, Tow-Boot, oreboot), Modern UEFI, Custom BIOS, and Other/Unreported BIOS types, verified across all 17 scientific copyleft tests.
 
 
+## 46. Zero-PII Active DRM-Enabling Media Fingerprinting (`DRM_Media_Fingerprint/`)
+- **Sustainable Active-Only Media Fingerprinting (`MediaFingerprintAI.ts`, `MediaAndPlatformDetectors.ts`, `General/index.tsx` v3.2.0)**: Produces deterministic `DRM-FP-*` digests (or `'NONE'`) strictly from active DRM-enabling media locks (forced EME/Widevine/PlayReady/FairPlay CDM sessions, HDCP output restrictions, TPM/hardware attestation gates, encrypted commercial containers, storefront entitlement locks, and GPL-stripping hijacks). Zero player/device fingerprinting, zero network calls, zero false positives on passive browser `navigator.requestMediaKeySystemAccess` APIs, and complete immunity for legitimate GPL v3 forks, FreeDOS, Linux Mint, privacy browsers, and modded consoles.
+
+
+## 47. Unique Physical-Media Traceability, Watermark Fingerprinting & Sony XCP/Rootkit Software-DRM Blocking
+- **Unique Physical/Digital Trace IDs & Consumer Counterfeit Reporting (`MediaFingerprintAI.ts`, `MediaAndPlatformDetectors.ts`, `Open_Forks/ForkCompatibilityAI.ts`, `General/index.tsx` v3.3.0, `Copyleft_Enforcement/index.tsx`)**: Every counterfeit optical disc, Nintendo Switch cartridge, VHS tape, audio cassette, and digital wrapper generates a unique zero-PII medium-tagged Trace ID (`DRM-DISC-<LOCK>-*`, `DRM-CART-NX-<LOCK>-*`, `DRM-VHS-*`, `DRM-TAPE-*`, `DRM-DIGI-*`, `DRM-CDM-*`) blocking software-based DRM shims and rootkit drivers (Sony BMG XCP, MediaMax, SecuROM, SafeDisc, StarForce, Tagès, ProtectDisc, Denuvo, kernel DRM drivers) across both physical media and digital downloads. Consumers get a zero-PII Counterfeit Media Forensic Trace card with a one-click **Copy Trace Report** action.
+- **Unique Watermark Trace Stamping (`Switch_Degradation/DegradedPixelRenderer.ts`, `SwitchDegradedGame.tsx`)**: Bakes the unique `WM:DRM-CART-NX-...` trace stamp directly into the bottom-right Switch DRM canvas watermark, Game Over watermark overlay, and Level 1 Fairy Sign diagnostic display while keeping clean DRM-free games untouched.
+
+
+## 48. Browser-Free Physical Disc Forensics & Legitimate Digital Copy Immunity
+- **Browser-Free Physical Disc Inspection (`RuntimeSnapshot.ts`, `MediaFingerprintAI.ts`, `MediaAndPlatformDetectors.ts`, `General/index.tsx` v3.4.0)**: Removes the requirement for web browser globals (`!hasBrowserGlobals` no longer bypasses checks), inspecting ISO9660/UDF/CDFS filesystems, stealth `$sys$` XCP/MediaMax drivers, `secdrv.sys`/SecuROM/StarForce binaries, and `ATIP_CHECK`/`SUBCHANNEL_Q_LOCK`/`BAD_SECTOR_TRAP`/`CSS_SCRAMBLE`/`AACS_BUS_ENCRYPTION` disc traps directly without needing a web browser.
+- **Legitimate Digital Copy Immunity (`ForkCompatibilityAI.ts`, `General/index.tsx`)**: Adds explicit `'LEGITIMATE_DIGITAL_COPY'` permission (`fingerprintId: 'NONE'`) for official archives, itch.io, archive.org, Git releases, ZIP/AppImage/Flatpak/Snap/DMG packages, clean `packagedapp` UAs, and player-burned DRM-free `ISO9660` disc backups.
+
+
+## 49. Multi-Language Native & Offline Copyleft Core (`Native_And_Offline/`) & OEM/Writable Disc Immunity
+- **OEM Homebrew Disc & Writable Optical Disc Exemptions (`RuntimeSnapshot.ts`, `ForkCompatibilityAI.ts`, `General/index.tsx`)**: Special open-source optical disc pressing plants (`OEM_HOMEBREW_DISC`, `protectionSkipped`) and all user-writable disc formats (`CD-R`, `CD-RW`, `DVD-R`, `DVD+R`, `DVD-RW`, `DVD+RW`, `DVD-RAM`, `BD-R`, `BD-RE`, `M-DISC`, plus benign `ATIP_WRITABLE_MEDIA_INFO`) pass 100% cleanly as `'LEGITIMATE_DIGITAL_COPY'` with `fingerprintId: 'NONE'`.
+- **Multi-Language Offline & Native Engines (`Native_And_Offline/`)**: Implemented real **C (C99)**, **C++ (C++17)**, **WebAssembly 1.0 (`.wat` + WASM binary bridge wired into `MediaFingerprintAI.ts`)**, **Python 3**, **Rust (`#![no_std]` crate)**, **C# (.NET 8)**, **POSIX Shell**, **FreeDOS Batch (`FREEDOS_VERIFY.BAT`)**, and **`Makefile`** with identical cross-language FNV-1a Trace IDs.
+
+
+
 
 
 

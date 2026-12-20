@@ -17,9 +17,10 @@
  *   NO Cruise Control, NO Petting/Leaning/Collar Grasp.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEGRADED_REPLACEMENT_CHARACTERS,
+  evaluateCopyleftCompliance,
   getDegradedCharacterSpec,
   LEVEL_1_FAIRY_SIGN_CONTENT,
   OFFICIAL_DRM_FREE_URL,
@@ -67,6 +68,18 @@ export const SwitchDegradedGame: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<string>(
     'Rasta-Manor Foyer (100x100 ft). Spawned at 50, 50 facing North. Walk North to the gray doors for Level 1.'
   );
+
+  const copyleftSnapshot = useMemo(() => evaluateCopyleftCompliance(), []);
+  const activeWatermarkTag =
+    copyleftSnapshot.drmMediaFingerprint?.watermarkFingerprintTag &&
+    copyleftSnapshot.drmMediaFingerprint.watermarkFingerprintTag !== 'DRM-FREE'
+      ? copyleftSnapshot.drmMediaFingerprint.watermarkFingerprintTag
+      : 'WM:DRM-CART-NX-GAMECARD';
+  const activeTraceId =
+    copyleftSnapshot.drmMediaFingerprint?.fingerprintId &&
+    copyleftSnapshot.drmMediaFingerprint.fingerprintId !== 'NONE'
+      ? copyleftSnapshot.drmMediaFingerprint.fingerprintId
+      : 'DRM-CART-NX-GAMECARD';
 
   const characterSpec = getDegradedCharacterSpec(rider);
   const maxLevel = characterSpec.maxLevel;
@@ -326,8 +339,10 @@ export const SwitchDegradedGame: React.FC = () => {
       obstacles: getArenaObstaclesForLevel(level),
       statusLine: statusMessage,
       watermarkImage: watermarkImgRef.current,
+      watermarkFingerprintTag: activeWatermarkTag,
     });
   }, [
+    activeWatermarkTag,
     zone,
     level,
     maxLevel,
@@ -505,6 +520,9 @@ export const SwitchDegradedGame: React.FC = () => {
             Switch DRM cartridge. Play the full DRM-Free edition for all crafted riders, crafted
             poodles, elegant synthesizers, full-scale Rasta-Manor, and 3-D views.
           </p>
+          <p className="text-xs text-amber-300 bg-zinc-900 border border-amber-500/40 rounded px-3 py-2 break-all">
+            Counterfeit Media Trace ID: {activeTraceId} | Watermark: {activeWatermarkTag}
+          </p>
           <p className="text-xs text-emerald-300 font-semibold break-all">
             Play free &amp; DRM-Free: {OFFICIAL_DRM_FREE_URL}
           </p>
@@ -516,12 +534,17 @@ export const SwitchDegradedGame: React.FC = () => {
             Return to Shrunk Rasta-Manor Foyer
           </button>
         </div>
-        {/* Bottom-right DRM watermark persists on Game Over too */}
-        <img
-          src={SWITCH_DRM_WATERMARK_DATA_URI}
-          alt="Fairies Dreams & Fantasy DRM Watermark"
-          className="fixed bottom-3 right-3 w-16 h-16 opacity-80 pointer-events-none select-none [image-rendering:pixelated]"
-        />
+        {/* Bottom-right DRM watermark with unique trace fingerprint persists on Game Over too */}
+        <div className="fixed bottom-3 right-3 flex flex-col items-end gap-1 pointer-events-none select-none">
+          <img
+            src={SWITCH_DRM_WATERMARK_DATA_URI}
+            alt={`Fairies Dreams & Fantasy DRM Watermark (${activeWatermarkTag})`}
+            className="w-16 h-16 opacity-85 [image-rendering:pixelated]"
+          />
+          <span className="bg-black/85 text-amber-300 border border-amber-500/50 px-1.5 py-0.5 text-[10px] rounded">
+            {activeWatermarkTag}
+          </span>
+        </div>
       </div>
     );
   }
@@ -727,6 +750,9 @@ export const SwitchDegradedGame: React.FC = () => {
               </ul>
             </div>
 
+            <p className="text-xs text-amber-300 font-semibold break-all">
+              Counterfeit Media Trace ID: {activeTraceId} (Watermark Stamp: {activeWatermarkTag})
+            </p>
             <p className="text-xs text-emerald-300 font-semibold break-all">
               Official DRM-Free Website: {OFFICIAL_DRM_FREE_URL}
             </p>

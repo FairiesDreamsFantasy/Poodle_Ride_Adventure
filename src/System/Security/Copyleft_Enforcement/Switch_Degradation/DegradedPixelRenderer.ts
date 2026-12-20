@@ -55,6 +55,7 @@ export interface DegradedRenderState {
   obstacles: ArenaObstacle[];
   statusLine: string;
   watermarkImage: HTMLImageElement | null;
+  watermarkFingerprintTag?: string;
 }
 
 /** Deterministic path-based arena obstacles per level so players must steer around them. */
@@ -332,31 +333,45 @@ function drawCanvasVisualHud(ctx: CanvasRenderingContext2D, W: number, state: De
 }
 
 /**
- * Bottom-Right DRM Watermark rendered directly onto the Switch DRM canvas.
+ * Bottom-Right DRM Watermark rendered directly onto the Switch DRM canvas,
+ * stamped with the unique counterfeit cartridge Trace Fingerprint tag so
+ * bad media is immediately identifiable for consumers and investigators.
  * NEVER drawn in DRM-Free games.
  */
 function drawBottomRightDrmWatermark(
   ctx: CanvasRenderingContext2D,
   W: number,
   H: number,
-  watermarkImage: HTMLImageElement | null
+  watermarkImage: HTMLImageElement | null,
+  watermarkFingerprintTag: string = 'WM:DRM-CART-NX-GAMECARD'
 ) {
-  const size = 34;
-  const pad = 5;
+  const size = 32;
+  const pad = 4;
   const wx = W - size - pad;
-  const wy = H - size - pad;
+  const wy = H - size - 12;
 
   ctx.save();
-  ctx.globalAlpha = 0.82;
+  ctx.globalAlpha = 0.86;
   if (watermarkImage && watermarkImage.complete && watermarkImage.naturalWidth > 0) {
     ctx.drawImage(watermarkImage, wx, wy, size, size);
   } else {
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(wx - 24, wy + 18, 58, 14);
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(wx - 24, wy + 12, 56, 16);
     ctx.fillStyle = '#86efac';
-    ctx.font = 'bold 6px monospace';
-    ctx.fillText('FDF DRM CART', wx - 21, wy + 27);
+    ctx.font = 'bold 5px monospace';
+    ctx.fillText('FDF DRM CART', wx - 21, wy + 22);
   }
+
+  // Unique counterfeit trace fingerprint stamp directly below watermark emblem
+  const stampText = watermarkFingerprintTag.slice(0, 28);
+  const stampW = Math.min(126, Math.max(66, stampText.length * 3.4 + 6));
+  const sx = W - stampW - pad;
+  const sy = H - 10;
+  ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';
+  ctx.fillRect(sx, sy, stampW, 8);
+  ctx.fillStyle = '#fde047';
+  ctx.font = 'bold 4.5px monospace';
+  ctx.fillText(stampText, sx + 3, sy + 6);
   ctx.restore();
 }
 
@@ -643,5 +658,11 @@ export function renderDegradedPixelScene(
   drawCanvasVisualHud(ctx, W, state);
 
   // Bottom-Right Watermark (Switch DRM ONLY — NEVER drawn on DRM-Free games)
-  drawBottomRightDrmWatermark(ctx, W, H, state.watermarkImage);
+  drawBottomRightDrmWatermark(
+    ctx,
+    W,
+    H,
+    state.watermarkImage,
+    state.watermarkFingerprintTag
+  );
 }

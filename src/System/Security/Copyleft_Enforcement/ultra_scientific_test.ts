@@ -22,6 +22,11 @@ import {
 } from './Browsers_And_OS';
 import { isSupportedFirmwareOrBIOS } from './Firmware_And_BIOS';
 import { SWITCH_DRM_WATERMARK_DATA_URI } from './Switch_Degradation/SwitchWatermarkAsset';
+import {
+  buildCopyleftWasmBinary,
+  isWasmCopyleftEngineActive,
+  evaluateComplianceViaWasm,
+} from './Native_And_Offline/WebAssembly/WasmCopyleftBridge';
 
 export interface CopyleftTestResult {
   testName: string;
@@ -451,6 +456,491 @@ export function runUltraScientificCopyleftTests(): CopyleftTestResult[] {
     return {
       passed: !res.isCompliant && res.platformType === 'CLOSED_PROPRIETARY_DRM_CONSOLE',
       message: `platform=${res.platformType}, sig=${res.detectedSignature}`,
+    };
+  });
+
+  runCase('Passive Browser EME API & Open Forks Immune to DRM Media Fingerprinting', () => {
+    // 1. Standard Firefox/Chrome/Linux Mint exposing passive navigator.requestMediaKeySystemAccess MUST pass cleanly
+    mockEnv(
+      'Mozilla/5.0 (X11; Linux x86_64; Linux Mint) Firefox/128.0',
+      {},
+      'https://community-fork.codeberg.page/poodle-ride/',
+      'https:'
+    );
+    ((globalThis as Record<string, any>).navigator).requestMediaKeySystemAccess = async () => {
+      throw new Error('Must not be called passively');
+    };
+    const passiveRes = evaluateCopyleftCompliance();
+    cleanupEnv();
+
+    // 2. Modified open-source GPL v3 fork WITHOUT DRM locks MUST pass cleanly
+    mockEnv(
+      'Mozilla/5.0 (X11; Linux x86_64) LibreWolf/128.0',
+      { __COMMUNITY_FORK_CUSTOM_MODS__: true, electron: true },
+      'file:///home/player/custom-fork/index.html',
+      'file:'
+    );
+    const openForkRes = evaluateCopyleftCompliance();
+
+    const ok =
+      passiveRes.isCompliant &&
+      passiveRes.platformType === 'PC_OPEN_BROWSER' &&
+      passiveRes.drmMediaFingerprint?.fingerprintId === 'NONE' &&
+      passiveRes.drmMediaFingerprint?.isUnauthorizedDRMMedia === false &&
+      passiveRes.drmMediaFingerprint?.passiveBrowserCapabilitiesPreserved === true &&
+      passiveRes.drmMediaFingerprint?.playerPrivacyProtected === true &&
+      openForkRes.isCompliant &&
+      openForkRes.drmMediaFingerprint?.fingerprintId === 'NONE' &&
+      openForkRes.drmMediaFingerprint?.isLegitimateOpenForkSafe === true;
+
+    return {
+      passed: ok,
+      message: `passiveFP=${passiveRes.drmMediaFingerprint?.fingerprintId}, openForkFP=${openForkRes.drmMediaFingerprint?.fingerprintId}`,
+    };
+  });
+
+  runCase('Unauthorized DRM-Enabling Media Fingerprinting (Forced EME/HDCP/TPM/Container/GPL-Strip)', () => {
+    const vectors: Array<{ label: string; winProps: Record<string, unknown>; expectedVector: string }> = [
+      { label: 'Forced Widevine/EME Key Session', winProps: { __ACTIVE_EME_KEY_SESSION__: true }, expectedVector: 'EME_FORCED_KEY_SESSION' },
+      { label: 'HDCP Output Restriction', winProps: { __HDCP_REQUIRED__: true }, expectedVector: 'HDCP_OUTPUT_ENFORCEMENT' },
+      { label: 'TPM / Hardware Attestation Lock', winProps: { __TPM_DRM_GATE__: true }, expectedVector: 'TPM_HARDWARE_ATTESTATION_LOCK' },
+      { label: 'Encrypted DRM Media Container', winProps: { __ENCRYPTED_ARCHIVE_DRM__: true }, expectedVector: 'ENCRYPTED_MEDIA_CONTAINER_WRAPPER' },
+      { label: 'Closed Storefront Receipt Lock', winProps: { __STORE_ENTITLEMENT_LOCK__: true }, expectedVector: 'CLOSED_STORE_RECEIPT_CONTAINER' },
+      { label: 'GPL Attribution Stripped + Paywall Lock', winProps: { __GPL_STRIPPED_BY_WRAPPER__: true, __COMMERCIAL_PAYWALL__: true }, expectedVector: 'LICENSE_STRIPPING_HIJACK' },
+    ];
+
+    for (const v of vectors) {
+      mockEnv('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0', v.winProps, 'https://hijack.example/play', 'https:');
+      const res = evaluateCopyleftCompliance();
+      if (
+        res.isCompliant ||
+        res.platformType !== 'DRM_ENABLING_MEDIA_FINGERPRINT' ||
+        !res.drmMediaFingerprint?.isUnauthorizedDRMMedia ||
+        !res.drmMediaFingerprint.fingerprintId.startsWith('DRM-CDM-') ||
+        !res.drmMediaFingerprint.watermarkFingerprintTag.startsWith('WM:DRM-CDM-') ||
+        !res.drmMediaFingerprint.activeDRMVectors.includes(v.expectedVector as any)
+      ) {
+        return {
+          passed: false,
+          message: `Failed on ${v.label}: compliant=${res.isCompliant}, platform=${res.platformType}, fp=${res.drmMediaFingerprint?.fingerprintId}`,
+        };
+      }
+      cleanupEnv();
+    }
+
+    return {
+      passed: true,
+      message: `All ${vectors.length} active DRM-enabling media vectors deterministically fingerprinted & blocked`,
+    };
+  });
+
+  runCase('Unique Physical Media & Watermark Traceability (Counterfeit Discs, Cartridges, VHS, Cassettes)', () => {
+    const physicalSamples: Array<{
+      label: string;
+      ua: string;
+      winProps: Record<string, unknown>;
+      href: string;
+      expectedPrefix: string;
+      expectedPlatform: string;
+    }> = [
+      {
+        label: 'Optical Disc (SecuROM)',
+        ua: 'Mozilla/5.0 (Windows NT 10.0)',
+        winProps: { __OPTICAL_DISC_SESSION__: true, __SECUROM_ACTIVE__: true },
+        href: 'file:///cdrom/poodle/index.html',
+        expectedPrefix: 'DRM-DISC-SECUROM-',
+        expectedPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+      },
+      {
+        label: 'Optical Disc (SafeDisc)',
+        ua: 'Mozilla/5.0 (Windows NT 10.0)',
+        winProps: { __OPTICAL_DISC_SESSION__: true, __SAFEDISC_ACTIVE__: true },
+        href: 'file:///cdrom/poodle/index.html',
+        expectedPrefix: 'DRM-DISC-SAFEDISC-',
+        expectedPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+      },
+      {
+        label: 'Optical Disc (Sony XCP Rootkit)',
+        ua: 'Mozilla/5.0 (Windows NT 10.0)',
+        winProps: { __OPTICAL_DISC_SESSION__: true, __XCP_ROOTKIT_DRM__: true },
+        href: 'file:///cdrom/poodle/index.html',
+        expectedPrefix: 'DRM-DISC-XCP-',
+        expectedPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+      },
+      {
+        label: 'Switch Cartridge (Lotcheck)',
+        ua: 'Mozilla/5.0 (Nintendo Switch; Lotcheck) WebCore',
+        winProps: { __NINTENDO_CARTRIDGE__: true },
+        href: 'https://local/switch_cart',
+        expectedPrefix: 'DRM-CART-NX-LOTCHECK-',
+        expectedPlatform: 'NINTENDO_SWITCH_DRM_CARTRIDGE',
+      },
+      {
+        label: 'Switch Cartridge (NX Card ROM)',
+        ua: 'Mozilla/5.0 (Nintendo Switch; WebCore)',
+        winProps: { __NINTENDO_CARTRIDGE__: true, __NX_CARD_ROM__: true },
+        href: 'https://local/gamecard',
+        expectedPrefix: 'DRM-CART-NX-NXROM-',
+        expectedPlatform: 'NINTENDO_SWITCH_DRM_CARTRIDGE',
+      },
+      {
+        label: 'VHS Tape (Macrovision)',
+        ua: 'Mozilla/5.0',
+        winProps: { __VHS_DATA_SESSION__: true, __MACROVISION_ACTIVE__: true },
+        href: 'file:///vhs_tape/index.html',
+        expectedPrefix: 'DRM-VHS-MACROVISION-',
+        expectedPlatform: 'VHS_TAPE_DRM',
+      },
+      {
+        label: 'Audio Cassette (FSK Tone Gate)',
+        ua: 'Mozilla/5.0',
+        winProps: { __CASSETTE_DATA_SESSION__: true, __FSK_TONE_GATE__: true },
+        href: 'file:///cassette/index.html',
+        expectedPrefix: 'DRM-TAPE-FSK-',
+        expectedPlatform: 'AUDIO_CASSETTE_DRM',
+      },
+    ];
+
+    const seenIds = new Set<string>();
+    for (const s of physicalSamples) {
+      mockEnv(s.ua, s.winProps, s.href, s.href.startsWith('file:') ? 'file:' : 'https:');
+      const res = evaluateCopyleftCompliance();
+      const fp = res.drmMediaFingerprint;
+      if (
+        res.isCompliant ||
+        res.platformType !== s.expectedPlatform ||
+        !fp ||
+        !fp.fingerprintId.startsWith(s.expectedPrefix) ||
+        fp.watermarkFingerprintTag !== `WM:${fp.fingerprintId}` ||
+        !res.enforcementMessage?.includes(fp.fingerprintId) ||
+        seenIds.has(fp.fingerprintId)
+      ) {
+        return {
+          passed: false,
+          message: `Failed on ${s.label}: platform=${res.platformType}, fp=${fp?.fingerprintId}, expectedPrefix=${s.expectedPrefix}`,
+        };
+      }
+      seenIds.add(fp.fingerprintId);
+      cleanupEnv();
+    }
+
+    return {
+      passed: true,
+      message: `All ${physicalSamples.length} physical counterfeit media locks produced unique Trace IDs & watermark tags`,
+    };
+  });
+
+  runCase('Software-Based DRM & Rootkit Blocking (Sony XCP, MediaMax, Denuvo, Kernel DRM Shims)', () => {
+    const blockedSamples: Array<{ label: string; winProps: Record<string, unknown>; href: string; expectedPlatform: string }> = [
+      {
+        label: 'Physical CD with MediaMax Software DRM',
+        winProps: { __OPTICAL_DISC_SESSION__: true, __MEDIAMAX_DRM__: true },
+        href: 'file:///d:/cdrom/index.html',
+        expectedPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+      },
+      {
+        label: 'Digital Download with Denuvo Wrapper',
+        winProps: { electron: true, __DENUVO_ACTIVE__: true },
+        href: 'https://closed-store.example/download',
+        expectedPlatform: 'DIGITAL_DOWNLOAD_DRM',
+      },
+      {
+        label: 'Digital Download with Kernel Rootkit DRM Shim',
+        winProps: { __TAURI__: true, __ROOTKIT_DRM_DRIVER__: true },
+        href: 'tauri://localhost/app',
+        expectedPlatform: 'DIGITAL_DOWNLOAD_DRM',
+      },
+      {
+        label: 'Standalone Stealth XCP Software DRM',
+        winProps: { __SONY_XCP_DRM__: true },
+        href: 'https://counterfeit-host.example/play',
+        expectedPlatform: 'DIGITAL_DOWNLOAD_DRM',
+      },
+    ];
+
+    for (const s of blockedSamples) {
+      mockEnv('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', s.winProps, s.href, s.href.startsWith('file:') ? 'file:' : 'https:');
+      const res = evaluateCopyleftCompliance();
+      if (
+        res.isCompliant ||
+        res.platformType !== s.expectedPlatform ||
+        !res.drmMediaFingerprint?.physicalMediaTrace.softwareDrmBlocked
+      ) {
+        return {
+          passed: false,
+          message: `Failed blocking ${s.label}: compliant=${res.isCompliant}, platform=${res.platformType}`,
+        };
+      }
+      cleanupEnv();
+    }
+
+    // Verify clean DRM-free CD-ROM and Linux Mint / FreeDOS remain 100% permitted
+    mockEnv('Mozilla/5.0 (X11; Linux x86_64; Linux Mint) Firefox/128.0', {}, 'file:///media/cdrom/poodle_drm_free/index.html', 'file:');
+    const cleanDiscRes = evaluateCopyleftCompliance();
+    if (!cleanDiscRes.isCompliant || cleanDiscRes.drmMediaFingerprint?.fingerprintId !== 'NONE') {
+      return {
+        passed: false,
+        message: 'Clean DRM-free optical disc should remain permitted!',
+      };
+    }
+
+    return {
+      passed: true,
+      message: `All ${blockedSamples.length} software/rootkit DRM infections blocked; DRM-free discs unaffected`,
+    };
+  });
+
+  runCase('Browser-Free Physical Disc Forensics (Zero Web Browser Required)', () => {
+    // Ensure ZERO browser globals exist (physical discs don't have web browsers!)
+    cleanupEnv();
+
+    const discCases: Array<{
+      label: string;
+      ctx: Parameters<typeof evaluateCopyleftCompliance>[0];
+      expectPlatform: string;
+      expectPrefix: string;
+    }> = [
+      {
+        label: 'ISO9660 Disc w/ Stealth $sys$aries.sys Sony XCP Rootkit',
+        ctx: {
+          mediumType: 'OPTICAL_DISC',
+          filesystemType: 'ISO9660',
+          driverOrFilterNames: ['$sys$aries.sys'],
+          autorunTarget: 'autorun.exe',
+        },
+        expectPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+        expectPrefix: 'DRM-DISC-XCP-',
+      },
+      {
+        label: 'UDF Disc w/ SafeDisc secdrv.sys Driver',
+        ctx: {
+          mediumType: 'OPTICAL_DISC',
+          filesystemType: 'UDF',
+          driverOrFilterNames: ['secdrv.sys', 'drvmgt.dll'],
+        },
+        expectPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+        expectPrefix: 'DRM-DISC-SAFEDISC-',
+      },
+      {
+        label: 'ISO9660 Disc w/ ATIP Pre-Groove Authentication Lock',
+        ctx: {
+          mediumType: 'OPTICAL_DISC',
+          filesystemType: 'ISO9660',
+          sectorVerificationFlags: ['ATIP_CHECK'],
+        },
+        expectPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+        expectPrefix: 'DRM-DISC-ATIP-',
+      },
+      {
+        label: 'CDFS Disc w/ Bad-Sector / DPM Timing Trap',
+        ctx: {
+          mediumType: 'OPTICAL_DISC',
+          filesystemType: 'CDFS',
+          sectorVerificationFlags: ['BAD_SECTOR_TRAP', 'DPM_TIMING_CHECK'],
+        },
+        expectPlatform: 'PHYSICAL_OPTICAL_DISC_DRM',
+        expectPrefix: 'DRM-DISC-DPMTRAP-',
+      },
+      {
+        label: 'Browser-Free Switch Cartridge w/ NX_XCI_CERT',
+        ctx: {
+          mediumType: 'CARTRIDGE',
+          sectorVerificationFlags: ['NX_XCI_CERT'],
+        },
+        expectPlatform: 'NINTENDO_SWITCH_DRM_CARTRIDGE',
+        expectPrefix: 'DRM-CART-NX-NXROM-',
+      },
+    ];
+
+    const seen = new Set<string>();
+    for (const c of discCases) {
+      const res = evaluateCopyleftCompliance(c.ctx);
+      const fp = res.drmMediaFingerprint;
+      if (
+        res.isCompliant ||
+        res.platformType !== c.expectPlatform ||
+        !fp ||
+        !fp.fingerprintId.startsWith(c.expectPrefix) ||
+        !fp.physicalMediaTrace.evaluatedWithoutBrowser ||
+        seen.has(fp.fingerprintId)
+      ) {
+        return {
+          passed: false,
+          message: `Failed on ${c.label}: platform=${res.platformType}, fp=${fp?.fingerprintId}, noBrowser=${fp?.physicalMediaTrace.evaluatedWithoutBrowser}`,
+        };
+      }
+      seen.add(fp.fingerprintId);
+    }
+
+    // Clean player-burned DRM-free CD-R backup WITHOUT browser MUST pass cleanly
+    const cleanBackupRes = evaluateCopyleftCompliance({
+      mediumType: 'OPTICAL_DISC',
+      filesystemType: 'ISO9660',
+      distributionSource: 'DRM_FREE_DISC_BACKUP',
+      driverOrFilterNames: [],
+      sectorVerificationFlags: [],
+    });
+
+    if (
+      !cleanBackupRes.isCompliant ||
+      cleanBackupRes.platformType !== 'LEGITIMATE_DIGITAL_COPY' ||
+      cleanBackupRes.drmMediaFingerprint?.fingerprintId !== 'NONE'
+    ) {
+      return {
+        passed: false,
+        message: `Clean DRM-free disc backup failed: compliant=${cleanBackupRes.isCompliant}, platform=${cleanBackupRes.platformType}`,
+      };
+    }
+
+    return {
+      passed: true,
+      message: `All ${discCases.length} browser-free physical counterfeits fingerprinted & clean CD-R backup permitted`,
+    };
+  });
+
+  runCase('Legitimate Digital Copies Immunity (itch.io, Archive.org, AppImage, Flatpak, ZIP, Benign Package UA)', () => {
+    cleanupEnv();
+
+    const cleanSources = [
+      'OFFICIAL_WEB',
+      'ITCH_IO',
+      'ARCHIVE_ORG',
+      'GIT_REPO',
+      'LOCAL_ARCHIVE',
+      'APPIMAGE',
+      'FLATPAK',
+      'SNAP',
+      'DMG',
+      'ZIP',
+    ] as const;
+
+    for (const src of cleanSources) {
+      const res = evaluateCopyleftCompliance({
+        mediumType: 'DIGITAL_PACKAGE',
+        distributionSource: src,
+        licenseSpdxPresent: true,
+      });
+      if (
+        !res.isCompliant ||
+        res.platformType !== 'LEGITIMATE_DIGITAL_COPY' ||
+        res.drmMediaFingerprint?.fingerprintId !== 'NONE'
+      ) {
+        return {
+          passed: false,
+          message: `Blocked legitimate digital copy from ${src}: compliant=${res.isCompliant}, platform=${res.platformType}`,
+        };
+      }
+    }
+
+    // Generic benign "packagedapp" UA without DRM must NOT false-positive
+    mockEnv('Mozilla/5.0 (Windows NT 10.0; packagedapp)', {}, 'https://community-fork.example/play', 'https:');
+    const benignPkgRes = evaluateCopyleftCompliance();
+    if (!benignPkgRes.isCompliant || benignPkgRes.drmMediaFingerprint?.fingerprintId !== 'NONE') {
+      return {
+        passed: false,
+        message: 'Benign packagedapp without DRM should not trigger false positive',
+      };
+    }
+    cleanupEnv();
+
+    // Actual commercial store DRM / Denuvo digital hijack STILL strictly blocked
+    const hijackedRes = evaluateCopyleftCompliance({
+      mediumType: 'DIGITAL_PACKAGE',
+      distributionSource: 'COMMERCIAL_STORE_DRM',
+      driverOrFilterNames: ['denuvo.dll'],
+    });
+    if (
+      hijackedRes.isCompliant ||
+      hijackedRes.platformType !== 'DIGITAL_DOWNLOAD_DRM' ||
+      !hijackedRes.drmMediaFingerprint?.fingerprintId.startsWith('DRM-DIGI-DENUVO-')
+    ) {
+      return {
+        passed: false,
+        message: `Commercial store Denuvo digital hijack was not blocked: platform=${hijackedRes.platformType}, fp=${hijackedRes.drmMediaFingerprint?.fingerprintId}`,
+      };
+    }
+
+    return {
+      passed: true,
+      message: `All ${cleanSources.length} legitimate digital copy channels & benign packages permitted; store DRM blocked`,
+    };
+  });
+
+  runCase('OEM Homebrew Disc Pressings & User-Writable Optical Discs Immunity (CD-R/DVD-R/BD-R/M-DISC)', () => {
+    cleanupEnv();
+
+    // 1. Special OEM open-source disc pressing with protection intentionally skipped
+    const oemRes = evaluateCopyleftCompliance({
+      mediumType: 'OPTICAL_DISC',
+      filesystemType: 'ISO9660',
+      discMediaForm: 'OEM_OPEN_SOURCE_PRESSING',
+      distributionSource: 'OEM_HOMEBREW_DISC',
+      oemDiscManufacturer: 'Libre Optical Pressing Factory',
+      protectionSkipped: true,
+    });
+    if (
+      !oemRes.isCompliant ||
+      oemRes.platformType !== 'LEGITIMATE_DIGITAL_COPY' ||
+      oemRes.drmMediaFingerprint?.fingerprintId !== 'NONE'
+    ) {
+      return {
+        passed: false,
+        message: `Blocked OEM homebrew open-source disc: compliant=${oemRes.isCompliant}, platform=${oemRes.platformType}`,
+      };
+    }
+
+    // 2. All user-writable optical disc formats (with benign ATIP writable info)
+    const writableForms = [
+      'CD_R',
+      'CD_RW',
+      'DVD_R',
+      'DVD_PLUS_R',
+      'DVD_RW',
+      'DVD_PLUS_RW',
+      'DVD_RAM',
+      'BD_R',
+      'BD_RE',
+      'M_DISC',
+    ] as const;
+
+    for (const form of writableForms) {
+      const wrRes = evaluateCopyleftCompliance({
+        mediumType: 'OPTICAL_DISC',
+        filesystemType: 'UDF',
+        discMediaForm: form,
+        distributionSource: 'WRITABLE_OPTICAL_DISC',
+        sectorVerificationFlags: ['ATIP_WRITABLE_MEDIA_INFO'],
+      });
+      if (
+        !wrRes.isCompliant ||
+        wrRes.platformType !== 'LEGITIMATE_DIGITAL_COPY' ||
+        wrRes.drmMediaFingerprint?.fingerprintId !== 'NONE'
+      ) {
+        return {
+          passed: false,
+          message: `False positive on writable disc ${form}: compliant=${wrRes.isCompliant}, fp=${wrRes.drmMediaFingerprint?.fingerprintId}`,
+        };
+      }
+    }
+
+    // 3. Real compiled WebAssembly 1.0 module active & valid
+    const wasmBytes = buildCopyleftWasmBinary();
+    const wasmValid = typeof WebAssembly !== 'undefined' ? WebAssembly.validate(wasmBytes as BufferSource) : true;
+    const wasmActive = isWasmCopyleftEngineActive();
+    const wasmCleanOk = evaluateComplianceViaWasm(0, false) === true;
+    const wasmDrmBlocked = evaluateComplianceViaWasm(1, false) === false;
+    const wasmHomebrewOk = evaluateComplianceViaWasm(1, true) === true;
+
+    if (!wasmValid || !wasmActive || !wasmCleanOk || !wasmDrmBlocked || !wasmHomebrewOk) {
+      return {
+        passed: false,
+        message: `WebAssembly engine failure: valid=${wasmValid}, active=${wasmActive}, clean=${wasmCleanOk}, drmBlocked=${wasmDrmBlocked}, homebrew=${wasmHomebrewOk}`,
+      };
+    }
+
+    return {
+      passed: true,
+      message: `OEM homebrew disc + all ${writableForms.length} writable optical disc formats permitted; WebAssembly 1.0 engine active (${wasmBytes.length}B)`,
     };
   });
 

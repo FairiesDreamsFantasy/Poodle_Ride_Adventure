@@ -8,7 +8,7 @@
  * Adopted from Opossum Ride Adventure for Poodle Ride Adventure.
  */
 
-import { captureRuntimeSnapshot } from '../Environment';
+import { captureRuntimeSnapshot, PhysicalMediaDescriptor } from '../Environment';
 import {
   classifyOpenBrowserAndOS,
   OpenBrowserAndOSClassification,
@@ -31,12 +31,17 @@ import {
   DetectedDRMPlatformType,
   runAllUnauthorizedDRMDetectors,
 } from '../DRM_Detectors';
+import {
+  fingerprintUnauthorizedDRMMedia,
+  DRMMediaFingerprintReport,
+} from '../DRM_Media_Fingerprint';
 
 export const OFFICIAL_DRM_FREE_URL =
   'https://arcade.fairiesdreamsfantasy.com/Poodle_Ride_Adventure';
 
 export type CopyleftPlatformType =
   | 'PC_OPEN_BROWSER'
+  | 'LEGITIMATE_DIGITAL_COPY'
   | 'HOMEBREW_DEVICE'
   | 'CLOSED_PROPRIETARY_DRM_CONSOLE'
   | 'PHYSICAL_OPTICAL_DISC_DRM'
@@ -45,6 +50,7 @@ export type CopyleftPlatformType =
   | 'SERVER_SIDE_DRM'
   | 'VHS_TAPE_DRM'
   | 'AUDIO_CASSETTE_DRM'
+  | 'DRM_ENABLING_MEDIA_FINGERPRINT'
   | 'UNKNOWN';
 
 export interface CopyleftPlatformCheckResult {
@@ -58,6 +64,7 @@ export interface CopyleftPlatformCheckResult {
   homebrewInfo?: HomebrewEvaluationResult;
   oemAssessment?: OpenOEMAssessment;
   firmwareAssessment?: FirmwareBiosAssessment;
+  drmMediaFingerprint?: DRMMediaFingerprintReport;
 }
 
 export const COPYLEFT_MESSAGES = {
@@ -88,6 +95,10 @@ export const COPYLEFT_MESSAGES = {
   // Closed Proprietary Console Wrapper
   CLOSED_CONSOLE_DRM:
     'To play this game, please use a PC, or a home brew device. Thank you!!',
+
+  // Active Unauthorized DRM-Enabling Media / Container Hijack
+  DRM_ENABLING_MEDIA_FINGERPRINT:
+    `Warning: Unauthorized DRM-enabling media locking (such as forced CDM/EME encryption, HDCP restrictions, hardware attestation locks, or a hijacked commercial container) was detected attempting to restrict this GNU GPL v3 game. Legitimate open browsers, FreeDOS, Linux, modded consoles, and community GPL v3 forks are always permitted without DRM. Please visit ${OFFICIAL_DRM_FREE_URL} for the authentic, DRM-Free release and full source code.`,
 } as const;
 
 export const LEVEL_1_FAIRY_SIGN_CONTENT = {
@@ -274,38 +285,50 @@ const DRM_PLATFORM_MESSAGE_MAP: Record<DetectedDRMPlatformType, string> = {
   AUDIO_CASSETTE_DRM: COPYLEFT_MESSAGES.AUDIO_CASSETTE_DRM,
   NINTENDO_SWITCH_DRM_CARTRIDGE: COPYLEFT_MESSAGES.NINTENDO_SWITCH_DRM_CARTRIDGE,
   CLOSED_PROPRIETARY_DRM_CONSOLE: COPYLEFT_MESSAGES.CLOSED_CONSOLE_DRM,
+  DRM_ENABLING_MEDIA_FINGERPRINT: COPYLEFT_MESSAGES.DRM_ENABLING_MEDIA_FINGERPRINT,
 };
+
+function formatEnforcementMessageWithTrace(
+  baseMessage: string,
+  fingerprint: DRMMediaFingerprintReport
+): string {
+  if (!fingerprint.isUnauthorizedDRMMedia || fingerprint.fingerprintId === 'NONE') {
+    return baseMessage;
+  }
+  const trace = fingerprint.physicalMediaTrace;
+  return (
+    `${baseMessage} ` +
+    `[Counterfeit Trace ID: ${fingerprint.fingerprintId} | ` +
+    `Watermark Stamp: ${fingerprint.watermarkFingerprintTag} | ` +
+    `Medium: ${trace.mediumLabel} | ` +
+    `Blocked DRM: ${trace.lockMechanisms.join(', ')}]`
+  );
+}
 
 /**
  * Scientifically calibrated modular copyleft verification pipeline.
  *
  * Evaluation order:
- * 1. Capture zero-fingerprinting runtime snapshot (privacy-browser & Tor/LibreWolf safe).
- * 2. Classify open browsers, open OSes, and GPL v3 fork distribution channel.
- * 3. Honor authorized Homebrew devices, open Linux handhelds, and modified gaming
- *    consoles (Atmosphere, Hekate, Switchroot, Homebrew Channel, Aroma/Tiramisu,
- *    Luma3DS, HENkaku, GoldHEN, Xbox Dev Mode Homebrew, Steam Deck, RetroArch, etc.)
+ * 1. Capture zero-fingerprinting runtime + browser-free physical media snapshot.
+ * 2. Classify open browsers, open OSes, open OEM systems, BIOS/UEFI firmware, and legitimate digital copies.
+ * 3. Honor authorized Homebrew devices, open Linux handhelds, and modified gaming consoles
  *    PRIOR to closed-wrapper checks so modded hardware is never falsely blocked.
- * 4. Run two-factor unauthorized DRM detectors (optical disc DRM, DRM-locked binary
- *    wrappers, server-side cloud license walls, analog VHS/cassette DRM, commercial
- *    Switch DRM cartridges, and closed proprietary console SDK wrappers).
- * 5. Fail-open default (`PC_OPEN_BROWSER`) guaranteeing full compatibility for all
- *    open/privacy browsers, open operating systems, and legitimate GPL v3 forks
- *    (including DRM-free Electron/Tauri/Capacitor/Cordova desktop & mobile builds).
+ * 4. Run calibrated two-factor unauthorized DRM detectors + active-only physical/software DRM
+ *    fingerprinting across BOTH browser and browser-free runtimes (physical discs, cartridges, etc.).
+ * 5. Fail-open default (`LEGITIMATE_DIGITAL_COPY` when browser-free or verified clean archive/disc backup;
+ *    `PC_OPEN_BROWSER` in web browsers) guaranteeing players with legitimate digital or disc copies are
+ *    never affected.
  */
-export function evaluateCopyleftCompliance(): CopyleftPlatformCheckResult {
-  const snapshot = captureRuntimeSnapshot();
-  if (!snapshot.hasBrowserGlobals) {
-    return {
-      isCompliant: true,
-      platformType: 'PC_OPEN_BROWSER',
-    };
-  }
+export function evaluateCopyleftCompliance(
+  mediaContext?: PhysicalMediaDescriptor
+): CopyleftPlatformCheckResult {
+  const snapshot = captureRuntimeSnapshot(mediaContext);
 
   const browserAndOS = classifyOpenBrowserAndOS(snapshot);
   const forkAssessment = assessForkCompatibility(snapshot);
   const oemAssessment = assessOpenOEMInstall(snapshot);
   const firmwareAssessment = assessFirmwareAndBIOS(snapshot);
+  const drmMediaFingerprint = fingerprintUnauthorizedDRMMedia(snapshot);
 
   // Stage 1: Authorized Homebrew devices, open handhelds & modified gaming consoles
   const homebrewInfo = evaluateHomebrewOrModdedConsole(snapshot);
@@ -319,46 +342,58 @@ export function evaluateCopyleftCompliance(): CopyleftPlatformCheckResult {
       homebrewInfo,
       oemAssessment,
       firmwareAssessment,
+      drmMediaFingerprint,
     };
   }
 
-  // Stage 2: Calibrated two-factor unauthorized DRM detectors
+  // Stage 2: Calibrated unauthorized DRM detectors + browser-free physical/software DRM fingerprint
   const drmMatch = runAllUnauthorizedDRMDetectors(snapshot);
   if (drmMatch) {
+    const baseMessage = DRM_PLATFORM_MESSAGE_MAP[drmMatch.platformType];
     return {
       isCompliant: false,
       platformType: drmMatch.platformType,
       detectedSignature: drmMatch.detectedSignature,
-      enforcementMessage: DRM_PLATFORM_MESSAGE_MAP[drmMatch.platformType],
+      enforcementMessage: formatEnforcementMessageWithTrace(baseMessage, drmMediaFingerprint),
       canRideCraftedPoodles: drmMatch.canRideCraftedPoodles,
       browserAndOS,
       forkAssessment,
       homebrewInfo,
       oemAssessment,
       firmwareAssessment,
+      drmMediaFingerprint,
     };
   }
 
-  // Stage 3: Fail-open compliance for all open/privacy browsers, open OEM OSes, all BIOS/UEFI types & legitimate GPL v3 forks
+  // Stage 3: Fail-open compliance for all open browsers, browser-free digital copies, writable discs & OEM homebrew discs
+  const cleanPlatformType: CopyleftPlatformType =
+    !snapshot.hasBrowserGlobals ||
+    forkAssessment.channel === 'LEGITIMATE_DIGITAL_COPY' ||
+    snapshot.physicalMedia.isWritableOpticalMedia ||
+    snapshot.physicalMedia.isLegitOemHomebrewDisc
+      ? 'LEGITIMATE_DIGITAL_COPY'
+      : 'PC_OPEN_BROWSER';
+
   return {
     isCompliant: true,
-    platformType: 'PC_OPEN_BROWSER',
+    platformType: cleanPlatformType,
     browserAndOS,
     forkAssessment,
     homebrewInfo,
     oemAssessment,
     firmwareAssessment,
+    drmMediaFingerprint,
   };
 }
 
-export function isPiratedSwitchCartridge(): boolean {
-  const result = evaluateCopyleftCompliance();
+export function isPiratedSwitchCartridge(mediaContext?: PhysicalMediaDescriptor): boolean {
+  const result = evaluateCopyleftCompliance(mediaContext);
   return result.platformType === 'NINTENDO_SWITCH_DRM_CARTRIDGE';
 }
 
 export const CopyleftEnforcementGeneral = {
-  version: '3.1.0',
-  standard: 'GNU GPL v3 Section 6 Anti-Tivoization, Open-OEM, BIOS/UEFI & Open-Fork Calibrated Enforcement',
+  version: '3.4.0',
+  standard: 'GNU GPL v3 Section 6 Anti-Tivoization, Browser-Free Physical Disc Forensics, Legitimate Digital Copy Immunity & Open-Fork Calibrated Enforcement',
   officialFreeUrl: OFFICIAL_DRM_FREE_URL,
   evaluate: evaluateCopyleftCompliance,
   isPiratedSwitchCartridge,
