@@ -139,5 +139,23 @@
 - **Self-Lit Character Brightness AI (`Category/Visuals/Lighting/CharacterLightingAI.ts`, `HybridCompositorAI.ts`, `CanvasRenderer.ts`)**: Inspired by *Opossum Ride Adventure*, split visual post-passes into pre-character `applyEnvironmentVisualPass` and post-character `applyForegroundHudOverlays`, and wrapped all character rendering (`drawActiveCharacterLayer`) inside `renderSelfLitCharacterPass` (resetting `ctx.filter`, `globalAlpha = 1`, `source-over`, `shadowBlur = 0`, plus a gentle neutral behind-character radial separation halo strictly at Night). Keeps all crafted poodles, riders, POV, toys, and Babylonian characters at constant `1.0` self-lit brightness across Day/Evening/Night and all visual presets without touching protected character renderer files.
 
 
+## 43. Modular Copyleft Enforcement Calibration (Open Forks, Privacy/Open Browsers, Open OSes & Modified Consoles)
+- **Specialized Modules under `src/System/Security/Copyleft_Enforcement/`**: Decomposed copyleft verification into five zero-spaghetti modules (each protected with `AGENTS.md`): `Environment/` (`RuntimeSnapshot.ts` — zero fingerprinting), `Browsers_And_OS/` (`OpenBrowserAndOSRegistry.ts` — fail-open classification for Tor, LibreWolf, Firefox RFP, Brave, Ungoogled Chromium, Ladybird, stripped UAs, Linux, BSDs, Haiku, GrapheneOS/Android, Windows, macOS, iOS, ChromeOS), `Homebrew_And_Modded_Consoles/` (`HomebrewRegistry.ts` — Steam Deck, Miyoo, Anbernic, RetroArch, Atmosphère/Hekate/Switchroot Switch, Homebrew Channel Wii, Aroma Wii U, Luma3DS, HENkaku PS Vita, GoldHEN PlayStation, Xbox Dev Mode Homebrew), `Open_Forks/` (`ForkCompatibilityAI.ts` — permits third-party domains, localhost, offline `file://`, and DRM-free Electron/Tauri/Capacitor/Cordova forks), and `DRM_Detectors/` (`MediaAndPlatformDetectors.ts` — two-factor unauthorized DRM detectors).
+- **Calibrated Priority & Regression Suite (`General/index.tsx` v3.0.0, `ultra_scientific_test.ts`)**: Evaluates authorized Homebrew & modified gaming consoles **before** closed-wrapper checks, applies two-factor DRM verification to binary wrappers so DRM-free GPL v3 desktop/mobile forks are never blocked, keeps fail-open browser/fork compliance, and validates every DRM block, Switch degradation invariant, privacy browser, open OS, legitimate fork, and modified console in `ultra_scientific_test.ts`.
+
+
+## 44. FreeDOS / DOS Community Support & Unified `Supported_Browsers/` + `Supported_OSs/` Consolidation
+- **Relocated & Fortified Under `Copyleft_Enforcement/Browsers_And_OS/`**: Moved legacy `src/Supported_Browsers/` and `src/Supported_OSs/` (fortifying `FreeDOS/`, `Linux/`, `Android/`, and `iOS/` from placeholders into full scientific modules with `AGENTS.md` files) into `src/System/Security/Copyleft_Enforcement/Browsers_And_OS/` as the single source of truth for `OpenBrowserAndOSRegistry.ts`.
+- **Full FreeDOS & DOS Calibration (`Supported_OSs/FreeDOS/`, `Supported_Browsers/`, `ForkCompatibilityAI.ts`, `ultra_scientific_test.ts`)**: Recognizes FreeDOS, FDOS, DOSBox, DOSBox-X, DOSEMU/DOSEMU2, OpenDOS, DR-DOS, MS-DOS, PC-DOS, offline drive-letter paths (`file:///c:/...`, `file:///d:/...`), and DOS browsers (**Arachne**, **Dillo-DOS**, **Links2/ELinks**, **NetSurf**, **Retawq**, **Bobcat**, **Lynx**) with zero false positives even on clean DRM-free CD-ROM installs.
+
+
+## 45. Open-Source OEM Pre-Installed Machines & Universal Firmware / BIOS Support
+- **Open-Source OEM Pre-Installs (`Browsers_And_OS/OEM_Open_Systems/`, `Supported_OSs/Linux/`, `ForkCompatibilityAI.ts`)**: Added declarative support for FreeDOS OEM PCs, Linux Mint / MintBox, System76 Pop!_OS, TUXEDO OS, Ubuntu/Debian/Fedora OEM, elementary/Zorin/Manjaro/MX/Bazzite/openSUSE, FSF-endorsed distros (Trisquel/Guix/Parabola/PureOS), Raspberry Pi OS/Pine64, BSD, Haiku, and ReactOS via the `'OPEN_OEM_PREINSTALL'` channel while continuing to block any injected DRM.
+- **Universal BIOS / UEFI Support (`Copyleft_Enforcement/Firmware_And_BIOS/FirmwareBiosRegistry.ts`, `General/index.tsx` v3.1.0)**: Added zero-fingerprinting fail-open firmware classification supporting Legacy BIOS, Open-Source BIOS/Firmware (Coreboot, Libreboot, Canoeboot, SeaBIOS, Dasharo, Heads, System76 Open, LinuxBoot, U-Boot, TianoCore EDK II/OVMF, OpenBIOS, OpenFirmware, Petitboot, Tow-Boot, oreboot), Modern UEFI, Custom BIOS, and Other/Unreported BIOS types, verified across all 17 scientific copyleft tests.
+
+
+
+
+
 
 

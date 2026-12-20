@@ -222,6 +222,33 @@
   - Split `HybridCompositorAI.ts` into `applyEnvironmentVisualPass` (pre-character Polygon/Pixelation/Vintage3D/Simulated3D/Bloom/Super3D passes) and `applyForegroundHudOverlays` (post-character Hybrid 2-D Blueprint Inset), keeping `applyVisualModePostPass` backward-compatible.
   - Refactored `CanvasRenderer.ts` (both scaled and standard paths) into a 3-stage self-lit compositor (`Environment + applyEnvironmentVisualPass` → `renderSelfLitCharacterPass(drawActiveCharacterLayer)` → `applyForegroundHudOverlays`) so every character (crafted poodles 2-D/3-D, riders, POV, ride-on toys, Olga-Olivia/Priscilla) remains at invariant `1.0` self-lit brightness across `Day`, `Evening`, `Night`, dark rooms, and all visual presets with zero modifications to any protected character renderer masterpiece.
 
+# 72. Modular Copyleft Enforcement Calibration for Legitimate GPL v3 Forks, Privacy/Open Browsers, Open OSes & Modified Gaming Consoles (`src/System/Security/Copyleft_Enforcement/`)
+- **Zero-Spaghetti Modular Architecture (Each Subdirectory Protected with `AGENTS.md`)**:
+  - `Environment/RuntimeSnapshot.ts`: Zero-fingerprinting runtime signal capture safe for Tor Browser, LibreWolf, Firefox RFP, screen readers, and headless/offline environments.
+  - `Browsers_And_OS/OpenBrowserAndOSRegistry.ts`: Fail-open scientific classification for open/privacy browsers (Tor, LibreWolf, Mullvad, Firefox RFP, Brave, Ungoogled Chromium, Safari, GNOME Web, Falkon, Konqueror, Midori, Ladybird, stripped UAs) and open/standard operating systems (GNU/Linux distros, SteamOS, FreeBSD, OpenBSD, NetBSD, DragonFly BSD, Haiku, Android/GrapheneOS/LineageOS, Windows, macOS, iOS, ChromeOS).
+  - `Homebrew_And_Modded_Consoles/HomebrewRegistry.ts`: Evaluates authorized Homebrew devices, open Linux handhelds (Steam Deck, Miyoo/OnionOS, Anbernic/ArkOS/MuOS/ROCKNIX, Powkiddy, Retroid, Trimui, Batocera, PortMaster, RetroArch), and user-modified gaming consoles (Atmosphère/Hekate/Switchroot Switch, Homebrew Channel Wii, Aroma/Tiramisu Wii U, Luma3DS, HENkaku/VitaShell PS Vita, GoldHEN/PS4-Linux PlayStation, Xbox Dev Mode Homebrew) **prior** to closed-wrapper checks so modded hardware is never falsely blocked.
+  - `Open_Forks/ForkCompatibilityAI.ts`: Guarantees full GPL v3 freedom for community web forks (any third-party domain, localhost, offline `file://`) and DRM-free desktop/mobile wrappers (Electron, Tauri, Capacitor, Cordova, NW.js, Neutralinojs).
+  - `DRM_Detectors/MediaAndPlatformDetectors.ts`: Two-factor unauthorized DRM detectors covering Physical Optical Disc DRM, DRM-locked Binary Wrappers (distinguishing DRM-locked closed-store packages from DRM-free open forks), Server-Side Cloud License Walls, Analog VHS/Cassette DRM, Commercial Nintendo Switch DRM Cartridges, and Closed Proprietary Console SDK Wrappers.
+- **Orchestrator & Expanded Scientific Verification (`General/index.tsx`, `ultra_scientific_test.ts`)**:
+  - Upgraded `CopyleftEnforcementGeneral` to `v3.0.0` with clean 3-stage orchestration (Homebrew/Modded Consoles → Two-Factor DRM Detectors → Fail-Open Browser/OS/Fork Compliance) and expanded `ultra_scientific_test.ts` with comprehensive must-allow regression tests alongside all DRM and Switch degradation checks.
+
+# 73. FreeDOS / DOS Community Support & Consolidation of `Supported_OSs/` and `Supported_Browsers/` into `Copyleft_Enforcement/Browsers_And_OS/`
+- **Unified Code Organization & Zero-Stub Fortification (`src/System/Security/Copyleft_Enforcement/Browsers_And_OS/`)**:
+  - Relocated legacy root `src/Supported_Browsers/` and `src/Supported_OSs/` (including its 4 placeholder folders `FreeDOS/`, `Linux/`, `Android/`, `iOS/`) directly into `Copyleft_Enforcement/Browsers_And_OS/Supported_Browsers/` and `Copyleft_Enforcement/Browsers_And_OS/Supported_OSs/`, adding `AGENTS.md` protection notices to every folder and replacing every placeholder with full scientific code.
+- **First-Class FreeDOS & DOS Community Support (`Supported_OSs/FreeDOS/`, `Supported_Browsers/`, `Open_Forks/ForkCompatibilityAI.ts`)**:
+  - Added `FREEDOS_OS_PROFILE`, `FREEDOS_COMPATIBILITY_CONFIG`, `isFreeDOSOrDOS()`, and `isDOSOfflineDrivePath()` covering FreeDOS, FDOS, DOSBox, DOSBox-X, DOSEMU/DOSEMU2, OpenDOS, DR-DOS, MS-DOS, PC-DOS, DJGPP/DOS32, and offline drive-letter paths (`file:///c:/...`, `file:///d:/...`, `START.BAT`, `READ_DOS.TXT`).
+  - Added DOS-community browsers (**Arachne**, **Dillo / Dillo-DOS**, **Links2 / ELinks**, **NetSurf**, **Retawq**, **Bobcat**, **Lynx / w3m**) to `OPEN_BROWSER_PROFILES`, upgraded `detectOS()` and fail-open `checkBrowserSupport()`, and verified all FreeDOS/DOS scenarios (including clean DRM-free CD-ROM installs) in `ultra_scientific_test.ts`.
+
+# 74. Open-Source OEM Pre-Installed Machines & Universal Firmware / BIOS Support (`OEM_Open_Systems/`, `Firmware_And_BIOS/`)
+- **Open-Source OEM Pre-Install Support (`Copyleft_Enforcement/Browsers_And_OS/OEM_Open_Systems/`, `Supported_OSs/Linux/`, `Open_Forks/ForkCompatibilityAI.ts`)**:
+  - Created `OEM_Open_Systems/` (with `AGENTS.md`) and `OPEN_OEM_OS_PROFILES` + `assessOpenOEMInstall()` recognizing machines shipping with pre-installed open-source OSes: **FreeDOS OEM PCs**, **Linux Mint / MintBox**, **System76 / Pop!_OS**, **TUXEDO OS**, **Ubuntu / Debian / Fedora OEM** (Slimbook, Star Labs, Framework, Dell, Lenovo), **elementary / Zorin / Manjaro / MX / EndeavourOS / Bazzite / Nobara / openSUSE**, FSF-endorsed distros (**Trisquel / GNU Guix / Parabola / PureOS**), **Raspberry Pi OS / Pine64**, **BSD**, **Haiku**, and **ReactOS**.
+  - Added `'OPEN_OEM_PREINSTALL'` distribution channel in `ForkCompatibilityAI.ts` and explicit `'Linux Mint'` + `'ReactOS'` recognition in `detectOS()`, while ensuring any injected DRM (`__SERVER_DRM__` / `__DIGITAL_DOWNLOAD_DRM__`) on an OEM system is still strictly caught.
+- **Universal Firmware & BIOS Compatibility (`Copyleft_Enforcement/Firmware_And_BIOS/FirmwareBiosRegistry.ts`, `General/index.tsx` v3.1.0)**:
+  - Created `Firmware_And_BIOS/` (with `AGENTS.md`) supporting **Legacy BIOS** (IBM PC, Award, Phoenix, AMI, CSM, DOS INT 10h/13h), **Open-Source BIOS/Firmware** (Coreboot, Libreboot, Canoeboot, SeaBIOS, Dasharo, Heads, System76 Open Firmware, LinuxBoot, U-Boot, TianoCore EDK II/OVMF, OpenBIOS, OpenFirmware, Petitboot, Tow-Boot, Slim Bootloader, oreboot), **Modern UEFI**, **Custom BIOS**, and **Other / Unreported BIOS types** via zero-fingerprinting fail-open calibration, verified in `ultra_scientific_test.ts`.
+
+
+
+
 
 
 

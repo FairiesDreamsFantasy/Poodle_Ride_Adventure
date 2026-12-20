@@ -17,6 +17,12 @@ import {
 import { SwitchDegradedGame } from './Switch_Degradation';
 
 export * from './General';
+export * from './Environment';
+export * from './Browsers_And_OS';
+export * from './Firmware_And_BIOS';
+export * from './Homebrew_And_Modded_Consoles';
+export * from './Open_Forks';
+export * from './DRM_Detectors';
 export * from './Switch_Degradation';
 
 /**

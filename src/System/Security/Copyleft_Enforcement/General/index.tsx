@@ -8,6 +8,30 @@
  * Adopted from Opossum Ride Adventure for Poodle Ride Adventure.
  */
 
+import { captureRuntimeSnapshot } from '../Environment';
+import {
+  classifyOpenBrowserAndOS,
+  OpenBrowserAndOSClassification,
+  assessOpenOEMInstall,
+  OpenOEMAssessment,
+} from '../Browsers_And_OS';
+import {
+  assessFirmwareAndBIOS,
+  FirmwareBiosAssessment,
+} from '../Firmware_And_BIOS';
+import {
+  evaluateHomebrewOrModdedConsole,
+  HomebrewEvaluationResult,
+} from '../Homebrew_And_Modded_Consoles';
+import {
+  assessForkCompatibility,
+  ForkCompatibilityAssessment,
+} from '../Open_Forks';
+import {
+  DetectedDRMPlatformType,
+  runAllUnauthorizedDRMDetectors,
+} from '../DRM_Detectors';
+
 export const OFFICIAL_DRM_FREE_URL =
   'https://arcade.fairiesdreamsfantasy.com/Poodle_Ride_Adventure';
 
@@ -29,6 +53,11 @@ export interface CopyleftPlatformCheckResult {
   detectedSignature?: string;
   enforcementMessage?: string;
   canRideCraftedPoodles?: boolean;
+  browserAndOS?: OpenBrowserAndOSClassification;
+  forkAssessment?: ForkCompatibilityAssessment;
+  homebrewInfo?: HomebrewEvaluationResult;
+  oemAssessment?: OpenOEMAssessment;
+  firmwareAssessment?: FirmwareBiosAssessment;
 }
 
 export const COPYLEFT_MESSAGES = {
@@ -237,223 +266,88 @@ export const PIRATED_SWITCH_CARTRIDGE_CONFIG = {
   },
 } as const;
 
+const DRM_PLATFORM_MESSAGE_MAP: Record<DetectedDRMPlatformType, string> = {
+  PHYSICAL_OPTICAL_DISC_DRM: COPYLEFT_MESSAGES.PHYSICAL_OPTICAL_DISC_DRM,
+  DIGITAL_DOWNLOAD_DRM: COPYLEFT_MESSAGES.DIGITAL_DOWNLOAD_DRM,
+  SERVER_SIDE_DRM: COPYLEFT_MESSAGES.SERVER_SIDE_DRM,
+  VHS_TAPE_DRM: COPYLEFT_MESSAGES.VHS_TAPE_DRM,
+  AUDIO_CASSETTE_DRM: COPYLEFT_MESSAGES.AUDIO_CASSETTE_DRM,
+  NINTENDO_SWITCH_DRM_CARTRIDGE: COPYLEFT_MESSAGES.NINTENDO_SWITCH_DRM_CARTRIDGE,
+  CLOSED_PROPRIETARY_DRM_CONSOLE: COPYLEFT_MESSAGES.CLOSED_CONSOLE_DRM,
+};
+
 /**
- * Hard enforcement copyleft verification logic.
- * Detects closed-source DRM console wrappers, infected optical discs, closed digital wrappers,
- * server-side DRM walls, analog VHS/cassette DRM, and Nintendo Switch DRM cartridges.
- * Explicitly permits standard open web browsers and authorized Homebrew devices.
+ * Scientifically calibrated modular copyleft verification pipeline.
+ *
+ * Evaluation order:
+ * 1. Capture zero-fingerprinting runtime snapshot (privacy-browser & Tor/LibreWolf safe).
+ * 2. Classify open browsers, open OSes, and GPL v3 fork distribution channel.
+ * 3. Honor authorized Homebrew devices, open Linux handhelds, and modified gaming
+ *    consoles (Atmosphere, Hekate, Switchroot, Homebrew Channel, Aroma/Tiramisu,
+ *    Luma3DS, HENkaku, GoldHEN, Xbox Dev Mode Homebrew, Steam Deck, RetroArch, etc.)
+ *    PRIOR to closed-wrapper checks so modded hardware is never falsely blocked.
+ * 4. Run two-factor unauthorized DRM detectors (optical disc DRM, DRM-locked binary
+ *    wrappers, server-side cloud license walls, analog VHS/cassette DRM, commercial
+ *    Switch DRM cartridges, and closed proprietary console SDK wrappers).
+ * 5. Fail-open default (`PC_OPEN_BROWSER`) guaranteeing full compatibility for all
+ *    open/privacy browsers, open operating systems, and legitimate GPL v3 forks
+ *    (including DRM-free Electron/Tauri/Capacitor/Cordova desktop & mobile builds).
  */
 export function evaluateCopyleftCompliance(): CopyleftPlatformCheckResult {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+  const snapshot = captureRuntimeSnapshot();
+  if (!snapshot.hasBrowserGlobals) {
     return {
       isCompliant: true,
       platformType: 'PC_OPEN_BROWSER',
     };
   }
 
-  const userAgent = (navigator.userAgent || '').toLowerCase();
-  const win = window as any;
-  const href =
-    window.location && window.location.href
-      ? window.location.href.toLowerCase()
-      : '';
-  const protocol =
-    window.location && window.location.protocol
-      ? window.location.protocol.toLowerCase()
-      : '';
+  const browserAndOS = classifyOpenBrowserAndOS(snapshot);
+  const forkAssessment = assessForkCompatibility(snapshot);
+  const oemAssessment = assessOpenOEMInstall(snapshot);
+  const firmwareAssessment = assessFirmwareAndBIOS(snapshot);
 
-  // 1. Detection of Physical Optical Discs with unauthorized DRM wrappers / sector locks
-  const isOpticalDiscEnvironment =
-    protocol === 'file:' &&
-    (href.includes('/cdrom') ||
-      href.includes('/media/cdrom') ||
-      href.includes('/mnt/cdrom') ||
-      /^[a-z]:[\\/].*(?:cd|dvd|bluray|disc)/i.test(href) ||
-      !!win.__OPTICAL_DISC_SESSION__);
-
-  const hasOpticalDiscDRM =
-    isOpticalDiscEnvironment &&
-    (!!win.__SECURE_DISC__ ||
-      !!win.__SECTOR_VALIDATION__ ||
-      !!win.__DISC_ENCRYPTED__ ||
-      !!win.__DRM_DONGLE_ACTIVE__ ||
-      userAgent.includes('securom') ||
-      userAgent.includes('safedisc') ||
-      userAgent.includes('starforce'));
-
-  if (hasOpticalDiscDRM) {
-    return {
-      isCompliant: false,
-      platformType: 'PHYSICAL_OPTICAL_DISC_DRM',
-      detectedSignature: 'Physical Optical Disc DRM Infection',
-      enforcementMessage: COPYLEFT_MESSAGES.PHYSICAL_OPTICAL_DISC_DRM,
-    };
-  }
-
-  // 2. Detection of unauthorized Downloaded Digital Binary Wrappers (Electron/Tauri/Cordova packaging with DRM)
-  const isClosedBinaryWrapper =
-    !!win.electron ||
-    !!win.__TAURI__ ||
-    !!win.cordova ||
-    !!win.Capacitor ||
-    !!win.__DIGITAL_DOWNLOAD_DRM__ ||
-    userAgent.includes('ms-appx') ||
-    userAgent.includes('packagedapp');
-
-  if (isClosedBinaryWrapper) {
-    return {
-      isCompliant: false,
-      platformType: 'DIGITAL_DOWNLOAD_DRM',
-      detectedSignature: 'Digital Download Unauthorized DRM Wrapper',
-      enforcementMessage: COPYLEFT_MESSAGES.DIGITAL_DOWNLOAD_DRM,
-    };
-  }
-
-  // 3. Server-Side DRM & Remote Cloud License Wall Detection
-  const hasServerSideDRM =
-    !!win.__SERVER_DRM__ ||
-    !!win.__CLOUD_LICENSE_SERVER__ ||
-    !!win.__REMOTE_AUTH_WALL__ ||
-    !!win.__LICENSE_GATE__ ||
-    href.includes('license_check=true') ||
-    href.includes('cloud_drm=active');
-
-  if (hasServerSideDRM) {
-    return {
-      isCompliant: false,
-      platformType: 'SERVER_SIDE_DRM',
-      detectedSignature: 'Unauthorized Server-Side DRM / Remote License Wall',
-      enforcementMessage: COPYLEFT_MESSAGES.SERVER_SIDE_DRM,
-    };
-  }
-
-  // 4. VHS Tape Media DRM Detection (Analog signal scrambling, Macrovision, line-21 burst locks)
-  const isVHSTapeEnvironment =
-    href.includes('/vhs') ||
-    href.includes('/vhs_tape') ||
-    !!win.__VHS_DATA_SESSION__;
-
-  const hasVHSTapeDRM =
-    isVHSTapeEnvironment &&
-    (!!win.__MACROVISION_ACTIVE__ ||
-      !!win.__VHS_TAPE_DRM__ ||
-      !!win.__ANALOG_VIDEO_DRM__ ||
-      !!win.__CGMS_A_DRM__ ||
-      userAgent.includes('macrovision') ||
-      userAgent.includes('vhs_drm'));
-
-  if (hasVHSTapeDRM) {
-    return {
-      isCompliant: false,
-      platformType: 'VHS_TAPE_DRM',
-      detectedSignature: 'VHS Tape Analog Signal DRM Scrambling',
-      enforcementMessage: COPYLEFT_MESSAGES.VHS_TAPE_DRM,
-    };
-  }
-
-  // 5. Audio Cassette Media DRM Detection (FSK tone scramblers, datasette locks, proprietary frequency gates)
-  const isAudioCassetteEnvironment =
-    href.includes('/cassette') ||
-    href.includes('/datasette') ||
-    href.includes('/tape_loader') ||
-    !!win.__CASSETTE_DATA_SESSION__;
-
-  const hasAudioCassetteDRM =
-    isAudioCassetteEnvironment &&
-    (!!win.__CASSETTE_DRM__ ||
-      !!win.__AUDIO_TONE_LOCK__ ||
-      !!win.__DATASSETTE_SCRAMBLER__ ||
-      !!win.__FSK_TONE_GATE__ ||
-      userAgent.includes('datasette_drm') ||
-      userAgent.includes('cassette_scrambler'));
-
-  if (hasAudioCassetteDRM) {
-    return {
-      isCompliant: false,
-      platformType: 'AUDIO_CASSETTE_DRM',
-      detectedSignature: 'Audio Cassette Data Scrambled Tone DRM',
-      enforcementMessage: COPYLEFT_MESSAGES.AUDIO_CASSETTE_DRM,
-    };
-  }
-
-  // 6. Detection of Nintendo Switch Physical Cartridge with DRM
-  const isSwitchCartridgeEnvironment =
-    (userAgent.includes('nintendo switch') ||
-      !!win.Nintendo ||
-      !!win.nx ||
-      !!win.__NINTENDO_CARTRIDGE__) &&
-    (href.includes('/switch_cart') ||
-      href.includes('/gamecard') ||
-      !!win.__SWITCH_CARTRIDGE_DRM__ ||
-      !!win.__NX_CARD_ROM__ ||
-      userAgent.includes('lotcheck'));
-
-  if (isSwitchCartridgeEnvironment) {
-    return {
-      isCompliant: false,
-      platformType: 'NINTENDO_SWITCH_DRM_CARTRIDGE',
-      detectedSignature: 'Nintendo Switch Physical DRM Cartridge',
-      enforcementMessage: COPYLEFT_MESSAGES.NINTENDO_SWITCH_DRM_CARTRIDGE,
-      canRideCraftedPoodles: false,
-    };
-  }
-
-  // 7. Detection of closed Nintendo Switch native app/store wrappers & proprietary SDK shims
-  const isNintendoNativeWrapper =
-    !!win.Nintendo ||
-    !!win.nx ||
-    !!win.webkit?.messageHandlers?.nintendo ||
-    (userAgent.includes('nintendo switch') && !userAgent.includes('mozilla'));
-
-  // 8. Detection of closed Sony PlayStation native store app wrappers & SDK shims
-  const isPlayStationNativeWrapper =
-    !!win.PlayStation ||
-    !!win.psn ||
-    !!win.webkit?.messageHandlers?.playstation ||
-    (userAgent.includes('playstation') && !userAgent.includes('mozilla'));
-
-  // 9. Detection of closed Microsoft Xbox native store app wrappers & UWP DRM containers
-  const isXboxNativeWrapper = !!win.Xbox || !!win.Windows?.Xbox;
-
-  // 10. Verify legitimate open homebrew devices (Linux-based retro handhelds, custom kernels)
-  const isHomebrew =
-    userAgent.includes('homebrew') ||
-    userAgent.includes('retroarch') ||
-    userAgent.includes('miyoo') ||
-    userAgent.includes('anbernic') ||
-    win.__FDF_HOMEBREW_AUTHENTICATED__ === true;
-
-  if (isHomebrew) {
+  // Stage 1: Authorized Homebrew devices, open handhelds & modified gaming consoles
+  const homebrewInfo = evaluateHomebrewOrModdedConsole(snapshot);
+  if (homebrewInfo.isHomebrew) {
     return {
       isCompliant: true,
       platformType: 'HOMEBREW_DEVICE',
+      detectedSignature: homebrewInfo.matchedLabel,
+      browserAndOS,
+      forkAssessment,
+      homebrewInfo,
+      oemAssessment,
+      firmwareAssessment,
     };
   }
 
-  // 11. Hard enforcement trip if closed corporate DRM console wrappers are identified
-  if (
-    isNintendoNativeWrapper ||
-    isPlayStationNativeWrapper ||
-    isXboxNativeWrapper
-  ) {
-    const signature = isNintendoNativeWrapper
-      ? 'Nintendo Native DRM Wrapper'
-      : isPlayStationNativeWrapper
-      ? 'PlayStation Native DRM Wrapper'
-      : 'Xbox Native DRM Container';
-
+  // Stage 2: Calibrated two-factor unauthorized DRM detectors
+  const drmMatch = runAllUnauthorizedDRMDetectors(snapshot);
+  if (drmMatch) {
     return {
       isCompliant: false,
-      platformType: 'CLOSED_PROPRIETARY_DRM_CONSOLE',
-      detectedSignature: signature,
-      enforcementMessage: COPYLEFT_MESSAGES.CLOSED_CONSOLE_DRM,
+      platformType: drmMatch.platformType,
+      detectedSignature: drmMatch.detectedSignature,
+      enforcementMessage: DRM_PLATFORM_MESSAGE_MAP[drmMatch.platformType],
+      canRideCraftedPoodles: drmMatch.canRideCraftedPoodles,
+      browserAndOS,
+      forkAssessment,
+      homebrewInfo,
+      oemAssessment,
+      firmwareAssessment,
     };
   }
 
-  // 12. Permitted: Standard open web browsers on PC (Linux, Windows, macOS, BSD) or open console browsers
+  // Stage 3: Fail-open compliance for all open/privacy browsers, open OEM OSes, all BIOS/UEFI types & legitimate GPL v3 forks
   return {
     isCompliant: true,
     platformType: 'PC_OPEN_BROWSER',
+    browserAndOS,
+    forkAssessment,
+    homebrewInfo,
+    oemAssessment,
+    firmwareAssessment,
   };
 }
 
@@ -463,8 +357,8 @@ export function isPiratedSwitchCartridge(): boolean {
 }
 
 export const CopyleftEnforcementGeneral = {
-  version: '2.0.0',
-  standard: 'GNU GPL v3 Section 6 Anti-Tivoization Hard Enforcement',
+  version: '3.1.0',
+  standard: 'GNU GPL v3 Section 6 Anti-Tivoization, Open-OEM, BIOS/UEFI & Open-Fork Calibrated Enforcement',
   officialFreeUrl: OFFICIAL_DRM_FREE_URL,
   evaluate: evaluateCopyleftCompliance,
   isPiratedSwitchCartridge,
