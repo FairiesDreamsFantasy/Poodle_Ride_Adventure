@@ -1,4 +1,7 @@
 /**
- * Meditation Hall Mezzanine 3-D Animations
+ * Meditation Hall Mezzanine 3-D Architectural Module
  */
-export const MeditationHallsMezzanine3D = { name: 'Meditation Hall Mezzanine 3-D' };
+import { createScientificManor3DModule } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D';
+import { MEDITATION_HALLS_MEZZANINE_3D_SPEC } from '../../MeditationHallsMezzanineRenderer';
+
+export const MeditationHallsMezzanine3D = createScientificManor3DModule(MEDITATION_HALLS_MEZZANINE_3D_SPEC);

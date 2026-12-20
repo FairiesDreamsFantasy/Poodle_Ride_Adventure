@@ -1,4 +1,12 @@
 /**
- * Dining Room Mezzanine Pixelation Animations
+ * DiningRoomMezzaninePixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const DiningRoomMezzaninePixelations = { name: 'Dining Room Mezzanine Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { DiningRoomMezzanine3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(DiningRoomMezzanine3D.spec, 4);
+
+export const DiningRoomMezzaninePixelations = {
+  ...baseModule,
+};

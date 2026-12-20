@@ -1,0 +1,10 @@
+[package]
+name = "fdf_copyleft_core"
+version = "3.4.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Browser-free physical media forensics, OEM/writable disc exemption, and anti-tivoization copyleft engine for Poodle Ride Adventure."
+
+[lib]
+name = "fdf_copyleft_core"
+path = "src/lib.rs"

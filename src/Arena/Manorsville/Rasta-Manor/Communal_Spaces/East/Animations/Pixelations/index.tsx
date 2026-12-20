@@ -1,4 +1,12 @@
 /**
- * East Communal Space Pixelation Animations
+ * EastCommunalSpacePixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const EastCommunalSpacePixelations = { name: 'East Communal Space Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { EastCommunalSpace3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(EastCommunalSpace3D.spec, 4);
+
+export const EastCommunalSpacePixelations = {
+  ...baseModule,
+};

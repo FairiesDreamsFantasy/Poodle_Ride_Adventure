@@ -1,4 +1,12 @@
 /**
- * Southwest Stairway and Ramps Mezzanine Polygon Animations
+ * SouthwestStairwayAndRampsMezzaninePolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const SouthwestStairwayAndRampsMezzaninePolygons = { name: 'Southwest Stairway and Ramps Mezzanine Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { SouthwestStairwayAndRampsMezzanine3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(SouthwestStairwayAndRampsMezzanine3D.spec);
+
+export const SouthwestStairwayAndRampsMezzaninePolygons = {
+  ...baseModule,
+};

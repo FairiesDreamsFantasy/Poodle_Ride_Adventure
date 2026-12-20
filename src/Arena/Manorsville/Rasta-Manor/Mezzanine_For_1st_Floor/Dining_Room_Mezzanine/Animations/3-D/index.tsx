@@ -1,4 +1,7 @@
 /**
- * Dining Room Mezzanine 3-D Animations
+ * Dining Room Mezzanine 3-D Architectural Module
  */
-export const DiningRoomMezzanine3D = { name: 'Dining Room Mezzanine 3-D' };
+import { createScientificManor3DModule } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D';
+import { DINING_ROOM_MEZZANINE_3D_SPEC } from '../../DiningRoomMezzanineRenderer';
+
+export const DiningRoomMezzanine3D = createScientificManor3DModule(DINING_ROOM_MEZZANINE_3D_SPEC);

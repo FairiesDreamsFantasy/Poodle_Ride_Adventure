@@ -178,6 +178,24 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
     }
   };
 
+  const MOVEMENT_RELEASE_CODES = new Set([
+    'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS',
+    'Numpad8', 'Numpad2', 'Numpad7', 'Numpad9', 'Numpad1', 'Numpad3'
+  ]);
+
+  const clearHeldKeysAndStop = () => {
+    keysPressed.current.clear();
+    if (barkIntervalRef.current) {
+      clearInterval(barkIntervalRef.current);
+      barkIntervalRef.current = null;
+    }
+    const state = gameStateRef.current;
+    if (state.speed !== 0 && !state.targetSpeed) {
+      gameStateRef.current = { ...state, speed: 0 };
+      setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+    }
+  };
+
   const handleKeyUp = (e: KeyboardEvent) => {
     const state = gameStateRef.current;
 
@@ -193,14 +211,39 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
     }
 
     keysPressed.current.delete(e.code);
+
+    // Immediately bring poodle to a clean stop when releasing movement keys (zero coasting/hardcoded lag)
+    if (MOVEMENT_RELEASE_CODES.has(e.code) && !state.targetSpeed) {
+      let anyMoveKeyHeld = false;
+      for (const code of MOVEMENT_RELEASE_CODES) {
+        if (keysPressed.current.has(code)) {
+          anyMoveKeyHeld = true;
+          break;
+        }
+      }
+      if (!anyMoveKeyHeld && state.speed !== 0) {
+        gameStateRef.current = { ...state, speed: 0 };
+        setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+      }
+    }
+  };
+
+  const handleVisibilityChange = () => {
+    if (document.hidden) {
+      clearHeldKeysAndStop();
+    }
   };
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('blur', clearHeldKeysAndStop);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   return () => {
     window.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('keyup', handleKeyUp);
+    window.removeEventListener('blur', clearHeldKeysAndStop);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     if (barkIntervalRef.current) {
       clearInterval(barkIntervalRef.current);
       barkIntervalRef.current = null;
