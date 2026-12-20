@@ -113,20 +113,27 @@ export function runStandardMovementFrame(ctx: MovementLoopContext): void {
 
   const results = handleMovementInput(inputCtx, lastReactUpdateTime.current);
 
-  // If no move command was issued and we were previously moving, reset speed & gallop momentum
-  const now = Date.now();
-  const activeCooldown = getCalibratedMovementCooldownMs(
-    state.ridingAnimal,
-    state.movementMode,
-    state.targetSpeed,
-    MOVE_COOLDOWN
-  );
+  // If no movement key is held and no cruise targetSpeed is active, stop immediately without 450ms delay
+  const isAnyMoveKeyHeld =
+    keysPressed.current.has('ArrowUp') ||
+    keysPressed.current.has('ArrowDown') ||
+    (state.keyboardLayout === 'Arden Denis' && (keysPressed.current.has('KeyW') || keysPressed.current.has('KeyS'))) ||
+    keysPressed.current.has('Numpad8') ||
+    keysPressed.current.has('Numpad2') ||
+    keysPressed.current.has('Numpad7') ||
+    keysPressed.current.has('Numpad9') ||
+    keysPressed.current.has('Numpad1') ||
+    keysPressed.current.has('Numpad3');
+
   if (
     results.lastMoveTime === undefined &&
-    (state.speed !== 0 || (state.consecutiveGallopStrides ?? 0) > 0) &&
-    now - lastMoveTime.current > activeCooldown + 50
+    !isAnyMoveKeyHeld &&
+    !state.targetSpeed &&
+    (state.speed !== 0 || (state.consecutiveGallopStrides ?? 0) > 0)
   ) {
-    setGameState(prev => ({ ...prev, speed: 0, ...resetGallopRunUpState() }));
+    const resetRunUp = resetGallopRunUpState();
+    gameStateRef.current = { ...state, speed: 0, ...resetRunUp };
+    setGameState(prev => ({ ...prev, speed: 0, ...resetRunUp }));
   }
 
   if (results.lastMoveTime !== undefined) lastMoveTime.current = results.lastMoveTime;
@@ -392,9 +399,9 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
   const nextAreaMetrics = formulateAreaMetrics(collision.nextArea);
   const nextDims = { width: nextAreaMetrics.width, height: nextAreaMetrics.height };
   if (collision.nextArea === 'Garden') {
-    if (currentDir === 'North' && collision.nextY > Math.floor(nextDims.height * 0.8)) {
+    if (currentDir === 'South' && collision.nextY < Math.floor(nextDims.height * 0.2)) {
       if (announcementUpdates.hasAnnouncedWindChimes) {
-        speak('The wind chimes from the garden are hanging here, tinkling softly in the breeze.', 'EN_US');
+        speak('The wind chimes from the south of the garden are hanging here, tinkling softly in the breeze.', 'EN_US');
       }
     }
   } else if (collision.nextArea === 'Foyer') {
@@ -464,6 +471,9 @@ export function runPlayAreaMovementTick(time: number, ctx: MovementLoopContext):
   lastFrameTime.current = time;
 
   if (state.isInventoryOpen || state.isPaused) {
+    if (ctx.keysPressed.current.size > 0) {
+      ctx.keysPressed.current.clear();
+    }
     return;
   }
 

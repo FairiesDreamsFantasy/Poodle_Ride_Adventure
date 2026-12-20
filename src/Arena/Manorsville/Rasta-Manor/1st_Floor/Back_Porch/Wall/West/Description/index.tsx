@@ -1,9 +1,10 @@
 export const WestWallDescription = {
-  text: 'The West wall supports a grand stone fireplace with wood storage compartments.',
-  ceilingDetails: 'Connected to the outer edge of the overhanging wooden awning.',
+  text: 'The West wing of the Back Porch features wooden benches, a picnic table, side tables, and tall white columns lining the white ceramic-tiled veranda.',
+  ceilingDetails: 'Sheltered by the 11-degree white solar overhang with 15 solar panels and 20 skylights.',
   information: {
-    fireplaceStatus: 'Warm Ash',
-    woodStock: 'Plenty',
+    seating: 'Wooden benches, picnic table, and side tables',
+    railingMaterial: 'Brass',
+    floorMaterial: 'White Ceramic Tile',
   },
 };
 

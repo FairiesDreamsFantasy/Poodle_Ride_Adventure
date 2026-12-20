@@ -1,4 +1,5 @@
 import express from "express";
+import { resolveDownloadArchiveFilename } from "./src/System/Registry/Landing_Page/Offline_Downloads/DownloadCatalogRegistry";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import fs from "fs";
@@ -436,20 +437,8 @@ async function startServer() {
   // API Route to STREAM the pre-compiled PRODUCTION build ZIP
   apiRouter.get("/download-production", (req, res) => {
     const folderName = "Poodle_Ride_Adventure";
-    let filename = `${folderName}_Production.zip`;
-
-    const platform = (req.query.platform as string || '').toLowerCase();
-    if (platform === 'windows') {
-      filename = `${folderName}_Windows_Desktop.zip`;
-    } else if (platform === 'mac' || platform === 'macos') {
-      filename = `${folderName}_macOS_Desktop.zip`;
-    } else if (platform === 'linux') {
-      filename = `${folderName}_Linux_Desktop.zip`;
-    } else if (platform === 'freedos' || platform === 'dos') {
-      filename = `${folderName}_FreeDOS_Edition.zip`;
-    } else if (platform === 'web') {
-      filename = `${folderName}_Web_Server.zip`;
-    }
+    const platform = (req.query.platform as string) || "";
+    const filename = resolveDownloadArchiveFilename(folderName, platform);
 
     if (fs.existsSync(zipPath)) {
       res.set({

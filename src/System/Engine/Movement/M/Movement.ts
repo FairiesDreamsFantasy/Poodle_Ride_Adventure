@@ -136,8 +136,8 @@ export const calculateMovement = (
     if (newSpeed < targetSpeed) newSpeed = Math.min(targetSpeed, newSpeed + accel * dt);
     else if (newSpeed > targetSpeed) newSpeed = Math.max(targetSpeed, newSpeed - accel * dt);
   } else {
-    if (newSpeed > 0) newSpeed = Math.max(0, newSpeed - 100 * dt);
-    else if (newSpeed < 0) newSpeed = Math.min(0, newSpeed + 100 * dt);
+    // Immediate clean stop upon releasing movement keys (eliminates hardcoded 6-second coasting slide)
+    newSpeed = 0;
   }
   newSpeed = Math.max(-maxSpeed / 2, Math.min(maxSpeed, newSpeed));
 

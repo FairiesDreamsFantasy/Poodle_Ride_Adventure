@@ -45,4 +45,4 @@ export * from '../../Plugins';
 export * from '../../Registry/Plugins';
 export * from '../Game_Boot';
 export * from '../../Integrity';
-
+export * from '../../Security';

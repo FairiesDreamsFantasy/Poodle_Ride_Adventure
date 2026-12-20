@@ -1,4 +1,12 @@
 /**
- * East Communal Space Mezzanine Polygon Animations
+ * EastCommunalSpaceMezzaninePolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const EastCommunalSpaceMezzaninePolygons = { name: 'East Communal Space Mezzanine Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { EastCommunalSpaceMezzanine3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(EastCommunalSpaceMezzanine3D.spec);
+
+export const EastCommunalSpaceMezzaninePolygons = {
+  ...baseModule,
+};

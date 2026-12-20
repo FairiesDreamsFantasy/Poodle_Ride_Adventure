@@ -1,4 +1,12 @@
 /**
- * The Grand Playground Pixelation Animations
+ * TheGrandPlaygroundPixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const TheGrandPlaygroundPixelations = { name: 'The Grand Playground Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { TheGrandPlayground3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(TheGrandPlayground3D.spec, 4);
+
+export const TheGrandPlaygroundPixelations = {
+  ...baseModule,
+};

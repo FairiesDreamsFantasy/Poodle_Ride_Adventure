@@ -1,4 +1,12 @@
 /**
- * Narrow Dressage Gym 2-D Animations
+ * NarrowDressageGym2D — Scientific 2-D Architectural Blueprint Module
+ * Fortified via Category/Arena/Architecture_3D/Architectural2DEngine.
  */
-export const NarrowDressageGym2D = { name: 'Narrow Dressage Gym 2-D' };
+import { createScientificManor2DModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/Architectural2DEngine";
+import { NarrowDressageGym3D } from "../3-D/index";
+
+const baseModule = createScientificManor2DModule(NarrowDressageGym3D.spec);
+
+export const NarrowDressageGym2D = {
+  ...baseModule,
+};

@@ -137,79 +137,26 @@ export const handleTransitions = (
 
   if (area === 'MiniFrontPorch' && isNorthward(direction) && nextY >= currentDims.height) {
      if (nextX >= 95 && nextX <= 105) {
+        const frontPorchMetrics = formulateAreaMetrics('FrontPorch');
         msg = "TARDIS EFFECT: The miniature porch expands instantly! You are now on the grand Front Porch.";
         nextArea = 'FrontPorch';
         nextY_out = 50; 
-        nextX_out = 4000; // Center of full porch
+        nextX_out = Math.floor(frontPorchMetrics.width / 2);
         isBlocked = false;
         return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
      }
   }
 
-  // Jumping back out to Mini Sidewalk
-  if (area === 'FrontPorch' && isNorthward(direction) && nextY >= currentDims.height) {
-      msg = "TARDIS EFFECT: The manor shrinks into the distance. You are on the sidewalk.";
-      nextArea = 'Sidewalk';
-      nextY_out = 10;
-      nextX_out = 4000;
-      isBlocked = false;
-      return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
-  }
-
-  // --- REGULAR TRANSITIONS ---
-  if (area === 'Sidewalk' && isSouthward(direction) && nextY <= 1) {
-    if (nextDoorwayStep === 8) {
-      msg = "You are back on the porch.";
-      nextArea = 'FrontPorch';
-      nextY_out = formulateAreaMetrics('FrontPorch').height - 10;
-      const relX = Math.max(0, Math.min(1, nextX / currentDims.width));
-      nextX_out = Math.floor(relX * formulateAreaMetrics('FrontPorch').width);
-      nextDoorwayStep = 0;
-      isBlocked = false;
-    } else {
-      shouldBark = true;
-      barkMsg = "The Poodle Barks Elegantly";
-      nextDoorwayStep = nextDoorwayStep + 1;
-      nextY_out = 1;
-      isBlocked = false;
-      return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending };
-    }
-  }
-
-  // Street Transition
-  if (area === 'Sidewalk' && isNorthward(direction) && nextY >= currentDims.height) {
-    msg = "You are now on the Streets of Manorsville. Ahead of you is the Adventure House.";
+  // FrontPorch, BackPorch, Sidewalk, and Street transitions are canonically routed
+  // via SpatialPortalGraph inside handleRastaManorTransitions above.
+  // Return transition from AdventureHouseFoyer back South onto Manorsville Street:
+  if (area === 'AdventureHouseFoyer' && isSouthward(direction) && nextY <= 1) {
+    const streetMetrics = formulateAreaMetrics('Street');
+    msg = "You step back out onto the car-free Manorsville street.";
     nextArea = 'Street';
-    nextY_out = 10;
+    nextY_out = streetMetrics.height - 10;
     const relX = Math.max(0, Math.min(1, nextX / currentDims.width));
-    nextX_out = Math.floor(relX * formulateAreaMetrics('Street').width);
-    isBlocked = false;
-  } else if (area === 'Street' && direction === 'South' && nextY <= 1) {
-    msg = "You are back on the sidewalk.";
-    nextArea = 'Sidewalk';
-    nextY_out = formulateAreaMetrics('Sidewalk').height - 10;
-    const relX = Math.max(0, Math.min(1, nextX / currentDims.width));
-    nextX_out = Math.floor(relX * formulateAreaMetrics('Sidewalk').width);
-    isBlocked = false;
-  }
-
-  // Widen door threshold for Street to Adventure House
-  const isAtStreetNorthDoor = nextX >= doorMin - 100 && nextX <= doorMax + 100 && nextY >= currentDims.height;
-
-  // Street to Adventure House
-  if (area === 'Street' && isNorthward(direction) && isAtStreetNorthDoor) {
-    msg = "You enter the Adventure House foyer.";
-    nextArea = 'AdventureHouseFoyer';
-    nextY_out = 10;
-    const relX = Math.max(0, Math.min(1, nextX / currentDims.width));
-    nextX_out = Math.floor(relX * formulateAreaMetrics('AdventureHouseFoyer').width);
-    isBlocked = false;
-  } else if (area === 'AdventureHouseFoyer' && direction === 'South' && nextY <= 1) {
-    msg = "You are back on the street.";
-    nextArea = 'Street';
-    nextY_out = formulateAreaMetrics('Street').height - 10;
-    const relX = Math.max(0, Math.min(1, nextX / currentDims.width));
-    nextX_out = Math.floor(relX * formulateAreaMetrics('Street').width);
+    nextX_out = Math.floor(relX * streetMetrics.width);
     isBlocked = false;
   }
 

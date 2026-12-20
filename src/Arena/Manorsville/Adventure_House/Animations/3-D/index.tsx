@@ -1,4 +1,9 @@
 /**
- * 3-D Animations
+ * Adventure House 3-D Architectural Module
  */
-export const ThreeDAnimations = { name: '3-D Animations' };
+import { createScientificManor3DModule } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D';
+import { ADVENTURE_HOUSE_3D_SPECS } from '../../AdventureHouseRenderer';
+
+export const ThreeDAnimations = createScientificManor3DModule(
+  ADVENTURE_HOUSE_3D_SPECS.AdventureHouseFoyer
+);

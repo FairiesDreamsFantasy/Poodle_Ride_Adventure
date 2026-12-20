@@ -330,41 +330,28 @@ export const handleArdenDenisMovement = (ctx: InputContext): InputHandlerResult 
   const isJoystickDownLeft = keysPressed.has('Numpad1');
   const isJoystickDownRight = keysPressed.has('Numpad3');
 
-  const isUp = keysPressed.has('KeyW') || keysPressed.has('ArrowUp') || isJoystickUp;
-  const isDown = keysPressed.has('KeyS') || keysPressed.has('ArrowDown') || isJoystickDown;
+  const isUp = keysPressed.has('KeyW') || keysPressed.has('ArrowUp');
+  const isDown = keysPressed.has('KeyS') || keysPressed.has('ArrowDown');
   const isLeft = keysPressed.has('KeyA') || keysPressed.has('ArrowLeft');
   const isRight = keysPressed.has('KeyD') || keysPressed.has('ArrowRight');
 
-  if (isJoystickUp) {
+  if (isJoystickUp || isUp) {
     moveForward();
     results.lastMoveTime = time;
-  }
-  if (isJoystickDown) {
+  } else if (isJoystickDown || isDown) {
     moveReverse();
     results.lastMoveTime = time;
-  }
-  if (isJoystickUpLeft) {
+  } else if (isJoystickUpLeft) {
     moveForward(false, undefined, (gameState.rotation - 45 + 360) % 360);
     results.lastMoveTime = time;
-  }
-  if (isJoystickUpRight) {
+  } else if (isJoystickUpRight) {
     moveForward(false, undefined, (gameState.rotation + 45) % 360);
     results.lastMoveTime = time;
-  }
-  if (isJoystickDownLeft) {
+  } else if (isJoystickDownLeft) {
     moveForward(false, undefined, (gameState.rotation - 135 + 360) % 360, true);
     results.lastMoveTime = time;
-  }
-  if (isJoystickDownRight) {
+  } else if (isJoystickDownRight) {
     moveForward(false, undefined, (gameState.rotation + 135) % 360, true);
-    results.lastMoveTime = time;
-  }
-
-  if (isUp) {
-    moveForward();
-    results.lastMoveTime = time;
-  } else if (isDown) {
-    moveReverse();
     results.lastMoveTime = time;
   } else if (gameState.targetSpeed > 0) {
     moveForward();

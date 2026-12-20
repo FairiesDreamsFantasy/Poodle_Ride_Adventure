@@ -1,4 +1,12 @@
 /**
- * Garden Pixelations
+ * GardenPixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const GardenPixelations = { name: 'Garden Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { Garden3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(Garden3D.spec, 4);
+
+export const GardenPixelations = {
+  ...baseModule,
+};

@@ -62,7 +62,8 @@ function mapMaterialToSurfaceId(material?: string, areaId?: string): string {
   if (mat === 'limestone') return 'limestone';
   if (mat === 'granite') return 'granite';
   if (mat === 'stone') return 'stone';
-  if (mat === 'cobblestone' || mat === 'brick') return 'cobblestone';
+  if (mat === 'brick') return 'brick';
+  if (mat === 'cobblestone') return 'cobblestone';
   if (mat === 'asphalt') return 'asphalt';
   if (mat === 'concrete') return 'concrete';
   if (mat === 'metal_grate') return 'metal_grate';

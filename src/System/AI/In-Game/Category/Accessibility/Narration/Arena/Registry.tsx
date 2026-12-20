@@ -2,21 +2,14 @@
  * System/AI/In-Game/Category/Accessibility/Narration/Arena/Registry.tsx
  *
  * Modular Registry for Area/Arena Double-Tap Descriptions (a-a / u-u).
- * Replaces monolithic hardcoded if/else chains and cleanly excludes AdventurePath.
+ * Strictly describes each area's architecture, flooring, exits, and landmarks.
+ * NEVER announces live position, X/Y coordinates, current lane, remaining distance,
+ * or facing direction — position telemetry belongs exclusively to a-a-a / u-u-u.
  */
 
 import type { GameState } from '@/src/System/Engine/Core/Types/GameState';
 import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
 import { SmartArenaSectorGeometryEngine } from '@/src/System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine';
-import {
-  getRuggedPlayFieldDescription,
-  getSimulatedGardenAreaDescription,
-  getMeditationHallDescription,
-  getLibraryDescription,
-  getPlaygroundDescription,
-  getArcadeDescription,
-  getGymDescription,
-} from '../Rooms';
 import {
   getManorsvilleSidewalkInfoDescription,
   getManorsvilleStreetInfoDescription,
@@ -26,9 +19,6 @@ import {
   LANE_WIDTH_FEET,
   PATH_LANE_COUNT,
   TOTAL_PATH_WIDTH_FEET,
-  clampLaneIndex,
-  laneToLabel,
-  laneToNumber,
 } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 import { getWorld1BlueprintByArea } from '@/src/World/1/Progression';
@@ -44,47 +34,45 @@ export type ArenaDescriptionBuilder = (ctx: ArenaDescriptionContext) => string;
 const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
   Foyer: ({ state, width, height }) => {
     if (state.level === 'Sky') {
-      return `You are in the elevated Sky Foyer (${width}x${height} feet, 25 feet above the Floor Foyer). A 90-foot perimeter walkway with glass barriers and brass rails overlooks the checked floor below, with the 19.5-foot Sky Ramp at the Northwest corner (Y1340-1400).`;
+      return `You are in the elevated Sky Foyer (${width} by ${height} feet, 25 feet above the Floor Foyer). A 90-foot perimeter walkway with glass barriers and brass rails overlooks the pink-and-white checkered floor below, with the 19.5-foot Sky Ramp at the Northwest corner and relocated artwork along the North and East walls.`;
     }
     if (state.level === 'Cellar') {
-      return `You are inside the Cellar Ramp Tarcist corridor beneath the Foyer (19.5 feet wide, deepened 50-foot North-South warp zone Y1930-1980). Ascend South through Y1930-1980 to return to the Floor Foyer landing, or step North into Cellar B1.`;
+      return `You are inside the Cellar Ramp Tarcist corridor beneath the Foyer (19.5 feet wide). Ascend South to return to the Floor Foyer landing, or continue North down into Cellar B1.`;
     }
-    return `You are in the massive ${width}x${height} Floor Foyer with 45-foot ceilings and a pink and white checked ceramic floor. To the North are the high blue doors to the street; to the South is the green and gold striped archway to the Rugged Play Field; and along the West wall stand the Sky Ramp (NW Y1920-1980) and the Cellar Ramp entrance (Y1320, deepened 50-foot Tarcist Y1340-1390) with a 20-foot by 20-foot square mirror mounted on its exterior blue and black triangular wall (X20, Y1340-1360).`;
+    return `You are in the massive ${width} by ${height} foot Floor Foyer with 45-foot ceilings and a pink-and-white checkered ceramic tile floor. To the North stand the high blue double doors to the Front Porch; to the South is the green-and-gold striped archway to the Rugged Play Field; and along the West wall stand the brass-railed Sky Ramp, a massive mirror, and the indigo Cellar Ramp entrance adorned with a 20-foot square mirror on its blue-and-black triangular exterior wall.`;
   },
-  RuggedPlayField: ({ state }) =>
-    getRuggedPlayFieldDescription(state.gridX, state.gridY, state.direction),
-  SimulatedGardenArea: ({ state }) =>
-    getSimulatedGardenAreaDescription(state.gridX, state.gridY, state.direction),
-  MeditationHall: ({ state }) =>
-    getMeditationHallDescription(state.gridX, state.gridY, state.direction),
-  TheGrandPlayground: ({ state }) =>
-    getPlaygroundDescription(state.gridX, state.gridY, state.direction, state.level),
+  RuggedPlayField: ({ width, height }) =>
+    `You are in the ${width} by ${height} foot Rugged Play Field with ceramic tile flooring and a large circular center rug. To the North is the green-and-gold striped archway returning to the Floor Foyer, to the South is the pink-and-white horizontal striped archway to the Simulated Garden Area, and archways to the East and West open into the Grand Arcades.`,
+  SimulatedGardenArea: ({ width, height }) =>
+    `You are in the ${width} by ${height} foot Simulated Garden Area with ceramic tile flooring and a plush circular center carpet. The West wall displays garden scene paintings, the East wall features 100 circular brass-trimmed windows overlooking the dining wing, the North wall opens through a pink-and-white striped archway to the Rugged Play Field, and the South wall holds the 20-foot sliding door with Japanese and Ethiopian window panels leading to the Meditation Hall.`,
+  MeditationHall: ({ width, height }) =>
+    `You are in the serene ${width} by ${height} foot hardwood Meditation Hall. To the North is the Tarsis sliding door returning to the Simulated Garden Area, to the South stand magnificent rainbow glass doors opening to the Back Porch and Garden of Peace, to the West lies the archway to the Meditation Hall Library, and to the East lies the Kitchen wing.`,
+  AnimalRideMeditationRoom: ({ width, height }) =>
+    `You are in the tranquil ${width} by ${height} foot Animal Ride Meditation Room with ceramic tile flooring centered by a soft hot-pink elliptical meditation rug.`,
+  TheGrandPlayground: ({ state, width, height }) =>
+    state.level === 'Sky'
+      ? `You are on the elevated Sky Playground Perimeter walkway (${width} by ${height} feet) overlooking the Grand Indoor Playground below, bordered by glass barriers and brass railings.`
+      : `You are in the ${width} by ${height} foot Grand Indoor Playground with ceramic tile flooring covered by a vast forest-green floral rug. Archways connect East to the Floor Foyer, South to the West Grand Arcade, and West through glass sliding doors to the Communal Store, while a long ramp ascends North to the mezzanine perimeter.`,
   Garden: ({ width, height }) =>
-    `You are in the ${width}x${height} Garden of Peace. To the North are the rainbow glass doors leading back into the Meditation Hall. To the South is a 40-foot barrier overlooking railway tracks.`,
+    `You are in the ${width} by ${height} foot Garden of Peace. To the North stand the rainbow glass doors of the Meditation Hall and the brass-railed Back Porch. To the South stands a 40-foot safety barrier lined with soft wind chimes overlooking distant railway tracks.`,
   FrontPorch: ({ width, height }) =>
-    `You are on the massive ${width}x${height} foot Front Porch. The floor is pink and white checked ceramic. To the South is the house, and to the North is the red brick sidewalk.`,
+    `You are on the massive ${width} by ${height} foot Front Porch of Rasta-Manor. The floor is pink-and-white checkered ceramic tile beneath a solid overhang featuring three circular LED lamps and 75 skylights. To the South stands the manor facade with high blue double doors into the Floor Foyer, and to the North lies the red brick sidewalk of Manorsville.`,
   BackPorch: ({ width, height }) =>
-    `You are on the massive ${width}x${height} foot Back Porch. The floor is white. To the North is the house, and to the South is the garden.`,
+    `You are on the massive ${width} by ${height} foot Back Porch of Rasta-Manor. The floor is white ceramic tile beneath an 11-degree slanted white overhang equipped with 15 solar panels, 20 skylights, 10 lamps, and 200 tall white columns, bordered by 4-foot brass railings with a centered 20-foot opening to the Garden of Peace. Wooden benches, a picnic table, side tables, and three vending machines line the veranda, with the connecting door and serving cutout window to the North.`,
   Sidewalk: ({ height }) => getManorsvilleSidewalkInfoDescription(height),
   Street: () => getManorsvilleStreetInfoDescription(),
-  Soca_Path: ({ state, height }) => {
-    const lane = clampLaneIndex(state.currentLane ?? 0);
-    return `You are on the Soca Path, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane, ${TOTAL_PATH_WIDTH_FEET} feet wide) snaking hill course leading to Allison's Manor. Total length is ${height} feet. Currently in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}).`;
-  },
-  Do_You_Remember_This: ({ state }) => {
-    const lane = clampLaneIndex(state.currentLane ?? 0);
-    const s = state.pathDistanceFeet ?? 0;
+  Soca_Path: ({ height }) =>
+    `You are on the Soca Path, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane, ${TOTAL_PATH_WIDTH_FEET} feet wide) snaking dirt hill course running ${height} feet toward Allison's Manor.`,
+  Do_You_Remember_This: () => {
     const total =
       CourseGraphEngine.getTrackLengthFeet('Do_You_Remember_This') ??
       PlaceResolverGeneralEngine.getDimensions('Do_You_Remember_This').height;
-    const remaining = Math.max(0, Math.round(total - s));
-    const pose = CourseGraphEngine.evaluatePointAtArcLength('Do_You_Remember_This', s, lane);
-    return `You are on the Do You Remember This arena course, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane, ${TOTAL_PATH_WIDTH_FEET} feet wide) track running ${total} feet through 8 cardinal bearings. Currently at ${Math.round(s)} feet in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}), heading ${pose.direction} (${Math.round(pose.bearingDeg)} degrees), with ${remaining} feet remaining to the Goal Gate.`;
+    return `You are on the Do You Remember This arena course (World 1, Level 1), a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane, ${TOTAL_PATH_WIDTH_FEET} feet wide) paved track running ${total} feet through eight cardinal bearings toward the Goal Gate.`;
   },
   SelectorHouse: ({ width, height }) =>
-    `You are inside the ${width}x${height} Selector House with green and black glass tiles and white grid lines. Gates line the perimeter: East Gate leads to World 1 Level 1 Arena, North Gate leads to Main Game, West Gate 1 leads back to Rasta-Manor, West Gate 2 enters World 1 Level 1 AI-Generated Arena, and the South Oak Door is locked behind you.`,
+    `You are inside the ${width} by ${height} foot Selector House paved with green-and-black ceramic glass tiles and white grid lines. Gates line the perimeter: East Gate leads to World 1 Level 1 Arena, North Gate leads to Main Game, West Gate 1 leads back to Rasta-Manor, West Gate 2 enters the AI-Generated World 1 Arena, and the South Oak Door is locked behind you.`,
   Selector_House: ({ width, height }) =>
-    `You are inside the ${width}x${height} Selector House with green and black glass tiles. East Gate leads to World 1 Level 1 Arena, North Gate leads to Main Game, West Gate 1 leads to Rasta-Manor, and West Gate 2 enters World 1 Level 1 AI-Generated Arena.`,
+    `You are inside the ${width} by ${height} foot Selector House paved with green-and-black ceramic glass tiles. East Gate leads to World 1 Level 1 Arena, North Gate leads to Main Game, West Gate 1 leads back to Rasta-Manor, and West Gate 2 enters the AI-Generated World 1 Arena.`,
   AIGeneratedLevel: ({ state, width, height }) => {
     const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(state.area);
     const activeArena = geom?.arena || SmartArenaRamDisk.getActiveArena();
@@ -99,92 +87,126 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
     const scenery = sector?.visuals?.scenery?.length
       ? ` Scenery: ${sector.visuals.scenery.slice(0, 4).join(', ')}.`
       : '';
-    return `You are in World 1, Level 1 AI-Generated Arena "${arenaName}" (${sectorLabel}, ${width} by ${height} feet, ${mode} mode, ${surface} surface). Solid South perimeter wall with no South exit, facing ${state.direction}.${portalsDesc}${scenery}`;
+    return `You are in World 1, Level 1 AI-Generated Arena "${arenaName}" (${sectorLabel}, ${width} by ${height} feet, ${mode} mode, ${surface} surface) with a solid enclosed South perimeter wall.${portalsDesc}${scenery}`;
   },
   AllisonsPorch: () =>
-    `You are on the grand white porch of Allison's Manor. The entrance to the foyer is to the North.`,
+    `You are on the grand white porch of Allison's Manor. The grand entrance doors to Allison's Foyer stand to the North, and the ornate red brass-and-steel manor gate stands to the South.`,
   AllisonsFoyer: ({ width, height }) =>
-    `You are in the grand ${width}x${height} foyer of Allison's Manor. The floor is polished marble and the ceilings are 35 feet high. To the West is Allison's Store and the Northwest Corner Ramps. To the East is the Southeast Warp Room and the Restaurant Communal Dining Facility.`,
+    `You are in the grand ${width} by ${height} foot foyer of Allison's Manor with polished marble flooring and 35-foot ceilings. To the West lie Allison's Store and the Northwest Corner Ramps; to the East lie the Southeast Warp Room and the Restaurant-Communal Dining Facility.`,
   Allisons2ndFloor: ({ width, height }) =>
-    `You are on the 2nd Floor gallery of Allison's Manor (${width}x${height} feet), featuring polished oak railings and grand overlooks.`,
+    `You are on the 2nd Floor gallery of Allison's Manor (${width} by ${height} feet), featuring polished oak railings, grand overlooks, the Tea Room tables, and the Statue of the Boy and Dog.`,
   Allisons3rdFloor: ({ width, height }) =>
-    `You are on the 3rd Floor loft of Allison's Manor (${width}x${height} feet), with vaulted ceilings and peaceful skylight corridors.`,
+    `You are on the 3rd Floor loft of Allison's Manor (${width} by ${height} feet), featuring vaulted ceilings, skylight corridors, and a pull-down wall lever along the West room.`,
   AllisonsRooftop: ({ width, height }) =>
-    `You are on Allison's Rooftop terrace (${width}x${height} feet), open to the Manorsville sky with panoramic perimeter railings.`,
+    `You are on Allison's Rooftop terrace (${width} by ${height} feet), open to the Manorsville sky with panoramic perimeter railings.`,
   WesternWarpRoom: () =>
-    `You are in the Western Specific Warp Station. A barn-themed room with a pink rocking pony and mural walls. To the East is a warp picture of Pablo's Pony Field with a barn frame and a mirror nearby.`,
+    `You are in the Western Specific Warp Station, a barn-themed room with hardwood flooring, a circular cowhide rug, a pink rocking pony, and western mural walls. To the East sits Pablo's Pony Field warp picture with a decorative barn-door frame and mirror.`,
   AllisonsStore: ({ width, height }) =>
-    `You are in Allison's Store, a busy ${width}x${height} retail space. Cash registers chime and staff are busy helping customers. A large glass door leads back to the Foyer.`,
+    `You are in Allison's Store, a lively ${width} by ${height} foot retail space where cash registers chime and staff assist shoppers. A large glass door leads back to Allison's Foyer.`,
   AllisonsMountainsWarpRoom: () =>
-    `You are in the Mountains Specific Warp Room. The walls are decorated with mountain murals. A picture of a Mountain Pass with a rock frame sits on the North wall near a small table and a separator.`,
+    `You are in the Mountains Specific Warp Room with stone flooring and alpine mural walls. The Mountain Pass warp picture in a rock-decorated frame sits on the North wall beside a wooden table and separator.`,
   AllisonsRestaurant: () =>
-    `You are in the Restaurant-Communal Dining Facility. A large space with tables and a busy kitchen where Rastafarian cooks are preparing food.`,
+    `You are in the Restaurant-Communal Dining Facility, a welcoming dining hall with communal tables and an open kitchen where Rastafarian cooks prepare fresh meals.`,
+  AllisonsRestaurantOutdoor: () =>
+    `You are on the Outdoor Restaurant Patio of Allison's Manor, shaded by wooden trellises overlooking the estate grounds.`,
+  AllisonsDecisionZone: () =>
+    `You are in Allison's Decision Zone, a quiet pavilion bordered by white picket fences and greenery, with a honeycomb gate leading North to Allison's Manor Porch.`,
   AdventureHouseFoyer: ({ width, height }) =>
-    `You are in the Adventure House Foyer, ${width} feet wide, 15 feet high, and ${height} feet deep. It has checked black and red flooring, white walls, and circular lights of many colors: pink, green, blue, gold, red, yellow, orange, purple, and indigo. There is a statue of a yellow kangaroo reading a book 5 feet from the hallway door, and a large rocking goat with pink horns and hooves 9 feet from the front door.`,
+    `You are in the Adventure House Foyer, ${width} feet wide, 15 feet high, and ${height} feet deep. It has checked black-and-red ceramic flooring, white walls, and circular lights of pink, green, blue, gold, red, yellow, orange, purple, and indigo. A statue of a yellow kangaroo reading a book stands near the hallway door, and a large rocking goat with pink horns and hooves stands near the front door.`,
   AdventureHouseHallway: ({ width, height }) =>
-    `You are in a ${width} foot wide, ${height} foot long hallway. The door ahead is brown, just like the front door.`,
+    `You are in the ${width}-foot wide, ${height}-foot long Adventure House Hallway with polished wood floors leading between the Foyer and the brown Tea Room door.`,
   AdventureHouseTeaRoom: ({ width, height }) =>
-    `You are in a ${width} by ${height} foot tea room with 4 tables. A couple is having tea, and a baby rocks on a red and white rocking horse. The walls are light green and the floor is white ceramic.`,
+    `You are in the ${width} by ${height} foot Adventure House Tea Room with four tables, light-green walls, and white ceramic tile flooring. A couple enjoys tea while a baby rocks on a red-and-white rocking horse.`,
   AdventureHouseNarrowHallway: () =>
-    `You are in a narrow hallway with green carpet and dimmed lighting. The walls are a soft cream color.`,
+    `You are in the Adventure House Narrow Hallway with plush green carpet, soft cream walls, and gentle dimmed lighting.`,
   AdventureHouseMusicRoom: () =>
-    `You are in a small music room with a piano at its center. A pianist is playing public domain music. The walls are dark blue and the floor is polished wood.`,
+    `You are in the Adventure House Music Room with dark blue walls, polished wood flooring, and a central piano where a pianist plays public domain classical music.`,
   AdventureHouseBridgeHallway: () =>
-    `You are on a bridge hallway over a town, with 12-foot high safety barriers. You can hear the sounds of the town below through the open windows.`,
+    `You are on the Adventure House Bridge Hallway spanning high above a lively town with 12-foot safety barriers and open windows.`,
   AdventureHouseTrenchHallway: () =>
-    `You are in a functional trench hallway with 3 lanes. Gardens are visible above. The floors are ceramic with white and green squares, and the walls and ceiling are blue. You can hear the barks of a Bulldog and a Yellow Poodle from a distance.`,
+    `You are in the three-lane Adventure House Trench Hallway with white-and-green checkered ceramic floors, blue walls and ceiling, and overhead gardens where distant barks of a Bulldog and Yellow Poodle echo.`,
   Cellar: ({ width, height }) =>
-    `You are in the Rasta-Manor Cellar (Basement B1, ${width}x${height} feet). It is a cool stone-and-concrete level lined with supply shelves. The indigo Cellar Ramp landing at the Northwest corner (X1-20, Y1930-2000) ascends via a deepened 50-foot Tarcist back to the Floor Foyer, while the Boiler Room entrance lies to the North.`,
+    `You are in the Rasta-Manor Cellar (Basement B1, ${width} by ${height} feet), finished in cool stone and ceramic tile with a central brown runner rug and supply shelves. The indigo Cellar Ramp landing at the Northwest corner ascends back to the Floor Foyer, while the Boiler Room entrance lies to the North.`,
   CellarRamp: () =>
-    `You are on the Rasta-Manor Cellar Ramp (19.5 feet wide with a deepened 50-foot Tarcist warp zone on both ends). At the upper Floor Foyer entrance (Y1320), a 20-foot by 20-foot square mirror hangs on the exterior ramp wall featuring a blue and black triangular pattern (X20, Y1340-1360).`,
+    `You are on the Rasta-Manor Cellar Ramp, a 19.5-foot wide indigo corridor connecting Cellar B1 and the Floor Foyer, featuring a 20-foot square mirror mounted on its blue-and-black triangular exterior wall near the upper entrance.`,
   BoilerRoom: ({ width, height }) =>
-    `You are in the Rasta-Manor Boiler Room (${width}x${height} feet) adjacent to Cellar B1. Warm copper piping and steady steam pressure fill the stone-walled mechanical bay.`,
+    `You are in the Rasta-Manor Boiler Room (${width} by ${height} feet) adjacent to Cellar B1, filled with warm copper piping and steady steam pressure inside stone walls.`,
   Kitchen: ({ width, height }) =>
-    `You are in the Rasta-Manor Kitchen (${width}x${height} feet), equipped with stone counters, gleaming cookware, and access toward the Dishwasher Room.`,
+    `You are in the Rasta-Manor Kitchen (${width} by ${height} feet), equipped with stone floors, counters, gleaming cookware, a doorway East to the Dishwasher Room, and a doorway South to the Back Porch.`,
   DishWasherArea: ({ width, height }) =>
-    `You are in the Rasta-Manor Dishwasher Room (${width}x${height} feet). Insulated hot-water pipes run neatly along the North wall to each dishwasher with a red supply valve set to ON.`,
+    `You are in the Rasta-Manor Dishwasher Room (${width} by ${height} feet). Insulated hot-water pipes run neatly along the North wall to each commercial dishwasher with a red shutoff valve set to ON, and heavy commercial sinks line the South wall.`,
   GrandBallroom: ({ width, height }) =>
-    `You are in the Rasta-Manor Grand Ballroom (${width}x${height} feet), gleaming with polished parquet flooring and sweeping acoustic chandeliers.`,
+    `You are in the Rasta-Manor Grand Ballroom (${width} by ${height} feet), gleaming with polished parquet hardwood flooring, gilded columns, and sweeping acoustic chandeliers.`,
   GrandDiningRoom: ({ width, height }) =>
-    `You are in the Rasta-Manor Grand Dining Room (${width}x${height} feet), centered by a ceremonial banquet table beneath warm manor lighting.`,
+    `You are in the Rasta-Manor Grand Dining Room (${width} by ${height} feet), centered by a ceremonial banquet table beneath warm manor chandeliers.`,
   CommunalStore: ({ width, height }) =>
-    `You are in the Communal Store (${width}x${height} feet), stocked with riding gear, treats, and manor provisions.`,
+    `You are in the Rasta-Manor Communal Store (${width} by ${height} feet), finished in ceramic tile and stocked with riding gear, treats, and manor provisions, with glass sliding doors to the Front Porch, Grand Playground, and West Manor Path, plus a rainbow-patterned roll-up truck delivery gate on the North wall.`,
   EastGrandArcade: ({ width, height }) =>
-    `You are in the East Grand Arcade (${width}x${height} feet) flanking the Rugged Play Field with bright arcade cabinets and brass-trimmed portals.`,
+    `You are in the East Grand Arcade (${width} by ${height} feet) flanking the Rugged Play Field with stone flooring, illuminated arcade cabinets, and brass-trimmed portals.`,
   WestGrandArcade: ({ width, height }) =>
-    `You are in the West Grand Arcade (${width}x${height} feet) flanking the Rugged Play Field with classic rhythm machines and echoing acoustics.`,
+    `You are in the West Grand Arcade (${width} by ${height} feet) flanking the Rugged Play Field with stone flooring, classic rhythm machines, and archways linking the Grand Playground, Rugged Play Field, and Grand Gym.`,
   EastCommunalSpace: ({ width, height }) =>
-    `You are in the East Communal Space (${width}x${height} feet), a bright lounge overlooking the manor's indoor play grounds.`,
+    `You are in the East Communal Space (${width} by ${height} feet), a bright stone-floored lounge overlooking the manor's indoor play grounds.`,
   WestCommunalSpace: ({ width, height }) =>
-    `You are in the West Communal Space (${width}x${height} feet), a calm gathering hall connected to the west wing.`,
+    `You are in the West Communal Space (${width} by ${height} feet), a calm gathering hall connected to the west wing of Rasta-Manor.`,
   TheGrandGym: ({ width, height }) =>
-    `You are in The Grand Gym (${width}x${height} feet), featuring sprung hardwood floors and equestrian dressage training lanes.`,
+    `You are in The Grand Gym (${width} by ${height} feet), featuring sprung hardwood floors, equestrian dressage training lanes, and archways to the West Grand Arcade and Narrow Dressage Gym.`,
   NarrowDressageGym: ({ width, height }) =>
-    `You are in the Narrow Dressage Gym (${width}x${height} feet), tailored for crisp poodle trotting and canter precision drills.`,
+    `You are in the Narrow Dressage Gym (${width} by ${height} feet), a hardwood arena tailored for crisp poodle trotting and canter precision drills, with a viewing gallery to the South and a side door West to the brick West Manor Path.`,
   EmployeesLivingQuarters: ({ width, height }) =>
-    `You are in the Employees' Living Quarters (${width}x${height} feet), a quiet residential corridor of the manor.`,
+    `You are in the Employees' Living Quarters (${width} by ${height} feet), a quiet residential wing featuring a red-oak corridor, an East marble reception foyer with a circular Rasta medallion rug, and carpeted private suites.`,
+  DiningRoomMezzanine: ({ width, height }) =>
+    `You are on the Dining Room Mezzanine (${width} by ${height} feet), a hardwood-floored upper balcony with brass railings overlooking the Grand Dining Room banquet hall below.`,
+  EastCommunalSpaceMezzanine: ({ width, height }) =>
+    `You are on the East Communal Space Mezzanine (${width} by ${height} feet), an elevated stone gallery with skylight clerestories overlooking the East Communal Space.`,
+  WestCommunalSpaceMezzanine: ({ width, height }) =>
+    `You are on the West Communal Space Mezzanine (${width} by ${height} feet), an elevated stone gallery with warm brass sconces overlooking the West Communal Space.`,
+  GrandBallroomsMezzanine: ({ width, height }) =>
+    `You are on the Grand Ballroom Mezzanine (${width} by ${height} feet), a gilded hardwood balcony beside sweeping crystal chandeliers overlooking the Grand Ballroom floor below.`,
+  GrandPlaygroundsMezzanine: ({ width, height }) =>
+    `You are on the Grand Playground Mezzanine (${width} by ${height} feet), an elevated ceramic-tiled perimeter walkway with glass safety barriers overlooking the Grand Indoor Playground and linking East to the Sky Foyer.`,
+  MeditationHallsMezzanine: ({ width, height }) =>
+    `You are on the Meditation Hall Mezzanine (${width} by ${height} feet), a serene elevated wood-trimmed balcony overlooking the Meditation Hall and its rainbow glass doors.`,
   RastaManor2ndFloor: ({ width, height }) =>
-    `You are on the 2nd Floor of Rasta-Manor (${width}x${height} feet), connected to the Northeast lobby elevator and upper manor chambers.`,
+    `You are on the 2nd Floor of Rasta-Manor (${width} by ${height} feet), featuring polished hardwood galleries, sunlit Manorsville windows, brass sconces, and access to the Northeast lobby elevator.`,
   RastaManor3rdFloor: ({ width, height }) =>
-    `You are on the 3rd Floor of Rasta-Manor (${width}x${height} feet), featuring high dormer ceilings and sunlit manor overlooks.`,
+    `You are on the 3rd Floor of Rasta-Manor (${width} by ${height} feet), featuring vaulted cedar-beam ceilings, high dormer windows, and sunlit manor overlooks.`,
   WestManorPath: ({ width, height }) =>
-    `You are on the West Manor Path (${width}x${height} feet), bordered by neatly trimmed hedges along Rasta-Manor's western flank.`,
+    `You are on the brick West Manor Path (${width} by ${height} feet), bordered by neatly trimmed hedges along Rasta-Manor's western flank and leading North toward Wanda's Platform.`,
   EastManorPath: ({ width, height }) =>
-    `You are on the East Manor Path (${width}x${height} feet), linking the eastern grounds of Rasta-Manor toward neighboring estates.`,
+    `You are on the brick East Manor Path (${width} by ${height} feet), linking the eastern grounds of Rasta-Manor toward neighboring Manorsville estates.`,
   WandasWarpHouse: ({ width, height }) =>
-    `You are inside Wanda's Warp House (${width}x${height} feet), a vibrant hub lined with calibrated warp portals leading across domains and storybooks.`,
+    `You are inside Wanda's Warp House (${width} by ${height} feet), built with solid white bricks and blue mortar, lined with calibrated warp portals leading across domains and storybooks.`,
+  WandaPlatform: ({ width, height }) =>
+    `You are on Wanda's Platform (${width} by ${height} feet), a raised stone terrace framed by rainbow pillars beneath a clear overhang.`,
+  WandaWestFarmHallway: ({ width, height }) =>
+    `You are in the Wanda West Farm Hallway (${width} by ${height} feet), bordered by crisp white wooden fences overlooking grazing cattle to the North and a peaceful duck pond to the South.`,
+  WandaWestBarnWarpHouse: ({ width, height }) =>
+    `You are inside the Red Barn Warp House (${width} by ${height} feet), featuring timber barn walls, Trinika's pony paths warp on the North wall, and a slotted cowboy-decorated wooden table.`,
+  WandaEastBrickHallway: ({ width, height }) =>
+    `You are in the Wanda East Brick Hallway (${width} by ${height} feet), a brick-paved connecting corridor linking Wanda's Warp House to the Square House.`,
+  WandaEastSquareHouse: ({ width, height }) =>
+    `You are inside the Wanda East Square House (${width} by ${height} feet), a bright hardwood-floored warp pavilion lined with framed murals.`,
   MariasWarpCastle: ({ width, height }) =>
-    `You are inside Maria's Warp Castle (${width}x${height} feet), with stone towers and glowing archway portals.`,
+    `You are inside Maria's Warp Castle (${width} by ${height} feet), with regal stone towers, arched sconces, and a large North warp picture of Allison's Manor.`,
+  PinkHouseFoyer: ({ width, height }) =>
+    `You are in the Pink House Foyer (${width} by ${height} feet), decorated with pastel-pink walls, ceramic tile flooring, and framed storybook illustrations.`,
+  PinkHouseTeaRoom: ({ width, height }) =>
+    `You are in the Pink House Tea Room (${width} by ${height} feet), bright with floral curtains, white ceramic tiles, and delicate tea tables.`,
+  PinkHouseDiningRoom: ({ width, height }) =>
+    `You are in the Pink House Dining Room (${width} by ${height} feet), featuring warm hardwood floors and a lace-curtained banquet hall.`,
+  PinkHouseKitchen: ({ width, height }) =>
+    `You are in the Pink House Kitchen (${width} by ${height} feet), outfitted with stone floors, bright copper cookware, and sunlit garden windows.`,
   MeditationHallLibrary: ({ width, height }) =>
-    `You are in the Meditation Hall's Library, a ${width}x${height} space filled with knowledge and peaceful energy. Polished wood shelves line the North wall. At the West end is an archway leading back toward the Lobby, and at the East end is an archway back to the Meditation Hall. A special librarian door with double steel doors and an LED light is at the South center.`,
+    `You are in the Meditation Hall's Library, a ${width} by ${height} foot space filled with knowledge and peaceful energy. Polished wood shelves line the North wall, archways connect West toward the Lobby and East back to the Meditation Hall, and a special double steel Librarian Door with an LED indicator sits at the South center.`,
   LobbyStairwayAndRamps: () =>
-    `You are in the Lobby's Southwest Stairway and Ramps, part of Rasta-Manor's 1st Floor. This area connects the Main Lobby with the Mezzanine and the Cellar. The air here is cool, and the sounds of the manor's activities are slightly muffled. You see elegant brass railings and sturdy ramps.`,
+    `You are in the Lobby's Southwest Stairway and Ramps on Rasta-Manor's 1st Floor, connecting the Main Lobby with the Mezzanine, Cellar, and Northeast steel-doored Lobby Elevator. Elegant brass railings line the sturdy ramps, and a side door leads out to the West Manor Path.`,
   SouthwestMezzanineStairwayAndRamps: () =>
-    `You are on the Mezzanine's 1st Floor Stairway and Ramps at the Southwest corner. This elevated area provides a view of the foyer's Northwest corner and features large windows overlooking the manor's surroundings. The floor is well-maintained, and the architecture emphasizes verticality and accessibility.`,
+    `You are on the Mezzanine's 1st Floor Stairway and Ramps at the Southwest corner, featuring soft carpeting, brass handrails, tall exterior overlook windows, and the Northeast Mezzanine Elevator descending to the Lobby.`,
 };
 
 export function resolveArenaDescription(state: GameState): string {
-  const { area, gridX, gridY, direction, level } = state;
+  const { area, level } = state;
   const place = PlaceResolverGeneralEngine.resolve(area);
   const dims = { width: place.width, height: place.height };
 
@@ -193,41 +215,23 @@ export function resolveArenaDescription(state: GameState): string {
     return exactBuilder({ state, width: dims.width, height: dims.height });
   }
 
-  if (area.includes('MeditationHallLibrary')) {
-    return getLibraryDescription(gridX, gridY, direction);
-  }
-  if (area.includes('Arcade')) {
-    return getArcadeDescription(area, gridX, gridY, direction);
-  }
-  if (area.includes('Gym')) {
-    return getGymDescription(area, gridX, gridY, direction);
-  }
-
-  // World 1 Arena Blueprints (Levels 2-20 Path-Based & Exploratory)
+  // World 1 Arena Blueprints (Levels 2-20 Path-Based & Exploratory — strictly NO live position)
   const world1Bp = getWorld1BlueprintByArea(area);
   if (world1Bp) {
     if (world1Bp.arenaStyle === 'path-based') {
-      const lane = clampLaneIndex(state.currentLane ?? 0);
-      const s = state.pathDistanceFeet ?? 0;
       const total = CourseGraphEngine.getTrackLengthFeet(area) ?? world1Bp.lengthFeet;
-      const remaining = Math.max(0, Math.round(total - s));
-      const pose = CourseGraphEngine.evaluatePointAtArcLength(area, s, lane);
-      return `You are on World 1, Level ${world1Bp.levelNumber}: ${world1Bp.name}, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane) path course running ${total} feet (${world1Bp.material} surface). Currently at ${Math.round(s)} feet in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}), heading ${pose.direction} (${Math.round(pose.bearingDeg)} degrees), with ${remaining} feet remaining to the Goal Gate.`;
-    } else {
-      return `You are in World 1, Level ${world1Bp.levelNumber}: ${world1Bp.name}, an exploratory arena (${world1Bp.width} by ${world1Bp.height} feet, ${world1Bp.material} surface). North Portal Gate lies at the center North boundary (${world1Bp.northGateWidthFeet} feet wide) to advance.`;
+      return `You are on World 1, Level ${world1Bp.levelNumber}: ${world1Bp.name}, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane) path course running ${total} feet on a ${world1Bp.material} surface toward the Goal Gate.`;
     }
+    return `You are in World 1, Level ${world1Bp.levelNumber}: ${world1Bp.name}, an exploratory arena (${world1Bp.width} by ${world1Bp.height} feet, ${world1Bp.material} surface) with a centered North Portal Gate (${world1Bp.northGateWidthFeet} feet wide).`;
   }
 
-  // Dynamic Computer Science CourseGraph lookup (StoryBook, Pixel Garden Gallop, ElevatedPath, Manor Paths)
+  // Dynamic Computer Science CourseGraph lookup (strictly NO live lane/remaining distance)
   const seg = CourseGraphEngine.getSegment(area);
   if (seg) {
-    const lane = clampLaneIndex(state.currentLane ?? 0);
-    const progress = CourseGraphEngine.getProgressAlongSegment(area, gridX, gridY, state.pathDistanceFeet);
     if (seg.isTrackSegment) {
-      const remText = progress ? ` ${Math.round(progress.remainingFeet)} feet remaining.` : '';
-      return `You are on ${seg.name}, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane) course oriented ${seg.direction} (${seg.bearingDeg} degrees). Currently in Lane ${laneToNumber(lane)} (${laneToLabel(lane)}).${remText}`;
+      return `You are on ${seg.name}, a calibrated ${PATH_LANE_COUNT}-lane (${LANE_WIDTH_FEET} feet per lane) course spanning ${seg.lengthFeet} feet on a ${seg.surface} surface.`;
     }
-    return `You are in ${seg.name} (${seg.widthFeet} by ${seg.lengthFeet} feet, ${seg.surface} surface). Manual steering is active across this open zone.`;
+    return `You are in ${seg.name} (${seg.widthFeet} by ${seg.lengthFeet} feet, ${seg.surface} surface), an open exploratory zone.`;
   }
 
   if (area.startsWith('ai_gen_')) {
@@ -236,14 +240,14 @@ export function resolveArenaDescription(state: GameState): string {
       const { sector, sectorIndex, totalSectors, portals, doorways } = geom;
       const portalsDesc = portals.length ? ` Gateways: ${portals.map((p) => p.label).join('; ')}.` : '';
       const archDesc = doorways.length ? ` Interior openings: ${doorways.map((d) => d.label).join(', ')}.` : '';
-      return `You are in AI-Generated Sector ${sectorIndex + 1} of ${totalSectors}: "${sector.name}" (${sector.widthFeet} by ${sector.lengthFeet} feet, ${sector.movementMode} mode, ${sector.surfaceType || sector.material} surface, facing ${direction}).${archDesc}${portalsDesc}`;
+      return `You are in AI-Generated Sector ${sectorIndex + 1} of ${totalSectors}: "${sector.name}" (${sector.widthFeet} by ${sector.lengthFeet} feet, ${sector.movementMode} mode, ${sector.surfaceType || sector.material} surface).${archDesc}${portalsDesc}`;
     }
   }
 
-  // Unified PlaceResolver guarantee so every Arena always has a full spatial narration
+  // Unified PlaceResolver guarantee — strictly ZERO position/facing data in a-a
   if (place) {
-    return `You are in ${place.name} on the ${level || 'Floor'} level (${place.width} by ${place.height} feet, ${place.material} surface, facing ${direction} at X ${Math.round(gridX)}, Y ${Math.round(gridY)}).`;
+    return `You are in ${place.name} on the ${level || 'Floor'} level (${place.width} by ${place.height} feet, ${place.material} surface).`;
   }
 
-  return `You are exploring ${area} on the ${level || 'Floor'} level (${dims.width} by ${dims.height} feet, facing ${direction} at X ${Math.round(gridX)}, Y ${Math.round(gridY)}).`;
+  return `You are exploring ${area} on the ${level || 'Floor'} level (${dims.width} by ${dims.height} feet).`;
 }

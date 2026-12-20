@@ -83,9 +83,6 @@ export function handleMoveForward(
     isReverse: Boolean(isReverseMode),
     isStrafing: Boolean(strafeDir),
   });
-  if (state.isPositioningEnabled && state.area === 'Garden' && state.gridY < 100) {
-    audio.playAmbientChimes(0, 0, 1);
-  }
   
   let { gridX, gridY, direction, area, doorwayStep, level } = state;
   let nextX = gridX;
@@ -232,38 +229,6 @@ export function handleMoveForward(
   };
   const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection, doorwayStep, stateWithProposedS);
 
-  // Elevator Logic
-  const isInsideElevator = (area === 'LobbyStairwayAndRamps' || area === 'SouthwestMezzanineStairwayAndRamps' || area === 'RastaManor2ndFloor' || area === 'Cellar') &&
-                           gridX >= 980 && gridX <= 1000 && gridY >= 980 && gridY <= 1000;
-  
-  if (isInsideElevator && !state.isJumping) {
-    if (moveDirection === 'North' || moveDirection === 'South') {
-      const floors: any[] = ['Cellar', 'Floor', 'Mezzanine', 'Level1', 'Level2'];
-      const currentIndex = floors.indexOf(state.elevatorCurrentFloor);
-      let nextIndex = currentIndex;
-      if (moveDirection === 'North' && currentIndex < floors.length - 1) nextIndex++;
-      else if (moveDirection === 'South' && currentIndex > 0) nextIndex--;
-
-      if (nextIndex !== currentIndex) {
-        const nextFloor = floors[nextIndex];
-        audio.playElevatorMovement(1.5);
-        setTimeout(() => {
-          audio.playElevatorFloorBeep(gridX, gridY);
-          const floorName = nextFloor === 'Floor' ? '1st Floor' : nextFloor === 'Level1' ? 'Upper Level 1' : nextFloor === 'Level2' ? 'Upper Level 2' : nextFloor;
-          speak(`${floorName}`, 'EN_US');
-          announceToScreenReader(`${floorName}`);
-          setGameState(prev => ({ 
-            ...prev, 
-            elevatorCurrentFloor: nextFloor,
-            level: (nextFloor === 'Level1' || nextFloor === 'Level2') ? nextFloor : (nextFloor === 'Floor' ? 'Floor' : nextFloor),
-            area: nextFloor === 'Cellar' ? 'Cellar' : (nextFloor === 'Floor' ? 'LobbyStairwayAndRamps' : (nextFloor === 'Mezzanine' ? 'SouthwestMezzanineStairwayAndRamps' : prev.area))
-          }));
-        }, 1500);
-        return;
-      }
-    }
-  }
-
   if (collision.shouldBark) bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
 
   const obstacleResult = checkObstacleCollision(
@@ -360,7 +325,9 @@ export function handleMoveForward(
   }
 
   if (collision.nextArea === 'Garden') {
-    if (moveDirection === 'West' && collision.nextX < Math.floor(nextDims.width * 0.2)) audio.playWindInBushes(-1, 0, 0);
+    if (moveDirection === 'West' && collision.nextX < Math.floor(nextDims.width * 0.2) && Math.random() < 0.2) {
+      audio.playWindInBushes(-1, 0, 0);
+    }
     if (moveDirection === 'East' && collision.nextX > Math.floor(nextDims.width * 0.8)) {
       const hour = getCSTTime().getHours();
       if (hour >= 17 || hour < 7) audio.playGoatMunch(1, 0, 0);
@@ -489,28 +456,30 @@ export function handleMoveForward(
     return;
   }
 
-  setGameState(prev => ({
-    ...prev,
+  const committedState: GameState = {
+    ...state,
     ...announcementUpdates,
     ...nextGallopRunUp,
     gridX: collision.nextX,
     gridY: collision.nextY,
-    speed: prev.targetSpeed > 0 ? prev.targetSpeed : finalStepSize * 10,
+    speed: state.targetSpeed > 0 ? state.targetSpeed : finalStepSize * 10,
     coins: didChangeArea ? generateCoins(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : coinResult.updatedCoins,
-    obstacles: didChangeArea ? generateObstacles(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : prev.obstacles,
-    score: prev.score + coinResult.points,
+    obstacles: didChangeArea ? generateObstacles(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : state.obstacles,
+    score: state.score + coinResult.points,
     area: nextArea,
-    rotation: didChangeArea ? (collision.nextRotation ?? prev.rotation) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextRotation : prev.rotation),
-    direction: didChangeArea ? (collision.nextDirection || prev.direction) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? moveDirection : (isReverseMode ? prev.direction : (collision.nextDirection || prev.direction))),
-    pathDistanceFeet: didChangeArea ? (collision.nextPathDistanceFeet ?? 0) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextPathDistanceFeet : prev.pathDistanceFeet),
+    rotation: didChangeArea ? (collision.nextRotation ?? state.rotation) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextRotation : state.rotation),
+    direction: didChangeArea ? (collision.nextDirection || state.direction) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? moveDirection : (isReverseMode ? state.direction : (collision.nextDirection || state.direction))),
+    pathDistanceFeet: didChangeArea ? (collision.nextPathDistanceFeet ?? 0) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextPathDistanceFeet : state.pathDistanceFeet),
     level: collision.nextLevel as any,
     doorwayStep: collision.nextDoorwayStep,
-    currentLane: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? nextLane : (prev.currentLane ?? 0)),
-    laneVisualOffset: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? getLaneCenterOffsetFeet(nextLane) : (prev.laneVisualOffset ?? 0)),
-    isStrafingEnabled: didChangeArea ? CourseGraphEngine.isTrackSegment(nextArea) : prev.isStrafingEnabled,
+    currentLane: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? nextLane : (state.currentLane ?? 0)),
+    laneVisualOffset: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? getLaneCenterOffsetFeet(nextLane) : (state.laneVisualOffset ?? 0)),
+    isStrafingEnabled: didChangeArea ? CourseGraphEngine.isTrackSegment(nextArea) : state.isStrafingEnabled,
     isMiniatureMode: nextArea === 'Sidewalk' || nextArea === 'Street' || nextArea.startsWith('Mini'),
     isLevelComplete: collision.isLevelComplete || false
-  }));
+  };
+  gameStateRef.current = committedState;
+  setGameState(committedState);
 }
 
 export function handleMoveReverse(ctx: MovementContext) {

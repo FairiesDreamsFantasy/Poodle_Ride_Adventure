@@ -1,66 +1,162 @@
-import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
-import { TILES } from '@/src/System/Building_Blocks/BlocksConstants';
-import { drawFloorTiling } from '@/src/System/Engine/Science/Graphical_Renderer/General';
-import { drawEastHouse, drawWestHouse } from '@/src/Arena/Manorsville/Rasta-Manor/Exterior/MiniManorRenderer';
+import type { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import {
+  renderManor3DScene,
+  type Manor3DSpec,
+} from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D';
+
+export const FRONT_PORCH_3D_SPEC: Manor3DSpec = {
+  id: 'FrontPorch',
+  name: 'Rasta-Manor Front Porch',
+  manor: 'Rasta-Manor',
+  ceilingHeightFeet: 22,
+  floorPattern: 'checkered_pink_white',
+  floorPrimaryColor: '#ffd1e3',
+  floorSecondaryColor: '#ffffff',
+  wallColorDay: '#87ceeb',
+  wallColorNight: '#12182b',
+  trimColor: '#d4af37',
+  isOutdoor: true,
+  hasBrassRailing: false,
+  lighting: {
+    ambientDay: '#f8fafc',
+    ambientNight: '#1a2238',
+    ceilingColorDay: '#f5f5f5',
+    ceilingColorNight: '#1c2438',
+    lampCount: 3,
+    lampColors: ['#fffde7', '#ffffff', '#fffde7'],
+    skylightCount: 75,
+  },
+  features: [
+    {
+      wall: 'South',
+      kind: 'double_door',
+      label: 'High Blue Double Doors to Floor Foyer',
+      primaryColor: '#1e40af',
+      accentColor: '#d4af37',
+    },
+    {
+      wall: 'North',
+      kind: 'pillar_row',
+      label: 'Front Porch Columns facing Red Brick Sidewalk',
+      primaryColor: '#f8fafc',
+      accentColor: '#d4af37',
+      count: 6,
+    },
+    {
+      wall: 'East',
+      kind: 'pillar_row',
+      label: 'East Porch Columns overlooking East Manor Path',
+      primaryColor: '#f8fafc',
+      accentColor: '#d4af37',
+      count: 4,
+    },
+    {
+      wall: 'West',
+      kind: 'pillar_row',
+      label: 'West Porch Columns overlooking West Manor Path',
+      primaryColor: '#f8fafc',
+      accentColor: '#d4af37',
+      count: 4,
+    },
+  ],
+};
 
 /**
  * FRONT PORCH RENDERER
- * Part of the Rasta-Manor powerhouse.
+ * Renders Rasta-Manor's pink-and-white checkered ceramic tile Front Porch,
+ * solid overhang with 3 circular LED lamps & 75 skylights, South high blue double doors,
+ * porch railings, and neighboring East/West estates.
  */
-export function drawFrontPorch(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
-  const horizon = height / 2;
+export function drawFrontPorch(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  state: GameState,
+  time: number
+) {
+  renderManor3DScene(ctx, width, height, state, time, FRONT_PORCH_3D_SPEC);
+
+  const horizon = Math.floor(height * 0.52);
   const isNight = state.lightingMode === 'Night';
-  const currentDims = AREA_DIMENSIONS[state.area];
 
   ctx.save();
-  // Floor (Using centralized building blocks - Marble tiles)
-  const stoneTile = TILES.find(t => t.id === 'marble_tile')!;
-  const viewScale = width / currentDims.width;
-  
-  // Calculate scroll based on player position
-  const scrollX = -state.gridX * viewScale;
-  const scrollY = -state.gridY * viewScale;
-
-  drawFloorTiling(ctx, stoneTile, width, height - horizon, scrollX, scrollY, viewScale * 50);
-  
-  // Draw floor overlay for darkening
-  ctx.fillStyle = isNight ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.1)';
-  ctx.fillRect(0, horizon, width, height - horizon);
-  
-  // Ceiling (Wood beams)
-  ctx.fillStyle = isNight ? '#0d0d0d' : '#3d2b1f';
-  ctx.fillRect(0, 0, width, horizon);
-
-  // View Neighbors when looking East/West
-  if (state.direction === 'East') {
-    // Distance view of the East Neighbor (Red House)
-    const dist = currentDims.width - state.gridX;
-    const neighborScale = 400 / (dist + 50);
-    drawEastHouse(ctx, width / 2, horizon, neighborScale);
-  } else if (state.direction === 'West') {
-    // Distance view of the West Neighbor
-    const dist = state.gridX;
-    const neighborScale = 400 / (dist + 50);
-    drawWestHouse(ctx, width / 2, horizon, neighborScale);
+  // Neighboring West estate house (when facing West)
+  if (state.direction === 'West') {
+    ctx.fillStyle = isNight ? '#334155' : '#cbd5e1';
+    ctx.fillRect(width * 0.28, horizon - 115, width * 0.44, 115);
+    ctx.fillStyle = isNight ? '#1e293b' : '#475569';
+    ctx.beginPath();
+    ctx.moveTo(width * 0.25, horizon - 115);
+    ctx.lineTo(width * 0.5, horizon - 168);
+    ctx.lineTo(width * 0.75, horizon - 115);
+    ctx.closePath();
+    ctx.fill();
   }
 
-  // Railing (East/West edges as visual barriers)
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 5;
+  // Neighboring East estate & white doghouse with brown roof (when facing East)
   if (state.direction === 'East') {
-     ctx.beginPath();
-     ctx.moveTo(width * 0.9, horizon);
-     ctx.lineTo(width * 0.9, height);
-     ctx.stroke();
+    ctx.fillStyle = isNight ? '#3b2f2f' : '#8b5a2b';
+    ctx.fillRect(width * 0.36, horizon - 88, width * 0.28, 88);
+    // White doghouse with brown roof
+    ctx.fillStyle = isNight ? '#cbd5e1' : '#ffffff';
+    ctx.fillRect(width * 0.56, horizon - 32, 34, 32);
+    ctx.fillStyle = '#5d3a1a';
+    ctx.beginPath();
+    ctx.moveTo(width * 0.54, horizon - 32);
+    ctx.lineTo(width * 0.56 + 17, horizon - 50);
+    ctx.lineTo(width * 0.56 + 38, horizon - 32);
+    ctx.closePath();
+    ctx.fill();
   }
 
+  // Front Porch perimeter railing when facing North, East, or West
+  if (state.direction === 'North' || state.direction === 'East' || state.direction === 'West') {
+    const railY = horizon + 12;
+    ctx.strokeStyle = isNight ? '#cbd5e1' : '#ffffff';
+    ctx.lineWidth = 4;
+    if (state.direction === 'North') {
+      // Leave central opening for the walk onto the red brick sidewalk
+      ctx.beginPath();
+      ctx.moveTo(0, railY);
+      ctx.lineTo(width * 0.38, railY);
+      ctx.moveTo(width * 0.62, railY);
+      ctx.lineTo(width, railY);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, railY);
+      ctx.lineTo(width, railY);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
 /**
- * PORCH SOUNDS
- * Placeholder for porch-specific sounds.
+ * FRONT PORCH AMBIENT SOUND SYNTHESIS
+ * Synthesizes a subtle, non-intrusive open-air porch breeze using filtered pink noise.
  */
 export function playPorchAmbient(ctx: AudioContext) {
-  // TODO: Implement porch ambient sounds
+  try {
+    const duration = 0.6;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.04;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 320;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.015, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+  } catch {
+    // AudioContext may be suspended prior to user gesture
+  }
 }

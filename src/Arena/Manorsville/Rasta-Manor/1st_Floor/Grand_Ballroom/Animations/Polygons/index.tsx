@@ -1,4 +1,12 @@
 /**
- * Grand Ballroom Polygon Animations
+ * GrandBallroomPolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const GrandBallroomPolygons = { name: 'Grand Ballroom Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { GrandBallroom3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(GrandBallroom3D.spec);
+
+export const GrandBallroomPolygons = {
+  ...baseModule,
+};

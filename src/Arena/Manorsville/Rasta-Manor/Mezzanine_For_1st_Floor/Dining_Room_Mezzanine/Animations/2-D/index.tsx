@@ -1,4 +1,12 @@
 /**
- * Dining Room Mezzanine 2-D Animations
+ * DiningRoomMezzanine2D — Scientific 2-D Architectural Blueprint Module
+ * Fortified via Category/Arena/Architecture_3D/Architectural2DEngine.
  */
-export const DiningRoomMezzanine2D = { name: 'Dining Room Mezzanine 2-D' };
+import { createScientificManor2DModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/Architectural2DEngine";
+import { DiningRoomMezzanine3D } from "../3-D/index";
+
+const baseModule = createScientificManor2DModule(DiningRoomMezzanine3D.spec);
+
+export const DiningRoomMezzanine2D = {
+  ...baseModule,
+};

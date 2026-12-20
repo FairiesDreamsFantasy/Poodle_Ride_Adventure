@@ -1,4 +1,12 @@
 /**
- * East Communal Space Polygon Animations
+ * EastCommunalSpacePolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const EastCommunalSpacePolygons = { name: 'East Communal Space Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { EastCommunalSpace3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(EastCommunalSpace3D.spec);
+
+export const EastCommunalSpacePolygons = {
+  ...baseModule,
+};

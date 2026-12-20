@@ -1,4 +1,12 @@
 /**
- * Narrow Dressage Gym Polygon Animations
+ * NarrowDressageGymPolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const NarrowDressageGymPolygons = { name: 'Narrow Dressage Gym Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { NarrowDressageGym3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(NarrowDressageGym3D.spec);
+
+export const NarrowDressageGymPolygons = {
+  ...baseModule,
+};

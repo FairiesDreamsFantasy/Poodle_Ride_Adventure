@@ -5,29 +5,31 @@ import { GRID_SIZE, RAMP_X_MAX, RAMP_Y_MAX, RAMP_Y_MIN, SW_RECT_X_MAX, SW_RECT_Y
 import { WALL_CLEARANCE_FEET, DOOR_CLEARANCE_FEET, POODLE_WIDTH_FEET } from '@/src/System/Engine/Core/Constants/Movement';
 import { FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { FOYER_OBSTACLES, GARDEN_OBSTACLES } from '@/src/System/Engine/Core/O/Obstacles';
-import { handleFoyerCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/Logic_and_Algorithms/Logic/FoyerCollision';
-import { handleCellarCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B1/Logic_and_Algorithms/Logic/CellarCollision';
+import {
+  handleFoyerCollision,
+  handleCellarCollision,
+  handleRuggedPlayFieldCollision,
+  handleMeditationHallCollision,
+  handleKitchenCollision,
+  handleDishWasherCollision,
+  handleTheGrandPlaygroundCollision,
+  handleSimulatedGardenAreaCollision,
+  handleGymCollision,
+  handleDressageCollision,
+  handleLibraryCollision,
+  handleGrandDiningRoomCollision,
+  handleLobbyCollision,
+  handleWestGrandArcadeCollision,
+  handleEastGrandArcadeCollision,
+  handleGrandBallroomCollision,
+  handleScientificPorchCollision,
+  handleScientificStreetAndSidewalkCollision,
+} from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Collision';
 import { handleCellarRampCollision } from '@/src/System/Engine/Core/C/Areas/C/CellarRampCollision';
-import { handleGardenCollision } from '@/src/System/Engine/Science/Physics/General';
-import { handleRuggedPlayFieldCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Rugged_Play_Field/Logic_and_Algorithms/Logic/RuggedPlayFieldCollision';
-import { handleMeditationHallCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Hall/Logic_and_Algorithms/Logic/MeditationHallCollision';
+import { handleGardenCollision, handleCommunalSpaceCollision } from '@/src/System/Engine/Science/Physics/General';
 import { handleAnimalRideMeditationRoomCollision } from '@/src/System/Engine/Core/C/Areas/M/AnimalRideMeditationRoomCollision';
-import { handleKitchenCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen/Logic_and_Algorithms/Logic/KitchenCollision';
-import { handleDishWasherCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Dish_Washer_Area_4_1st_Floor_Kitchen/Logic_and_Algorithms/Logic/DishWasherCollision';
-import { handleTheGrandPlaygroundCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Playground/Logic_and_Algorithms/Logic/TheGrandPlaygroundCollision';
-import { handleSimulatedGardenAreaCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Simulated_Garden_Area/Logic_and_Algorithms/Logic/SimulatedGardenAreaCollision';
-import { handleGymCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym/Logic_and_Algorithms/Logic/GymCollision';
-import { handleDressageCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym/Logic_and_Algorithms/Logic/DressageCollision';
-import { handleLibraryCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Halls_Library/Logic_and_Algorithms/Logic/LibraryCollision';
-import { handleGrandDiningRoomCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Dining_Room/Logic_and_Algorithms/Logic/GrandDiningRoomCollision';
-import { handleLobbyCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Lobby_Stairway_and_Ramps_Level/Logic_and_Algorithms/Logic/LobbyCollision';
-import { handleWestGrandArcadeCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/West_Grand_Arcade/Logic_and_Algorithms/Logic/WestGrandArcadeCollision';
-import { handleEastGrandArcadeCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/East_Grand_Arcade/Logic_and_Algorithms/Logic/EastGrandArcadeCollision';
-import { handleGrandBallroomCollision } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Ballroom/Logic_and_Algorithms/Logic/GrandBallroomCollision';
 import { handleLivingQuartersCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters/LivingQuartersCollision';
-import { handleCommunalSpaceCollision } from '@/src/System/Engine/Science/Physics/General';
 import { handleCommunalStoreCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store/CommunalStoreCollision';
-import { handlePorchCollision } from '@/src/System/Engine/Science/Physics/General';
 import { handleAdventureHouseCollision } from '@/src/System/Engine/Core/C/Areas/A/AdventureHouseCollision';
 import { handleAdventurePathCollision } from '@/src/System/Engine/Core/C/Areas/A/AdventurePathCollision';
 import { checkSocaPathCollision } from '@/src/System/Engine/Core/C/Areas/S/SocaPathCollision';
@@ -248,23 +250,6 @@ export const checkCollision = (
         nextY = medResult.nextY_out ?? nextY;
         nextDirection = medResult.nextDirection ?? nextDirection;
       }
-      return {
-        isBlocked,
-        wallDesc,
-        nextArea,
-        nextLevel,
-        nextDoorwayStep,
-        msg,
-        isRampStep,
-        isDescending,
-        shouldBark,
-        barkMsg,
-        barkCount,
-        nextX,
-        nextY,
-        nextDirection,
-        isLevelComplete: false
-      };
     } else if (area === 'AnimalRideMeditationRoom' && nextArea === 'AnimalRideMeditationRoom') {
       const arResult = handleAnimalRideMeditationRoomCollision(nextX, nextY, currentDims);
       isBlocked = arResult.isBlocked;
@@ -288,6 +273,7 @@ export const checkCollision = (
     } else if (area === 'WestGrandArcade' && nextArea === 'WestGrandArcade') {
       const wgaResult = handleWestGrandArcadeCollision(gridX, gridY, nextX, nextY, level as any, currentDims);
       isBlocked = wgaResult.isBlocked;
+      wallDesc = wgaResult.wallDesc || wallDesc;
     } else if (area === 'EastGrandArcade' && nextArea === 'EastGrandArcade') {
       const egaResult = handleEastGrandArcadeCollision(nextX, nextY);
       isBlocked = egaResult.isBlocked;
@@ -312,13 +298,11 @@ export const checkCollision = (
         msg = storeResult.msg;
       }
     } else if ((area === 'FrontPorch' || area === 'BackPorch') && nextArea === area) {
-      const porchResult = handlePorchCollision(area as any, nextX, nextY, currentDims);
+      const porchResult = handleScientificPorchCollision(area, nextX, nextY, currentDims);
       isBlocked = porchResult.isBlocked;
       wallDesc = porchResult.wallDesc;
     } else if ((area === 'Sidewalk' || area === 'Street') && nextArea === area) {
-      const areaDoorMin = 990;
-      const areaDoorMax = 1010;
-      const extResult = handleExteriorCollision(area, nextX, nextY, currentDims, areaDoorMin, areaDoorMax);
+      const extResult = handleScientificStreetAndSidewalkCollision(area, nextX, nextY, currentDims);
       isBlocked = extResult.isBlocked;
       wallDesc = extResult.wallDesc;
     } else if (area === 'MeditationHallLibrary' && nextArea === 'MeditationHallLibrary') {
@@ -329,28 +313,18 @@ export const checkCollision = (
     } else if (area === 'LobbyStairwayAndRamps' && nextArea === 'LobbyStairwayAndRamps') {
       const lobbyResult = handleLobbyCollision(gridX, gridY, nextX, nextY, level, nextLevel, state);
       isBlocked = lobbyResult.isBlocked;
+      wallDesc = lobbyResult.wallDesc || lobbyResult.barkMsg || wallDesc;
       barkMsg = lobbyResult.barkMsg;
       nextArea = lobbyResult.nextArea || nextArea;
       nextLevel = (lobbyResult.nextLevel as any) || nextLevel;
       nextX = lobbyResult.gridX;
       nextY = lobbyResult.gridY;
     } else if (area === 'SouthwestMezzanineStairwayAndRamps' && nextArea === 'SouthwestMezzanineStairwayAndRamps') {
-      const mezResult = handleMezzanineCollision(gridX, gridY, nextX, nextY);
+      const mezResult = handleMezzanineCollision(gridX, gridY, nextX, nextY, state);
       isBlocked = mezResult.isBlocked;
       wallDesc = mezResult.wallDesc;
       msg = mezResult.msg || msg;
-    } else if (nextArea === 'LobbyStairwayAndRamps') {
-      // Direct check for elevator shaft to prevent "falling into a shaft"
-      const inElevatorShaft = nextX >= 980 && nextY >= 980;
-      const wasInElevatorShaft = gridX >= 980 && gridY >= 980;
-      const elevatorOpen = doorwayStep > 0; // Simplified check: if transitioning, it's open
-      
-      if (inElevatorShaft && !wasInElevatorShaft && !elevatorOpen) {
-          isBlocked = true;
-          wallDesc = "The elevator shaft is closed. Falling in would be a disaster. Please wait for the doors to open.";
-      }
-    }
- else if (area === 'TheGrandGym' && nextArea === 'TheGrandGym') {
+    } else if (area === 'TheGrandGym' && nextArea === 'TheGrandGym') {
       const gymResult = handleGymCollision(gridX, gridY, nextX, nextY, level as any);
       isBlocked = gymResult.isBlocked;
       wallDesc = gymResult.wallDesc;

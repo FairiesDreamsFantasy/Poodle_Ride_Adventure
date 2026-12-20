@@ -1,4 +1,12 @@
 /**
- * Rasta-Manor 2-D Animations
+ * Manor2D — Scientific 2-D Architectural Blueprint Module
+ * Fortified via Category/Arena/Architecture_3D/Architectural2DEngine.
  */
-export const Manor2D = { name: 'Manor 2-D' };
+import { createScientificManor2DModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/Architectural2DEngine";
+import { Manor3D } from "../3-D/index";
+
+const baseModule = createScientificManor2DModule(Manor3D.spec);
+
+export const Manor2D = {
+  ...baseModule,
+};

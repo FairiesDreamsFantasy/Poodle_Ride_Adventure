@@ -1,4 +1,12 @@
 /**
- * Grand Playground Mezzanine Polygon Animations
+ * GrandPlaygroundsMezzaninePolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const GrandPlaygroundsMezzaninePolygons = { name: 'Grand Playground Mezzanine Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { GrandPlaygroundsMezzanine3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(GrandPlaygroundsMezzanine3D.spec);
+
+export const GrandPlaygroundsMezzaninePolygons = {
+  ...baseModule,
+};

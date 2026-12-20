@@ -1,4 +1,12 @@
 /**
- * East Grand Arcade Polygon Animations
+ * EastGrandArcadePolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
  */
-export const EastGrandArcadePolygons = { name: 'East Grand Arcade Polygons' };
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { EastGrandArcade3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(EastGrandArcade3D.spec);
+
+export const EastGrandArcadePolygons = {
+  ...baseModule,
+};

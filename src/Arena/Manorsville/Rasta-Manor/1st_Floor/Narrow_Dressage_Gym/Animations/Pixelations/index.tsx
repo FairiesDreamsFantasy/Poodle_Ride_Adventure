@@ -1,4 +1,12 @@
 /**
- * Narrow Dressage Gym Pixelation Animations
+ * NarrowDressageGymPixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */
-export const NarrowDressageGymPixelations = { name: 'Narrow Dressage Gym Pixelations' };
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { NarrowDressageGym3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(NarrowDressageGym3D.spec, 4);
+
+export const NarrowDressageGymPixelations = {
+  ...baseModule,
+};

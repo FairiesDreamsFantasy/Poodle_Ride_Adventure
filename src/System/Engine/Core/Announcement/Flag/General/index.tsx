@@ -57,8 +57,8 @@ export const checkAnnouncementFlags = (state: GameState, area: string, x: number
     }
   }
 
-  // Wind Chimes - Keep it one-time only as requested for key areas
-  const inGardenChimes = area === 'Garden' && y > 1600;
+  // Wind Chimes - Scientifically aligned to the South of the Garden & South of Meditation Hall
+  const inGardenChimes = area === 'Garden' && y <= 400;
   const inMeditationChimes = area === 'MeditationHall' && y < 400;
   if ((inGardenChimes || inMeditationChimes) && !state.hasAnnouncedWindChimes && !sessionAnnouncedKeys.has('wind_chimes')) {
     updates.hasAnnouncedWindChimes = true;
