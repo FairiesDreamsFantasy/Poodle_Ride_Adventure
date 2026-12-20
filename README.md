@@ -1,6 +1,6 @@
 # Poodle Ride Adventure
-
-Experience the elegance of riding a giant white poodle through Ghana and New Kinxton City.
+Experience an elegance of riding a giant [poodle](https://en.wikipedia.org/wiki/poodle). There are riders to choose, and crafted poodles to choose.
+Now, this game is more mathematical and scientific than it used to be!
 
 ## How to Run (Source Code)
 
