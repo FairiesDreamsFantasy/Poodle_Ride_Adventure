@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub const ROOT_TARGET_FPS: f64 = 60.0;

@@ -65,7 +65,8 @@ int fdf_is_writable_disc_form(FdfDiscMediaForm form) {
 }
 
 int fdf_verify_spdx_header(const char *header_text) {
-  const char *allowed[] = {"GPL-3.0-or-later", "GPL-3.0-only", "GPL-3.0+"};
+  const char *allowed[] = {"GPL-3.0-or-later", "GPL-3.0+"};
+  const char *forbidden[] = {"Apache-2.0", "MIT", "BSD-", "ISC", "Unlicense", "GPL-3.0-only"};
   const char *cursor;
   int lines = 0;
   if (!header_text) return 0;
@@ -79,6 +80,11 @@ int fdf_verify_spdx_header(const char *header_text) {
     line_buf[copy_len] = '\0';
     if (fdf_contains_icase(line_buf, "SPDX-License-Identifier:")) {
       size_t k;
+      for (k = 0; k < sizeof(forbidden) / sizeof(forbidden[0]); ++k) {
+        if (fdf_contains_icase(line_buf, forbidden[k])) {
+          return 0;
+        }
+      }
       for (k = 0; k < sizeof(allowed) / sizeof(allowed[0]); ++k) {
         if (fdf_contains_icase(line_buf, allowed[k])) {
           return 1;

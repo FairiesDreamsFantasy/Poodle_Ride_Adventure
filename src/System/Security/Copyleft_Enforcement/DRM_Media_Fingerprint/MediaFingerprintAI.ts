@@ -85,7 +85,7 @@ export interface DRMMediaFingerprintReport {
   readonly isLegitimateOpenForkSafe: boolean;
 }
 
-const DRM_VECTOR_SPECS: Record<DRMMediaVectorId, DRMMediaVectorSpec> = {
+const DRM_VECTOR_SPECS: Readonly<Record<DRMMediaVectorId, DRMMediaVectorSpec>> = Object.freeze({
   OPTICAL_DISC_SOFTWARE_DRM: {
     id: 'OPTICAL_DISC_SOFTWARE_DRM',
     label: 'Physical Optical Disc Software/Sector DRM (SecuROM / SafeDisc / StarForce / ATIP / XCP)',
@@ -153,12 +153,44 @@ const DRM_VECTOR_SPECS: Record<DRMMediaVectorId, DRMMediaVectorSpec> = {
   },
   LICENSE_STRIPPING_HIJACK: {
     id: 'LICENSE_STRIPPING_HIJACK',
-    label: 'GPL v3 Attribution Stripped with Active Commercial DRM Gate',
+    label: 'GPL v3+ Attribution Stripped or Replaced with Permissive/Proprietary License (Apache-2.0 / MIT)',
     weight: 110,
   },
-} as const;
+});
 
-const MEDIA_CLASS_CODES: Record<PhysicalOrDigitalMediaClass, string> = {
+/**
+ * O(1) bounded SPDX header verifier strictly enforcing GNU GPL v3.0 or later
+ * (`GPL-3.0-or-later` / `GPL-3.0+`) and explicitly rejecting permissive Apache-2.0,
+ * MIT, BSD, or `GPL-3.0-only` substitutions.
+ */
+export function verifyGpl3OrLaterSpdxHeader(headerText: string): boolean {
+  if (typeof headerText !== 'string' || headerText.length === 0) return false;
+  const lines = headerText.split(/\r?\n/, 24);
+  const forbiddenPermissive = [
+    'apache-2.0',
+    'mit',
+    'bsd-',
+    'isc',
+    'unlicense',
+    'proprietary',
+    'gpl-3.0-only',
+  ];
+  for (const line of lines) {
+    const low = line.toLowerCase();
+    const idx = low.indexOf('spdx-license-identifier:');
+    if (idx === -1) continue;
+    const expr = low.slice(idx + 'spdx-license-identifier:'.length).trim();
+    if (forbiddenPermissive.some((bad) => expr.includes(bad))) {
+      return false;
+    }
+    if (expr.includes('gpl-3.0-or-later') || expr.includes('gpl-3.0+')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const MEDIA_CLASS_CODES: Readonly<Record<PhysicalOrDigitalMediaClass, string>> = Object.freeze({
   NONE: 'NONE',
   OPTICAL_DISC: 'DISC',
   SWITCH_CARTRIDGE: 'CART-NX',
@@ -168,9 +200,9 @@ const MEDIA_CLASS_CODES: Record<PhysicalOrDigitalMediaClass, string> = {
   SERVER_LICENSE_WALL: 'NET',
   CLOSED_CONSOLE_SDK: 'CON',
   ACTIVE_DRM_MEDIA: 'CDM',
-};
+});
 
-const MEDIA_CLASS_LABELS: Record<PhysicalOrDigitalMediaClass, string> = {
+const MEDIA_CLASS_LABELS: Readonly<Record<PhysicalOrDigitalMediaClass, string>> = Object.freeze({
   NONE: 'Clean DRM-Free Environment',
   OPTICAL_DISC: 'Physical Optical Disc (CD / DVD / Blu-ray)',
   SWITCH_CARTRIDGE: 'Nintendo Switch Physical Game Card Cartridge',
@@ -180,7 +212,7 @@ const MEDIA_CLASS_LABELS: Record<PhysicalOrDigitalMediaClass, string> = {
   SERVER_LICENSE_WALL: 'Remote Server / Cloud License Gate',
   CLOSED_CONSOLE_SDK: 'Closed Proprietary Console Wrapper',
   ACTIVE_DRM_MEDIA: 'Unauthorized DRM-Enabling Media / Software Lock',
-};
+});
 
 /**
  * Pure 32-bit FNV-1a hexadecimal digest computed via compiled WebAssembly
@@ -661,16 +693,29 @@ export function fingerprintUnauthorizedDRMMedia(
     addMechanism('STORE', 'Closed Storefront Receipt Entitlement Lock');
   }
 
-  // --- N. Active GPL v3 Attribution Stripping Combined with Commercial Lock ---
+  // --- N. Active GPL v3+ Attribution Stripping or Permissive (Apache-2.0 / MIT) Substitution ---
+  const hasPermissiveLicenseSwap =
+    Boolean(win.__APACHE_LICENSE_SWAP__) ||
+    Boolean(win.__MIT_LICENSE_SWAP__) ||
+    Boolean(win.__PERMISSIVE_LICENSE_SWAP__);
+
+  const hasStrippedSpdxHeader = physicalMedia.licenseSpdxPresent === false;
+
   const hasGPLStripHijack =
-    Boolean(win.__GPL_STRIPPED_BY_WRAPPER__) &&
-    (vectors.length > 0 ||
-      Boolean(win.__COMMERCIAL_PAYWALL__) ||
-      Boolean(win.__PROPRIETARY_REBRAND_LOCK__));
+    hasPermissiveLicenseSwap ||
+    hasStrippedSpdxHeader ||
+    (Boolean(win.__GPL_STRIPPED_BY_WRAPPER__) &&
+      (vectors.length > 0 ||
+        Boolean(win.__COMMERCIAL_PAYWALL__) ||
+        Boolean(win.__PROPRIETARY_REBRAND_LOCK__)));
 
   if (hasGPLStripHijack) {
     vectors.push('LICENSE_STRIPPING_HIJACK');
-    addMechanism('GPLSTRIP', 'GNU GPL v3 Attribution Stripped Under Commercial Lock');
+    if (hasPermissiveLicenseSwap) {
+      addMechanism('LICSWAP', 'Unauthorized Permissive License Substitution (Apache-2.0 / MIT Over GPL v3+)');
+    } else {
+      addMechanism('GPLSTRIP', 'GNU GPL v3+ SPDX Attribution Stripped or Doctored');
+    }
   }
 
   const isUnauthorizedDRMMedia = vectors.length > 0;

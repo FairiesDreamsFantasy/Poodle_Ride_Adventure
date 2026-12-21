@@ -2,6 +2,7 @@
   "name": "react-example",
   "private": true,
   "version": "0.9.9.9.1",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

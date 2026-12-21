@@ -27,6 +27,12 @@ if [ -n "$FOUND_DRM" ]; then
   exit 2
 fi
 
+BAD_SPDX=$(grep -rliE 'SPDX-License-Identifier:[[:space:]]*(Apache-2\.0|MIT|GPL-3\.0-only)' "$TARGET_DIR" --exclude='verify_offline_media.sh' --exclude='test_*' 2>/dev/null | head -n 1 || true)
+if [ -n "$BAD_SPDX" ]; then
+  echo "BLOCKED: Permissive/downgraded SPDX license substitution detected in $BAD_SPDX (GPL-3.0-or-later required)." >&2
+  exit 3
+fi
+
 if [ "$OEM_MODE" = "--oem-skipped" ]; then
   echo "OK: OEM Homebrew Disc (protection skipped) verified DRM-Free."
 else
