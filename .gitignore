@@ -9,3 +9,6 @@ coverage/
 .env*
 !.env.example
 .integrity_progress.json
+__pycache__/
+*.pyc
+

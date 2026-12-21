@@ -42,6 +42,8 @@ const SHADOW_ROOT_ENTRIES = [
   'Poodle_Ride_Adventure_Production.zip',
   'Poodle_Ride_Adventure_Source.zip',
   'poodle-ride-adventure.zip',
+  'public/public',
+  'scripts/scripts',
   'dist',
   '.DS_Store',
 ];
