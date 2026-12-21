@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 import { GRAND_PLAYGROUND_OBSTACLES } from '@/src/System/Engine/Core/O/Obstacles';
 import {

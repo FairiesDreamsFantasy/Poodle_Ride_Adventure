@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Animations Index
  */
 export * from '@/src/Warp_Houses/Wandas_Warp_House/Square_House/Animations/2-D';

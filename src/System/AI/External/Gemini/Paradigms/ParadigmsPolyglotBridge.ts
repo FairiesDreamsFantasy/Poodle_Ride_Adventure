@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Paradigms/ParadigmsPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Paradigms procedural math & render blending.
  */

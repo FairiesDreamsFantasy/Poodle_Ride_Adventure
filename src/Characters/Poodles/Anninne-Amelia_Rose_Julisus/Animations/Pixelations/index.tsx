@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Pixelation rendering logic for Anninne-Amelia Rose Julisus
 export const Pixelations = {
   name: "Anninne-Amelia Pixelations",

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RiderCharacter, RiderPOVSpec } from '@/src/types';
 
 export * from '@/src/Characters/Riders/Philip/2-D/PhilipRenderer';

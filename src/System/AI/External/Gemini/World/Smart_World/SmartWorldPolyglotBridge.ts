@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/World/Smart_World/SmartWorldPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/World/Smart_World topology & graph linking.
  */

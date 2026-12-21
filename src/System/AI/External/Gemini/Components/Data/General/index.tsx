@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Data/General/index.tsx
  * Gemini AI Component Data definitions.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const WestWallGeneral = {
   material: 'Plaster with embedded stone tiles',
   solid: true,

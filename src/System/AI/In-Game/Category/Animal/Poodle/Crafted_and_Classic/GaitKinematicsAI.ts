@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic/GaitKinematicsAI.ts
  *
  * Single-Source Scientific Gait Physics Table for Crafted and Classic Poodles.

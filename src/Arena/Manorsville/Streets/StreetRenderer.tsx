@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawMiniManor, drawEastHouse, drawWestHouse } from '@/src/Arena/Manorsville/Rasta-Manor/Exterior/MiniManorRenderer';
 

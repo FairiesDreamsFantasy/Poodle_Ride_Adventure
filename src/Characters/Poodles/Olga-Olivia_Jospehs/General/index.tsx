@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Olga-Olivia General Specifications
  */
 export const OLGA_OLIVIA_DESCRIPTION = "A Babylonian companion with chaotic, jerky 2-D movements and unique petting sounds. Expressive and vanity-focused.";

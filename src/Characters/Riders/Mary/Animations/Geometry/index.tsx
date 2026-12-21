@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Mary's riding geometry offsets.
  * Calculated for her 6'3" stature to preserve upright elegance.
  */

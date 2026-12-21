@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/LocalArenaStoreBridge.ts
  *
  * Optional gated localStorage collection store for Poodle Ride Adventure arenas.

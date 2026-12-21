@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SelectorHouseRouteTarget } from '@/src/World/General';
 
 export type ActiveGameMode = SelectorHouseRouteTarget['gameMode'];

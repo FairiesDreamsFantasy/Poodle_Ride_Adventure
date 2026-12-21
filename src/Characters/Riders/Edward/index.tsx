@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RiderCharacter } from "@/src/types";
 import { EDWARD_DESCRIPTION } from "./Description";
 import { EDWARD_COLORS, EDWARD_POV, EdwardPOV } from "./POV";

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Level 0: The Beginning
  * Entry point for the first level of the adventure.
  */

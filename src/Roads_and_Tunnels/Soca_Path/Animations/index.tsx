@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Animations Index
  */
 export * from '@/src/Roads_and_Tunnels/Soca_Path/Animations/2-D';

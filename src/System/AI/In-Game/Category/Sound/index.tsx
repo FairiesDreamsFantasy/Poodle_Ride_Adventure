@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '@/src/System/AI/In-Game/Category/Sound/General';
 export * from '@/src/System/AI/In-Game/Category/Sound/SurfaceProfilesAI';
 export * from '@/src/System/AI/In-Game/Category/Sound/LayeredSurfaceAI';

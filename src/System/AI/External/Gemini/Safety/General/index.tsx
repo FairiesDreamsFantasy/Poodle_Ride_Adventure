@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * AISafetyFilter.ts
  * Core Zion Safeguard Engine for the Poodle Ride Adventure.
  * Ensures all AI interactions are safe, high-respect, light-weight,

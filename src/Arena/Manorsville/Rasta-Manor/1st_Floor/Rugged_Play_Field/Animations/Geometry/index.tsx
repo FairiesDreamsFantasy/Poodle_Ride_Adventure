@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rugged Play Field Geometry
  * Mathematical geometric primitives and vector shapes.
  */

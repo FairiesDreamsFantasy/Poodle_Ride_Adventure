@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemAiInGameCategoryVisualsAnimationsN3DGeneral;
 
 public static class SystemAiInGameCategoryVisualsAnimationsN3DGeneralPolyglotKernel

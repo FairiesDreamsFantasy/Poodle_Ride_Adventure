@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { AffineMatrix2D, IDENTITY_AFFINE_2D, OscillationKernel2D } from '@/src/System/Registry/AI/Visuals/Animations/2-D/General/index.tsx';
 
 /**

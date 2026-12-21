@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rasta-Manor: 1st Floor
  * Centralized entry point for all 1st floor areas.
  */

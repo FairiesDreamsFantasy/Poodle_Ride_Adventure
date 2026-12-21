@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Classic_Elegant_Bark
  * Logic for Dymond's elegant bark.
  */

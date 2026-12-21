@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Index/Python/Sci-Py/General/index.tsx
  * Exponential Moving Average (EMA) frame pacing estimator and jitter dampener.
  */

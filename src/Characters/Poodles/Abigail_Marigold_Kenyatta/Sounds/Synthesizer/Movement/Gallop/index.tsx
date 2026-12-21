@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigail Marigold Kenyatta: Gallop Synthesizer
  * [PRESERVED ARTISTIC CRAFT: 300ms rhythm]
  */

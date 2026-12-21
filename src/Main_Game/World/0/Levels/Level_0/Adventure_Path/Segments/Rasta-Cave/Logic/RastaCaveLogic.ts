@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const RASTA_CAVE_SEGMENT = {
   name: "Rasta-Cave",
   length: 42240, // 8 miles in feet

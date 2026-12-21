@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * VerySlowWalkLogic.ts
  * Logic for Abigay's very slow walking sound (Nyhabinghi Rhythm).
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * PoodleSounds.ts
  * Sound directory for Abigail Marigold Kenyatta.
  * [PRESERVED ARTISTIC CRAFT]

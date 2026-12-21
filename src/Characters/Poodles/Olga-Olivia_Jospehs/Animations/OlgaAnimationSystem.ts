@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Olga-Olivia_Jospehs/Animations/OlgaAnimationSystem.ts
  *
  * Dedicated Non-Elegant Animation Math for Olga-Olivia Jospehs across

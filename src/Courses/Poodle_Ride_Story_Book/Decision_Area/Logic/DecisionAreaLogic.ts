@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Decision Area Logic for Poodle Ride Story Book
  */
 import { GameState } from '@/src/System/Engine/Core/Types';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Paradigms/MemoryGuardEngine.ts
  *
  * Strict RAM disk memory budgeting and truncation guard protecting browser

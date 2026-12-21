@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { TwoD } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Legs/Front_Right/2-D';
 import { ThreeD } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Legs/Front_Right/3-D';
 import { Polygons } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Legs/Front_Right/Polygons';

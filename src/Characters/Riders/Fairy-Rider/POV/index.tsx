@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rider Point of View (POV) & Calibrated Hands/Sleeves Engine
  * Preserves Fairy-Rider's exact baseline POV geometry while calibrating skin, sleeve,
  * cuff pattern, and height offsets for all Babylon-Free & Uncategorized riders.

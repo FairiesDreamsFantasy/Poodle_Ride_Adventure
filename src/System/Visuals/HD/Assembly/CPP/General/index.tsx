@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/HD/Assembly/CPP/General/index.tsx
  * ACES Filmic HDR tone mapping curve and UHD tile memory stride calculator.
  */

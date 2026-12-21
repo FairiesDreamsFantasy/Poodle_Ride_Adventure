@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Constants for the Western Warp Room in Allison's Manor.
  * Part of the 1st Floor, Level 1.
  */

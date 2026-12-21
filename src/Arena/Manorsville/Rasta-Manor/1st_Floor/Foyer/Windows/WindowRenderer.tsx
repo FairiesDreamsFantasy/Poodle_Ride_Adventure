@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from "@/src/System/AI/In-Game/Logic/GameLogic";
 
 export function drawWindowViews(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number, cstDate: Date) {

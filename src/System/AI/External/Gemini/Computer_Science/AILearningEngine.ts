@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Computer_Science/AILearningEngine.ts
  *
  * Self-improving Blueprint & Code Pattern Memory Bank for the Gemini module.

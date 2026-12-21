@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider Geometry
  * Geometric primitives and vector-based rendering logic.
  */

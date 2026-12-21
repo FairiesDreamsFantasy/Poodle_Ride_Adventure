@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { BABYLON_FALLEN_CONSTANTS as C } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Babylon_Is_Finally_Fallen/BabylonFallenConstants';
 
 export function handleBabylonFallenCollision(

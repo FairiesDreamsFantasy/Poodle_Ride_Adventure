@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Generic/General/index.tsx
  * Scientific organization for Generic NPC Poodles.
  */

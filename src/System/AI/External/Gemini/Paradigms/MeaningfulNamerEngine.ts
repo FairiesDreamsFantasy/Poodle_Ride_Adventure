@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Paradigms/MeaningfulNamerEngine.ts
  *
  * Evocative naming engine inspired by celestial bodies, Japanese sanctuaries,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.CharactersRidersFairyRider;
 
 public readonly record struct ModuleKernelState(double TargetFps, double FrameBudgetMs, double NormalizedStep);

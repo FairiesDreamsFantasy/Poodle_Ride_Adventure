@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * ANNINNE-AMELIA RENDERER (2-D)
  * Centralized canvas rendering logic for Anninne-Amelia Rose Julisus.
  */

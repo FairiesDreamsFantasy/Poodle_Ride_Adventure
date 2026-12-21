@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { metadata as m1, drawVariant1 } from '@/src/Characters/Arcade_Staff/Variant_1/ArcadeStaff_1';
 import { metadata as m2, drawVariant2 } from '@/src/Characters/Arcade_Staff/Variant_2/ArcadeStaff_2';
 import { metadata as m3, drawVariant3 } from '@/src/Characters/Arcade_Staff/Variant_3/ArcadeStaff_3';

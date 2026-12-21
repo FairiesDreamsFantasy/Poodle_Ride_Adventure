@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; Computer_Science Euclidean Distance-Squared Micro-Kernel
   (func (export "distSq") (param $dx i32) (param $dy i32) (result i32)

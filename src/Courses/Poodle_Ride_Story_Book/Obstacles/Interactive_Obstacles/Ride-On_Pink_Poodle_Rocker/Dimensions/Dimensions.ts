@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Ride-On Pink Poodle Rocker Dimensions
  * [PRESERVED ARTISTIC CRAFT]
  */

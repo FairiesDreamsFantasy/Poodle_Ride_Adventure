@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Building_Blocks/Registry.ts
  *
  * Comprehensive registry of pre-baked exploratory, path-based, and hybrid building blocks.

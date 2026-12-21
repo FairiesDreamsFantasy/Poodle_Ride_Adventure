@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { PORTAL_TUNNEL_DIMENSIONS } from '@/src/Roads_and_Tunnels/Portal_Tunnel/Dimensions/PortalTunnelDimensions';
 

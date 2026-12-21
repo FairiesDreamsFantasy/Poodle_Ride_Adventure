@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const NorthWallGeneral = {
   material: 'Polished mahogany doors with solid brass frames',
   solid: true,

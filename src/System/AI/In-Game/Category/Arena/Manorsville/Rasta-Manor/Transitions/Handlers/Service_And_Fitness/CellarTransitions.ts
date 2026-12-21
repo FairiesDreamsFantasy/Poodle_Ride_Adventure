@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { WALL_CLEARANCE_FEET } from '@/src/System/Engine/Core/Constants/Movement';

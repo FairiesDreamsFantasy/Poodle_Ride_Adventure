@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RiderCharacter } from "@/src/types";
 import { SHANNON_WHITE_GENERAL_CONFIG, SHANNON_GENERAL_CONFIG } from "./General";
 import { SHANNON_WHITE_COLORS, SHANNON_WHITE_POV, ShannonWhitePOV } from "./POV";

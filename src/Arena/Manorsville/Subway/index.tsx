@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '@/src/Arena/Manorsville/Subway/General';
 export * from '@/src/Arena/Manorsville/Subway/Animations';
 export * from '@/src/Arena/Manorsville/Subway/Sounds';

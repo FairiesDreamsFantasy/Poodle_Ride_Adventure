@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigay Rose Kone: Petting Sound Synthesizer
  * [PRESERVED CRAFT: Amplified 4% louder (1.040)]
  */

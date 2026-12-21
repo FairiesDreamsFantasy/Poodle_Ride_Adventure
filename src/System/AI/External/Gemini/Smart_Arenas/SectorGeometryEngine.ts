@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/SectorGeometryEngine.ts
  *
  * Deterministic physical & topological sector geometry resolver for AI-Generated worlds.

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const GYM_WIDTH = 2000;
 export const GYM_HEIGHT = 2000;
 

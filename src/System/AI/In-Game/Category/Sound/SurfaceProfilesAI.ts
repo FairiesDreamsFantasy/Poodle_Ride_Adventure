@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Sound/SurfaceProfilesAI.ts
  *
  * Dynamic 64-Bit Surface Profile Resolution AI.

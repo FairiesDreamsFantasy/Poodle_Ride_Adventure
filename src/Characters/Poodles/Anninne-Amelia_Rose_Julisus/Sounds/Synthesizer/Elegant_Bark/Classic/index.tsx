@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Anninne-Amelia Rose Julisus: Classic Elegant Bark Synthesizer
  */
 

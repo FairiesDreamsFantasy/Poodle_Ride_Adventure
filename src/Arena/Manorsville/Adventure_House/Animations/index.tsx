@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Animations Index
  */
 export * from '@/src/Arena/Manorsville/Adventure_House/Animations/2-D';

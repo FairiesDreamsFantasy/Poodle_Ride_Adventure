@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Generic/Yellow_Poodle/General/index.tsx
  * Details for the Yellow Poodle NPC found in the AdventureHouse.
  */

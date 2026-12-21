@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * WestGrandArcadePixelations — Scientific Pixelation & Retro Quantization Module
  * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigail's Refined "BOW" Voice Cue
  * An elegant, poodle-like vocalization used for sonic signaling.
  */

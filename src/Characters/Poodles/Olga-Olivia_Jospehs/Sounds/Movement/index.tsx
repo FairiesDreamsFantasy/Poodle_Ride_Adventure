@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement/index.tsx
  *
  * Olga-Olivia Jospehs — Real-World Set Gait System & Everyday Paw Step Audio.

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/General/GeneralPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/General key entropy, backoff & prompt token budgeting.
  */

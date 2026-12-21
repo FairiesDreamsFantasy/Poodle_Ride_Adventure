@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { OLGA_OLIVIA_MOUNT_PROFILE, compileOlgaOliviaNarration } from './OlgaOlivia';
 
 export {

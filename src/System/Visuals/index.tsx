@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System Visuals Core
  * Centralized entry point for the refined visuals system.
  */

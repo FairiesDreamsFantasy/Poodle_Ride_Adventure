@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Description metadata for Vanity House.
  */
 export const VANITY_DESCRIPTIONS = {

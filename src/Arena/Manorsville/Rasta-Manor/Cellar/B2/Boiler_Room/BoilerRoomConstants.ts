@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * BoilerRoomConstants.ts
  * Constants for the Rasta-Manor Sub-Cellar Boiler Room (B2).
  */

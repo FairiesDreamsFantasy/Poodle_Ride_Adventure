@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * POODLE RENDERER (2-D)
  * Centralized canvas rendering logic for Abigay Rose Kone.
  */

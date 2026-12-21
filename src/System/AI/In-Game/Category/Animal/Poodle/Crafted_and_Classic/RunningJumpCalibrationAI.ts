@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic/RunningJumpCalibrationAI.ts
  *
  * Scientific Tomb Raider 2–Inspired Gallop Run-Up & Jump Calibration AI for

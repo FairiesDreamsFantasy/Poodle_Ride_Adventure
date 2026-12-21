@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.Assets.CSharp;
 
 public readonly record struct FrameTick60Fps(double BudgetMs, double NormalizedSteps, bool VsyncAccepted);

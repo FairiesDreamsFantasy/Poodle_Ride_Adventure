@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.ts
  *
  * Scientific Pixelation, Dot-Matrix & Retro Quantization Engine.

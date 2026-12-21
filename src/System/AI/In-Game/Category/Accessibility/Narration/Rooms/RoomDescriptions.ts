@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Narration/Rooms/RoomDescriptions.ts
  *
  * Canonical handcrafted architectural and art descriptions for Rasta-Manor rooms.

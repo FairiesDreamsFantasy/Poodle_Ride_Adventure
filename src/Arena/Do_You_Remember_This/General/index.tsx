@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { drawSegment1 } from '@/src/Arena/Do_You_Remember_This/Segment_1';
 

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import {
   renderManor3DScene,

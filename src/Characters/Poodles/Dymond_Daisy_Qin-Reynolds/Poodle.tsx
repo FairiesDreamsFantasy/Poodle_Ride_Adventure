@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Poodle.tsx
  * Core component for Dymond Daisy Qin-Reynolds.
  */

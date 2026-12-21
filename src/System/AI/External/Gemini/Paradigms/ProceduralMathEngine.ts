@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Paradigms/ProceduralMathEngine.ts
  *
  * Rust/C++ inspired high-performance typed array procedural math,

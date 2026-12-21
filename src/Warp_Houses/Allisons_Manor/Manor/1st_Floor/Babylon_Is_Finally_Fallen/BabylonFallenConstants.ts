@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const BABYLON_FALLEN_CONSTANTS = {
   NAME: "Babylon Is Finally Fallen",
   WIDTH: 200,

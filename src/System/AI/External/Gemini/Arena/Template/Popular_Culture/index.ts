@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ArenaTemplateArchetype } from '../Types';
 
 export const POPULAR_CULTURE_TEMPLATES: ArenaTemplateArchetype[] = [

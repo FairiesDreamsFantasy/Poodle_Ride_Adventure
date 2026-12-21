@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/Naming.ts
  *
  * Deterministic human-readable arena naming for Poodle Ride Adventure.

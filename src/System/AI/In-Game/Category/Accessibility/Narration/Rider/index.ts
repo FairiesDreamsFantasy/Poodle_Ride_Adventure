@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { RiderCharacter } from '@/src/types';
 import { FAIRY_RIDER_NARRATION_PROFILE, compileFairyRiderNarration } from './Fairy_Rider';
 import { MARY_NARRATION_PROFILE, compileMaryNarration } from './Mary';

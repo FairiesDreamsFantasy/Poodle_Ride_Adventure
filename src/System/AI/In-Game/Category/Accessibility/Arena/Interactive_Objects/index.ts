@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Arena/Interactive_Objects/index.ts
  *
  * Tier-1 Interactive Object Inspector for Information Input ('i' / 'q').

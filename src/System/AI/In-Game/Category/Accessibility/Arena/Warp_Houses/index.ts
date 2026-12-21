@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Arena/Warp_Houses/index.ts
  *
  * Modular Accessibility Inspector for Wanda's Warp House (and Farm/Barn/Square House wings),

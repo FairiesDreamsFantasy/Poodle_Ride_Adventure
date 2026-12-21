@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Pink House Foyer Logic and Renderer
  * [PRESERVED ARTISTIC CRAFT]
  */
