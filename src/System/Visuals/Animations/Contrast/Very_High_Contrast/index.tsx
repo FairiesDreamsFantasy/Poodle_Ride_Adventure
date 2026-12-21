@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Very High Contrast
  * Visual refinement for maximum luma variance.
  */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemSoundTtsLanguagesJapanese;
 
 public static class SystemSoundTtsLanguagesJapanesePolyglotKernel

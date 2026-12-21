@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Interstitial_Ad_Specific/Description/General/index.tsx
  * Holds descriptions and texts for ad themes.
  */

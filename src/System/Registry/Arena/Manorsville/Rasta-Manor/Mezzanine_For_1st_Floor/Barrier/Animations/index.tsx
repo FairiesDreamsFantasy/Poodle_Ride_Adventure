@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { MezzanineBarrier2DAnimationsRegistry } from './2-D';
 import { MezzanineBarrier3DAnimationsRegistry } from './3-D';
 import { MezzanineBarrierPolygonsRegistry } from './Polygons';

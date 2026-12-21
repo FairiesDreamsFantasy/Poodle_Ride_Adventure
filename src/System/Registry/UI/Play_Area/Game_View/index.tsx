@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Pause, Play, X } from 'lucide-react';

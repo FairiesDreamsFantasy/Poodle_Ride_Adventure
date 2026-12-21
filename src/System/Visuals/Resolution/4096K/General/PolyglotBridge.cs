@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemVisualsResolutionN4096kGeneral;
 
 public static class SystemVisualsResolutionN4096kGeneralPolyglotKernel

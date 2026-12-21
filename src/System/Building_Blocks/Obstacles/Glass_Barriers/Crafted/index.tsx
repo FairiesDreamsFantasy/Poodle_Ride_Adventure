@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GLASS_BARRIER_METRICS } from './General';
 
 /**

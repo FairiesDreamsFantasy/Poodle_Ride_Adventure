@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Assembly C Raw PCM Buffer Packing Core Module
  * Raw 16-bit/24-bit signed PCM packing, IEEE-754 interleaving,
  * circular ring-buffer DMA pointers, and zero-crossing boundary search.

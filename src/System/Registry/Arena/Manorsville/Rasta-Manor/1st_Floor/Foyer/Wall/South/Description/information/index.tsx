@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * South Wall Detailed Information
  */
 export const REGISTERED_SOUTH_WALL_INFORMATION = {

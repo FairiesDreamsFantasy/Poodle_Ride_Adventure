@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { CozyMenuBar } from '../Menu_Bar';
 import { CozyGameView } from '../Game_View';

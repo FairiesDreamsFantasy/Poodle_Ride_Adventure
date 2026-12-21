@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Resolver/Surface/General.ts
  *
  * Coordinate-aware 64-bit Surface Resolver Engine.

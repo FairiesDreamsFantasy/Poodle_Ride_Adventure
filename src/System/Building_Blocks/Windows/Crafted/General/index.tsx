@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Window Crafted Metrics
  */
 export const WINDOW_CRAFTED_METRICS = {

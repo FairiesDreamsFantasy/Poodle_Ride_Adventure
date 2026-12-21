@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Building_Blocks/Doors/Sliding_Doors/Crafted/Red_Emerald-and-Gold_Decorated_Sliding_Door/Sound/PolyglotBridge.ts
  * Domain-calibrated WebAssembly + 60 FPS Polyglot Runtime Bridge (building).
  */

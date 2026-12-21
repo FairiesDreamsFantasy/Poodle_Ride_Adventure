@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Obstacle } from '../../Core/Types';
 
 export const ADVENTURE_HOUSE_OBSTACLES: Obstacle[] = [

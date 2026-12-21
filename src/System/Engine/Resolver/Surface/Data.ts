@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Resolver/Surface/Data.ts
  *
  * Authoritative Surface & Layered Substrate Blueprint Registry for Poodle Ride Adventure.

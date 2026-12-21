@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { World0Level0, LEVEL_0_CONFIG } from '../Levels/Level_0';
 

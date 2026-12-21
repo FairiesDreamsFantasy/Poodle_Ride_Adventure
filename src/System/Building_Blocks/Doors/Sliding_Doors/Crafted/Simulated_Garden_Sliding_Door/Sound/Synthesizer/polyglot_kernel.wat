@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; src/System/Building_Blocks/Doors/Sliding_Doors/Crafted/Simulated_Garden_Sliding_Door/Sound/Synthesizer — Q10 Audio DSP Gain Kernel: (sample * gainQ10) / 1024
   (func (export "op") (param $a i32) (param $b i32) (result i32)

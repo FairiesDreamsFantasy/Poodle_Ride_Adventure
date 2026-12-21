@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { InputContext } from '../../../InputTypes';
 import { STORY_PAGES } from '../../../Engine/Core/Storybook/StoryData';
 import { 

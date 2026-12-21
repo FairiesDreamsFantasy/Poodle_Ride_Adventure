@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Version Check Architecture
 export const CURRENT_GAME_VERSION = '0.9.9.9.1';
 export const PRODUCTION_ARCADE_URL = 'https://arcade.fairiesdreamsfantasy.com/Poodle_Ride_Adventure';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Pillar Scientific Metrics
  * Used for structural support in grand corridors and ballrooms.
  */

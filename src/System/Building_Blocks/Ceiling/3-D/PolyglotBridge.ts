@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Building_Blocks/Ceiling/3-D/PolyglotBridge.ts
  * Domain-calibrated WebAssembly + 60 FPS Polyglot Runtime Bridge (building).
  */

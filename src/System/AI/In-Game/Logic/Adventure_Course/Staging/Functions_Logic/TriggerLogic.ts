@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, Direction } from '@/src/types';
 import { isGirlAt } from '@/src/System/AI/In-Game/Logic/Adventure_Course/Staging/Functions_Logic/BlockLogic';
 

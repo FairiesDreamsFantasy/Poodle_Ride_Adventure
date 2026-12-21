@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Mathematics/Geometry/Raycasting/index.tsx
  *
  * Deterministic 2D & 3D Geometric Raycasting Engine.

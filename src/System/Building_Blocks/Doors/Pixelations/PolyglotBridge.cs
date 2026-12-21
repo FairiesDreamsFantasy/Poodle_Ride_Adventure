@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemBuildingBlocksDoorsPixelations;
 
 public readonly record struct ModuleKernelState(double TargetFps, double FrameBudgetMs, double NormalizedStep);

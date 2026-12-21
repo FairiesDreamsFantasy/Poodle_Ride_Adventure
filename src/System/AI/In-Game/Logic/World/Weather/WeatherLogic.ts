@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export type WeatherCondition = 'Clear' | 'Rain' | 'Snow' | 'Fog' | 'Cloudy';
 
 export interface WeatherState {

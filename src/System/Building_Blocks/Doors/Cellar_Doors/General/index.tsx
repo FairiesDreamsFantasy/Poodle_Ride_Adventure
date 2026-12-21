@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Cellar Doors Scientific Metrics
  * Location: Southwest Rectangle (gridX <= 20, gridY: 1820-1835)
  * Positioned beneath the elevated sky foyer walkway perimeter.

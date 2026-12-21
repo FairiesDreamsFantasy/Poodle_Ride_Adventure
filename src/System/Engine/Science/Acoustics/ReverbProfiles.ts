@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Engine/Science/Acoustics/ReverbProfiles.ts
  *
  * Canonical Environmental Reverberation Presets & Data Structures.

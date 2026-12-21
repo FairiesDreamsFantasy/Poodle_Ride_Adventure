@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CollisionResult } from '../../Collision';
 import { GameState } from '../../../Types';
 import { formulateAreaMetrics } from '../../../../../AI/In-Game/Category/Arena';

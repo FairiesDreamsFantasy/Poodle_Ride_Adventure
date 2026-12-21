@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Wind Chime Frequencies
  * Based on authentic physical pipe tuning.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RoomReverbAcoustics } from '@/src/System/Engine/Science/Acoustics';
 import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
 

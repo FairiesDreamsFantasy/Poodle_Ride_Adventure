@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { GeneralOnesies, ONESIE_COLORS, OnesieConfig } from './General';
 import { OnesiesAnimations } from './Animations';

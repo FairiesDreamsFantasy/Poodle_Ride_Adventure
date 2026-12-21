@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { MANOR_OBJECTS } from '@/src/Warp_Houses/Allisons_Manor/Manor/InteractiveObjects';
 import { addItemToInventory, removeItemFromInventory } from '@/src/System/UI/Inventory/InventoryManager';

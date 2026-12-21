@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific TTS Vocal Multi-Band Equalizer General Core
  * Parametric frequency shaping specifically calibrated for human vocal formants,
  * consonant crispness, vowel articulation, and low-fatigue narration listening.

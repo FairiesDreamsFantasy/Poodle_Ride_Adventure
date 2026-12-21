@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { World1General, WORLD_1_CONFIG, World1Props } from './General';
 
 export { World1General as World1 };

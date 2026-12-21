@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Mortar Scientific Metrics
  * Bonding logic for bricks and structural blocks.
  */

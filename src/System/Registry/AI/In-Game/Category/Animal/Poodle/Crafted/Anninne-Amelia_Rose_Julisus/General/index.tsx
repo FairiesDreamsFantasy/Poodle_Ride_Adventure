@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/In-Game/Category/Animal/Poodle/Crafted/Anninne-Amelia_Rose_Julisus/General/index.tsx
  * Authoritative interaction constants and specifications for Anninne-Amelia Rose Julisus.
  */

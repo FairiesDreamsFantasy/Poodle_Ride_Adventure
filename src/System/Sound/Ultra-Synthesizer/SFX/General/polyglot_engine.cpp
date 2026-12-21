@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_sound_ultra_synthesizer_sfx_general {

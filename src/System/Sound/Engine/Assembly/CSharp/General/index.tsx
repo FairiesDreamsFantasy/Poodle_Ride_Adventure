@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Assembly CSharp Audio Event Dispatcher Core Module
  * Hierarchical audio bus routing, dB-to-linear calibrated gain curves,
  * constant-power stereo panning, priority ducking, and timed event queue.

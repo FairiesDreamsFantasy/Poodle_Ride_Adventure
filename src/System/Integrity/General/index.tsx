@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System Integrity Master Coordinator
  * @intrinsic
  * Centralized aggregator for active sentinels, firmware shields, and mirror registries.

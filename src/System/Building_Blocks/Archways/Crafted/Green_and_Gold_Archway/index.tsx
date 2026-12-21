@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Crafted Green and Gold Archway Building Block
 // Found in garden, foyer and grand hallway passages
 

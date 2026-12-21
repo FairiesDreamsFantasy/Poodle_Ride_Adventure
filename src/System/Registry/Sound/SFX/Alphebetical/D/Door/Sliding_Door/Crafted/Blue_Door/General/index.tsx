@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Blue Door (Foyer <-> Front Porch)
  * Material: Steel & Glass
  */

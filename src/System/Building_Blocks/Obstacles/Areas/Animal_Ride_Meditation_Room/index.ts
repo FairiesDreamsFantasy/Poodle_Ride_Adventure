@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ArenaObstacle } from '../../Core/ArenaObstacleTypes';
 
 export const ANIMAL_RIDE_OBSTACLES: ArenaObstacle[] = [

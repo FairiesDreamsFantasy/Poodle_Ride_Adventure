@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/In-Game/Category/UI/Inventory_Screen/General/index.tsx
  * 
  * Declarative master configuration and defaults for Inventory UI screens.

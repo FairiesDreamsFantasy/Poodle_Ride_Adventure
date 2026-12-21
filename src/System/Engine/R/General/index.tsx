@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine R Vectorized Mathematics & Statistics Core Module
  * Vectorized array computations, regression formulas, and statistical distributions.
  */

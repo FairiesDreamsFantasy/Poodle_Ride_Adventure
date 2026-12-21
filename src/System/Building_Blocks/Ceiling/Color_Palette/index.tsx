@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CEILING_PATTERNS } from '@/src/System/Building_Blocks/Ceiling/Color_Palette/Pattern_Palette';
 import { CEILING_TEXTURES } from '@/src/System/Building_Blocks/Ceiling/Color_Palette/Texture_Palette';
 

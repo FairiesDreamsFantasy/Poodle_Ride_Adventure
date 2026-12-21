@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/Synths/Advanced_Synth/ReverbAdapter.ts
  *
  * Bridges AdvancedSynth dynamically to System/AI/In-Game/Category/Sound (ReverbProfileAI)

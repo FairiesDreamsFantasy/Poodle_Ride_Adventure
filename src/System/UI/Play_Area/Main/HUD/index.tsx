@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { GeneralHUDStats } from './General';
 import { GameState } from '../../../../AI/In-Game/Logic/GameLogic';

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '../../Engine/index.tsx';
 export * from '../../Drift_Guard/index.tsx';
 

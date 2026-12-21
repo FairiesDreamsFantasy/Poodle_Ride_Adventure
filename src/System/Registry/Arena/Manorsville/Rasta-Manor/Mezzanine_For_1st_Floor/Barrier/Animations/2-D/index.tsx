@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Mezzanine Barrier general 2-D animations config.
  */
 export const MezzanineBarrier2DAnimationsRegistry = {

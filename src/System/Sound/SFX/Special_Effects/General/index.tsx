@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/SFX/Special_Effects/General/index.tsx
  *
  * Flat modular re-export barrel for Special Effects & Physical Surface Profiles.

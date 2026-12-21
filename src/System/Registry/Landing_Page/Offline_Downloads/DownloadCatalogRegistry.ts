@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Landing_Page/Offline_Downloads/DownloadCatalogRegistry.ts
  *
  * Single Source of Truth for Offline Download Targets, API Endpoints,

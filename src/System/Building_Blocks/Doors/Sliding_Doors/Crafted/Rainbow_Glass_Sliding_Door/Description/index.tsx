@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rainbow Glass Sliding Door Description
  */
 export const RAINBOW_GLASS_DOOR_DESCRIPTION = {

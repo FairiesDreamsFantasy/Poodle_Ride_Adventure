@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { PixelatedGardenCanvas } from '../Pixelated_Garden';
 import { PoodlesAndTeaPartyCanvas } from '../Poodles_and_Tea_Party';

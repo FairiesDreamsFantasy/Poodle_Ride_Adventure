@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Door Frame Crafted Metrics
  */
 export const DOOR_FRAME_CRAFTED_METRICS = {

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Nybinghi Rhythm
  * Migrated from Gallop_Sounds_List/N/Nybinghi_Rhythm into Category/Animal/Dog/Poodle/Movement/Gallop/Nybinghi_Rhythm.
  */

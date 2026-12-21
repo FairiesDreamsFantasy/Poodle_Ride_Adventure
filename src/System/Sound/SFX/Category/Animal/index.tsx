@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * as Dog from './Dog';
 export * as Opossum from './Opossum';
 export * as Rabbit from './Rabbit';

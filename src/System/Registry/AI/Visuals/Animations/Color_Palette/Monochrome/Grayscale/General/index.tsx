@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Grayscale & Photometric Luminance Registry
  * Standards: ITU-R BT.709 and ITU-R BT.601
  */

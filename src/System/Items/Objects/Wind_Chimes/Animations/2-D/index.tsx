@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 2-D Wind Chime Rendering Logic
  */
 export const draw2DWindChime = (ctx: CanvasRenderingContext2D, x: number, y: number, time: number) => {

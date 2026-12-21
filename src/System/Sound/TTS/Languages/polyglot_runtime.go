@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systemsoundttslanguages
 
 const TargetFPS = 60.0

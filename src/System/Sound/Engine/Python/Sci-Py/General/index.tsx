@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Python Sci-Py Convolution & Filtering Core Module
  * Butterworth bandpass filter coefficients, biquad IIR filtering, and Schroeder reverberation delay networks.
  */

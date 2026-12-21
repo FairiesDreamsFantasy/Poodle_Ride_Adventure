@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/In-Game/Category/Animal/Poodle/Classic/White_Female_Poodle/General/index.tsx
  * Authoritative interaction constants and specifications for Classic White Female Poodle.
  */

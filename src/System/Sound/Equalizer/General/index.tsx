@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Multi-Band Equalizer (EQ) General Core
  * 10-band precision graphic/parametric equalizer based on standard ISO 266 center frequencies:
  * 31Hz, 63Hz, 125Hz, 250Hz, 500Hz, 1kHz, 2kHz, 4kHz, 8kHz, 16kHz.

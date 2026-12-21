@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { Direction, SynthMode } from '@/src/types';
 import { Opponent } from '@/src/System/Engine/Core/O/Opponents';
 import { GameStatistics } from '@/src/System/AI/In-Game/Logic/Statistics/StatisticsLogic';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Visuals/Animations/Geometry/GeometryEngine.ts
  * 
  * Imprint: Fairies Dreams & Fantasy

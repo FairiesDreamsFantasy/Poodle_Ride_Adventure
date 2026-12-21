@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Geometry Animation System
  * Logic for vector and geometric shape animations.
  */

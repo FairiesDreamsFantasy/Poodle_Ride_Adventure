@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific TTS Stereo Imaging & Width General Core
  * Provides psychoacoustic binaural micro-delay, speech centering,
  * Haas effect spatial widening, and stereo balance for vocal clarity.

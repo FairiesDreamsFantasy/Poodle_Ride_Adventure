@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Building_Blocks/Flooring/index.tsx
  *
  * Scientific Flooring Material Registry uniting Tiles, Carpets, Hardwood,

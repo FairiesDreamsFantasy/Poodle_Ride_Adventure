@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System Hardware RAM Disk Engine
  * Dedicated ultra-high-speed in-memory storage subsystem for physical and virtual machines.
  * Provides zero-latency asset caching, fast buffer swaps, volatile memory banks,

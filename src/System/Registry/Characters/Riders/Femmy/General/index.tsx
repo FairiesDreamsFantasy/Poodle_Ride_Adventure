@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { FEMMY_GENERAL } from "@/src/Characters/Riders/Femmy/General";
 
 export const FemmyRiderGeneralRegistry = {

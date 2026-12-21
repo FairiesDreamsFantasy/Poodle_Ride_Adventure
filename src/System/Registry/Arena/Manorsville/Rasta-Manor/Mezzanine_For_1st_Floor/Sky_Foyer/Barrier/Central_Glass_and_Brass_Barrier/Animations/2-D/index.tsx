@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 2-D Animation and Rendering Registry for the Central Glass and Brass Barrier
  */
 export const CentralGlass2DAnimationsRegistry = {

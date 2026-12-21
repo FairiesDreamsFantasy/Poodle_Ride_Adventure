@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { InterstitialAd, InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Keyboards and Controllers Engine Entry Point
  * Re-exports the ultra-responsive input state engine core from General and all scientific controller modules.
  */

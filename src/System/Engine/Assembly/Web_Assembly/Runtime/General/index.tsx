@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific WebAssembly Runtime Execution Manager
  * Instantiates compiled WebAssembly binary modules, maintains hardware virtualization integration,
  * executes native vector/physics/DSP calls with zero overhead, and tracks execution metrics.

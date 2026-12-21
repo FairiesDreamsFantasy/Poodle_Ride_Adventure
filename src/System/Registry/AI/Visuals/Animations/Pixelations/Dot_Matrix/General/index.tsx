@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Dot Matrix, Bayer Dithering & Phosphor Grid Registry
  * Advanced discrete spatial sampling matrices.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState, useEffect } from 'react';
 import { Key, Check, X } from 'lucide-react';
 

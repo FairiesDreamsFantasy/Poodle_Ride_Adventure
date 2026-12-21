@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * WavePropagationPhysics — Atmospheric Acoustics, Multi-Band ISO 9613-1 Absorption,
  * Doppler Shift, and Ground Reflection Physics.
  */

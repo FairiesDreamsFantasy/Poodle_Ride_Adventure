@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Gallop400ms } from './Gallop/400ms';
 import { Gallop300ms } from './Gallop/300ms';
 import { StandardWalk } from './Walk';

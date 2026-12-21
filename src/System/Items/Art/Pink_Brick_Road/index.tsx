@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Pink Brick Road Art Piece (4ft wide x 3ft tall)
 // Depicts a pink brick road leading to a town of dream with a grand palace at center.
 

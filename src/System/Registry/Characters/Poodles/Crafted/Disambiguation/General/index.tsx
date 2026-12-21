@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CRAFTED_POODLES, CRAFTED_POODLE_METADATA, CraftedPoodleMetadata } from '../../General';
 
 /**

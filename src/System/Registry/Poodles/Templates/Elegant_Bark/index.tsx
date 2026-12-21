@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Poodles/Templates/Elegant_Bark/index.tsx
  * Templates for poodles' elegant bark vocalization types, including BOW and Classic options.
  */

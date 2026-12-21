@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Animations/Assembly/Web_Assembly/General/index.tsx
  * Native Hermite cubic tangent solver and valid WebAssembly MVP lerp kernel.
  */

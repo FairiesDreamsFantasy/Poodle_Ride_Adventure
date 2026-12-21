@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Python Num-Py Vertex Tensor Core Module
  * Vertex coordinate tensors, affine transforms, polygon normal calculations, and quaternion algebra.
  */

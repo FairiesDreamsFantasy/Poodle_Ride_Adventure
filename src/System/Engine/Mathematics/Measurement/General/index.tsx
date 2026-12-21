@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Mathematics Measurement Module
  * Specialized unit conversion and scientific precision scaling.
  */

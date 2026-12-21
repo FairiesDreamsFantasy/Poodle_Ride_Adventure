@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemEngineCollision;
 
 public readonly record struct ModuleKernelState(double TargetFps, double FrameBudgetMs, double NormalizedStep);

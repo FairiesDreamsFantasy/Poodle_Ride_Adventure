@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { playClassicMonophonicChime } from './Classic';
 import { playPolyphonicChimes } from './Garden_Tea_Party_Themed';
 import { drawWindChimes } from './Animations';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine Swift Protocol-Oriented Engine Core Module
  * Protocol composition, ARC reference counting semantics, and struct immutability.
  */

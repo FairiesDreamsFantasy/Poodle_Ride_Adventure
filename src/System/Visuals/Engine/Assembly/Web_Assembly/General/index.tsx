@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Assembly Web_Assembly Transform Matrix Core Module
  * Native 2D affine matrix point transformation, matrix multiplication,
  * 2x2 determinant & inversion, and perspective vanishing-point projection.

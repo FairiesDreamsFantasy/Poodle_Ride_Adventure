@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/General/index.tsx
  *
  * Core Acoustic Math & Envelope Calibration Helpers for Rasta-Manor Sound System.

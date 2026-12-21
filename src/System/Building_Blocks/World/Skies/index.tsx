@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const drawSky = (ctx: CanvasRenderingContext2D, width: number, height: number, mode: 'Day' | 'Night' | 'Dusk' | 'Dawn') => {
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
   

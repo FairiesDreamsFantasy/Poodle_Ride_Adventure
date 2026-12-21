@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/In-Game/Category/Animal/Selection_Screen/General/index.tsx
  * 
  * Master Registry Definitions for Animal & Poodle Selection Screens.

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const ARDEN_DENIS_REGISTRY = {
   id: 'Arden Denis',
   name: 'Arden Denis Layout',

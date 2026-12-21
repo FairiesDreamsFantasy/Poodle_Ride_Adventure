@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers Java Listener Queue Core Module
  * Synchronized key listener event queue and atomic input state tracker.
  */

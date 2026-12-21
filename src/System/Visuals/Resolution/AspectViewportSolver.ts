@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * AspectViewportSolver.ts
  * Deterministic orthographic/contain/cover viewport projection solver,
  * CSS-to-logical-canvas pointer coordinate inversion, and HUD clearance metrics.

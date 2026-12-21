@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RockingPinkPoodle } from './Rocking_Pink_Poodle';
 
 export interface Toy {

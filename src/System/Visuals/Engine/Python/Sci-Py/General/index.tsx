@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Python Sci-Py Image Convolution & Optical Physics Core Module
  * Kernel convolution for bloom, blur, edge detection, and physical reflectance optics.
  */

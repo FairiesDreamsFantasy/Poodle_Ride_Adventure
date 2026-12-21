@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Building_Blocks/Elevators/index.tsx
  *
  * Canonical Building Blocks Elevators SFX router (Rasta-Manor Lobby Elevator

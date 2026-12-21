@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 import { drawOlgaOlivia } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations';

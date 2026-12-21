@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const REGISTERED_NORTH_WALL_INFORMATION = {
   material: 'Double-paned solar-charging glass and steel girders',
   ceilingMaterial: 'Glass ceiling',

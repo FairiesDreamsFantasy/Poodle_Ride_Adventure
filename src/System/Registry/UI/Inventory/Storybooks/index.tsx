@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/UI/Inventory/Storybooks/index.tsx
  * Storybooks Screen options registry.
  */

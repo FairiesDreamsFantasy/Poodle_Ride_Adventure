@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { TTSModule, LanguageVariant } from '../types';
 
 export const config: TTSModule = {

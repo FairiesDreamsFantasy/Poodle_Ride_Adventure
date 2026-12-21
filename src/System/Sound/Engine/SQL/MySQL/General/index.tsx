@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine SQL MySQL Sound Preset Database Core Module
  * Relational soundbank metadata, reverb impulse settings, and equalization presets.
  */

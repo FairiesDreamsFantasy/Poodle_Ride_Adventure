@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CentralGlass2DAnimationsRegistry } from './2-D';
 import { CentralGlass3DAnimationsRegistry } from './3-D';
 import { CentralGlassPolygonsRegistry } from './Polygons';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Items/Essential_Objects/Wallets/index.tsx
  * Modular representation of the Wallet and Credit Card items.
  */

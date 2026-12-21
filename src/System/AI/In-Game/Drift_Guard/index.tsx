@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Drift_Guard/index.tsx
  * Master AI Drift Guard Engine.
  * Coordinates real-time position stabilization, angular drift elimination,

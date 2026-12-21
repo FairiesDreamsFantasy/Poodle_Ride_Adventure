@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Building_Blocks/Doors/index.tsx
  *
  * Canonical Building Blocks Doors SFX router (Sliding Doors, Material Profiles,

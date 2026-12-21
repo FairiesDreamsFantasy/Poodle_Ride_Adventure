@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/Synths/Advanced_Synth/FMCore.ts
  *
  * Core Yamaha 2-Operator Frequency Modulation (FM) synthesis primitives

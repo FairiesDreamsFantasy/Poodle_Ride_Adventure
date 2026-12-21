@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Ultra-Synthesizer SFX Module
  * High-precision frequency-shifted overlays for crisp, weighted sound effects.
  */

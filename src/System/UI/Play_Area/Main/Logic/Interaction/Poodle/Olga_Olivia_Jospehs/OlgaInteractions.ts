@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/UI/Play_Area/Main/Logic/Interaction/Poodle/Olga_Olivia_Jospehs/OlgaInteractions.ts
  *
  * Explicit Zero-Fallback interaction handlers for Olga-Olivia Jospehs.

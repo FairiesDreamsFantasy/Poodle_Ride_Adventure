@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Ambience/Chimes/index.tsx
  *
  * Canonical Polyphonic Wind Chime Ambience with oscillator voice limiting & GC cleanup.

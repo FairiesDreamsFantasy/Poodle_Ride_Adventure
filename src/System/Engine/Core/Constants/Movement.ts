@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction } from '../../../../types';
 import { GALLOP_INTERVAL_MS } from '../../../../Characters/Poodles/Abigay_Rose_Kone/Animations/Movements/MovementPowerhouse';
 

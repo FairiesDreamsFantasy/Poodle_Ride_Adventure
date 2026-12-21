@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 

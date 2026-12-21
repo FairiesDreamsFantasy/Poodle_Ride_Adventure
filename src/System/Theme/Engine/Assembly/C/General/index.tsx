@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Engine/Assembly/C/General/index.tsx
  * Scientific Theme Engine Assembly C Core Module
  * Packed 32-bit ARGB/RGBA CSS color bit manipulation, Q16.16 fixed-point

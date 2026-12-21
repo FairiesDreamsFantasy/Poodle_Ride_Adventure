@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systembuildingblocksworldclimateanimations
 const TargetFPS = 60.0
 func Step60Fps(rawDeltaMs float64) float64 {

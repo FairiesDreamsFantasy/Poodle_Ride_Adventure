@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemSoundTtsLanguagesEnEnRp;
 
 public static class SystemSoundTtsLanguagesEnEnRpPolyglotKernel

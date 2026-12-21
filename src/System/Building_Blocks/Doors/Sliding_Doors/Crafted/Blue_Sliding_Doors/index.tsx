@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { BLUE_DOOR_DESCRIPTION } from './Description';
 import { BLUE_DOOR_DIMENSIONS } from './Description/Dimensions';
 import { renderBlueSlidingDoors } from './Animations';

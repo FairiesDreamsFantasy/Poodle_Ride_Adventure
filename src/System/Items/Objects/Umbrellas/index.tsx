@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Items/Objects/Umbrellas/index.tsx
  * Modular representation of the Umbrella item to reduce hardcoding.
  */

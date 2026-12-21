@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Procedural Pattern Palette Registry
  * Discrete bitmasks for checkerboards, hatchings, and stipples.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { MasterSystemDefaults } from '../../../../Registry/AI/In-Game/Category/System_Defaults';
 

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers SQL MySQL Profile Store Core Module
  * Keybinding profile persistence and custom controller layout relational schema.
  */

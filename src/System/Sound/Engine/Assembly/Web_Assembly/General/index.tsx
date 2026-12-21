@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Assembly Web_Assembly Native DSP Core Module
  * Direct Form I Biquad IIR filtering, Butterworth coefficient synthesis,
  * Schroeder comb/allpass reverb stage, and valid WebAssembly 1.0 MVP binary DSP kernel.

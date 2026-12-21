@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { 
   DotMatrixSpec, 
   STANDARD_DOT_MATRIX_SPEC, 

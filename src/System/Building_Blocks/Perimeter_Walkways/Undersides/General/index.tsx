@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Perimeter Walkway Underside Metrics
  * Decluttering and reducing hard coding for mezzanine ceilings.
  */

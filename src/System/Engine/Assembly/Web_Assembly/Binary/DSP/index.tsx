@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific WebAssembly DSP & Audio Synthesis Binary Module
  * Direct IIR Biquad filter step calculation, polynomial soft-knee distortion,
  * gain interpolation, and fast buffer sample transforms.

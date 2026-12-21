@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * IndexedDBManager.ts
  * Core local persistence database engine for "Poodle Ride Adventure".
  *

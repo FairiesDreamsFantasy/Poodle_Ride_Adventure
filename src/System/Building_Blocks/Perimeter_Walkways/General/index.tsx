@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Perimeter Walkways Scientific Metrics
  * Used for elevated mezzanine levels in the Grand Ballroom, Grand Playground, and Meditation Hall.
  */
