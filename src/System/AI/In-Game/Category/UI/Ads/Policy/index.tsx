@@ -18,11 +18,19 @@
  *    Plays strictly BETWEEN LEVELS (never between courses, segments, or intra-level rooms).
  * 3. Arena-Based Mode (East of Selector House -> World 1 Levels 1-20):
  *    NEVER plays interstitial ads (follows the Opossum Ride Adventure model).
+ * 4. AI-Generated Arenas & Levels (West Gate 2 of Selector House -> Gemini worlds):
+ *    Plays a dynamically themed interstitial ad strictly AFTER EVERY 8 COMPLETED LEVELS
+ *    (Levels 8 -> 9, 16 -> 17, 24 -> 25, ...), matching the active AI-Generated arena theme.
  */
 
 import { getWorld1BlueprintByArea } from '@/src/World/1/Progression';
+import { SmartArenaConfig } from '@/src/System/AI/External/Gemini/Smart_Arenas/Types';
+import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
+import { DynamicAIGeneratedAdTheme } from '@/src/System/Theme/Interstitial_Ad_Specific';
 
-export type InterstitialLevelTheme = 'Level0' | 'Level1' | 'Default';
+export const AI_GENERATED_LEVEL_AD_INTERVAL = 8;
+
+export type InterstitialLevelTheme = 'Level0' | 'Level1' | 'AIGeneratedDynamic' | 'Default';
 
 export type PreGameplayAdTrigger = 'RIDE_NOW' | 'RESTART';
 
@@ -30,10 +38,13 @@ export interface InterstitialAdDecision {
   shouldShowAd: boolean;
   levelTheme: InterstitialLevelTheme;
   targetAdLevel: number;
+  dynamicArenaTheme?: DynamicAIGeneratedAdTheme;
   reason:
     | 'PRE_GAMEPLAY_RIDE_NOW'
     | 'PRE_GAMEPLAY_RESTART'
     | 'MAIN_GAME_BETWEEN_LEVELS'
+    | 'AI_GENERATED_8_LEVEL_CADENCE'
+    | 'AI_GENERATED_CADENCE_DEFERRED'
     | 'ARENA_BASED_MODE_EXEMPT'
     | 'AI_GENERATED_MODE_EXEMPT'
     | 'COURSE_TRANSITION_EXEMPT'
@@ -49,6 +60,9 @@ export interface InterstitialTransitionContext {
   isCourseTransition?: boolean;
   fromLevelNumber?: number;
   toLevelNumber?: number;
+  isAIGeneratedLevelAdvance?: boolean;
+  aiGeneratedCompletedLevels?: number;
+  activeAIArena?: SmartArenaConfig | null;
 }
 
 interface MainGameLevelRule {
@@ -236,6 +250,65 @@ export class InterstitialAdPolicyEngine {
   }
 
   /**
+   * Builds a dynamic interstitial ad theme snapshot calibrated directly to the active
+   * AI-Generated arena (palette, gentle glow, configuration profile, and world landmarks).
+   */
+  public static buildDynamicAIGeneratedTheme(
+    arena?: SmartArenaConfig | null,
+    completedLevels: number = AI_GENERATED_LEVEL_AD_INTERVAL,
+    nextLevelNumber?: number
+  ): DynamicAIGeneratedAdTheme {
+    const resolvedArena = arena || SmartArenaRamDisk.getActiveArena();
+    const primarySector = resolvedArena?.sectors?.[0];
+    const hasRiver = Boolean(
+      resolvedArena?.sectors?.some((s) => s.hasFlowingRiverBelowPath)
+    );
+    const hasFlowers = Boolean(
+      resolvedArena?.sectors?.some((s) => s.hasLargeFlowers)
+    );
+    const hasPlants = Boolean(
+      resolvedArena?.sectors?.some((s) => s.hasSeriesOfPlants)
+    );
+    const hasCarvings = Boolean(
+      resolvedArena?.sectors?.some((s) => s.hasMeaningfulCarvings)
+    );
+    const isTunnel = Boolean(
+      resolvedArena?.sectors?.some((s) => s.isTunnelLike)
+    );
+
+    return {
+      arenaId: resolvedArena?.id ?? Math.max(1, completedLevels + 1),
+      arenaName: resolvedArena?.name || 'AI-Generated Sanctuary',
+      arenaTheme:
+        resolvedArena?.theme ||
+        primarySector?.theme ||
+        'Real-world-inspired fantasy sanctuary',
+      completedLevels,
+      nextLevelNumber: nextLevelNumber ?? completedLevels + 1,
+      configurationProfile:
+        resolvedArena?.configurationProfile ||
+        primarySector?.configurationProfile ||
+        primarySector?.movementMode ||
+        'Dual-Hybrid',
+      realWorldInspiration:
+        resolvedArena?.realWorldInspiration || primarySector?.realWorldInspiration,
+      skyColor: primarySector?.visuals?.skyColor || '#134E4A',
+      horizonColor: primarySector?.visuals?.horizonColor || '#6EE7B7',
+      gentleGlowColor:
+        resolvedArena?.gentleGlowColor ||
+        primarySector?.gentleGlowColor ||
+        primarySector?.visuals?.gentleGlowColor ||
+        '#A7F3D0',
+      hasFlowingRiverBelowPath: hasRiver,
+      hasLargeFlowers: hasFlowers,
+      hasSeriesOfPlants: hasPlants,
+      hasMeaningfulCarvings: hasCarvings,
+      isTunnelLike: isTunnel,
+      scenery: primarySector?.visuals?.scenery ? [...primarySector.visuals.scenery] : [],
+    };
+  }
+
+  /**
    * Resolves the visual decoration theme for the InterstitialAd component.
    */
   public static resolveThemeForArea(
@@ -244,6 +317,9 @@ export class InterstitialAdPolicyEngine {
   ): InterstitialLevelTheme {
     if (pendingType === 'START_GAME') {
       return 'Level0';
+    }
+    if (this.isAIGeneratedArea(targetArea)) {
+      return 'AIGeneratedDynamic';
     }
     const rule = this.resolveMainGameLevelRule(targetArea);
     if (rule) {
@@ -279,7 +355,18 @@ export class InterstitialAdPolicyEngine {
    *   or explicit Main Game level completion): SHOW between-level interstitial ad.
    */
   public static evaluateAreaTransition(ctx: InterstitialTransitionContext): InterstitialAdDecision {
-    const { fromArea, toArea, gameMode, isLevelComplete, isCourseTransition, fromLevelNumber, toLevelNumber } = ctx;
+    const {
+      fromArea,
+      toArea,
+      gameMode,
+      isLevelComplete,
+      isCourseTransition,
+      fromLevelNumber,
+      toLevelNumber,
+      isAIGeneratedLevelAdvance,
+      aiGeneratedCompletedLevels,
+      activeAIArena,
+    } = ctx;
 
     // 1. Arena-Based Mode (East of Selector House -> Opossum Ride Adventure model): strictly NO ads.
     if (
@@ -295,17 +382,40 @@ export class InterstitialAdPolicyEngine {
       };
     }
 
-    // 2. AI-Generated mode sectors: exempt from Main Game level ads.
+    // 2. AI-Generated mode arenas & levels: calibrated 8-level cadence with dynamic arena theme.
     if (
       gameMode === 'ai-generated' ||
       this.isAIGeneratedArea(fromArea) ||
       this.isAIGeneratedArea(toArea)
     ) {
+      const completed = Math.max(0, Math.floor(aiGeneratedCompletedLevels ?? 0));
+      const isEightLevelMilestone =
+        Boolean(isAIGeneratedLevelAdvance) &&
+        completed > 0 &&
+        completed % AI_GENERATED_LEVEL_AD_INTERVAL === 0;
+
+      if (isEightLevelMilestone) {
+        const nextLevel = toLevelNumber ?? completed + 1;
+        return {
+          shouldShowAd: true,
+          levelTheme: 'AIGeneratedDynamic',
+          targetAdLevel: nextLevel,
+          dynamicArenaTheme: this.buildDynamicAIGeneratedTheme(
+            activeAIArena,
+            completed,
+            nextLevel
+          ),
+          reason: 'AI_GENERATED_8_LEVEL_CADENCE',
+        };
+      }
+
       return {
         shouldShowAd: false,
-        levelTheme: 'Default',
-        targetAdLevel: 0,
-        reason: 'AI_GENERATED_MODE_EXEMPT',
+        levelTheme: 'AIGeneratedDynamic',
+        targetAdLevel: toLevelNumber ?? completed,
+        reason: isAIGeneratedLevelAdvance
+          ? 'AI_GENERATED_CADENCE_DEFERRED'
+          : 'AI_GENERATED_MODE_EXEMPT',
       };
     }
 

@@ -585,6 +585,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     return (
       <InterstitialAd
         levelTheme={adLevel}
+        dynamicArenaTheme={pendingState?.dynamicArenaTheme}
         onClose={() => {
           if (pendingState) {
             if (pendingState.type === 'START_GAME') {
@@ -596,7 +597,12 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
                 pendingState.poodleBarkType
               );
             } else {
-              const { adLevelTheme: _ignoredTheme, type: _ignoredType, ...nextStatePatch } = pendingState;
+              const {
+                adLevelTheme: _ignoredTheme,
+                dynamicArenaTheme: _ignoredDynamicTheme,
+                type: _ignoredType,
+                ...nextStatePatch
+              } = pendingState;
               setGameState(prev => {
                 const merged: GameState = {
                   ...prev,
