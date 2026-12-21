@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Window Frames Scientific Metrics
  * Framing architecture for grand and standard windows.
  */

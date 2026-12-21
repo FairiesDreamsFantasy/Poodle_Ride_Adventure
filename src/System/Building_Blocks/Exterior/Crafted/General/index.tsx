@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Exterior Crafted Metrics
  */
 export const EXTERIOR_CRAFTED_METRICS = {

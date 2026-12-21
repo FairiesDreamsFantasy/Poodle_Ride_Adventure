@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers Python Sci-Py Spline Smoothing Core Module
  * Analog joystick curve smoothing, cubic spline interpolation for continuous turns.
  */

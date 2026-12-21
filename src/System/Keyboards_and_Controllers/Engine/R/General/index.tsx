@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers R Latency Distribution Core Module
  * Input response latency distributions and button mash frequency statistics.
  */

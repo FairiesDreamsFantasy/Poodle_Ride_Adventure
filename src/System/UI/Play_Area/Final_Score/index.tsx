@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { motion } from 'motion/react';
 import { Trophy, Star, RefreshCcw, Home } from 'lucide-react';

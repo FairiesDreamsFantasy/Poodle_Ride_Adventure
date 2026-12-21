@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { TILES, BRICKS } from '../BlocksConstants';
 import { FLOORING_REGISTRY } from '../Flooring';
 import {

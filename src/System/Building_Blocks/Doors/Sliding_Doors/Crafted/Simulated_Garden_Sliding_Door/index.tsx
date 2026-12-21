@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SIMULATED_GARDEN_DOOR_DESCRIPTION } from './Description';
 import { SIMULATED_GARDEN_DOOR_DIMENSIONS } from './Description/Dimensions';
 import { renderSimulatedGardenDoors } from './Animations';

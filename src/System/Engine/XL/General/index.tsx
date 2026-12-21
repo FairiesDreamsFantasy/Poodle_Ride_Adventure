@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine XL Spreadsheet Calculation Engine Core Module
  * Cell formula dependencies, dynamic range evaluations, and tabular matrix modeling.
  */

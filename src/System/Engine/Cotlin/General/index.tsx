@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine Cotlin Coroutines & State Flow Core Module
  * Coroutines, reactive state flows, and sealed state machines for core game execution.
  */

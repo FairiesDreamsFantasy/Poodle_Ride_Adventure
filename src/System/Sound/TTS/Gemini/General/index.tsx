@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/TTS/Gemini/General/index.tsx
  *
  * Calibrated Gemini TTS Voice & Dialect Profile Registry.

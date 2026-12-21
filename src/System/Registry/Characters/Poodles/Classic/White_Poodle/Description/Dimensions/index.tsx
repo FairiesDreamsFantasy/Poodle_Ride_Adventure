@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { WHITE_POODLE_DIMENSIONS } from '@/src/Characters/Poodles/Classic/White_Poodle/Description/Dimensions';
 
 export const ClassicWhitePoodleDimensionsRegistry = {

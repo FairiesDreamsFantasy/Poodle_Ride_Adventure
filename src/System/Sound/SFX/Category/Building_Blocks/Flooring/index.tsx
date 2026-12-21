@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Building_Blocks/Flooring/index.tsx
  *
  * Semantic Flooring Surface Acoustics SFX Category.

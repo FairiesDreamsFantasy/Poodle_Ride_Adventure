@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Characters/Templates/Movement/Walk/index.tsx
  * Standard Nyhabinghi Walk Rhythm.
  */

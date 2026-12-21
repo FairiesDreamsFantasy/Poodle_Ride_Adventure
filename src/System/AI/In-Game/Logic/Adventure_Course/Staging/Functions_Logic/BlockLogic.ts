@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, Direction } from '@/src/types';
 
 export const isGirlAt = (nx: number, ny: number, area: string, hasSharedRabbit: boolean): boolean => {

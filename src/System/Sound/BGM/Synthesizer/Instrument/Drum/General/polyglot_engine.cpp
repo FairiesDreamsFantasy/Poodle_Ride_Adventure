@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_sound_bgm_synthesizer_instrument_drum_general {

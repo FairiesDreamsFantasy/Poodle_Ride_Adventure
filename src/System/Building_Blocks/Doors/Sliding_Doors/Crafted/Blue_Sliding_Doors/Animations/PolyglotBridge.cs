@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemBuildingBlocksDoorsSlidingDoorsCraftedBlueSlidingDoorsAnimations;
 
 public static class SystemBuildingBlocksDoorsSlidingDoorsCraftedBlueSlidingDoorsAnimationsPolyglotKernel

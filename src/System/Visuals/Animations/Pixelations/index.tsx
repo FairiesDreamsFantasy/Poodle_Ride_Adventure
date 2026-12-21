@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Pixelation System
  * Logic for 8-bit and retro-style pixel rendering.
  */

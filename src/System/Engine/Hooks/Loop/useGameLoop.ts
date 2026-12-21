@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { useEffect, useRef } from 'react';
 import { GameState, MOVE_COOLDOWN, Direction } from '../../../AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '../../../Sound/SoundManager';

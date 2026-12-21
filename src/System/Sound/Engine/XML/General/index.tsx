@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine XML Soundbank Manifest Parser Core Module
  * Parsing XML audio sprite manifests, loop points, and volume envelopes.
  */

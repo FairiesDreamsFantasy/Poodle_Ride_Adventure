@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useMemo, useState } from 'react';
 import {
   MOUNT_SELECTION_PAGE_SIZE,

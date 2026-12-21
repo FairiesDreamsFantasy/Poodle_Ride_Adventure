@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Codec FLAC Module
  * Free Lossless Audio Codec sub-module.
  */

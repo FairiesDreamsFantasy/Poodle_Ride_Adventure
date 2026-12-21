@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rocking Pink Poodle 3-D Perspective Logic
  */
 export const RockingPinkPoodle3D = {

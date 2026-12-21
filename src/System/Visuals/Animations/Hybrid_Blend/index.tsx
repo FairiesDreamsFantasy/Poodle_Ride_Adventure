@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Hybrid Blend System
  * Scientific multi-system visual compositor combining 3-D perspective scenes
  * with 2-D orthographic architectural blueprints, polygon edge shading, and

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Puzzle_Recognition/index.tsx
  * Logic for in-game puzzle piece recognition and verification.
  * Used on a special-case basis, preserving the developer's custom designs.

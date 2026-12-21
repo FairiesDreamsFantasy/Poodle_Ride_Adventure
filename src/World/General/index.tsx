@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/World/General/index.tsx
  *
  * Root World sorting, arena classification (exploratory vs path-based),

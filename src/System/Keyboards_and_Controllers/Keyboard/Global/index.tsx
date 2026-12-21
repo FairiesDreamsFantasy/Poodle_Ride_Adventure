@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { InputContext } from '../../../InputTypes';
 import { getSystemStatusDescription } from '../../../Engine/Core/SystemStatus';
 import { handleWorldInteraction } from '../Common/Interactions';

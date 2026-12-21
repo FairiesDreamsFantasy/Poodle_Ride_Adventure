@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Engine/Assembly/CPP/General/index.tsx
  * Scientific Theme Engine Assembly CPP Core Module
  * RAII layout scale token pool, Golden Ratio harmonic typography scale,

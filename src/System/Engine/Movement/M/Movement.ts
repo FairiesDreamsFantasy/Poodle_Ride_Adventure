@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, Direction } from '../../Core/Types';
 import { DIRECTIONS } from '../../Core/Constants/Movement';
 import {

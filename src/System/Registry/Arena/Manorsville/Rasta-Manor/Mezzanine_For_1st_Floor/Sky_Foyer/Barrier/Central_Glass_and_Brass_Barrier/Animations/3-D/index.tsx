@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 3-D Perspective Projection Animation Registry for the Central Glass and Brass Barrier
  */
 export const CentralGlass3DAnimationsRegistry = {

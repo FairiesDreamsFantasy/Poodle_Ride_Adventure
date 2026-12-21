@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Java Concurrent Audio Mixer Core Module
  * Priority voice execution queue and synchronized audio mixer thread.
  */

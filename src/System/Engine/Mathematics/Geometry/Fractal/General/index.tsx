@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Geometry Fractal Module
  * Iterative function systems and self-similar terrain generation.
  */

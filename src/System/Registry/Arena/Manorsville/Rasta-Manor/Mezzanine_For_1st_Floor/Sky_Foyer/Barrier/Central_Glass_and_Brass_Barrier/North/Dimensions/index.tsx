@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * North Segment Dimensions for Central Glass and Brass Barrier
  */
 export const CentralGlassNorthDimensionsRegistry = {

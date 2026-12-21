@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * DRM-Free R Engine Specification & Runtime Interface
  * Zero-telemetry, DRM-free execution profile for R sub-routines.
  */

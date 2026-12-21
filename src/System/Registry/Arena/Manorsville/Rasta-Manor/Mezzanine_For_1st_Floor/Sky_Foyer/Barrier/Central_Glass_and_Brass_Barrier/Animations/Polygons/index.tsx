@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Polygons Registry for the Central Glass and Brass Barrier
  * Defines vertex coordinates and face structures for 3D modeling and rendering.
  */

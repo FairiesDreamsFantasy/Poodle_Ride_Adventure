@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Cotlin Audio Coroutines Core Module
  * Reactive audio coroutine streams, voice cancellation, and sealed playback states.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Welcome and introductory messages for Poodle Ride Adventure.
  * Part of the Core Initialization system.
  */

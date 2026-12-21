@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SurroundSpatializer, SurroundChannel } from './SurroundSystem';
 
 export async function playSurroundSoundTest(ctx: AudioContext, destination: AudioNode) {

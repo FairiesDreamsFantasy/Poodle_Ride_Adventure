@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { calculateCityAnimation, CityAnimationState } from '../Cities/Animations';
 import { calculateClimateAnimation, ClimateAnimationState } from '../Climate/Animations';
 import { calculateClockAnimation, ClockAnimationState } from '../Clock/Animations';

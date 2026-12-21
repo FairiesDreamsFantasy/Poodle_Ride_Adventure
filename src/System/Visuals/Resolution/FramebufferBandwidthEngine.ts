@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * FramebufferBandwidthEngine.ts
  * Calculates RGBA8 / RGBA16F / RGBA32F framebuffer allocations, depth-stencil footprints,
  * 64KB tile memory blocks, and sustained memory bandwidth in GB/s for each resolution tier.

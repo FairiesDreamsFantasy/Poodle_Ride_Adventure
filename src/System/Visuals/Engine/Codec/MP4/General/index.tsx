@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Codec MP4 Module
  * MP4 container (H.264/H.265) sub-module.
  */

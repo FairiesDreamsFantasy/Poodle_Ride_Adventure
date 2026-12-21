@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Blue Sliding Doors Dimensions
  */
 export const BLUE_DOOR_DIMENSIONS = {

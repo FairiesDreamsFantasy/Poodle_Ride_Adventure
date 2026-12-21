@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import * as Philip from '../../../../Characters/Riders/Philip';
 import * as FairyRider from './Fairy-Rider';
 import * as Mary from './Mary';

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const REGISTERED_EAST_WALL_INFORMATION = {
   material: 'Rustic brick column and arches',
   foliageType: 'Climbing red roses',

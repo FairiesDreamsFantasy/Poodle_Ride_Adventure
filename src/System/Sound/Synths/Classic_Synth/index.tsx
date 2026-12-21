@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ISynth, SynthSurfaceType } from "../I_Synth";
 import { playCarpetStep, playCarpetSlide } from "../CarpetAcoustics";
 import * as AbigaySynth from "../../../../Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer";

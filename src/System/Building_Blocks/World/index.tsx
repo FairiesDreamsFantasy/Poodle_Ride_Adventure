@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './Cities';
 export * from './City_Parts';
 export * from './Climate';

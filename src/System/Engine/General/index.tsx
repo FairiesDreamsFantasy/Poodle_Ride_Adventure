@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Game Engine General Logic and Core Systems.
  * Fixed-timestep physics accumulator, symplectic semi-implicit Euler integration, Velocity Verlet dynamics, and sub-frame visual interpolation.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RegisteredPoodle } from '../General';
 
 export const UNCATEGORIZED_POODLES: RegisteredPoodle[] = [

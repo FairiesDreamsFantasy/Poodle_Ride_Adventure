@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Building_Blocks/Python/Sci-Py/General/index.tsx
  * Scientific Building Blocks Python Sci-Py Architectural Acoustics Module
  * Sabine RT60 room reverberation time solver and inverse-square air attenuation.

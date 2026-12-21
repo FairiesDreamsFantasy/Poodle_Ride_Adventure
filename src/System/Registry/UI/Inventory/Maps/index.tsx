@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/UI/Inventory/Maps/index.tsx
  * Maps Screen details registry.
  */

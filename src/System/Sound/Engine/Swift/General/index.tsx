@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Swift AVAudioEngine Protocol Core Module
  * Protocol-driven audio graph composition and node graph routing.
  */

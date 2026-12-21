@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific 3D Audio Spatial Panner General Core
  * High-precision listener head-orientation spatial vector projection,
  * distance attenuation models, and binaural HRTF / EqualPower spatial panning.

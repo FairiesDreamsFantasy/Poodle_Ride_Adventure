@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { BricksTexturePalette } from '@/src/System/Building_Blocks/Bricks/Color_Palette/Texture_Palette';
 import { BricksPatternPalette } from '@/src/System/Building_Blocks/Bricks/Color_Palette/Pattern_Palette';

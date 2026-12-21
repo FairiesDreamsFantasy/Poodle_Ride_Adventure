@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * AudioManager serves as the system-level orchestrator for sound.
  * It manages volume levels and coordinates between the SoundManager and the game loop.
  */

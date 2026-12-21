@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Sound/SFX/Flooring_Specific/Types.ts
  *
  * Scientific Types for Flooring-Specific Acoustic & Bit-Depth Profiles.

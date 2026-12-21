@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Dot Matrix System
  * Logic for grid-based dot matrix visual displays.
  */

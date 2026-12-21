@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Ultra-Precise Sound Engine Core
  * Zero-spike audio buffer management, jitter-free timing, decibel conversions, inverse-square acoustic attenuation, and Doppler shift physics.
  */

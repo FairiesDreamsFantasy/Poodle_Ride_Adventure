@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Python Num-Py Waveform Vectorization Core Module
  * Multi-channel PCM sample arrays, matrix gain scaling, RMS energy, dynamic range compression, and equal-power stereo panning.
  */

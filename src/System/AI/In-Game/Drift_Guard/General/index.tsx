@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Drift_Guard/General/index.tsx
  * Ultra-Scientific Drift Guard Stabilization Algorithms and Mathematical Invariants.
  * 

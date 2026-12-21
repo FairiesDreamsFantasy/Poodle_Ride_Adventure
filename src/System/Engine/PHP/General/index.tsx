@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine PHP Request Pipeline & Associative Store Core Module
  * Associative key-value hashing, simulated HTTP request handling, and server session management.
  */

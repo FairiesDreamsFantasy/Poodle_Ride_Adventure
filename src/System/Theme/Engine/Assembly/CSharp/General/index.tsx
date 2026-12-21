@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Engine/Assembly/CSharp/General/index.tsx
  * Scientific Theme Engine Assembly CSharp Core Module
  * Reactive theme policy validation, WCAG AA/AAA compliance assertions,

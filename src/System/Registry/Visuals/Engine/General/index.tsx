@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Registry Visuals Engine Core
  * Handles registration and resolution of graphical assets, visual renderers, and visual language engines.
  */

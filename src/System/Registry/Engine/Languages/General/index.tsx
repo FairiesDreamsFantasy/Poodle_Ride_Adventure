@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System Registry Engine Languages Core
  * Aggregates and indexes all supported scientific computer languages,
  * compiler bindings, and DRM-free execution interfaces.

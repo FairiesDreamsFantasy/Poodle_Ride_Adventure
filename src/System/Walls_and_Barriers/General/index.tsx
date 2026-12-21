@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Walls_and_Barriers/General/index.tsx
  *
  * Scientific Wall & Barrier Geometric Evaluation Module.

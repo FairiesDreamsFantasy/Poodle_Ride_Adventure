@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { GameState } from '../../../../AI/In-Game/Logic/GameLogic';

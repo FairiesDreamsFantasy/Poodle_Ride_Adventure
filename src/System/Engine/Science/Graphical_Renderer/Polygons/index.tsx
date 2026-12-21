@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { Point2D } from '../3-D';
 import { DEFAULT_POLYGON_STYLE, PolygonStyle } from './General';

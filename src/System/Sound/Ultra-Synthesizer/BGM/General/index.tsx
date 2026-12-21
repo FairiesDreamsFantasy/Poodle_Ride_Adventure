@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Ultra-Synthesizer BGM Module
  * Adds harmonic oscillators and sub-bass beds to musical atmospheres for professional depth.
  */

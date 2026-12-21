@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { GeneralBricks } from '@/src/System/Building_Blocks/Bricks/General';
 import { BricksAnimations } from '@/src/System/Building_Blocks/Bricks/Animations';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rocking Pink Poodle Dimensions
  */
 export const ROCKING_PINK_POODLE_DIMENSIONS = {

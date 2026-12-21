@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState } from 'react';
 import { RefreshCw, CheckCircle2, ShieldCheck, Globe } from 'lucide-react';
 import { checkForGameUpdates, VersionCheckResult, CURRENT_GAME_VERSION, PRODUCTION_ARCADE_URL } from '../../../../../Maintenance/Updates/Version_Check';

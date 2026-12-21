@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GARDEN_OBSTACLES } from '@/src/System/Engine/Core/O/Obstacles';
 
 export const handleGardenCollision = (

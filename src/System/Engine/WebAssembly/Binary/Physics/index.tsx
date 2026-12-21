@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific WebAssembly Physics & Collision Binary Module
  * Ultra-fast AABB bounding box collision testing, continuous velocity integration,
  * friction dampening, and mathematical boundary clamping.

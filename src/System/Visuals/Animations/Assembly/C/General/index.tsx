@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Animations/Assembly/C/General/index.tsx
  * Fixed-point Q16.16 frame-phase accumulator and bit-packed keyframe timeline stride.
  */

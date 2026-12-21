@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Geometry Computational Module
  * Convex hulls and Delaunay triangulation algorithms.
  */

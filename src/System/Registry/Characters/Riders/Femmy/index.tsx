@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { FemmyRiderGeneralRegistry } from "./General";
 import { FEMMY_REGISTRY_POV } from "./POV";
 

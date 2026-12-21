@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_building_blocks_doors_sliding_doors_crafted_red_emerald_and_gold_decorated_sliding_door_animations {

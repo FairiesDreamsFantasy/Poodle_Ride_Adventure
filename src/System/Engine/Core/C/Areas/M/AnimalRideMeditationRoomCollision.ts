@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ANIMAL_RIDE_OBSTACLES } from '../../../O/Obstacles';
 
 export const handleAnimalRideMeditationRoomCollision = (

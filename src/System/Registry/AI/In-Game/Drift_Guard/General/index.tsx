@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Registry/AI/In-Game/Drift_Guard/General/index.tsx
  * Authoritative scientific constants, epsilon bounds, and configuration
  * for the Ultra-Scientific Anti-Drift Stabilization Subsystem.

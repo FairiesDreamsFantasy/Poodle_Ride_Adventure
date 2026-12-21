@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Reggae & Nyabinghi Drum Kit Synthesizer with Anti-Spike Gain Protection (400% Spike Suppression)
 // Supports 8-bit, 16-bit, 32-bit, and 64-bit multi-system rendering for Reggae "One Drop" & Nyabinghi rhythms.
 

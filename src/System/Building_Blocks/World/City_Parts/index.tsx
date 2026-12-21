@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export interface CityPart {
   type: 'Railway' | 'Lamp' | 'Building' | 'Park' | 'Windmill';
   x: number;

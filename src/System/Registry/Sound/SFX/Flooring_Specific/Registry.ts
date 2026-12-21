@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Sound/SFX/Flooring_Specific/Registry.ts
  *
  * Scientific Database & Resolver for Flooring-Specific Acoustic Profiles.

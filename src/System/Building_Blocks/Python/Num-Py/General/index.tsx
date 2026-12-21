@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Building_Blocks/Python/Num-Py/General/index.tsx
  * Scientific Building Blocks Python Num-Py Vector Blueprint Module
  * 2D wall surface normals, vector reflection off obstacles, and polygon signed area.

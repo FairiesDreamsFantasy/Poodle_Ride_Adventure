@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Crafted Walls and Barriers
 export interface CraftedWallDefinition {
   id: string;

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CRAFTED_POODLES } from './Crafted';
 import { CLASSIC_POODLES } from './Classic';
 import { UNCATEGORIZED_POODLES } from './Uncategorized';

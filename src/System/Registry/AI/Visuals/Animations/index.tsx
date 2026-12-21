@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './General/index.tsx';
 export * as TwoD from './2-D/index.tsx';
 export * as ThreeD from './3-D/index.tsx';

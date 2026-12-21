@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SystemThemeGeneral } from './General';
 
 export { SystemThemeGeneral as SystemTheme };

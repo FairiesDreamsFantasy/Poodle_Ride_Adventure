@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Bandwidth_Booster Buffer_Management Core Module
  * Large-scale contiguous frame buffer allocation for high-bandwidth texture buffering.
  */

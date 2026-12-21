@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ArenaRegistryConfig, formulateAreaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 
 export { 

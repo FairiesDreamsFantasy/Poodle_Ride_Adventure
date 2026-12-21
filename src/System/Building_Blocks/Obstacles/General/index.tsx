@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ArenaObstacle, ExteriorMirrorSpec } from '../Core/ArenaObstacleTypes';
 import {
   FOYER_OBSTACLES,

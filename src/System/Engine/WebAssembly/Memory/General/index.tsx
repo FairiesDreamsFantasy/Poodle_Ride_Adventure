@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific WebAssembly Linear Memory & Ring Buffer Manager
  * Allocates and manages 64KB WebAssembly.Memory pages, Float64Array/Float32Array
  * zero-copy typed arrays, and direct native memory read/write pointers.

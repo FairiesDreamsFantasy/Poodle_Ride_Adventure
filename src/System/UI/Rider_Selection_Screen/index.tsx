@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import type { RiderCharacter } from '@/src/types';
 import { ALL_SELECTABLE_RIDERS, FAIRY_RIDER, findRiderByNameOrId } from '@/src/Characters/Riders';

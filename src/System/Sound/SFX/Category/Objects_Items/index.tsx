@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * as Toys from './Toys';
 export * as Magic_Wand from './Magic_Wand';
 export * as Ribbon from './Ribbon';

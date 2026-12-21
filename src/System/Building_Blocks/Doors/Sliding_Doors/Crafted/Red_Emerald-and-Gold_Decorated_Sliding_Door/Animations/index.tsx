@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RED_EMERALD_DOOR_DIMENSIONS } from '../Description/Dimensions';
 
 /**

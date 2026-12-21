@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemSoundBgmAmbienceFarm;
 
 public static class SystemSoundBgmAmbienceFarmPolyglotKernel

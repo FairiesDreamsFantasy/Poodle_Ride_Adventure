@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { AbigayRoseKoneAIConfig } from '../Abigay_Rose_Kone/index.tsx';
 import { AnninneAmeliaRoseJulisusAIConfig } from '../Anninne-Amelia_Rose_Julisus/index.tsx';
 import { DymondDaisyQinReynoldsAIConfig } from '../Dymond_Daisy_Qin_Reynolds/index.tsx';

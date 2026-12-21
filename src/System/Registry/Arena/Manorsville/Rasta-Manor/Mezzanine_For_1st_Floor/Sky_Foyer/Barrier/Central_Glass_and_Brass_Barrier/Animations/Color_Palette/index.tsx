@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Color Palette Registry for the Central Glass and Brass Barrier
  * Maintains the premium aesthetic colors.
  */

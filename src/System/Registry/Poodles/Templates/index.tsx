@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Poodles/Templates/index.tsx
  * Masters of Love Logic templates for poodles treated with kindness.
  * Completely free of Babylonian norms.

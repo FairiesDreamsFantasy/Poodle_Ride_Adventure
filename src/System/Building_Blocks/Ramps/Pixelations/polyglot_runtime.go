@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systembuildingblocksrampspixelations
 
 const TargetFPS = 60.0

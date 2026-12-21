@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Assembly CSharp Visual Layout Tree Core Module
  * Visual component layout bounds, aspect-ratio containment, DPI-aligned snapping,
  * and HUD-above-canvas vertical partition invariant solver (v0.9.9.7).

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Characters/Poodles/index.tsx
  * Entry point for poodle registries.
  */

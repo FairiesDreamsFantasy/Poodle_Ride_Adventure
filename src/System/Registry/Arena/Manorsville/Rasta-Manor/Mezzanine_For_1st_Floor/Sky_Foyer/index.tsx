@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { REGISTERED_SKY_FOYER_DESCRIPTION } from './Description';
 import { SkyFoyerWallsRegistry } from './Walls';
 

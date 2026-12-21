@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './Version';
 export * from './Black_Owned_Statement_With_Graphic';
 export * from './Graphics_Display';

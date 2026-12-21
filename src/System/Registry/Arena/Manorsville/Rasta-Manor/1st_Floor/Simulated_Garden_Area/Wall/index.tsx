@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { NorthWall } from './North';
 import { SouthWall } from './South';
 import { EastWall } from './East';

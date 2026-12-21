@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/UI_System/Feedback/index.tsx
  *
  * Canonical UI & Feedback SFX: Ascending/Custom Beeps, Interact/No-Interact,

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState } from 'react';
 import { Palette, Check, X } from 'lucide-react';
 import { useThemeEngine, ThemeType, SubThemeType } from '../../../Theme/Engine';

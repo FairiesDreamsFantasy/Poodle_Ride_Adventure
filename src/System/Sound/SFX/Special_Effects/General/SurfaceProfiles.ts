@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/SFX/Special_Effects/General/SurfaceProfiles.ts
  *
  * Expanded Physical Surface Acoustic Profiles Database.

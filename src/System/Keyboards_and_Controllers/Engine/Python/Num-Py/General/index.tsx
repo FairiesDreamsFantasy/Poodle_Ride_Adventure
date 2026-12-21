@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers Python Num-Py Axis Normalization Core Module
  * Multi-axis vector normalization and deadzone tensor thresholding.
  */

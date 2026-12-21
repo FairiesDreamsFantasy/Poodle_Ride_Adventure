@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Items/Objects/Doors_and_Windows/Windows/index.tsx
  * Windows metadata and descriptions.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SoundContext } from '../../../../../../../../../Sound/SoundContext';
 import { playSimulatedGardenSlidingDoorOpenAction } from './Open';
 import { playSimulatedGardenSlidingDoorCloseAction } from './Close';

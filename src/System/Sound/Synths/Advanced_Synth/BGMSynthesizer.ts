@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/Synths/Advanced_Synth/BGMSynthesizer.ts
  *
  * Flat Advanced Yamaha FM BGM synthesizer module.

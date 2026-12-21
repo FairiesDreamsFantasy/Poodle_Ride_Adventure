@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine OS FreeDOS Real-Mode Memory & BIOS Interrupts Core Module
  * 640KB conventional memory emulation, interrupt vectors INT 21h / INT 10h, and FAT filesystem table.
  */

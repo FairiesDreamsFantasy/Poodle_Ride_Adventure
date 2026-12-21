@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { REGISTERED_EAST_WALL_DIMENSIONS } from './Dimensions';
 import { REGISTERED_EAST_WALL_INFORMATION } from './information';
 

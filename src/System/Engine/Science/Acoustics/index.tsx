@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Acoustics Engine (Science Subsystem)
  * Mathematical and scientific acoustic calculations for Poodle Ride Adventure.
  */

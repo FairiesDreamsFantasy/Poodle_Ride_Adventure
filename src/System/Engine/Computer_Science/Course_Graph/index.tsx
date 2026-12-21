@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Computer_Science/Course_Graph/index.tsx
  *
  * Imprint: Fairies Dreams & Fantasy

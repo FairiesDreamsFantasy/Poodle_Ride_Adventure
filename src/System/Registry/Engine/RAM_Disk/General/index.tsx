@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System Registry Engine RAM Disk Core
  * Registry, metrics telemetry, and hardware device registration for the RAM Disk engine.
  */

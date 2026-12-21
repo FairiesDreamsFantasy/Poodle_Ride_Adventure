@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine PHP Texture Atlas Router Core Module
  * Dynamic texture atlas mapping and sprite frame routing.
  */

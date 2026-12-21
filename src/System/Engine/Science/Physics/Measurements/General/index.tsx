@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Measurement_Manager - General Logic
  * Manages dynamic and static measurements for obstacles and world features.
  */

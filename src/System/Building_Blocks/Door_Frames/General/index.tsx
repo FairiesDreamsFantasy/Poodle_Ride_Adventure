@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Door Frames Scientific Metrics
  * Framing architecture for all door types.
  */

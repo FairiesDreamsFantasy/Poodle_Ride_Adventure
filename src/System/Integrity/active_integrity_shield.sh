@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # Poodle Ride Adventure: Active Integrity Shield
 # This script scans for missing AGENTS.md files and restores them if pruned.

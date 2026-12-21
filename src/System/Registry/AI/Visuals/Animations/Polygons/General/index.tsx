@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Polygon Mesh, Convex Hull & Vertex Topology Registry
  */
 

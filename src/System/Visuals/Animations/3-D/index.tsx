@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 3-D Animation System
  * Core logic for spherical projection and 3-D rendering.
  */

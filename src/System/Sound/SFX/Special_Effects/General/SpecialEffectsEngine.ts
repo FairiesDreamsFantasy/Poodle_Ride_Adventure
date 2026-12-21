@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/SFX/Special_Effects/General/SpecialEffectsEngine.ts
  *
  * Scientific Multi-Surface Acoustic Special Effects Engine.
