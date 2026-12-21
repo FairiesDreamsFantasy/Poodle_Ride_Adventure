@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
 

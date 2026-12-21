@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Bulldog/Generic/index.tsx
  * Exports the generic bulldog subdivisions.
  */

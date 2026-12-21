@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider Color Palette
  * Defined color signatures for the Fairy-Rider.
  * Standardized to match the existing RiderRenderer.ts implementation.

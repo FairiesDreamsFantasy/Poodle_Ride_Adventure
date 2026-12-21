@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Bark/index.tsx
  *
  * Olga-Olivia Jospehs — Ordinary Real-World Poodle Bark Synthesizer.

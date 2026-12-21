@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Audio/Ambience/AmbienceOrchestratorAI.ts
  *
  * Scientific Ambience Orchestrator (Category/Audio/Ambience).

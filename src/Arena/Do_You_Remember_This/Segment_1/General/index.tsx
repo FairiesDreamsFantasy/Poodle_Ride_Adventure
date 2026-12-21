@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { drawArenaStart } from '@/src/Arena/Do_You_Remember_This/Segment_1/Start';

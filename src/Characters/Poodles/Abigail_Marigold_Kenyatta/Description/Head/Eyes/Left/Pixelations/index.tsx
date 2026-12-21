@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** Pixel-Art Matrix logic */
 export const Pixelations = {
   name: "Pixel-Art Matrix",

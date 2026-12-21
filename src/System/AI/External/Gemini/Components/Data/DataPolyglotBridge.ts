@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Data/DataPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Components/Data payload checksums & packing.
  */

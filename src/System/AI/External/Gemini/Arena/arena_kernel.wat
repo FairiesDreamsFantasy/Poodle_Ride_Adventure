@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; Arena Midpoint Span Kernel: (w + l) / 2
   (func (export "op") (param $w i32) (param $l i32) (result i32)

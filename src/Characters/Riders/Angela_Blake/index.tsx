@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RiderCharacter } from "@/src/types";
 import { ANGELA_COLORS } from "./Animations/Color_Palette";
 import { ANGELA_DESCRIPTION } from "./Description";

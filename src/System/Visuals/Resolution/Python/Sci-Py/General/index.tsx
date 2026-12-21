@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Resolution/Python/Sci-Py/General/index.tsx
  * Mitchell-Netravali (B=1/3, C=1/3) cubic resampling kernel for resolution scaling.
  */

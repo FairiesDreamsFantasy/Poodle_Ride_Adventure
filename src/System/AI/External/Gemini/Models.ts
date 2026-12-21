@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Models.ts
  *
  * Canonical catalog of active @google/genai Gemini 3.x / 4.x models.

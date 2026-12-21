@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/Types.ts
  *
  * Canonical data structures for Poodle Ride Adventure's Smart Arena engine.

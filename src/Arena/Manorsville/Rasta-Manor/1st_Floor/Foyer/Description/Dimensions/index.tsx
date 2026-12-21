@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rasta-Manor: Foyer Dimensions
  * Precise spatial measurements for the Foyer and Sky Ramp.
  */

@@ -1,3 +1,6 @@
+/**
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <stdint.h>
 
 double pra_root_60fps_step(double raw_delta_ms) {

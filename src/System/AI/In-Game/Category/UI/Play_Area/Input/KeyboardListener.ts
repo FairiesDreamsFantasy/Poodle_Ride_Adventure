@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/UI/Play_Area/Input/KeyboardListener.ts
  * 
  * Imprint: Fairies Dreams & Fantasy

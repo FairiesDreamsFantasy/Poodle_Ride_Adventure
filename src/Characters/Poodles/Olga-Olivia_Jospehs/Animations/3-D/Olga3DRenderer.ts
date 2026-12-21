@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Olga-Olivia_Jospehs/Animations/3-D/Olga3DRenderer.ts
  *
  * Dedicated Non-Elegant 3-D / Active3D Renderer for Olga-Olivia Jospehs.

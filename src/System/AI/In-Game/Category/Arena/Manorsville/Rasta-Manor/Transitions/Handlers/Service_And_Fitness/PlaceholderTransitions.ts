@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 

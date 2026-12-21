@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Dymond Daisy Qin-Reynolds: Canter Synthesizer
  * Warm peach-resonance 3-beat rocking canter matching Dymond's deeper gallop profile.
  */

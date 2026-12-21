@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/HD/Python/Sci-Py/General/index.tsx
  * Lanczos resampling kernel (a=2, a=3) for sharp UHD upscaling without ringing distortion.
  */

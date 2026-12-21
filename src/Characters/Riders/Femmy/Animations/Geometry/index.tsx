@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const FEMMY_GEOMETRY = {
   heightInches: 47,
   shoulderWidthInches: 14.5,

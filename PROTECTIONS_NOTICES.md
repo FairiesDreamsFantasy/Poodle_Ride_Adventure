@@ -275,6 +275,14 @@
 - **80%+ Multi-Language Native & Offline Code Architecture (`Copyleft_Enforcement/Native_And_Offline/`)**:
   - Implemented real, bit-exact parity native/offline copyleft engines across **C (C99)** (`C/copyleft_core.h`, `copyleft_core.c`), **C++ (C++17)** (`Cpp/CopyleftEngine.hpp`, `CopyleftEngine.cpp`), **WebAssembly 1.0** (`WebAssembly/copyleft_fnv1a.wat`, `WasmCopyleftBridge.ts` directly executing FNV-1a bytecode inside `MediaFingerprintAI.ts`), **Python 3** (`Python/copyleft_enforcement.py` with directory/ISO scanner), **Rust** (`Rust/src/lib.rs`, `Cargo.toml`), **C# (.NET 8)** (`CSharp/CopyleftEnforcementEngine.cs`, `FdfCopyleftCore.csproj`), **POSIX Shell** (`Shell_And_Batch/verify_offline_media.sh`), **FreeDOS Batch** (`Shell_And_Batch/FREEDOS_VERIFY.BAT`), and **`Makefile`**.
 
+# 79. GNU GPL v3.0+ & CC BY-SA 4.0 Anti-Loophole Hardening (`LICENSE-CC-BY-SA-4.0`, `LICENSE.md`, `package.json`, `vite.config.ts`, `Copyleft_Enforcement/`)
+- **Closed MIT / Apache-2.0 Permissive Licensing Loopholes**:
+  - Added full root `LICENSE-CC-BY-SA-4.0` legal code, declared `"license": "GPL-3.0-or-later"` in `package.json` & `package-lock.json`, unified `LICENSE.md` and `README.md` so all source code, shared components, and engines are strictly **GNU GPL v3.0 or later (`GPL-3.0-or-later`)** and artistic assets are **CC BY-SA 4.0 International (`CC-BY-SA-4.0`)**, and embedded a preserved `/*! @license SPDX-License-Identifier: GPL-3.0-or-later */` banner in compiled Vite production bundles (`vite.config.ts`).
+- **Strict Zero-Stall GPL v3+ Verification Across All Languages**:
+  - Tightened TypeScript (`verifyGpl3OrLaterSpdxHeader`), C99, C++17, Python 3, Rust (`lib.rs` & `LicenseSpdxVerify.rs`), C#, and POSIX shell SPDX verifiers to strictly require **`GPL-3.0-or-later` / `GPL-3.0+`** and explicitly reject `Apache-2.0`, `MIT`, `BSD`, `ISC`, and `GPL-3.0-only` substitutions.
+  - Added frozen O(1) `CANONICAL_LICENSE_SEAL` / `verifyRuntimeLicenseSeal()` in `General/index.tsx` (v3.5.0), wired `licenseSpdxPresent === false` and permissive-swap flags (`__APACHE_LICENSE_SWAP__`, `__MIT_LICENSE_SWAP__`, `__PERMISSIVE_LICENSE_SWAP__`) into `MediaFingerprintAI.ts`, locked license invariants in `scripts/verify_build_config.mjs`, stamped 100% of project source files with `SPDX-License-Identifier: GPL-3.0-or-later`, and cleared temporary migration scripts/caches.
+
+
 
 
 

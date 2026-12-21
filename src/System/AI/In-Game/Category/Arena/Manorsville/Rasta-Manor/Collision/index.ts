@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Collision/index.ts
  *
  * Unified Arena AI Collision Entry Point for Rasta-Manor and Connected

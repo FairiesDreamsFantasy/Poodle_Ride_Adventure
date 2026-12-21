@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Resolution/Assembly/C/General/index.tsx
  * Integer backing-store pixel alignment, stride padding, and 64KB tile allocation math.
  */

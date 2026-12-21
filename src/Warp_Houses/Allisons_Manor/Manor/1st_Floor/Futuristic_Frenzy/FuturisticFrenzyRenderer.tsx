@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { FUTURISTIC_FRENZY_CONSTANTS as C } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Futuristic_Frenzy/FuturisticFrenzyConstants';
 

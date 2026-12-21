@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -57,6 +61,9 @@ function verifyConfigurations() {
       }
       if (!pkg.scripts?.clean || !pkg.scripts.clean.includes('Poodle_Ride_Adventure')) {
         errors.push('[DRIFT] package.json: scripts.clean must target Poodle_Ride_Adventure');
+      }
+      if (pkg.license !== 'GPL-3.0-or-later') {
+        errors.push(`[DRIFT] package.json: license must be "GPL-3.0-or-later" (got "${pkg.license}")`);
       }
     } catch (err) {
       errors.push(`[DRIFT] package.json: invalid JSON (${err.message})`);
@@ -175,6 +182,30 @@ function verifyConfigurations() {
   if (fs.existsSync(path.join(rootDir, 'Poodle_Ride_Adventure_Build'))) {
     errors.push('[DRIFT] Legacy shadow folder Poodle_Ride_Adventure_Build must not exist.');
   }
+
+  // 10. Copyleft & Creative Commons License Integrity Lock (Anti-Apache/MIT Loophole)
+  const rootLicense = readText('LICENSE');
+  if (rootLicense) {
+    assertIncludes(rootLicense, 'LICENSE', 'GNU GENERAL PUBLIC LICENSE', 'root LICENSE must be GNU GPL v3');
+    assertIncludes(rootLicense, 'LICENSE', 'Version 3, 29 June 2007', 'root LICENSE must specify GPL Version 3');
+  }
+
+  const ccLicense = readText('LICENSE-CC-BY-SA-4.0');
+  if (ccLicense) {
+    assertIncludes(ccLicense, 'LICENSE-CC-BY-SA-4.0', 'Attribution-ShareAlike 4.0 International', 'root CC BY-SA 4.0 legal code required');
+  }
+
+  const licenseMd = readText('LICENSE.md');
+  if (licenseMd) {
+    assertIncludes(licenseMd, 'LICENSE.md', 'GPL-3.0-or-later', 'LICENSE.md must declare GPL-3.0-or-later');
+    assertIncludes(licenseMd, 'LICENSE.md', 'CC-BY-SA-4.0', 'LICENSE.md must declare CC-BY-SA-4.0');
+    assertNotIncludes(licenseMd, 'LICENSE.md', 'Licensed under the MIT License', 'MIT loophole in LICENSE.md is forbidden');
+    assertNotIncludes(licenseMd, 'LICENSE.md', 'All rights reserved', 'conflicting All rights reserved clause in LICENSE.md is forbidden');
+  }
+
+  if (viteConfig) {
+    assertIncludes(viteConfig, 'vite.config.ts', 'SPDX-License-Identifier: GPL-3.0-or-later', 'production bundle must preserve GPL-3.0-or-later banner');
+  }
 }
 
 function verifyBuildOutput() {
@@ -207,6 +238,15 @@ function verifyBuildOutput() {
           errors.push(`[OUTPUT] Detected hashed filename in production build: ${path.relative(rootDir, full)}`);
         }
       }
+    }
+  }
+
+  // Verify production JS entry preserves the GPL-3.0-or-later copyleft banner
+  const entryJsPath = path.join(rootDir, 'Poodle_Ride_Adventure/Assets/JS/index.js');
+  if (fs.existsSync(entryJsPath)) {
+    const head = fs.readFileSync(entryJsPath, 'utf8').slice(0, 512);
+    if (!head.includes('SPDX-License-Identifier: GPL-3.0-or-later')) {
+      errors.push('[OUTPUT] Poodle_Ride_Adventure/Assets/JS/index.js is missing the SPDX-License-Identifier: GPL-3.0-or-later banner');
     }
   }
 }

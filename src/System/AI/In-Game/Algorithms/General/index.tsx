@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Algorithms/General/index.tsx
  *
  * Core Spatial, Sweep-Collision, and Distance Algorithms for In-Game Physics.

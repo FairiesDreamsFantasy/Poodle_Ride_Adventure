@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SoutheastWarpRoomConstants.ts
  * Constants for the Southeast Cost Warp Room.
  */

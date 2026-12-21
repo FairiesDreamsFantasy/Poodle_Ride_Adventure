@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; General Fingerprint Step Kernel: (acc * 33) ^ byte
   (func (export "op") (param $acc i32) (param $b i32) (result i32)

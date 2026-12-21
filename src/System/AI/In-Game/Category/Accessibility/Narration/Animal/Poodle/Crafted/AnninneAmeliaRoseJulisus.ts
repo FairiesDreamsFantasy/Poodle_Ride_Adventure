@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { POODLE_CORE } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/General';
 
 export const ANNINNE_AMELIA_MOUNT_PROFILE = {

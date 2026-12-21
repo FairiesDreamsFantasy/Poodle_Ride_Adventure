@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Simulated Garden Area Dimensions
  */
 export const SIMULATED_GARDEN_AREA_DIMENSIONS = {

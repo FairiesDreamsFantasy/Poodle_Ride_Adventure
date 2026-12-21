@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigail Marigold Kenyatta: Movement Logic
  * Featuring the unique 1-2-3 (300ms) gallop rhythm.
  * [CRAFTSMANSHIP: Ally Character Preset]

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Index/Python/Num-Py/General/index.tsx
  * Statistical telemetry moments (mean, variance, P99 frame time) across render frames.
  */

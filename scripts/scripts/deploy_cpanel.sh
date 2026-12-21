@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Bulletproof cPanel Deployment Script for Poodle Ride Adventure
 # Handles file deployment and keeps local working directory clean.
 

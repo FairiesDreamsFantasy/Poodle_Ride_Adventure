@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Skin Animations Index
  */
 import { TwoDSkin } from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Description/Body/Skin/2-D';

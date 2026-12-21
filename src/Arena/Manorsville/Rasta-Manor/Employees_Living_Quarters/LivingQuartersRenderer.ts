@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawArcadeStaff } from '@/src/Characters/Arcade_Staff/ArcadeStaff';
 

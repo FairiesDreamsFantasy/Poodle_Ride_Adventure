@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Sound/GeminiSoundDispatch.ts
  *
  * Clean dispatch coordinator combining acoustic mapping and Gemini speech narration.

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Sound/GeminiAcousticMapper.ts
  *
  * Maps Poodle Ride Adventure's 64-bit SurfaceResolverEngine and RoomReverbAcoustics

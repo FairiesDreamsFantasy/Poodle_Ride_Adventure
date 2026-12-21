@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Building_Blocks/Generator.ts
  *
  * Pre-generates multi-sector AI worlds ahead of time combining exploratory,

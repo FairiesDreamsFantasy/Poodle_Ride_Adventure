@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Animations Index
  */
 export * from '@/src/Roads_and_Tunnels/Portal_Tunnel/Animations/2-D';

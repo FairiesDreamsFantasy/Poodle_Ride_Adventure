@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn snap_block_grid(coord_feet: f64, step_feet: i32) -> Result<i32, &'static str> {

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { AISafetyFilter } from '@/src/System/AI/External/Gemini/Safety';
 import { GEMINI_MODELS } from '@/src/System/AI/External/Gemini/Models';
 import { GEMINI_CLIENT_DEFAULTS } from '@/src/System/AI/External/Gemini/Defaults';

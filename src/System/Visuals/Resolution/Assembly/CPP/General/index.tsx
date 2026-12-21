@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Resolution/Assembly/CPP/General/index.tsx
  * Mipmap pyramid VRAM footprint solver (+1/3 geometric series) across tiers (SD .. 8192K).
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Arenas/ArenasPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Components/Arenas chunk footprint & tile hashing.
  */

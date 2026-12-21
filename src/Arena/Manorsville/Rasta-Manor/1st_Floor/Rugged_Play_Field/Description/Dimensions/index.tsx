@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rugged Play Field Dimensions Description
  */
 export const RUGGED_PLAY_FIELD_DIMENSIONS = {

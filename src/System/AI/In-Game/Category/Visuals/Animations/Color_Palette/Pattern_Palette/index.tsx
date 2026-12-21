@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Visuals/Animations/Color_Palette/Pattern_Palette/index.tsx
  */
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systemaiingamecategorycomponents
 
 const TargetFPS = 60.0

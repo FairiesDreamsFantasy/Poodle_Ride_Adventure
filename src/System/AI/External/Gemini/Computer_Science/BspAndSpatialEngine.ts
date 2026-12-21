@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Computer_Science/BspAndSpatialEngine.ts
  *
  * Systems-level spatial data structures inspired by C++ & Rust memory layouts:

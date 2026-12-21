@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Calculates mathematically precise 3D spatial panning vector (x, y, z)
  * relative to the player's position and orientation/rotation.
  */

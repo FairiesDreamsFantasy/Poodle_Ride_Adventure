@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/RastaManorTransitions.ts
  *
  * Upgraded Computer-Science Arena AI Transition Manager for Rasta-Manor

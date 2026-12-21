@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Accessibility/Radar/index.tsx
  *
  * In-Game Spatial Radar Scanner.

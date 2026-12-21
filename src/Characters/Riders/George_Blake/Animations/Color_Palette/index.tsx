@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const GEORGE_COLORS = {
   skin: "#C68A4C", // Honey light-brown
   skinShadow: "#9E6A34",

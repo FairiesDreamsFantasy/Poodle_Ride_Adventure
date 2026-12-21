@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const RAMP_X_MAX = 20.5;
 export const RAMP_Y_MIN = 1320; // Top of ramp (Sky end - South)
 export const RAMP_Y_MAX = 2000; // Bottom of ramp (Floor end - North) - 680 feet long

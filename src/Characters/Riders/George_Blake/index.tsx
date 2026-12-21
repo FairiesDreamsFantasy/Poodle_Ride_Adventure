@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RiderCharacter } from "@/src/types";
 import { GEORGE_COLORS } from "./Animations/Color_Palette";
 import { GEORGE_DESCRIPTION } from "./Description";

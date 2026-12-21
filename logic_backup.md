@@ -173,6 +173,12 @@
 - **Multi-Language Offline & Native Engines (`Native_And_Offline/`)**: Implemented real **C (C99)**, **C++ (C++17)**, **WebAssembly 1.0 (`.wat` + WASM binary bridge wired into `MediaFingerprintAI.ts`)**, **Python 3**, **Rust (`#![no_std]` crate)**, **C# (.NET 8)**, **POSIX Shell**, **FreeDOS Batch (`FREEDOS_VERIFY.BAT`)**, and **`Makefile`** with identical cross-language FNV-1a Trace IDs.
 
 
+## 50. GNU GPL v3.0-or-later & CC BY-SA 4.0 Anti-Loophole & Anti-Doctoring Enforcement
+- **Root Licensing & Build Banner Lock (`LICENSE`, `LICENSE-CC-BY-SA-4.0`, `LICENSE.md`, `package.json`, `vite.config.ts`, `scripts/verify_build_config.mjs`)**: Removed the MIT / All-Rights-Reserved contradiction from `LICENSE.md`, declared `"license": "GPL-3.0-or-later"` in `package.json` & `package-lock.json`, added full `/LICENSE-CC-BY-SA-4.0`, preserved a `SPDX-License-Identifier: GPL-3.0-or-later` banner inside compiled production JS output, and enforced all license checks automatically at build time.
+- **Zero-Stall Multi-Language SPDX Hardening (`MediaFingerprintAI.ts`, `General/index.tsx` v3.5.0, `Native_And_Offline/*`)**: Enforced `GPL-3.0-or-later` / `GPL-3.0+` across TypeScript, C99, C++17, Python 3, Rust, C#, and POSIX shell (explicitly rejecting `Apache-2.0`, `MIT`, and `GPL-3.0-only` substitutions), froze runtime exports with an O(1) `CANONICAL_LICENSE_SEAL`, wired `licenseSpdxPresent` and permissive-swap hijacks into `LICENSE_STRIPPING_HIJACK`, stamped 100% of project source files with `SPDX-License-Identifier: GPL-3.0-or-later`, and cleared temporary migration scripts/caches.
+
+
+
 
 
 

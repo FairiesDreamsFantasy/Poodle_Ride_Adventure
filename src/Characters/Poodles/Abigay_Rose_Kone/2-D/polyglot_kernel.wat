@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; src/Characters/Poodles/Abigay_Rose_Kone/2-D — 60Hz Frame Accumulator Kernel: a * 60 + b
   (func (export "op") (param $a i32) (param $b i32) (result i32)

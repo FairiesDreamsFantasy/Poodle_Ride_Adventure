@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/SD/Python/Num-Py/General/index.tsx
  * ITU-R BT.601 YCbCr vector color conversion for SD rendering pipelines.
  */

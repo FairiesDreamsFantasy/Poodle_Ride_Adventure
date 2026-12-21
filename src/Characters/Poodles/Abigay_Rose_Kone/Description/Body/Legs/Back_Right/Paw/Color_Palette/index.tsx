@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** Color Palette with Patterns and Textures */
 export * from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Legs/Back_Right/Paw/Color_Palette/Pattern_Palette';
 export * from '@/src/Characters/Poodles/Abigay_Rose_Kone/Description/Body/Legs/Back_Right/Paw/Color_Palette/Texture_Palette';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/World/Smart_Levels/SmartLevelsPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/World/Smart_Levels obstacle cadence & clearance math.
  */

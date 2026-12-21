@@ -14,7 +14,10 @@ import {
   PIRATED_SWITCH_CARTRIDGE_CONFIG,
   LEVEL_1_FAIRY_SIGN_CONTENT,
   getDegradedCharacterSpec,
+  verifyRuntimeLicenseSeal,
+  CANONICAL_LICENSE_SEAL,
 } from './General';
+import { verifyGpl3OrLaterSpdxHeader } from './DRM_Media_Fingerprint';
 import {
   detectOS,
   isDOSBrowser,
@@ -986,6 +989,44 @@ export function runUltraScientificCopyleftTests(): CopyleftTestResult[] {
     return {
       passed: valid,
       message: `riders=${cfg.allowedRiders.join('/')}, riderMax=26, cartMax=13, watermarkLen=${SWITCH_DRM_WATERMARK_DATA_URI.length}`,
+    };
+  });
+
+  runCase('Strict GPL-3.0-or-later & CC-BY-SA-4.0 Anti-Loophole Enforcement (Rejects Apache-2.0 / MIT / GPL-3.0-only)', () => {
+    const spdxChecks =
+      verifyGpl3OrLaterSpdxHeader('/* SPDX-License-Identifier: GPL-3.0-or-later */\n') &&
+      verifyGpl3OrLaterSpdxHeader('# SPDX-License-Identifier: GPL-3.0+\n') &&
+      !verifyGpl3OrLaterSpdxHeader('/* SPDX-License-Identifier: Apache-2.0 */\n') &&
+      !verifyGpl3OrLaterSpdxHeader('// SPDX-License-Identifier: MIT\n') &&
+      !verifyGpl3OrLaterSpdxHeader('/* SPDX-License-Identifier: GPL-3.0-only */\n') &&
+      !verifyGpl3OrLaterSpdxHeader('/* SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0 */\n');
+
+    const sealOk =
+      verifyRuntimeLicenseSeal() &&
+      CANONICAL_LICENSE_SEAL.codeLicense === 'GPL-3.0-or-later' &&
+      CANONICAL_LICENSE_SEAL.assetLicense === 'CC-BY-SA-4.0';
+
+    mockEnv('Mozilla/5.0 (X11; Linux x86_64) Firefox/128.0', { __APACHE_LICENSE_SWAP__: true }, 'https://fork.example/', 'https:');
+    const apacheSwapRes = evaluateCopyleftCompliance();
+    cleanupEnv();
+
+    mockEnv('Mozilla/5.0 (X11; Linux x86_64) Firefox/128.0', {}, 'https://fork.example/', 'https:');
+    const strippedRes = evaluateCopyleftCompliance({ licenseSpdxPresent: false });
+    cleanupEnv();
+
+    const swapBlocked =
+      !apacheSwapRes.isCompliant &&
+      apacheSwapRes.drmMediaFingerprint?.activeDRMVectors.includes('LICENSE_STRIPPING_HIJACK') &&
+      apacheSwapRes.drmMediaFingerprint?.fingerprintId.startsWith('DRM-CDM-LICSWAP-');
+
+    const strippedBlocked =
+      !strippedRes.isCompliant &&
+      strippedRes.drmMediaFingerprint?.activeDRMVectors.includes('LICENSE_STRIPPING_HIJACK') &&
+      strippedRes.drmMediaFingerprint?.fingerprintId.startsWith('DRM-CDM-GPLSTRIP-');
+
+    return {
+      passed: Boolean(spdxChecks && sealOk && swapBlocked && strippedBlocked),
+      message: `spdxStrict=${spdxChecks}, seal=${sealOk}, swapFP=${apacheSwapRes.drmMediaFingerprint?.fingerprintId}, stripFP=${strippedRes.drmMediaFingerprint?.fingerprintId}`,
     };
   });
 

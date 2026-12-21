@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Accessibility/Narration/Position/index.tsx
  *
  * Calibrated Position, Compass Bearing, and 3-Lane Telemetry Formatter.

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigay Rose Kone: Trot Synthesizer
  * [PRESERVED ARTISTIC CRAFT: 2-beat steady rhythm]
  */

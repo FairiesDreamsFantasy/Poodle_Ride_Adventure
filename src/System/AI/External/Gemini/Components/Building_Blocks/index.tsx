@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GeminiBuildingBlocksGeneral } from '@/src/System/AI/External/Gemini/Components/Building_Blocks/General';
 
 export { GeminiBuildingBlocksGeneral as GeminiBuildingBlocks };

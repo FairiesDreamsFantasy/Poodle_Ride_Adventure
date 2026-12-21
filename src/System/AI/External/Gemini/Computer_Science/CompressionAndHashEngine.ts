@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Computer_Science/CompressionAndHashEngine.ts
  *
  * Information Theory & Storage Integrity Engine:

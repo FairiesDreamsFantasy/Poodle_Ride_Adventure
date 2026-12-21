@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/SD/Python/Sci-Py/General/index.tsx
  * 3-tap vertical interlace anti-flicker low-pass filter [0.25, 0.5, 0.25] for CRT/SD output.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Arena/Types.ts
  *
  * Canonical typed contracts for modular Arena Accessibility Inspection ('i' / 'q')

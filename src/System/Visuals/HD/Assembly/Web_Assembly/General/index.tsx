@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/HD/Assembly/Web_Assembly/General/index.tsx
  * SMPTE ST 2084 PQ EOTF transfer and valid WebAssembly exposure scaling binary.
  */

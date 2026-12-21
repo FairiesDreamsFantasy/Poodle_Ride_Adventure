@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import {
   CLASSIC_WHITE_POODLE_NAME,
   CLASSIC_WHITE_POODLE_DESCRIPTION,

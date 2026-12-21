@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Generic/Small/Standard/General/index.tsx
  * Conventionally-sized Standard Poodle details (NPC size).
  */

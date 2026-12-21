@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { TwoD } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Head/Eyes/2-D';
 import { ThreeD } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Head/Eyes/3-D';
 import { Polygons } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Head/Eyes/Polygons';

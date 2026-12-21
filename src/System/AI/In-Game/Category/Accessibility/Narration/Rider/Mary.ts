@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { RiderCharacter } from '@/src/types';
 
 export const MARY_NARRATION_PROFILE: RiderCharacter = {

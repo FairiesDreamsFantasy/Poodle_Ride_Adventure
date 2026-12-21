@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn clamp_blueprint_scale(scale: f64) -> Result<f64, &'static str> {

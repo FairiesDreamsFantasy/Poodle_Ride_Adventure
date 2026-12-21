@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/ComponentsPolyglotBridge.ts
  * Master polyglot bridge coordinating all Gemini/Components subsystems.
  */

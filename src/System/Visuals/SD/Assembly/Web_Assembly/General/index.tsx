@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/SD/Assembly/Web_Assembly/General/index.tsx
  * Nearest-palette quantization and valid WebAssembly integer stride offset binary.
  */

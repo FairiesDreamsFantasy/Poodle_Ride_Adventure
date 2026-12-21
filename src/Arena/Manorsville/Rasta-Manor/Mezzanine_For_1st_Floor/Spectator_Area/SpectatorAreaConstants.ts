@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SpectatorAreaConstants.ts
  * Constants for the Narrow Dressage Gym Spectator Area (Upper Mezzanine).
  */

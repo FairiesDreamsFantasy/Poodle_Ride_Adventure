@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** Color Palette with Patterns and Textures */
 export * from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Body/Legs/Color_Palette/Pattern_Palette';
 export * from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Description/Body/Legs/Color_Palette/Texture_Palette';

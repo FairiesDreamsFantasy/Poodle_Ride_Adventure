@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { FUTURISTIC_FRENZY_CONSTANTS as C } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Futuristic_Frenzy/FuturisticFrenzyConstants';
 
 export function handleFuturisticFrenzyCollision(

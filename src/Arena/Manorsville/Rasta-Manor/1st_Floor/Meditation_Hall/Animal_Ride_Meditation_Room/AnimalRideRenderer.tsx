@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 
 export function drawAnimalRideMeditationRoom(ctx: CanvasRenderingContext2D, width: number, height: number, horizon: number, state: GameState) {

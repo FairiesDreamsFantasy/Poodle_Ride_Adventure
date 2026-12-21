@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Generic/Small/index.tsx
  * Aggregator index for Small/Conventionally Sized Poodles (Standard, Miniature, Toy).
  */

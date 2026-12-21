@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Resolution/Assembly/CSharp/General/index.tsx
  * Dynamic viewport DPI policy bindings and subpixel snap thresholds.
  */

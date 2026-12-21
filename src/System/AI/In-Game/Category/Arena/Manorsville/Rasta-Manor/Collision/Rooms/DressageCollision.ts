@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
 import {
   TO_GYM_Y_MIN,

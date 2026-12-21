@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Area } from '@/src/System/Engine/Core/Types/Areas';
 
 export const PORTAL_TUNNEL_DIMENSIONS = {

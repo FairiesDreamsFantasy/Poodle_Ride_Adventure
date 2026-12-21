@@ -93,10 +93,22 @@ int main(void) {
     printf("C Switch Trace: %s (%s)\n", v.fingerprint_id, v.watermark_tag);
   }
 
-  /* 5. SPDX header check */
+  /* 5. Strict GPL v3+ SPDX header check (accepts GPL-3.0-or-later / GPL-3.0+, rejects Apache-2.0 / MIT / GPL-3.0-only) */
   ok &= assert_true(
       fdf_verify_spdx_header("/* SPDX-License-Identifier: GPL-3.0-or-later */\n") == 1,
       "SPDX GPL-3.0-or-later check");
+  ok &= assert_true(
+      fdf_verify_spdx_header("/* SPDX-License-Identifier: GPL-3.0+ */\n") == 1,
+      "SPDX GPL-3.0+ check");
+  ok &= assert_true(
+      fdf_verify_spdx_header("/* SPDX-License-Identifier: Apache-2.0 */\n") == 0,
+      "SPDX Apache-2.0 must be rejected");
+  ok &= assert_true(
+      fdf_verify_spdx_header("/* SPDX-License-Identifier: MIT */\n") == 0,
+      "SPDX MIT must be rejected");
+  ok &= assert_true(
+      fdf_verify_spdx_header("/* SPDX-License-Identifier: GPL-3.0-only */\n") == 0,
+      "SPDX GPL-3.0-only must be rejected in favor of GPL v3 or later");
 
   if (!ok) return 1;
   printf("ALL C99 COPYLEFT TESTS PASSED\n");

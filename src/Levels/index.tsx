@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Poodle Ride Adventure: Levels
  * Centralized entry point bridging root src/World and Main_Game level modules.
  */

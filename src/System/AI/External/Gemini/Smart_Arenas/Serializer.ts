@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/Serializer.ts
  *
  * Compact FNV-1a verified arena serialization for bounded RAM-disk and optional local storage.

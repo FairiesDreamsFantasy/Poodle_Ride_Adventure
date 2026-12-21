@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { SAMPLE_GEMINI_ARENA_DATA } from '@/src/System/AI/External/Gemini/Components/Arenas/Data';
 

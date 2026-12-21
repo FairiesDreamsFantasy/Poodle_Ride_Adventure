@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * POODLE 3-D RENDERER
  * Advanced 3-D spherical projection rendering for Dymond Daisy Qin-Reynolds.
  */

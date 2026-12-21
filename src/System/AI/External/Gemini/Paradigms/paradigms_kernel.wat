@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; Paradigms Weighted Blend Kernel: (primary * 3 + secondary) / 4
   (func (export "op") (param $a i32) (param $b i32) (result i32)

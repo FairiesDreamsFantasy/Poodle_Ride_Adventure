@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Olga-Olivia Jospehs: Synthesizer
  * Babylonian / ordinary real-world poodle sound synthesis — strictly isolated
  * from crafted and classic elegant bark, gallop, and jump sound systems.

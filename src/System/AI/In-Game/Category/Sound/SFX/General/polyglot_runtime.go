@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systemaiingamecategorysoundsfxgeneral
 const TargetFPS = 60.0
 func Step60Fps(rawDeltaMs float64) float64 {

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 3-D Spherical Geometry Calibration for Anninne-Amelia Rose Julisus
  */
 

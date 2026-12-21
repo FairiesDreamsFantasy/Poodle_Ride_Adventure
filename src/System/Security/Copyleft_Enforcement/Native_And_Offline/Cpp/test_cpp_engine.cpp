@@ -59,6 +59,13 @@ int main() {
   check(!vCart.isCompliant, "Switch cartridge must be blocked");
   check(vCart.fingerprintId.rfind("DRM-CART-NX-LOTCHECK-", 0) == 0, "Switch prefix match");
 
+  // 5. Strict GPL v3+ SPDX header check (rejects Apache-2.0 / MIT / GPL-3.0-only)
+  check(CopyleftEngine::verifySpdxHeader("// SPDX-License-Identifier: GPL-3.0-or-later\n"), "C++ GPL-3.0-or-later");
+  check(CopyleftEngine::verifySpdxHeader("// SPDX-License-Identifier: GPL-3.0+\n"), "C++ GPL-3.0+");
+  check(!CopyleftEngine::verifySpdxHeader("// SPDX-License-Identifier: Apache-2.0\n"), "C++ reject Apache-2.0");
+  check(!CopyleftEngine::verifySpdxHeader("// SPDX-License-Identifier: MIT\n"), "C++ reject MIT");
+  check(!CopyleftEngine::verifySpdxHeader("// SPDX-License-Identifier: GPL-3.0-only\n"), "C++ reject GPL-3.0-only");
+
   std::cout << "C++ XCP Trace: " << vXcp.fingerprintId << "\n";
   std::cout << "C++ Switch Trace: " << vCart.fingerprintId << "\n";
   std::cout << "ALL C++17 COPYLEFT TESTS PASSED\n";

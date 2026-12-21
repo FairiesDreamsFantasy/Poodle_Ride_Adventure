@@ -64,15 +64,20 @@ bool CopyleftEngine::isWritableDiscForm(DiscMediaForm form) {
 }
 
 bool CopyleftEngine::verifySpdxHeader(const std::string &headerText) {
+  static const char *kForbidden[] = {"Apache-2.0", "MIT", "BSD-", "ISC", "Unlicense", "GPL-3.0-only"};
   std::istringstream iss(headerText);
   std::string line;
   int count = 0;
   while (std::getline(iss, line) && count < 24) {
-    if (containsICase(line, "SPDX-License-Identifier:") &&
-        (containsICase(line, "GPL-3.0-or-later") ||
-         containsICase(line, "GPL-3.0-only") ||
-         containsICase(line, "GPL-3.0+"))) {
-      return true;
+    if (containsICase(line, "SPDX-License-Identifier:")) {
+      for (const char *bad : kForbidden) {
+        if (containsICase(line, bad)) {
+          return false;
+        }
+      }
+      if (containsICase(line, "GPL-3.0-or-later") || containsICase(line, "GPL-3.0+")) {
+        return true;
+      }
     }
     ++count;
   }

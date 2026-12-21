@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn clamp_frame_dt_sec(dt_sec: f64) -> Result<f64, &'static str> {

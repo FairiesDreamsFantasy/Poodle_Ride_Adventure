@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; Smart_Levels Usable Runway Kernel: length - margin
   (func (export "op") (param $len i32) (param $margin i32) (result i32)

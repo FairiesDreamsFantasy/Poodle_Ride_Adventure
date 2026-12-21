@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** 3-D projection logic */
 export const ThreeD = {
   name: "3-D Projection",

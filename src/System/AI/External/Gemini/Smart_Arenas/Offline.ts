@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/Offline.ts
  *
  * Deterministic Offline Procedural Template Arena Generator for Poodle Ride Adventure.

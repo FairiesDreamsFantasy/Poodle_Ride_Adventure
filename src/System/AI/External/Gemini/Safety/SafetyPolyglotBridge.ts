@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Safety/SafetyPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Safety lexical FNV-1a token hashing & threshold checks.
  */

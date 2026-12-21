@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Classic_Elegant_Bark
  * Logic for Abigail Marigold Kenyatta's elegant bark.
  */

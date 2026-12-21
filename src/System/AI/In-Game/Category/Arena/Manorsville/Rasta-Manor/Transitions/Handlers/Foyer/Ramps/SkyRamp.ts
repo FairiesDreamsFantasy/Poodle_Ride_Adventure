@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction, GameState } from '@/src/System/Engine/Core/Types';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { DiagnosticManager } from '@/src/System/Diagnostics/DiagnosticManager';

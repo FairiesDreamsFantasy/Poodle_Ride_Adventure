@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/HD/Python/Num-Py/General/index.tsx
  * ITU-R BT.2020 <-> BT.709 wide-gamut linear matrix transform.
  */

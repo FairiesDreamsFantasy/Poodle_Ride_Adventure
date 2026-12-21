@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import express from "express";
 import { resolveDownloadArchiveFilename } from "./src/System/Registry/Landing_Page/Offline_Downloads/DownloadCatalogRegistry";
 import { createServer as createViteServer } from "vite";

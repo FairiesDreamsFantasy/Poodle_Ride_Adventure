@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; Safety DJB2-XOR Step Kernel: (h * 33) ^ ch
   (func (export "op") (param $h i32) (param $ch i32) (result i32)

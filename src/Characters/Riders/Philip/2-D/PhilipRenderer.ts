@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Philip: 2-D Rendering
  * Ally character rendering logic.
  */
