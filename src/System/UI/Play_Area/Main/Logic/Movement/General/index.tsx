@@ -22,6 +22,7 @@ import {
 } from '../../../../../../Engine/Computer_Science/Course_Graph';
 import { playActiveGaitAudio } from '../../../../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
 import { InterstitialAdPolicyEngine } from '../../../../../../AI/In-Game/Category/UI/Ads';
+import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
 import { resolveOlgaSetGait } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement';
 import {
   advanceGallopRunUpState,
@@ -389,13 +390,20 @@ export function handleMoveForward(
     : (isReverseMode ? state.direction : (collision.nextDirection || state.direction));
 
   const activeGameMode = useLevelLogic.getState().gameMode;
-  const transitionAdDecision = (didChangeArea || isLevelTransition)
+  const isAIGenAdvance = Boolean((collision as any).isAIGeneratedLevelAdvance);
+  const aiGenCompletedLevels = (collision as any).aiGeneratedCompletedLevels ?? useLevelLogic.getState().aiGeneratedCompletedLevels;
+  const aiGenNextLevelNum = (collision as any).aiGeneratedNextLevelNumber ?? useLevelLogic.getState().aiGeneratedArenaNumber;
+  const transitionAdDecision = (didChangeArea || isLevelTransition || isAIGenAdvance)
     ? InterstitialAdPolicyEngine.evaluateAreaTransition({
         fromArea: state.area,
         toArea: nextArea,
         gameMode: activeGameMode,
         isLevelComplete: Boolean(collision.isLevelComplete),
         isCourseTransition: false,
+        toLevelNumber: isAIGenAdvance ? aiGenNextLevelNum : undefined,
+        isAIGeneratedLevelAdvance: isAIGenAdvance,
+        aiGeneratedCompletedLevels: aiGenCompletedLevels,
+        activeAIArena: activeGameMode === 'ai-generated' ? SmartArenaRamDisk.getActiveArena() : null,
       })
     : null;
 
@@ -418,7 +426,7 @@ export function handleMoveForward(
     isStrafing: Boolean(strafeDir),
   });
 
-  if (isLevelTransition || transitionAdDecision?.shouldShowAd) {
+  if (isLevelTransition || isAIGenAdvance || transitionAdDecision?.shouldShowAd) {
     const nextLength = CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height;
     const updatedState: GameState = {
       ...state,
@@ -427,15 +435,15 @@ export function handleMoveForward(
       gridX: collision.nextX,
       gridY: collision.nextY,
       speed: transitionAdDecision?.shouldShowAd ? 0 : (state.targetSpeed > 0 ? state.targetSpeed : finalStepSize * 10),
-      coins: didChangeArea ? generateCoins(nextArea, nextLength) : coinResult.updatedCoins,
-      obstacles: didChangeArea ? generateObstacles(nextArea, nextLength) : state.obstacles,
+      coins: didChangeArea || isAIGenAdvance ? generateCoins(nextArea, nextLength) : coinResult.updatedCoins,
+      obstacles: didChangeArea || isAIGenAdvance ? generateObstacles(nextArea, nextLength) : state.obstacles,
       score: state.score + coinResult.points,
       area: nextArea,
       rotation: resolvedNextRotation,
       direction: resolvedNextDirection,
       pathDistanceFeet: resolvedNextPathDistance,
-      currentLane: didChangeArea ? 0 : nextLane,
-      laneVisualOffset: didChangeArea ? 0 : getLaneCenterOffsetFeet(nextLane),
+      currentLane: didChangeArea || isAIGenAdvance ? 0 : nextLane,
+      laneVisualOffset: didChangeArea || isAIGenAdvance ? 0 : getLaneCenterOffsetFeet(nextLane),
       isStrafingEnabled: CourseGraphEngine.isTrackSegment(nextArea),
       level: collision.nextLevel as any,
       doorwayStep: collision.nextDoorwayStep,
@@ -450,6 +458,7 @@ export function handleMoveForward(
       setPendingState({
         ...updatedState,
         adLevelTheme: transitionAdDecision.levelTheme,
+        dynamicArenaTheme: transitionAdDecision.dynamicArenaTheme,
       });
       setShowAd(true);
       return;

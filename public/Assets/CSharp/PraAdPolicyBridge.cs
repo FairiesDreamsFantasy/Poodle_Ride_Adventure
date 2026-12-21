@@ -5,6 +5,8 @@ public enum InterstitialTriggerKind
 {
     PreGameplay,
     BetweenMainGameLevels,
+    BetweenAIGeneratedEightLevelMilestone,
+    ExemptAIGeneratedIntraCycle,
     ExemptArenaMode,
     ExemptCourseSegment,
     ExemptIntraLevelRoom
@@ -12,6 +14,8 @@ public enum InterstitialTriggerKind
 
 public static class PraAdPolicyBridge
 {
+    public const int AiGeneratedLevelAdInterval = 8;
+
     public static InterstitialTriggerKind ClassifyTransition(
         bool isPreGameplay,
         bool isArenaBasedMode,
@@ -24,5 +28,18 @@ public static class PraAdPolicyBridge
         return crossesMainLevelBoundary
             ? InterstitialTriggerKind.BetweenMainGameLevels
             : InterstitialTriggerKind.ExemptIntraLevelRoom;
+    }
+
+    public static InterstitialTriggerKind ClassifyAIGeneratedTransition(
+        bool isAIGeneratedLevelAdvance,
+        int aiGeneratedCompletedLevels)
+    {
+        if (isAIGeneratedLevelAdvance
+            && aiGeneratedCompletedLevels > 0
+            && aiGeneratedCompletedLevels % AiGeneratedLevelAdInterval == 0)
+        {
+            return InterstitialTriggerKind.BetweenAIGeneratedEightLevelMilestone;
+        }
+        return InterstitialTriggerKind.ExemptAIGeneratedIntraCycle;
     }
 }

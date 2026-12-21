@@ -63,8 +63,19 @@ class SmartArenaPreloaderEngine {
           SmartArenasNativeKernel.warmWasm(),
           BuildingBlocksNativeKernel.warmWasm(),
         ]);
+        const existingForId = SmartArenaRamDisk.get(arenaId);
+        if (existingForId?.isAIGenerated) {
+          this.status = 'ready';
+          return existingForId;
+        }
+        const levelDirective =
+          arenaId === 1
+            ? 'The Great Garden — exploratory botanical garden with winding paths, series of plants, a connecting bridge path over a flowing constructed river below, and a connected garden sector of large softly glowing flowers'
+            : arenaId === 2
+            ? 'Rasta-Cave — path-based cave with meaningful carvings, tunnel-like acoustic feel, and lights with a gentle glow'
+            : `Real-world-inspired fantasy arena for AI-Generated Level ${arenaId} (${reason}) supporting Path, Exploratory, or Dual-Hybrid configurations with gentle glow, strictly excluding Iran, Russia, North Korea, and Saudi Arabia`;
         const built = await SmartArenaAIgenerator.generateArena(arenaId, {
-          customThemePrompt: `World 1 ahead-of-time synthesis (${reason}) with exploratory sanctuaries, scenic gallop paths, and hybrid courtyards`,
+          customThemePrompt: levelDirective,
         });
         this.status = 'ready';
         return built;

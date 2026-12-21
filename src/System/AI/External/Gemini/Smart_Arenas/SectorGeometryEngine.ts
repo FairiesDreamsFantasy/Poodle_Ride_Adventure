@@ -51,6 +51,7 @@ export interface SectorPortalGate {
   spawnX: number;
   spawnY: number;
   label: string;
+  isNextLevelGateway?: boolean;
 }
 
 export interface ActiveSectorGeometry {
@@ -305,6 +306,24 @@ export class SmartArenaSectorGeometryEngine {
         spawnX: Math.round(targetW * 0.5),
         spawnY: 32,
         label: `North Sector Gateway to ${targetSector.name} (Sector ${targetIndex + 1} of ${totalSectors})`,
+      });
+    } else if (sectorIndex === totalSectors - 1) {
+      // Frontier sector North Progression Gateway advances to the next AI-Generated Level
+      const nextLevelNum = (arena.id || 1) + 1;
+      portals.push({
+        id: `${sector.id}_next_level_portal`,
+        direction: 'North',
+        targetAreaId: 'AI_GEN_NEXT_LEVEL',
+        targetSectorIndex: 0,
+        targetSectorName: `AI-Generated Level ${nextLevelNum}`,
+        x1: centerX - portalHalfW,
+        y1: height,
+        x2: centerX + portalHalfW,
+        y2: height,
+        spawnX: centerX,
+        spawnY: 24,
+        label: `North Progression Gateway to AI-Generated Level ${nextLevelNum}`,
+        isNextLevelGateway: true,
       });
     }
 

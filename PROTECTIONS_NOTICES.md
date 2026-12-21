@@ -282,6 +282,21 @@
   - Tightened TypeScript (`verifyGpl3OrLaterSpdxHeader`), C99, C++17, Python 3, Rust (`lib.rs` & `LicenseSpdxVerify.rs`), C#, and POSIX shell SPDX verifiers to strictly require **`GPL-3.0-or-later` / `GPL-3.0+`** and explicitly reject `Apache-2.0`, `MIT`, `BSD`, `ISC`, and `GPL-3.0-only` substitutions.
   - Added frozen O(1) `CANONICAL_LICENSE_SEAL` / `verifyRuntimeLicenseSeal()` in `General/index.tsx` (v3.5.0), wired `licenseSpdxPresent === false` and permissive-swap flags (`__APACHE_LICENSE_SWAP__`, `__MIT_LICENSE_SWAP__`, `__PERMISSIVE_LICENSE_SWAP__`) into `MediaFingerprintAI.ts`, locked license invariants in `scripts/verify_build_config.mjs`, stamped 100% of project source files with `SPDX-License-Identifier: GPL-3.0-or-later`, and cleared temporary migration scripts/caches.
 
+# 80. Exact-Case Shadow Folder Hygiene (`public/assets` Cleared, `public/Assets` Preserved)
+- **Case-Safe Shadow Cleanup (`scripts/ensure_workspace_integrity.mjs`)**:
+  - Removed the stray lowercase `public/assets/` shadow directory (unreferenced AI Studio paste attachments) while preserving the canonical uppercase `public/Assets/` directory (`Game_Workings`, `C`, `Go`, `CPP`, `Python`, `Rust`, `CSS`, `WebAssembly`, `CSharp`, `Assembly`, `Images`, `index.html`, `AGENTS.md`).
+  - Added an exact-case `fs.readdirSync` check inside `cleanShadowArtifacts()` that removes only exact-case `'assets'` inside `public/` so uppercase `public/Assets/` is never harmed on case-sensitive Linux or case-insensitive macOS/Windows filesystems.
+
+# 81. AI-Generated Arenas 8-Level Interstitial Calibration, Dynamic Arena Ad Theme & Real-World-Inspired Fantasy Worlds
+- **8-Level Interstitial Ad Cadence & Dynamic Theme (`System/AI/In-Game/Category/UI/Ads/Policy/index.tsx`, `Interstitial/index.tsx`, `System/Theme/Interstitial_Ad_Specific/AI_Generated_Dynamic/`, `public/Assets/CSharp/PraAdPolicyBridge.cs`)**:
+  - Calibrated AI-Generated mode (`AI_GENERATED_LEVEL_AD_INTERVAL = 8`) so players entering via Selector House West Gate 2 (with their own Insert AI Gemini key) play 8 uninterrupted AI-Generated levels, followed by a dynamically themed interstitial ad (`AIGeneratedDynamic`) after every 8 completed levels (`8 -> 9`, `16 -> 17`, `24 -> 25`, …).
+  - Created `AIGeneratedDynamicCanvas` to dynamically match the active AI-Generated arena's sky/horizon palette, gentle glow, flowing constructed river bridge, large glowing flowers, carved cave tunnel arches, and world title while preserving Revive zone 13, 30s Skip Ad / 120s auto-continue timers, and ad-blocker detection.
+- **Starter Real-World-Inspired Fantasy Worlds & Geopolitical Inspiration Policy (`Arena/Template/Inspirations/Real_World_Places/`, `Smart_Arenas/Offline.ts`, `Generator.ts`, `Preloader.ts`, `SectorGeometryEngine.ts`, `World/AI-Generated/`)**:
+  - Built **The Great Garden** (Level 1 — Dual-Hybrid exploratory botanical sanctuary with winding paths, ordered series of plants, a connecting bridge path spanning a flowing constructed river below, and a connected giant-flower sanctuary with gentle glow, engineered via BSP/Voronoi/A* spatial discovery) and **Rasta-Cave** (Level 2 — Path-based tunnel-like cavern with meaningful carvings and recessed gentle-glow lights).
+  - Enforced `assertAllowedRealWorldInspiration()` in `Real_World_Places/index.ts` and `SmartArenaAIgenerator` to guide Gemini toward fictional worlds inspired by meaningful real places while strictly excluding **Iran, Russia, North Korea, and Saudi Arabia**, supporting Path, Exploratory, Dual-Hybrid, Tunnel-Path, Bridge-Connector, and Terraced-Sanctuary configurations.
+
+
+
 
 
 

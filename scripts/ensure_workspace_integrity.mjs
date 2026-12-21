@@ -80,6 +80,24 @@ export function cleanShadowArtifacts(rootDir = process.cwd()) {
     }
   }
 
+  // Case-sensitive shadow guard: remove exact-case lowercase 'public/assets'
+  // (e.g., stray AI Studio paste attachments) without ever touching uppercase
+  // 'public/Assets' on case-insensitive macOS/Windows filesystems.
+  const publicDir = path.join(rootDir, 'public');
+  if (fs.existsSync(publicDir)) {
+    try {
+      const publicEntries = fs.readdirSync(publicDir, { withFileTypes: true });
+      for (const entry of publicEntries) {
+        if (entry.name === 'assets') {
+          fs.rmSync(path.join(publicDir, 'assets'), { recursive: true, force: true });
+          removed.push('public/assets');
+        }
+      }
+    } catch {
+      // Ignore unreadable public directory errors during guard sweep
+    }
+  }
+
   // Sweep stray .DS_Store and AppleDouble (._*) shadow files outside node_modules / .git
   const stack = [rootDir];
   while (stack.length > 0) {

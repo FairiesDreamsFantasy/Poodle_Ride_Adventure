@@ -10,6 +10,7 @@
 
 import { AreaRegistryDefinition } from '@/src/System/Registry/AI/In-Game/Category/Arena';
 import {
+  ArenaConfigurationProfile,
   TemplateMovementMode,
   TemplateRenderStyle,
 } from '../Arena/Template/Types';
@@ -54,6 +55,14 @@ export interface SmartArenaSector {
   templateId: string;
   category: string;
   movementMode: TemplateMovementMode;
+  configurationProfile?: ArenaConfigurationProfile;
+  realWorldInspiration?: string;
+  gentleGlowColor?: string;
+  hasSeriesOfPlants?: boolean;
+  hasFlowingRiverBelowPath?: boolean;
+  hasLargeFlowers?: boolean;
+  hasMeaningfulCarvings?: boolean;
+  isTunnelLike?: boolean;
   renderStyle: TemplateRenderStyle;
   widthFeet: number;
   lengthFeet: number;
@@ -84,6 +93,7 @@ export interface SmartArenaSector {
     scenery: string[];
     ambientLight: number;
     isGeminiSky?: boolean;
+    gentleGlowColor?: string;
   };
 }
 
@@ -94,6 +104,9 @@ export interface SmartArenaConfig {
   theme: string;
   templateId: string;
   category: string;
+  configurationProfile?: ArenaConfigurationProfile;
+  realWorldInspiration?: string;
+  gentleGlowColor?: string;
   isAIGenerated?: boolean;
   generatedAt?: string;
   storageSource?: ArenaStorageSource;

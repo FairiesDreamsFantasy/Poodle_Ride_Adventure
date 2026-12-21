@@ -6,21 +6,29 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { X, Clock } from 'lucide-react';
 import { speak } from '@/src/System/Sound/ttsService';
-import { InterstitialAdThemeDecoration } from '@/src/System/Theme/Interstitial_Ad_Specific';
+import {
+  InterstitialAdThemeDecoration,
+  DynamicAIGeneratedAdTheme,
+} from '@/src/System/Theme/Interstitial_Ad_Specific';
 import { AdBlockerDetected } from '@/src/System/AI/In-Game/Category/UI/Ads/Interstitial/Ad_Blocker_Detected';
 
 /**
  * System/AI/In-Game/Category/UI/Ads/Interstitial/index.tsx
- * Modular Interstitial Ad component with auto-timers, theme decorations, and ad-blocker detection.
+ * Modular Interstitial Ad component with auto-timers, dynamic/static theme decorations, and ad-blocker detection.
  */
 
 export interface InterstitialAdProps {
   onClose: () => void;
   adContent?: React.ReactNode;
-  levelTheme?: 'Level0' | 'Level1' | 'Default';
+  levelTheme?: 'Level0' | 'Level1' | 'AIGeneratedDynamic' | 'Default';
+  dynamicArenaTheme?: DynamicAIGeneratedAdTheme;
 }
 
-export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onClose, levelTheme = 'Default' }) => {
+export const InterstitialAd: React.FC<InterstitialAdProps> = ({
+  onClose,
+  levelTheme = 'Default',
+  dynamicArenaTheme,
+}) => {
   const [timeLeft, setTimeLeft] = useState(120);
   const [canSkip, setCanSkip] = useState(false);
   const [skipTimer, setSkipTimer] = useState(30);
@@ -102,7 +110,7 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onClose, levelTh
       aria-modal="true"
       aria-label="Advertisement"
     >
-      <InterstitialAdThemeDecoration theme={levelTheme} />
+      <InterstitialAdThemeDecoration theme={levelTheme} dynamicArenaTheme={dynamicArenaTheme} />
 
       <div className="absolute top-6 right-6 flex items-center gap-4 z-10">
         <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/10 text-xs font-bold uppercase tracking-widest">
@@ -127,8 +135,28 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onClose, levelTh
 
       <div className="max-w-4xl w-full flex flex-col items-center space-y-12 z-10">
         <div className="text-center space-y-4 w-full">
-          <h2 className="text-stone-500 text-[10px] font-bold uppercase tracking-[0.4em]">Sponsor Message</h2>
-          <div className="w-full max-w-4xl bg-stone-900/50 rounded-3xl border border-white/10 flex flex-col items-center justify-center overflow-hidden relative group p-8">
+          <h2 className="text-stone-400 text-[10px] font-bold uppercase tracking-[0.4em]">
+            {dynamicArenaTheme
+              ? `AI-Generated Arena Intermission • ${dynamicArenaTheme.completedLevels} Levels Cleared • Next: ${dynamicArenaTheme.arenaName}`
+              : 'Sponsor Message'}
+          </h2>
+          {dynamicArenaTheme && (
+            <p className="text-xs text-emerald-200/80 tracking-wide">
+              {dynamicArenaTheme.configurationProfile}
+              {dynamicArenaTheme.realWorldInspiration ? ` • Inspired by ${dynamicArenaTheme.realWorldInspiration}` : ''}
+            </p>
+          )}
+          <div
+            className="w-full max-w-4xl bg-stone-900/50 rounded-3xl border flex flex-col items-center justify-center overflow-hidden relative group p-8"
+            style={
+              dynamicArenaTheme
+                ? {
+                    borderColor: `${dynamicArenaTheme.gentleGlowColor}66`,
+                    boxShadow: `0 0 36px ${dynamicArenaTheme.gentleGlowColor}26`,
+                  }
+                : { borderColor: 'rgba(255, 255, 255, 0.1)' }
+            }
+          >
             <div 
               style={{ textAlign: 'center', verticalAlign: 'middle', display: 'block', padding: '0px', marginTop: '5%', marginBottom: '5%', borderWidth: '0px' }} 
               title="Advertisement"
@@ -141,8 +169,10 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onClose, levelTh
         </div>
 
         <div className="text-center">
-          <p className="text-[10px] text-stone-600 uppercase tracking-[0.2em] font-bold">
-            Babylon-Free Production | No Paid AI Features Used
+          <p className="text-[10px] text-stone-500 uppercase tracking-[0.2em] font-bold">
+            {dynamicArenaTheme
+              ? `Babylon-Free Production | Dynamic Theme: ${dynamicArenaTheme.arenaName} | Player-Powered Gemini Arena`
+              : 'Babylon-Free Production | No Paid AI Features Used'}
           </p>
         </div>
       </div>

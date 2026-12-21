@@ -10,7 +10,11 @@ export interface LevelState {
   currentWorld: number;
   currentLevel: number;
   gameMode: ActiveGameMode;
+  aiGeneratedArenaNumber: number;
+  aiGeneratedCompletedLevels: number;
   advanceLevel: () => void;
+  advanceAIGeneratedLevel: () => { nextArenaNumber: number; completedLevels: number };
+  resetAIGeneratedProgress: () => void;
   setLevel: (level: number) => void;
   setWorldAndLevel: (
     world: number,
