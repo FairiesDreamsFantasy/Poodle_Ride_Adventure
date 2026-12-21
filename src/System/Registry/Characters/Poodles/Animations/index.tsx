@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Poodle Animation Registry
  * Maps animation types to their respective modules for poodles.
  */

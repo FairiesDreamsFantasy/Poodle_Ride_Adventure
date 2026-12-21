@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Sky Foyer South Wall Detailed Information
  */
 export const REGISTERED_SKY_SOUTH_WALL_INFORMATION = {

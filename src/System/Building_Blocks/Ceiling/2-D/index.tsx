@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CeilingGeometryConfig, generateCofferedPanels } from '@/src/System/Building_Blocks/Ceiling/Geometry';
 import { CeilingPattern } from '@/src/System/Building_Blocks/Ceiling/Color_Palette/Pattern_Palette';
 

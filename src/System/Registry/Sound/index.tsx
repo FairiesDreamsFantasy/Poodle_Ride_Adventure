@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Sound Registry Top-Level
  */
 export * as SFX from './SFX';

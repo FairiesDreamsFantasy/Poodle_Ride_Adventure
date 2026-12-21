@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Poodle Interactions Synthesizer Registry
  * Consolidates Petting, Leaning, and Collar Grasp sounds.
  */

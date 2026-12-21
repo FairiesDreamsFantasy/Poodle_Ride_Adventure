@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * HD Synthesizers
  * High-definition Yamaha FM synthesis algorithms, multi-operator topologies, and acoustic harmonics.
  */

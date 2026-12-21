@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * RoomReverbAcoustics — Eyring-Norris RT60, Helmholtz Cavity Resonance,
  * Householder FDN, and Dynamic Area Reverb Resolution.
  */

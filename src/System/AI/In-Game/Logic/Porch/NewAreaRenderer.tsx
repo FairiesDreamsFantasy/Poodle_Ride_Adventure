@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from "@/src/System/Engine/Core/Types";
 import { AREA_DIMENSIONS, GRID_SIZE } from "@/src/System/Engine/Core/Constants";
 

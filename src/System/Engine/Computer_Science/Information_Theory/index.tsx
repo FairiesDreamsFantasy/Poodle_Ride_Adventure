@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Computer_Science/Information_Theory/index.tsx
  *
  * Imprint: Fairies Dreams & Fantasy

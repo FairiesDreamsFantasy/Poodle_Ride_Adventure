@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine OS Linux Debian Ubuntu Container & Security Layer Core Module
  * Snap package manager emulation, AppArmor security profiles, and desktop session dispatch.
  */

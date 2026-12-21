@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/UI_System/TTS_Controls/index.tsx
  *
  * Canonical TTS Control router: speak, setTTSEngine, stopSpeech.

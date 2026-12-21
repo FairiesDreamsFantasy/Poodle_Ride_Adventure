@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * BackingStoreCalibration.ts
  * Hardware-safe canvas & WebGL backing-store pixel calibration, DPR clamping,
  * integer stride alignment, and virtual tile clamping for ultra-high spatial tiers.

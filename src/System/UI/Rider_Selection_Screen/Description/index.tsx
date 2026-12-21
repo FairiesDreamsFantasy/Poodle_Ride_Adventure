@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import type { RiderCharacter } from '@/src/types';
 import { RiderNarrationEngine } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rider';

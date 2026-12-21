@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine Java Concurrent Executor & Interface Layer Core Module
  * Concurrent priority queues, atomic state ticks, and task execution scheduling.
  */

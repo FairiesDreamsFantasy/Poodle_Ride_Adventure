@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Rust Frame Buffer Allocator Core Module
  * Safe frame buffer memory allocation and zero-copy sprite pipelines.
  */

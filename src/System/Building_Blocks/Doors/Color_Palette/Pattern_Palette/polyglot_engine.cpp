@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_building_blocks_doors_color_palette_pattern_palette {

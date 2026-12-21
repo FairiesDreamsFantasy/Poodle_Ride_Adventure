@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/SFX/Special_Effects/General/Types.ts
  *
  * Scientific Bit-Depth & Surface Acoustic Types.

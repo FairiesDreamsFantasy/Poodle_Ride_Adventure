@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Game Engine General Algorithms Core Module
  * Spatial partitioning quadtrees, Ray-AABB Slab method intersection tests, Bresenham line-of-sight rasterization, and distance metrics.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ITTSEngine } from '../types';
 import { GEMINI_MODEL_TTS } from '../../../AI/External/Gemini/Models';
 import { hasPlayerGeminiKey } from '../../../AI/External/Gemini/General';

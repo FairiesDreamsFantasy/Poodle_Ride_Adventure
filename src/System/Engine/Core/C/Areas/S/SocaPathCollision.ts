@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Soca Path Collision Logic
  * Inspired by "Rad Racer" (NES): Turning is not required,
  * the poodle automatically centers on the snaking path while preserving

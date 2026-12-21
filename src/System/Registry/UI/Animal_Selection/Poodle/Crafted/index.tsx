@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RegisteredPoodle } from '../General';
 import { POODLE_CORE as AbigayCore } from '@/src/Characters/Poodles/Abigay_Rose_Kone/General';
 import { POODLE_CORE as AnninneAmeliaCore } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/General';

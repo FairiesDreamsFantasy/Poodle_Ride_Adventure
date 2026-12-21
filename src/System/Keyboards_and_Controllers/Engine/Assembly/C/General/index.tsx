@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers Assembly C Scancode Poller Core Module
  * Raw hardware scancode bitmask parser and non-blocking input ring polling.
  */

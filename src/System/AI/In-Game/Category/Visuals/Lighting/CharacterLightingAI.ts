@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Visuals/Lighting/CharacterLightingAI.ts
  *
  * Scientific Independent Self-Lit Character Brightness AI.

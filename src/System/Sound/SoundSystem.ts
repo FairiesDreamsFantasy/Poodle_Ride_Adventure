@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Sound system powerhouse
 export const SoundSystem = {
   surroundSound: true,

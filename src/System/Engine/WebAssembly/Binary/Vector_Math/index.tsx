@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific WebAssembly Vector Mathematics Binary Module
  * High-performance native WebAssembly execution for 2D/3D Euclidean distance,
  * directional trigonometric rotation projections, vector normalizations, and dot products.

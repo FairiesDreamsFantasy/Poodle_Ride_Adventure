@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Engine/Core/Utils/Descriptions/General/index.tsx
  *
  * Delegates directional wall narration cleanly to the modular domain architecture in

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine ASP Active Server Component Engine Core Module
  * Application state caching, component lifecycles, and view pipeline coordination.
  */

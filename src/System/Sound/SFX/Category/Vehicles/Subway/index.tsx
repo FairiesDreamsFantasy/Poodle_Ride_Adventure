@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Vehicles/Subway/index.tsx
  *
  * Canonical Subway Vehicle SFX: Subway Pass (6s lowpass roar + 40Hz rumble)

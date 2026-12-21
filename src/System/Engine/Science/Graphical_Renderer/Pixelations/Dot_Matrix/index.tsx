@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { DEFAULT_DOT_MATRIX_CONFIG, DotMatrixConfig } from './General';
 

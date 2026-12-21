@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../Types';
 import { generateOpponents } from '../O/Opponents';
 import { INITIAL_STATISTICS } from '../../../AI/In-Game/Logic/Statistics/StatisticsLogic';

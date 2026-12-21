@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export type Direction = 'North' | 'South' | 'East' | 'West' | 'Northeast' | 'Southeast' | 'Southwest' | 'Northwest' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 export type SynthMode = 'Classic' | 'Advanced' | 'Advanced Yamaha' | 'Mix' | 'CLASSIC' | 'ADVANCED';
 export type BitMode = '64-bit' | '64BIT';

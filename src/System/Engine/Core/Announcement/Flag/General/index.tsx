@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../../../Types';
 
 // Session-wide absolute singleton tracker to guarantee announcements are made exactly once per game session.

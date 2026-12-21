@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { StreetsAmbience } from './Streets';
 import { GardenAmbience } from './Garden';
 import { FarmAmbience } from './Farm';

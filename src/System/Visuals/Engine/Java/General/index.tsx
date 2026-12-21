@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Java Double-Buffered Render Loop Core Module
  * Double-buffered canvas rendering lifecycle and frame rate pacing.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Visuals/Animations/Grayscale/PolyglotBridge.ts
  * Domain-calibrated WebAssembly + 60 FPS Polyglot Runtime Bridge (visuals).
  */

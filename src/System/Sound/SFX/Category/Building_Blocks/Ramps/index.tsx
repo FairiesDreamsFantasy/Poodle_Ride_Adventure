@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Building_Blocks/Ramps/index.tsx
  *
  * Canonical Building Blocks Ramps SFX router (Ascend, Descend, Ramp Step Beeps).

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '../Dot_Matrix/index.tsx';
 
 export interface PixelBlockConfig {

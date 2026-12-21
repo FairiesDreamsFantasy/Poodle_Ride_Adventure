@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers Assembly CPP Gamepad Deadzone Core Module
  * Gamepad axis deadzone templates and circular clamp mathematical filters.
  */

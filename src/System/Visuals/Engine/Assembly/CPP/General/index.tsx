@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Assembly CPP Render Batch Pool Core Module
  * Render batch geometry memory pooling, 2D AABB frustum culling,
  * Z-layer sort key encoding, and dirty-uniform state tracking.

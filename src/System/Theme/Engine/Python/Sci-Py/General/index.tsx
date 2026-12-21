@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Engine/Python/Sci-Py/General/index.tsx
  * Scientific Theme Engine Python Sci-Py Optimization Module
  * Cubic Bezier easing curves and binary-search WCAG target contrast solver.

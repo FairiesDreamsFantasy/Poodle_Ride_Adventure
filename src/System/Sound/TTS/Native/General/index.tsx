@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/TTS/Native/General/index.tsx
  *
  * Native SpeechSynthesis Browser Platform Detection & Utterance Defaults.

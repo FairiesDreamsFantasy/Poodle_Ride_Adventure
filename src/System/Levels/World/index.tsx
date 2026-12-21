@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { WorldDispatcherGeneral, WorldDispatcherProps } from './General';
 
 export { WorldDispatcherGeneral as WorldSystem };

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { WorldLineupMetadata, filterLevelsByArenaStyle } from '@/src/World/General';
 import { WORLD_1_LEVEL_LINEUP, getWorld1LevelEntry } from '@/src/World/1/Levels';

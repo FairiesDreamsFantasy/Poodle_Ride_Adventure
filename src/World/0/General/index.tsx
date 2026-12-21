@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { WorldLineupMetadata } from '@/src/World/General';
 import { WORLD_0_LEVEL_0_ENTRY, World0Level0General } from '@/src/World/0/Levels/Level_0';

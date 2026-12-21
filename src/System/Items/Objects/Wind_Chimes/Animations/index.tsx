@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { drawClassicWindChime } from '../Classic';
 import { drawPolyphonicWindChime } from '../Garden_Tea_Party_Themed';
 

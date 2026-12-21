@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { TTSModule, LanguageVariant } from './types';
 import { config as enRpConfig, EN_En_RP_Variant, femaleRPConfig, maleRPConfig } from './EN_En-RP';
 import { config as enUsConfig, EN_US_Variant, femaleUSConfig, maleUSConfig } from './EN_US';

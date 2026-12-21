@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CEDELLA_REGISTRY } from './Cedella';
 import { ARDEN_DENIS_REGISTRY } from './Arden_Denis';
 

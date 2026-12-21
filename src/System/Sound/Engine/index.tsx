@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Sound Engine Entry Point
  * Re-exports the ultra-precise sound engine core from General and all scientific sound engine modules.
  */

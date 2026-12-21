@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Color Palette System
  * Logic for dynamic color manipulation and palette cycling.
  */

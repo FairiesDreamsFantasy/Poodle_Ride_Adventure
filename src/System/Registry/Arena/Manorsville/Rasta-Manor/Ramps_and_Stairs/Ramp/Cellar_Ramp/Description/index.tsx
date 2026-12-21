@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CELLAR_DESCRIPTIONS, FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { CellarRampDimensions } from './Dimensions';
 

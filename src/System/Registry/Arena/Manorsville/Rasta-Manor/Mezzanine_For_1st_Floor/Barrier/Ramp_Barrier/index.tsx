@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GlassDecorativeRhinoPictureRegistry } from './Glass_Decorative_Rhino_Picture';
 import { ClearGlassBarrierRegistry } from './Clear_Glass_Barrier';
 

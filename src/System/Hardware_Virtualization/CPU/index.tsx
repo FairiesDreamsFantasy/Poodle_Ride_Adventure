@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Hardware_Virtualization/CPU/index.tsx
  * 
  * Imprint: Fairies Dreams & Fantasy

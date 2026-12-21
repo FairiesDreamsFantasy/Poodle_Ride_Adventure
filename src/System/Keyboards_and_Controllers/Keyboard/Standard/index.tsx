@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { InputContext, InputHandlerResult } from '../../../InputTypes';
 import { handleCommonInventoryKeys } from '../Common';
 import { handleWorldInteraction } from '../Common/Interactions';

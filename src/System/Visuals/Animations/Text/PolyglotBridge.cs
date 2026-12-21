@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemVisualsAnimationsText;
 
 public readonly record struct ModuleKernelState(double TargetFps, double FrameBudgetMs, double NormalizedStep);

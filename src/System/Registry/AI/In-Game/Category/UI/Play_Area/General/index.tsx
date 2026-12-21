@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/In-Game/Category/UI/Play_Area/General/index.tsx
  * 
  * Master Registry Definitions for Play Area UI Subsystems.

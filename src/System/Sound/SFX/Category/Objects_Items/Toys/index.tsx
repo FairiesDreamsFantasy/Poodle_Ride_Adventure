@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Objects_Items/Toys/index.tsx
  *
  * Canonical Interactive Toy SFX: Rocking Horse & Rocking Goat.

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { HD_AUDIO_CONFIG } from '../../../Sound/HD';
 
 /**

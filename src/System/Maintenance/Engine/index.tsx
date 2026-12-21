@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { checkForGameUpdates, VersionCheckResult } from '../Updates/Version_Check';
 
 export interface MaintenanceEngineState {

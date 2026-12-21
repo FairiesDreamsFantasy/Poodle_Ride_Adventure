@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; src/System/AI/In-Game/Drift_Guard — 60Hz Frame Accumulator Kernel: a * 60 + b
   (func (export "op") (param $a i32) (param $b i32) (result i32)

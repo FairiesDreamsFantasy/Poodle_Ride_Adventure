@@ -1,4 +1,5 @@
 #![no_std]
+//! SPDX-License-Identifier: GPL-3.0-or-later
 pub const TARGET_FPS_60: f64 = 60.0;
 pub fn step_60fps_checked(raw_delta_ms: f64) -> Result<f64, &'static str> {
     if !raw_delta_ms.is_finite() { return Err("non-finite frame delta"); }

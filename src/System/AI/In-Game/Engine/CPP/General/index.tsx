@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Engine/CPP/General/index.tsx
  * 
  * Imprint: Fairies Dreams & Fantasy

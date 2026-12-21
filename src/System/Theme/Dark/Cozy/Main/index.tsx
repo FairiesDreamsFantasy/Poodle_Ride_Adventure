@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CozyMainGeneral } from './General';
 
 export { CozyMainGeneral as CozyMain };

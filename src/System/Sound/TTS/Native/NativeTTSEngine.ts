@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ITTSEngine } from "../types";
 import { getLanguageConfig, DEFAULT_ANNOUNCER_CONFIG } from "../Languages";
 import { ChromeVoiceEngine } from "../Chrome/ChromeVoiceEngine";

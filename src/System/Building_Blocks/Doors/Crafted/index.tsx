@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './Rainbow_Sliding_Doors';
 export * from './Blue_Sliding_Doors';
 export * from './Simulated_Garden_Sliding_Doors';

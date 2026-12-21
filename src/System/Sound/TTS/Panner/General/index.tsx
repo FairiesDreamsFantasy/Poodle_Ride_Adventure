@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific TTS 3D Spatial Panner General Core
  * Spatial voice positioning for localized characters, environmental narrators,
  * and spatial navigation cues using Web Audio API HRTF spatial projection.

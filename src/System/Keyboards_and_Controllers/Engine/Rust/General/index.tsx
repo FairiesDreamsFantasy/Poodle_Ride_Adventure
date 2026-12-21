@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Keyboards & Controllers Rust Lockless Event Queue Core Module
  * Thread-safe lockless input event queue and safe button state tracker.
  */

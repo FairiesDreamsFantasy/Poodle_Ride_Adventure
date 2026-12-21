@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { REGISTERED_SKY_NORTH_WALL_DIMENSIONS } from './Dimensions';
 import { REGISTERED_SKY_NORTH_WALL_INFORMATION } from './information';
 

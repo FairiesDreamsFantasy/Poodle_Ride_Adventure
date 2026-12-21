@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific TTS Digital Signal Processing (DSP) General Core
  * Formant enhancement, vocal clarity saturation, speech-specific dynamic compression,
  * de-essing, and low-frequency rumble protection (80Hz highpass).

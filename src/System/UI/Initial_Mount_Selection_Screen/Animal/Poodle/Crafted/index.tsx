@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import type { MountSelectionDescriptor } from '@/src/System/AI/Category/UI/InitialMountSelectionAI';
 import { POODLE_CORE as AbigayCore } from '@/src/Characters/Poodles/Abigay_Rose_Kone/General';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/DOM/Engine/General/index.tsx
  * DOM Engine Core - Optimized DOM queries, event isolation, focus management,
  * frame batching, and accessibility controls for fast DOM performance.

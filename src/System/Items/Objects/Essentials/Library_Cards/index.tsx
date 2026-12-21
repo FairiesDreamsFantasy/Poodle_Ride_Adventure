@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Items/Essential_Objects/Library_Cards/index.tsx
  * Modular representation of the Library Cards.
  */

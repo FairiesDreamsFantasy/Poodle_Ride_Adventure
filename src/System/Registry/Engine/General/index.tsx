@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System Registry Engine Core
  * Dynamic registry lookup, metadata indexing, and zero-spike component registration.
  */

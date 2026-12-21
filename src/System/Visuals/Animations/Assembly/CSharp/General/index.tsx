@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Animations/Assembly/CSharp/General/index.tsx
  * Animation timeline state machine, gait cadence lock (300ms / 400ms), and transition events.
  */

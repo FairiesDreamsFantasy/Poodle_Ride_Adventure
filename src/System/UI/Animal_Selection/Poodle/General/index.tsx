@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { GameState } from '../../../../Engine/Core/Types/GameState';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SurfaceImpactResonance — Material Physics & Layered Acoustic Impact Solver
  * Adopted from Opossum Ride Adventure's scientific surface strategy and extended
  * with layered substrate coupling (e.g., rug over ceramic tile, carpet over hardwood)

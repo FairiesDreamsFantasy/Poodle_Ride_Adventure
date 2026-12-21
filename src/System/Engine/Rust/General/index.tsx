@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine Rust Borrow-Checker & Memory Safety Core Module
  * Zero-cost abstraction models, Option/Result type algebra, and deterministic lifetimes.
  */

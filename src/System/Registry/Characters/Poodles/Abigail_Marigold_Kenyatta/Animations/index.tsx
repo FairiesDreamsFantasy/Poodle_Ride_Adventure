@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { drawAbigailRiderView } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Animations/2-D';
 import { drawAbigail3D, ABIGAIL_3D_CALIBRATION } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Animations/3-D';
 

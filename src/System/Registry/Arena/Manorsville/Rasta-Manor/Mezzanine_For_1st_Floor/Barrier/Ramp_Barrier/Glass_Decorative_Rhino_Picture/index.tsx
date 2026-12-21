@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Glass Decorative Rhino Picture Registry
  * Located facing south between 0 to 20 feet markers from the west wall of Sky Foyer.
  */

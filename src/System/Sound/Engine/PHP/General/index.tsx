@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine PHP Stream Dispatcher Core Module
  * Dynamic sound resource routing and asset caching controller.
  */

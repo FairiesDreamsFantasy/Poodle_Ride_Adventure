@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { Keyboard } from 'lucide-react';
 import { GameState } from '../../../../../../System/AI/In-Game/Logic/GameLogic';

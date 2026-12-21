@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine 3-DJS Mesh Transformation Core Module
  * 3D mesh vertex transformation, normal vector calculations, perspective camera projections, and spline trajectories.
  */

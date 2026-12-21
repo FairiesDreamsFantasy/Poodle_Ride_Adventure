@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systemvisualsresolutionmedium
 
 const TargetFPS = 60.0

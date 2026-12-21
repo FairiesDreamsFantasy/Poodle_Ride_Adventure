@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/Synths/Advanced_Synth/index.tsx
  *
  * Advanced Yamaha Synthesizer Entry Point

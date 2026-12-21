@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Building_Blocks/Assembly/CSharp/General/index.tsx
  * Scientific Building Blocks Assembly CSharp Core Module
  * Material acoustic reflectance, kinetic friction lookup, and doorway threshold policies.

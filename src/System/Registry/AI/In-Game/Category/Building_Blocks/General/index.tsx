@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RASTA_MANOR_RAMPS, CELLAR_DOORWAY_SPEC, CELLAR_ENTRANCE_SQUARE_MIRROR } from '@/src/System/Building_Blocks/General';
 
 export const BuildingBlocksAIRegistry = {

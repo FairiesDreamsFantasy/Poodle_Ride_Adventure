@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_building_blocks_doors_sliding_doors_crafted_rainbow_glass_sliding_door {

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/Visuals/Canvas/index.tsx
  *
  * Registry definitions for the Play Area Canvas Rendering Pipeline.

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 /**

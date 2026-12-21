@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemDomEngineGeneral;
 
 public static class SystemDomEngineGeneralPolyglotKernel

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { getFootage, getPerimeter } from '../Science/Physics/Measurements';
 import { getRelativePosition } from '../Science/Physics/Positions';
 

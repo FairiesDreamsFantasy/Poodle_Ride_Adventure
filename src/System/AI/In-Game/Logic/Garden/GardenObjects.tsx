@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 
 export const drawTable = (ctx: CanvasRenderingContext2D, x: number, y: number, scale: number) => {

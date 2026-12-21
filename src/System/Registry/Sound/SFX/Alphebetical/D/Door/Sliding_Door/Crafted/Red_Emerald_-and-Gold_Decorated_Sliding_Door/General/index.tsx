@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SCIENTIFIC_SLIDING_DOOR_VOLUME } from '../../General';
 
 /**

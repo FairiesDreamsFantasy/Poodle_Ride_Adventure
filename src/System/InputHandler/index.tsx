@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { InputContext, InputHandlerResult } from '../InputTypes';
 import { 
   handleArdenDenisJoystick, 

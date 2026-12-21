@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { POODLE_CORE, GAME_CORE_FEATURES } from '../../../../Characters/Poodles/Abigay_Rose_Kone';
 

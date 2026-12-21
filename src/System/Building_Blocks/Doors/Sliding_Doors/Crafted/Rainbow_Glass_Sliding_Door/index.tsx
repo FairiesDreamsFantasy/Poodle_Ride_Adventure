@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RAINBOW_GLASS_DOOR_DESCRIPTION } from './Description';
 import { RAINBOW_GLASS_DOOR_DIMENSIONS } from './Description/Dimensions';
 import { renderRainbowSlidingDoors } from './Animations';

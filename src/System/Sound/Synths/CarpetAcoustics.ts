@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * CarpetAcoustics — Scientific Viscoelastic Indoor Carpet & Rug Footstep Synthesis
  *
  * Replaces outdoor grass-swish noise pseudoscience on indoor carpets and rugs

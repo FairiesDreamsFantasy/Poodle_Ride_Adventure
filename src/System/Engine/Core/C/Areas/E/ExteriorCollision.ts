@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Core/C/Areas/E/ExteriorCollision.ts
  *
  * Delegates FrontPorch, BackPorch, Sidewalk, and Street boundary validation to

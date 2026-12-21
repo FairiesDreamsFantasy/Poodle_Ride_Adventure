@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Pixelations Rendering Configuration for Central Glass and Brass Barrier
  * Useful for retro styled rendering or low-end rendering fallbacks.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Synth Voice Manager
  * 20-Voice System: 8 Waveforms, 2 PCMs, 6 Interchangeable Voices, 4 Dedicated SFX & Ambient Voices
  * High-Fidelity Craftsmanship

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Building_Blocks/Assembly/CPP/General/index.tsx
  * Scientific Building Blocks Assembly CPP Core Module
  * Ray-to-wall segment intersection, doorway clearance validation (30-40ft Tea Room / 19.5ft Sky Ramp invariants),

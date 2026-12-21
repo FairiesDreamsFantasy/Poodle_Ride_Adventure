@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState } from 'react';
 import { Camera, Image, Download, Save } from 'lucide-react';
 import { SCREENSHOT_FORMATS } from './General';

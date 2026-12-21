@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Basic MML Tone Sequencer Core Module
  * Deterministic Music Macro Language (MML) tone frequency sequencing.
  */

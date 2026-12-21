@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * ResolutionTierRegistry.ts
  * Canonical scientific specification and lookup catalog for all 23 resolution modules
  * in System/Visuals/Resolution, binding physical pixel geometries, scanline timings,

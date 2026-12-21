@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Dimensions Registry for the Central Glass and Brass Barrier
  */
 export const CentralGlassDimensionsRegistry = {

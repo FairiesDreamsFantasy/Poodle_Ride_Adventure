@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Assembly C Direct Pixel Blitting Core Module
  * Direct 32-bit RGBA pixel packing/unpacking, Porter-Duff source-over blending,
  * Rec. 709 integer photometric luminance, and bilinear scanline interpolation.

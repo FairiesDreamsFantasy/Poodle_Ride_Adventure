@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Ultra-Precise Visuals Engine Core
  * Zero-spike frame scheduling, double-buffered rendering mathematical helpers, exponential frame rate stabilization, and golden ratio aesthetics.
  */

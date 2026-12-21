@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Signage and Labels Scientific Metrics
  */
 export const SIGN_METRICS = {
