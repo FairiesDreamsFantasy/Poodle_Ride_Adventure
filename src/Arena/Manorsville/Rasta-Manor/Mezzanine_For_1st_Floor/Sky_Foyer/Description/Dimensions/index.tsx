@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Sky Foyer Dimensions (Mezzanine for 1st Floor Foyer)
  */
 export const SKY_FOYER_DIMENSIONS = {

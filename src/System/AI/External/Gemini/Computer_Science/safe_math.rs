@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn checked_add_i32(a: i32, b: i32) -> Result<i32, &'static str> {

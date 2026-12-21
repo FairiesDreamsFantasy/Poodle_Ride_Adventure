@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction } from '@/src/System/Engine/Core/Types';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { isEastward } from '@/src/System/Engine/Core/Utils/Direction';

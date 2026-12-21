@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Arena/Architecture_3D/ManorVisualSuiteRegistry.ts
  *
  * Central Zero-Hardcode Visual Suite Registry connecting every Manor, Room,

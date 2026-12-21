@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * LobbyConstants.ts
  * Specific measurements for "Stairways and Ramps Southwest" (Lobby_Stairway_and_Ramps_Level).
  */

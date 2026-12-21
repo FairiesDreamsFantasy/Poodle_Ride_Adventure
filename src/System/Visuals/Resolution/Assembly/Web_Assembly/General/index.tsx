@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Resolution/Assembly/Web_Assembly/General/index.tsx
  * Aspect ratio normalization and valid WebAssembly pixel-area multiplication binary.
  */

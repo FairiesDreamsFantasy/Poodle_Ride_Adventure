@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Sound/SoundPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Components/Sound acoustic echo timing & gain blending.
  */

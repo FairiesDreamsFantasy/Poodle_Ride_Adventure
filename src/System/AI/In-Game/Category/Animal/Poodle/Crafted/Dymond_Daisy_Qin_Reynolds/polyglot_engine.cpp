@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_ai_in_game_category_animal_poodle_crafted_dymond_daisy_qin_reynolds {

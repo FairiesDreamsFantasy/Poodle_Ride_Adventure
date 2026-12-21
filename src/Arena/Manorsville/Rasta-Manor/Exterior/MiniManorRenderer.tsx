@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 
 export function drawMiniManor(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, time: number) {

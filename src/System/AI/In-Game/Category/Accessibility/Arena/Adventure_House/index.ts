@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Arena/Adventure_House/index.ts
  *
  * Modular Accessibility Inspector for all 7 rooms of the Adventure House.

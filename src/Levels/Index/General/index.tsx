@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { WORLD_0_LINEUP, WORLD_1_LINEUP, WORLD_N_CONFIG, AI_GENERATED_WORLD_CONFIG } from '@/src/World';
 
 export const LevelsIndex = {

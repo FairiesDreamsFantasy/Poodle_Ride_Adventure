@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Narration/Rooms/RoomAlgorithms.ts
  *
  * Canonical spatial description & ahead-target algorithms for Rasta-Manor rooms.

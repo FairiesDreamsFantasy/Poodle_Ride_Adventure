@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/DOM/General/index.tsx
  * 
  * Master DOM AI Pipeline.

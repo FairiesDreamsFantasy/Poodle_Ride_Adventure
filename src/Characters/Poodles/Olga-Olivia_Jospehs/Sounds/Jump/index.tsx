@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Jump/index.tsx
  *
  * Dedicated Non-Crafted Poodle Jump Sound System for Olga-Olivia Jospehs.

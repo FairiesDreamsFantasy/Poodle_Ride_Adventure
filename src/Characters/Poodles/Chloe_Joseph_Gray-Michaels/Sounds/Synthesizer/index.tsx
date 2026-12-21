@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Chloe Joseph Gray-Michaels: Synthesizer
  * Babylonian sound synthesis - raspier and less elegant than crafted counterparts.
  */

@@ -169,7 +169,7 @@ export const CopyleftEnforcementNotice: React.FC<{
 
         <div className="text-[11px] text-zinc-400 space-y-1">
           <p>Authentic DRM-Free Site: {OFFICIAL_DRM_FREE_URL}</p>
-          <p>License: GNU General Public License v3 (GPL v3)</p>
+          <p>License: GNU GPL v3.0 or later (GPL-3.0-or-later) | Assets: CC BY-SA 4.0</p>
           <p>Anti-Tivoization &amp; Digital Sovereignty Guaranteed</p>
         </div>
       </div>
@@ -177,11 +177,11 @@ export const CopyleftEnforcementNotice: React.FC<{
   );
 };
 
-export const CopyleftEnforcement = {
+export const CopyleftEnforcement = Object.freeze({
   ...CopyleftEnforcementGeneral,
   NoticeComponent: CopyleftEnforcementNotice,
   SwitchDegradedComponent: SwitchDegradedGame,
   check: evaluateCopyleftCompliance,
-};
+});
 
 export default CopyleftEnforcement;

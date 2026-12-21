@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Narration/Arena/InformationInput.ts
  *
  * Canonical Narration Facade for Information Input ('i' / 'q') and Shift+MultiTap

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rasta-Manor: Rugged Play Field
  * Entry point for the rugged play field area.
  */

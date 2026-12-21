@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn bounded_retry_delay_ms(attempt: u32) -> Result<u32, &'static str> {

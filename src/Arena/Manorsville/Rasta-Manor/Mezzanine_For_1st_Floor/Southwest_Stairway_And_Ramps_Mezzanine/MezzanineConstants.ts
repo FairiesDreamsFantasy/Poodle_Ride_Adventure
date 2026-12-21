@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * MezzanineConstants.ts
  * Constants for the Southwest Stairway And Ramps Mezzanine Level For 1st Floor.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Sound/GeminiSoundSynthesis.ts
  *
  * Server-proxied ambient acoustic cue planning via Gemini 4 Hydrogen.

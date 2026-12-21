@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Obstacle } from '@/src/System/Engine/Obstacles';
 
 export const ALLISONS_FENCE: Obstacle = {

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/SmartArenasPolyglotBridge.ts
  *
  * Polyglot Kernel Bridge for Gemini Smart_Arenas:

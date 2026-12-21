@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic/Templates/CraftedPoodleKinematicsTemplate.ts
  *
  * Declarative Kinematics Template & Zero-Fallback Registry for Crafted and Classic Poodles.

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Index/Assembly/CSharp/General/index.tsx
  * Centralized visual subsystem registration ledger and readiness diagnostics.
  */

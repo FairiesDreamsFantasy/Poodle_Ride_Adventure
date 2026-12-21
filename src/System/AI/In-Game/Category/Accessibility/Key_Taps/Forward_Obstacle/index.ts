@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Accessibility/Key_Taps/Forward_Obstacle/index.ts
  *
  * Unified Forward Boundary, Doorway, Course Milestone, Obstacle & 3-Lane Telemetry Engine

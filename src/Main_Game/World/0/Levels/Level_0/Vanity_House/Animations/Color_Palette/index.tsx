@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Color Palette for Vanity House
  * Luxuriously warm, golden, velvet-cream, pearlescent tones.
  */

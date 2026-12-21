@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigail Marigold Kenyatta: Petting Sound Synthesizer
  * [PRESERVED CRAFT: Amplified 5% louder (1.050)]
  */

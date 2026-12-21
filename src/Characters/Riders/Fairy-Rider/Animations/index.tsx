@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider Animations
  * Central entry point for all rider-related animation modules.
  */

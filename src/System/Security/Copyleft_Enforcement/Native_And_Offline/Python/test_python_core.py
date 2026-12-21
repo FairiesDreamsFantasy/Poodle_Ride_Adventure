@@ -74,6 +74,10 @@ def main() -> None:
         assert not dirty_res.is_compliant and dirty_res.fingerprint_id.startswith("DRM-DISC-SAFEDISC-")
 
     assert verify_spdx_header("# SPDX-License-Identifier: GPL-3.0-or-later\n")
+    assert verify_spdx_header("# SPDX-License-Identifier: GPL-3.0+\n")
+    assert not verify_spdx_header("# SPDX-License-Identifier: Apache-2.0\n")
+    assert not verify_spdx_header("# SPDX-License-Identifier: MIT\n")
+    assert not verify_spdx_header("# SPDX-License-Identifier: GPL-3.0-only\n")
 
     print(f"Python XCP Trace: {v_xcp.fingerprint_id}")
     print(f"Python Switch Trace: {v_nx.fingerprint_id}")

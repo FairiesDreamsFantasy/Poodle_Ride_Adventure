@@ -117,13 +117,20 @@ pub fn is_writable_disc_form(form: DiscMediaForm) -> bool {
 }
 
 pub fn verify_spdx_header(header_text: &str) -> bool {
-    header_text.lines().take(24).any(|line| {
+    let forbidden = ["apache-2.0", "mit", "bsd-", "isc", "unlicense", "gpl-3.0-only"];
+    for line in header_text.lines().take(24) {
         let low = line.to_ascii_lowercase();
-        low.contains("spdx-license-identifier:")
-            && (low.contains("gpl-3.0-or-later")
-                || low.contains("gpl-3.0-only")
-                || low.contains("gpl-3.0+"))
-    })
+        if let Some(pos) = low.find("spdx-license-identifier:") {
+            let expr = low[pos + "spdx-license-identifier:".len()..].trim();
+            if forbidden.iter().any(|bad| expr.contains(bad)) {
+                return false;
+            }
+            if expr.contains("gpl-3.0-or-later") || expr.contains("gpl-3.0+") {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 pub fn evaluate_copyleft(ctx: &PhysicalMediaContext<'_>) -> ForensicVerdict {
@@ -324,5 +331,14 @@ mod tests {
         };
         let v = evaluate_copyleft(&xcp);
         assert!(!v.is_compliant && v.fingerprint_id.starts_with("DRM-DISC-XCP-"));
+    }
+
+    #[test]
+    fn enforces_gpl3_or_later_and_rejects_apache_or_mit() {
+        assert!(verify_spdx_header("// SPDX-License-Identifier: GPL-3.0-or-later\n"));
+        assert!(verify_spdx_header("// SPDX-License-Identifier: GPL-3.0+\n"));
+        assert!(!verify_spdx_header("// SPDX-License-Identifier: Apache-2.0\n"));
+        assert!(!verify_spdx_header("// SPDX-License-Identifier: MIT\n"));
+        assert!(!verify_spdx_header("// SPDX-License-Identifier: GPL-3.0-only\n"));
     }
 }

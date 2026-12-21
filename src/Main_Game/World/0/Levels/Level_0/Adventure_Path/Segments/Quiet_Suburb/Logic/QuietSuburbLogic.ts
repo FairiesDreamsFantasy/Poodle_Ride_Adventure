@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const QUIET_SUBURB_SEGMENT = {
   name: "Quiet_Suburb",
   length: 5280, // 1 mile in feet

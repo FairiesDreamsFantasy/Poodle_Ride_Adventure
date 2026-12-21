@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const metadata = {
   variantId: 6,
   name: "Kenzo Shinto",

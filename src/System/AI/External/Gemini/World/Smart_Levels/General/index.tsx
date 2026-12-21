@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/World/Smart_Levels/General/index.tsx
  *
  * In charge of sorting arenas that are generated (both active RAM-disk arenas

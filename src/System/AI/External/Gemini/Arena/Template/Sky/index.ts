@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ArenaTemplateArchetype, SkyTemplateProfile } from '../Types';
 
 export const SKY_PROFILES: SkyTemplateProfile[] = [

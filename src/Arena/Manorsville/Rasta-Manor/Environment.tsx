@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerRenderer';
 import { drawRuggedPlayField } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Rugged_Play_Field/RuggedPlayFieldRenderer';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider Movements
  * Core logic for rider animations and physical interactions.
  */

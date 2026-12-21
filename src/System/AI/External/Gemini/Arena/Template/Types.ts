@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Arena/Template/Types.ts
  *
  * Canonical TypeScript interfaces for Poodle Ride Adventure's bespoke Smart Arena Templates.

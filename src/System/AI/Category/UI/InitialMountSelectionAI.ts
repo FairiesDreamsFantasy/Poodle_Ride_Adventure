@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { RegisteredPoodle } from '@/src/System/Registry/UI/Animal_Selection';
 
 export type MountSpecies = 'Poodle' | 'OtherAnimal' | 'CustomCreature';

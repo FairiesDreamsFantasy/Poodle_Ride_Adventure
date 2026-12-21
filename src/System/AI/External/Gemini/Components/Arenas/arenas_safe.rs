@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn validate_tile_feet(tile_feet: f64) -> Result<f64, &'static str> {

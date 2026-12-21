@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SouthwestElevatorRenderer.tsx
  * Rendering logic for the Southwest Elevator in Rasta-Manor.
  */

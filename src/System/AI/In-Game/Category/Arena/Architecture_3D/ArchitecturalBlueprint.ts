@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalBlueprint.ts
  *
  * Scientific 3-D Architectural Module Factory for all Manors & Warp Houses.

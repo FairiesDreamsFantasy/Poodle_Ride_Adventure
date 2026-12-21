@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigail Marigold Kenyatta: Synthesizer
  * Centralized sound synthesis for Abigail.
  */

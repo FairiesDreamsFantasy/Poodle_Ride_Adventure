@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ArenaTemplateArchetype } from '../../Types';
 
 export const SIMPLE_RAINBOW_TEMPLATES: ArenaTemplateArchetype[] = [

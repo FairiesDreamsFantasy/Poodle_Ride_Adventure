@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Sound/GeminiSpeechNarration.ts
  *
  * Server-proxied Gemini 3.8 TTS narration client respecting Zion safety filters.

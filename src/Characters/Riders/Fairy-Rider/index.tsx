@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** Fairy Rider Entry */
 import { RiderCharacter, RiderPOVSpec } from '@/src/types';
 import { RIDER_COLORS } from '@/src/Characters/Riders/Fairy-Rider/Animations/Color_Palette';

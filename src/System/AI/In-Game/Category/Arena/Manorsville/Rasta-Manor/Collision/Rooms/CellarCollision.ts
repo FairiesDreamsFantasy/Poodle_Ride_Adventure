@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { WALL_CLEARANCE_FEET } from '@/src/System/Engine/Core/Constants/Movement';
 import {
   CELLAR_TARCIST_WIDTH,

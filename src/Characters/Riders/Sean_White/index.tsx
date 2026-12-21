@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { RiderCharacter } from "@/src/types";
 import { SEAN_WHITE_GENERAL_CONFIG, SEAN_GENERAL_CONFIG } from "./General";
 import { SEAN_WHITE_COLORS, SEAN_WHITE_POV, SeanWhitePOV } from "./POV";

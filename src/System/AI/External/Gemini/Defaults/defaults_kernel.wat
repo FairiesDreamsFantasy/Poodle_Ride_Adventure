@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
 (module
   ;; Defaults Remaining Budget Kernel: budgetMs - elapsedMs
   (func (export "op") (param $budget i32) (param $elapsed i32) (result i32)

@@ -115,15 +115,23 @@ namespace Fdf.Security.CopyleftEnforcement
         public static bool VerifySpdxHeader(string headerText)
         {
             if (string.IsNullOrEmpty(headerText)) return false;
+            string[] forbidden = { "Apache-2.0", "MIT", "BSD-", "ISC", "Unlicense", "GPL-3.0-only" };
             var lines = headerText.Split('\n').Take(24);
             foreach (var line in lines)
             {
-                if (line.Contains("SPDX-License-Identifier:", StringComparison.OrdinalIgnoreCase) &&
-                    (line.Contains("GPL-3.0-or-later", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("GPL-3.0-only", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("GPL-3.0+", StringComparison.OrdinalIgnoreCase)))
+                int idx = line.IndexOf("SPDX-License-Identifier:", StringComparison.OrdinalIgnoreCase);
+                if (idx >= 0)
                 {
-                    return true;
+                    string expr = line.Substring(idx + "SPDX-License-Identifier:".Length).Trim();
+                    if (forbidden.Any(bad => expr.Contains(bad, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return false;
+                    }
+                    if (expr.Contains("GPL-3.0-or-later", StringComparison.OrdinalIgnoreCase) ||
+                        expr.Contains("GPL-3.0+", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
                 }
             }
             return false;

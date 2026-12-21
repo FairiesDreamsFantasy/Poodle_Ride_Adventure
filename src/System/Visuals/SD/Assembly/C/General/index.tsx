@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/SD/Assembly/C/General/index.tsx
  * 16-bit RGB565 quantized pixel packing/unpacking for standard-definition low-bandwidth buffers.
  */

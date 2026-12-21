@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction } from '@/src/System/AI/In-Game/Logic/GameLogic';
 
 import { HEDGE_PATH_SEGMENT } from '@/src/Main_Game/World/0/Levels/Level_0/Adventure_Path/Segments/Hedge_Path/Logic/HedgePathLogic';

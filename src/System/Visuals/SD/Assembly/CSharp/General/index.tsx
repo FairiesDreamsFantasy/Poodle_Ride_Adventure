@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/SD/Assembly/CSharp/General/index.tsx
  * Standard-definition compatibility preset coordinator (NTSC 640x480 / PAL 720x576 / DOS VGA 320x200).
  */

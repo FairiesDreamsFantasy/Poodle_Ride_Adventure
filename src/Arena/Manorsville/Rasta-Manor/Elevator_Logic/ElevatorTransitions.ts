@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction, GameState } from '@/src/System/Engine/Core/Types';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { ELEVATOR_TRANSITION_GALLOPS } from '@/src/Arena/Manorsville/Rasta-Manor/Elevator_Logic/ElevatorConstants';

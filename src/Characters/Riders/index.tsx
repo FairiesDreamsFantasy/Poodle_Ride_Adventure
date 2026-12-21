@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** Riders Entry */
 import { RiderCharacter } from '@/src/types';
 import { FAIRY_RIDER } from '@/src/Characters/Riders/Fairy-Rider';

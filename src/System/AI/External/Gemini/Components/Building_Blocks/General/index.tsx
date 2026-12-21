@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { GeminiBuildingBlockWorldGenerator } from '../Generator';
 import { GeminiBuildingBlockRegistry } from '../Registry';

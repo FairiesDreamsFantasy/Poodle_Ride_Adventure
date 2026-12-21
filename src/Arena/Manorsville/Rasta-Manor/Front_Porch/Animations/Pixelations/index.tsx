@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * PorchPixelations — Scientific Pixelation & Retro Quantization Module
  * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
  */

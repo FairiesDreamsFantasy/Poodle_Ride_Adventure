@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/HD/Assembly/CSharp/General/index.tsx
  * HD/UHD pipeline quality profile selector and HiDPI backing store guard.
  */

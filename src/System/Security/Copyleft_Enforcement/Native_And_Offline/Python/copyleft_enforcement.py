@@ -64,11 +64,15 @@ def fnv1a_32(canonical: str) -> int:
 
 
 def verify_spdx_header(header_text: str) -> bool:
-    allowed = ("gpl-3.0-or-later", "gpl-3.0-only", "gpl-3.0+")
+    allowed = ("gpl-3.0-or-later", "gpl-3.0+")
+    forbidden = ("apache-2.0", "mit", "bsd-", "isc", "unlicense", "gpl-3.0-only")
     for line in header_text.splitlines()[:24]:
         low = line.lower()
         if "spdx-license-identifier:" in low:
-            if any(tok in low for tok in allowed):
+            expr = low.split("spdx-license-identifier:", 1)[1].strip()
+            if any(bad in expr for bad in forbidden):
+                return False
+            if any(tok in expr for tok in allowed):
                 return True
     return False
 

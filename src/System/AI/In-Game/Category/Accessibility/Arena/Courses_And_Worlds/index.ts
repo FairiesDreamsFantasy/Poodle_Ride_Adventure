@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Arena/Courses_And_Worlds/index.ts
  *
  * Modular Accessibility Inspector for World 1 (Levels 1-20), AI-Generated Smart Arenas,

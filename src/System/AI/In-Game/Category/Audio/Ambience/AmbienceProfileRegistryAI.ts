@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Audio/Ambience/AmbienceProfileRegistryAI.ts
  *
  * Declarative, Zero-Hardcode Ambience Registry for the entire game.

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Accessibility/Key_Taps/Forward_Obstacle/SpatialRayTargets.ts
  *
  * Scientific 2D Raycasting Descriptor for Forward Obstacle & Doorway/Barrier Resolution.

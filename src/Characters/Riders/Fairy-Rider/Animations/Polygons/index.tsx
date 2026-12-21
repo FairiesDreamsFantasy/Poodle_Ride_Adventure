@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider Polygons
  * Polygonal mesh and low-poly rendering architecture for the rider.
  */

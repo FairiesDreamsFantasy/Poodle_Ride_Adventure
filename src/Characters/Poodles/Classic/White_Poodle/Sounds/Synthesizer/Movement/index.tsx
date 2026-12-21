@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Classic White Poodle (Classic Female Poodle): Movement Synthesizer
  * Preserves authentic classic female poodle 1-2-3 gallop (400ms) and gait rhythms
  * completely isolated from Babylonian characters (Olga-Olivia, Priscilla, Chloe).

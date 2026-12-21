@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GeminiSoundGeneral } from '@/src/System/AI/External/Gemini/Components/Sound/General';
 
 export { GeminiSoundGeneral as GeminiSound };

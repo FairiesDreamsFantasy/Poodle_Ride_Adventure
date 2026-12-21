@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Items/ItemsPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Components/Items pickup distance-squared & reward weighting.
  */

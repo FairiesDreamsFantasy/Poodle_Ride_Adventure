@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import * as CraftedAI from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted/General';
 import { compileClassicWhitePoodleNarration } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Animal/Poodle/Classic';
 import { compileOlgaOliviaNarration } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Animal/Poodle/Uncategorized';

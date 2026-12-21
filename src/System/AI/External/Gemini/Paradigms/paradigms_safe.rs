@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn ram_utilization_percent(used_bytes: usize, budget_bytes: usize) -> Result<f64, &'static str> {

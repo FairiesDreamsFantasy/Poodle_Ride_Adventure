@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawFloorTiling, drawBuildingBlock } from '@/src/System/Engine/Science/Graphical_Renderer/General';
 

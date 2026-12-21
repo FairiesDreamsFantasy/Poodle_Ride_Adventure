@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/World/WorldPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/World root indexing (World 1+, seed mixing).
  */

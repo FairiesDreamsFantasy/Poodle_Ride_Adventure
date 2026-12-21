@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 const WEST_ARCADE_DOOR_SPEC = {
   eastEndArchSpan: 20,
   westOpeningMaxX: 10,

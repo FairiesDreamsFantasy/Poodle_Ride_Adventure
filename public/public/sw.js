@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Service Worker for Poodle Ride Adventure
 // Version 0.9.9.9.1 - Network-First Strategy with Legacy Cache Invalidation
 

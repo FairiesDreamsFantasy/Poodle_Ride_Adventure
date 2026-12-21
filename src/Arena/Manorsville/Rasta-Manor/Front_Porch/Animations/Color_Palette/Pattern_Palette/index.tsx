@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Pattern Palette Registry
  * Standardized pattern and shading logic for game graphics.
  */

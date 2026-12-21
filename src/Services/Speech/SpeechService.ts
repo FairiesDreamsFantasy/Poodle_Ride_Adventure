@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { useCallback } from 'react';
 
 export type VoiceLanguage = 'EN_US' | 'EN_GB' | 'JA_JP';

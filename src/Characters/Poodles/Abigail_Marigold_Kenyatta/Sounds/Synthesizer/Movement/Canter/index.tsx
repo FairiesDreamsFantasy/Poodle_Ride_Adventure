@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigail Marigold Kenyatta: Canter Synthesizer
  * Nimble Standardization "AA" 3-beat canter matching Abigail's 300ms gallop cadence.
  */

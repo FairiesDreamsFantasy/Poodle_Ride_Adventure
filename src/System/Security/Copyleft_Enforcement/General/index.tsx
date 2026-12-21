@@ -39,6 +39,26 @@ import {
 export const OFFICIAL_DRM_FREE_URL =
   'https://arcade.fairiesdreamsfantasy.com/Poodle_Ride_Adventure';
 
+/**
+ * Immutable O(1) runtime license seal (zero loops, zero runtime stalls).
+ * Prevents silent permissive substitution (Apache-2.0 / MIT) over GNU GPL v3+
+ * code or CC BY-SA 4.0 artistic assets.
+ */
+export const CANONICAL_LICENSE_SEAL = Object.freeze({
+  codeLicense: 'GPL-3.0-or-later' as const,
+  assetLicense: 'CC-BY-SA-4.0' as const,
+  forbidsPermissiveRebrand: true as const,
+});
+
+export function verifyRuntimeLicenseSeal(): boolean {
+  return (
+    Object.isFrozen(CANONICAL_LICENSE_SEAL) &&
+    CANONICAL_LICENSE_SEAL.codeLicense === 'GPL-3.0-or-later' &&
+    CANONICAL_LICENSE_SEAL.assetLicense === 'CC-BY-SA-4.0' &&
+    CANONICAL_LICENSE_SEAL.forbidsPermissiveRebrand === true
+  );
+}
+
 export type CopyleftPlatformType =
   | 'PC_OPEN_BROWSER'
   | 'LEGITIMATE_DIGITAL_COPY'
@@ -391,9 +411,11 @@ export function isPiratedSwitchCartridge(mediaContext?: PhysicalMediaDescriptor)
   return result.platformType === 'NINTENDO_SWITCH_DRM_CARTRIDGE';
 }
 
-export const CopyleftEnforcementGeneral = {
-  version: '3.4.0',
-  standard: 'GNU GPL v3 Section 6 Anti-Tivoization, Browser-Free Physical Disc Forensics, Legitimate Digital Copy Immunity & Open-Fork Calibrated Enforcement',
+export const CopyleftEnforcementGeneral = Object.freeze({
+  version: '3.5.0',
+  standard: 'GNU GPL v3.0-or-later Section 6 Anti-Tivoization, CC-BY-SA-4.0 Asset Sovereignty, Browser-Free Physical Disc Forensics & Anti-Permissive-Loophole Enforcement',
+  licenseSeal: CANONICAL_LICENSE_SEAL,
+  verifyRuntimeLicenseSeal,
   officialFreeUrl: OFFICIAL_DRM_FREE_URL,
   evaluate: evaluateCopyleftCompliance,
   isPiratedSwitchCartridge,
@@ -401,4 +423,4 @@ export const CopyleftEnforcementGeneral = {
   level1FairySign: LEVEL_1_FAIRY_SIGN_CONTENT,
   messages: COPYLEFT_MESSAGES,
   defaultEnforcementMessage: COPYLEFT_MESSAGES.CLOSED_CONSOLE_DRM,
-};
+});

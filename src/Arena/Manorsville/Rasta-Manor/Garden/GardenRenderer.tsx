@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, AREA_DIMENSIONS, GRID_SIZE } from "@/src/System/AI/In-Game/Logic/GameLogic";
 import { drawTable, drawBench, drawFence, drawDoors } from '@/src/System/AI/In-Game/Logic/Garden/GardenObjects';
 import { drawRailwayEffect } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';

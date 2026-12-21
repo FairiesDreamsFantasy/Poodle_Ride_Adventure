@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { RiderCharacter } from '@/src/types';
 import { RiderNarrationEngine } from '../Rider';
 import { MountNarrationEngine } from '../Animal';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/HD/Assembly/C/General/index.tsx
  * 10-bit (RGB10A2) deep-color bit-packing and half-float quantization for HD/UHD planes.
  */

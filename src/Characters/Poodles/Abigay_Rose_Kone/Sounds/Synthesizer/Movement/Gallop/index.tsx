@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigay Rose Kone: Gallop Synthesizer
  * [PRESERVED ARTISTIC CRAFT: 1-2-3 (400ms) pattern]
  */

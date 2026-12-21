@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * UHD (Ultra High Definition) Visuals
  * Logic for ultra-high resolution rendering.
  */

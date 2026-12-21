@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, GRID_SIZE } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { renderRainbowSlidingDoors } from '@/src/System/Building_Blocks/Doors/Crafted/Rainbow_Sliding_Doors';
 import { renderSimulatedGardenDoors } from '@/src/System/Building_Blocks/Doors/Crafted/Simulated_Garden_Sliding_Doors';

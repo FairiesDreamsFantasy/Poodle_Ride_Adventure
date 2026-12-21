@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const GEORGE_GEOMETRY = {
   heightFeet: "4'4\"",
   heightInches: 52,

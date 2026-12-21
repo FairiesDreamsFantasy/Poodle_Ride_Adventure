@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Accessibility/PorchAndStreetNarration.ts
  *
  * Delegates Front Porch, Back Porch, Sidewalk, and Street narration to the unified

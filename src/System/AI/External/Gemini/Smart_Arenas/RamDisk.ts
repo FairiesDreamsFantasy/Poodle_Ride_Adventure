@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/RamDisk.ts
  *
  * Bounded volatile RAM-disk arena buffer (2-slot / 256 KB strict cap)

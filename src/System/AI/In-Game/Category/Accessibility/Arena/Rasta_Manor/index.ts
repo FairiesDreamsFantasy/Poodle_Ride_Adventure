@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/AI/In-Game/Category/Accessibility/Arena/Rasta_Manor/index.ts
  *
  * Modular Accessibility Inspector for all Rasta-Manor interiors:

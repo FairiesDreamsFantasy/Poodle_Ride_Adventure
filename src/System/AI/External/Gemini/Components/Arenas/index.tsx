@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GeminiArenasGeneral } from '@/src/System/AI/External/Gemini/Components/Arenas/General';
 
 export { GeminiArenasGeneral as GeminiArenas };

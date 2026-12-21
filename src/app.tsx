@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState } from 'react';
 import PoodleRideAdventure from './System/UI/Play_Area';
 import { OfflineDownloadsModal as DownloadsView } from './System/Modal';

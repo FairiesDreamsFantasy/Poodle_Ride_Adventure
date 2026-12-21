@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ABIGAY_MOUNT_PROFILE, compileAbigayNarration } from './AbigayRoseKone';
 import { ANNINNE_AMELIA_MOUNT_PROFILE, compileAnninneAmeliaNarration } from './AnninneAmeliaRoseJulisus';
 import { DYMOND_MOUNT_PROFILE, compileDymondNarration } from './DymondDaisyQinReynolds';

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './Pixelated';
 export * from './2-D';
 export * from './Simulated_3-D';

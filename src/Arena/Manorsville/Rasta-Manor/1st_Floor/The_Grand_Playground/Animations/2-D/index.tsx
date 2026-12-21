@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * TheGrandPlayground2D — Scientific 2-D Architectural Blueprint Module
  * Fortified via Category/Arena/Architecture_3D/Architectural2DEngine.
  */

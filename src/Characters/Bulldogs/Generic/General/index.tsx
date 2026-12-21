@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Bulldogs/Generic/General/index.tsx
  * Details for generic bulldogs found inside the AdventureHouse.
  */

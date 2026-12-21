@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Computer_Science/GraphPathfindingEngine.ts
  *
  * Graph Theory & Combinatorial Optimization Engine:

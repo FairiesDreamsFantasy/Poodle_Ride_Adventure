@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { SmartWorldManager } from '@/src/System/AI/External/Gemini/World/Smart_World';
 import { SmartLevelsSorter } from '@/src/System/AI/External/Gemini/World/Smart_Levels';

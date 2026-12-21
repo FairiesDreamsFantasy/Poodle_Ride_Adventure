@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction, GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { BOILER_WIDTH, BOILER_HEIGHT, BOILER_WALL_THICKNESS, GATE_X, GATE_WIDTH } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B2/Boiler_Room/BoilerRoomConstants';

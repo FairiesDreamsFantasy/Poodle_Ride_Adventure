@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Story Book Course Transition Logic
  * Delegates path & zone graph transitions to CourseGraphEngine.
  */

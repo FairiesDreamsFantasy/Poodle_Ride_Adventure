@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Abigay Rose Kone: Canter Synthesizer
  * [PRESERVED ARTISTIC CRAFT: 3-beat rocking rhythm]
  */

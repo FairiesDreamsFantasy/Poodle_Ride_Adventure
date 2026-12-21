@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Index/Assembly/C/General/index.tsx
  * 32-bit FNV-1a state checksum and bit-flag subsystem index mask.
  */

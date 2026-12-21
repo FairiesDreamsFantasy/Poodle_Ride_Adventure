@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Animations Index
  */
 export * from '@/src/Main_Game/World/1/Levels/Level_7/Courses/Animations/2-D';

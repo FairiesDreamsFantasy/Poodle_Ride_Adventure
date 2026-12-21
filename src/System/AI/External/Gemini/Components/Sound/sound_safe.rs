@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn clamp_audio_gain(gain: f64) -> Result<f64, &'static str> {

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const MARY_COLORS = {
   skin: "#F5F5F5", // Alabaster/White
   skinShadow: "#DCDCDC",

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/Characters/Bulldog/Generic/Brown_Bulldog/General/index.tsx
  * Details for the Brown Bulldog NPC found inside AdventureHouse.
  */

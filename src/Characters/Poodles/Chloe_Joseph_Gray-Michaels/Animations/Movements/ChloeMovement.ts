@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * ChloeMovement.ts
  * Jerky, non-elegant Babylonian movement logic for Chloe Joseph Gray-Michaels.
  */

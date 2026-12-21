@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Paradigms/Types.ts
  *
  * Types for multi-paradigm procedural science, memory budgeting, and meaningful namer engines.
