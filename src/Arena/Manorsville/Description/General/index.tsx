@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Manorsville Street Descriptions General Module
  */
 export const MANORSVILLE_STREET_DESCRIPTION = "This is the street that enables you to go anywhere in this city. Each street has a name associated. If you are familiar with a city; each street is unique, so you can know where you are actually going.";

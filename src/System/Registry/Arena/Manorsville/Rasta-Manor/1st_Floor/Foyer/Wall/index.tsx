@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { FoyerNorthWallRegistry } from './North';
 import { FoyerSouthWallRegistry } from './South';
 import { FoyerEastWallRegistry } from './East';

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Sliding Door Close Sound Synthesizer
 // Calibrated precisely 25% higher than elegant bark baseline (0.5125 * 1.25 = ~0.6406)
 

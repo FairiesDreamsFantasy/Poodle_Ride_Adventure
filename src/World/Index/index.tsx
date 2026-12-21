@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { WorldLineupMetadata, SELECTOR_HOUSE_ROUTES } from '@/src/World/General';
 import { WORLD_0_LINEUP } from '@/src/World/0';
 import { WORLD_1_LINEUP } from '@/src/World/1';

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SkyFoyerNorthWallRegistry } from './North';
 import { SkyFoyerSouthWallRegistry } from './South';
 import { SkyFoyerEastWallRegistry } from './East';

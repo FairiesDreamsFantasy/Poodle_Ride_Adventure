@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Physical, Mechanical & Numerical Constants for In-Game AI Simulation Engine
  * Rigorous grounding in SI physical mechanics and numerical analysis.
  */

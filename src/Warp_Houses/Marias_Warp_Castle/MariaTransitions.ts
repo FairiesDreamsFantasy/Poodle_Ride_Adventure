@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction } from '@/src/types';
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';

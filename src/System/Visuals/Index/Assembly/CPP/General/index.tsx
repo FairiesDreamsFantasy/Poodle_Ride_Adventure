@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Index/Assembly/CPP/General/index.tsx
  * Topological render pass dependency resolver and telemetry index slot allocator.
  */

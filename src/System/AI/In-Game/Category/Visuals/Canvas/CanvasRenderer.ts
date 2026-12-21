@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Visuals/Canvas/CanvasRenderer.ts
  * 
  * Imprint: Fairies Dreams & Fantasy
@@ -35,6 +39,7 @@ import { drawAnninneAmeliaRiderView, drawAnninneAmelia3D } from '@/src/Character
 import { drawAbigailRiderView, drawAbigail3D } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
 import { drawDymondRiderView, drawDymond3D } from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds';
 import { drawClassicWhitePoodleRiderView, drawClassicWhitePoodle3D } from '@/src/Characters/Poodles/Classic/White_Poodle';
+import { drawOlgaOlivia3D } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations';
 import { drawPriscillaRiderView, drawPriscillaPOV } from '@/src/Characters/Riders/Priscilla/Animations/PriscillaRiderRenderer';
 import { drawPoodlePOV } from '@/src/Characters/Riders/Fairy-Rider/POV';
 import { applyLegacyConstraints } from '@/src/System/HardwareOptimization';
@@ -43,6 +48,13 @@ import { getRelativePositionDescription } from '@/src/System/Engine/Positions';
 import { getFootage } from '@/src/System/Engine/Science/Physics/Measurements';
 import { CourseGraphEngine, clampLaneIndex, laneToLabel, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { VisualEngine } from '@/src/System/Visuals/Engine/General';
+import { ensureAllManorVisualSuitesRegistered } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D/RegisterAllManorVisualSuites';
+import {
+  resolveVisualPipelineConfig,
+  applyEnvironmentVisualPass,
+  applyForegroundHudOverlays,
+} from '@/src/System/AI/In-Game/Category/Visuals/Hybrid/index.tsx';
+import { renderSelfLitCharacterPass } from '@/src/System/AI/In-Game/Category/Visuals/Lighting/index.tsx';
 
 export interface CanvasRenderParams {
   canvas: HTMLCanvasElement;
@@ -52,6 +64,137 @@ export interface CanvasRenderParams {
   gameStateRef: MutableRefObject<GameState>;
   lastRenderTime: MutableRefObject<number>;
   renderRequestRef: MutableRefObject<number>;
+}
+
+/**
+ * Renders the active character/poodle/rider/POV layer verbatim.
+ * Invoked exclusively inside `renderSelfLitCharacterPass` so all characters
+ * maintain constant, independent self-lit brightness regardless of environment lighting.
+ */
+function drawActiveCharacterLayer(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  state: GameState,
+  nowSeconds: number
+): void {
+  const { isLeaning, isGraspingCollar } = state;
+
+  if (state.viewMode === 'Rider') {
+    if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
+      if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
+        drawOlgaOlivia3D(ctx, width, height, nowSeconds, state);
+      } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
+        drawAnninneAmelia3D(ctx, width, height, nowSeconds, 0);
+      } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
+        drawAbigail3D(ctx, width, height, nowSeconds, 0);
+      } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
+        drawDymond3D(ctx, width, height, nowSeconds, 0);
+      } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+        drawClassicWhitePoodle3D(ctx, width, height, nowSeconds, 0);
+      } else {
+        drawPoodle3D(ctx, width, height, nowSeconds, 0);
+      }
+    } else {
+      // Draw Poodle (Rider's View - 3rd Person)
+      if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
+        drawPriscillaRiderView(
+          ctx,
+          width,
+          height,
+          isLeaning,
+          isGraspingCollar,
+          nowSeconds,
+          state.isPetting,
+          state.lastPetTime,
+          state.isJumping,
+          state.isRunningJump,
+          state.movementMode
+        );
+      } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
+        drawAnninneAmeliaRiderView(
+          ctx,
+          width,
+          height,
+          isLeaning,
+          isGraspingCollar,
+          nowSeconds,
+          state.isUmbrellaEquipped,
+          state.isUmbrellaOpen,
+          state.isPetting,
+          state.lastPetTime
+        );
+      } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
+        drawAbigailRiderView(
+          ctx,
+          width,
+          height,
+          isLeaning,
+          nowSeconds,
+          state.isPetting,
+          state.lastPetTime
+        );
+      } else if (state.isRidingToy) {
+        drawToyInterface(ctx, width, height, state, nowSeconds);
+      } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
+        drawDymondRiderView(ctx, width, height, state, nowSeconds);
+      } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
+        drawClassicWhitePoodleRiderView(
+          ctx,
+          width,
+          height,
+          isLeaning,
+          isGraspingCollar,
+          nowSeconds,
+          state.isPetting
+        );
+      } else {
+        drawPoodleRiderView(
+          ctx,
+          width,
+          height,
+          isLeaning,
+          isGraspingCollar,
+          nowSeconds,
+          state.isUmbrellaEquipped,
+          state.isUmbrellaOpen,
+          state.isPetting,
+          state.lastPetTime
+        );
+      }
+    }
+  } else {
+    // POV Poodle Rendering (1st Person)
+    if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
+      drawPriscillaPOV(
+        ctx,
+        width,
+        height,
+        state.isJumping,
+        isLeaning,
+        isGraspingCollar,
+        nowSeconds,
+        state.isPetting,
+        state.lastPetTime,
+        state.isRunningJump,
+        state.movementMode
+      );
+    } else {
+      drawPoodlePOV(
+        ctx,
+        width,
+        height,
+        state.isJumping,
+        isLeaning,
+        isGraspingCollar,
+        nowSeconds,
+        state.ridingAnimal,
+        state.isPetting,
+        state.lastPetTime,
+        state.characterName
+      );
+    }
+  }
 }
 
 export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: (time: number) => void): void {
@@ -89,8 +232,16 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
   // Determine native device pixel density (DPR), restricted by mathematically-backed hardware capability caps
   const dpr = Math.min(hw.maxDPR, window.devicePixelRatio || 1);
 
+  ensureAllManorVisualSuitesRegistered();
+
+  // Resolve visual preference settings scientifically via VisualSettingsAI
+  const pipeline = resolveVisualPipelineConfig(state.visualPrefs, state.pixelRatio, {
+    isLegacy: Boolean(hw?.isLegacy),
+    maxDPR: hw?.maxDPR || 2,
+  });
+
   // Visual Preference: 2D Mode
-  if (state.visualPrefs === '2D') {
+  if (pipeline.effectivePipeline === '2D') {
     const physicalWidth = Math.round(GAME_WIDTH * dpr);
     const physicalHeight = Math.round(GAME_HEIGHT * dpr);
     if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
@@ -100,29 +251,15 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    draw2DView(ctx, GAME_WIDTH, GAME_HEIGHT, state);
+    draw2DView(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
     ctx.restore();
 
     requestNextFrame(time);
     return;
   }
 
-  // Pixelation support
-  let pixelRatio =
-    state.visualPrefs === 'Auto'
-      ? state.pixelRatio
-      : state.visualPrefs === 'Simulated3D'
-      ? 0.5
-      : state.visualPrefs === 'Super3D'
-      ? 1.5
-      : state.visualPrefs === '3DPlus'
-      ? 1.2
-      : 1;
-
-  // Auto-recalibration for legacy hardware (e.g. iPad)
-  if (state.visualPrefs === 'Auto' && hw.isLegacy) {
-    pixelRatio = 0.75; // Save ~44% of pixel processing
-  }
+  // Calibrated pixelation & quality scaling derived from VisualSettingsAI
+  const pixelRatio = pipeline.pixelRatio;
 
   // Compute total physical scaling (DPR mapped alongside visual quality multiplier)
   const physicalScale = dpr * pixelRatio;
@@ -150,123 +287,25 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     ctx.fillStyle = isNight ? '#000000' : '#050505';
     ctx.fillRect(0, 0, sw, sh);
 
-    const { isLeaning, isGraspingCollar } = state;
-
-    // Draw Environment
+    // Stage 1: Environment, World Objects, Window Views & Environment-Only Visual Mode Pass
     drawEnvironment(ctx, sw, sh, state, nowSeconds);
     drawWorldObjects(ctx, sw, sh, state, nowSeconds);
-
-    // Draw Window Views
     drawWindowViews(ctx, sw, sh, state, nowSeconds, cstDate);
+    applyEnvironmentVisualPass(ctx, sw, sh, state, pipeline, nowSeconds, isNight);
 
-    if (state.viewMode === 'Rider') {
-      if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
-        if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
-          drawAnninneAmelia3D(ctx, sw, sh, nowSeconds, 0);
-        } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
-          drawAbigail3D(ctx, sw, sh, nowSeconds, 0);
-        } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
-          drawDymond3D(ctx, sw, sh, nowSeconds, 0);
-        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
-          drawClassicWhitePoodle3D(ctx, sw, sh, nowSeconds, 0);
-        } else {
-          drawPoodle3D(ctx, sw, sh, nowSeconds, 0);
-        }
-      } else {
-        // Draw Poodle (Rider's View - 3rd Person)
-        if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
-          drawPriscillaRiderView(
-            ctx,
-            sw,
-            sh,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isPetting,
-            state.lastPetTime
-          );
-        } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
-          drawAnninneAmeliaRiderView(
-            ctx,
-            sw,
-            sh,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isUmbrellaEquipped,
-            state.isUmbrellaOpen,
-            state.isPetting,
-            state.lastPetTime
-          );
-        } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
-          drawAbigailRiderView(
-            ctx,
-            sw,
-            sh,
-            isLeaning,
-            nowSeconds,
-            state.isPetting,
-            state.lastPetTime
-          );
-        } else if (state.isRidingToy) {
-          drawToyInterface(ctx, sw, sh, state, nowSeconds);
-        } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
-          drawDymondRiderView(ctx, sw, sh, state, nowSeconds);
-        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
-          drawClassicWhitePoodleRiderView(
-            ctx,
-            sw,
-            sh,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isPetting
-          );
-        } else {
-          drawPoodleRiderView(
-            ctx,
-            sw,
-            sh,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isUmbrellaEquipped,
-            state.isUmbrellaOpen,
-            state.isPetting,
-            state.lastPetTime
-          );
-        }
-      }
-    } else {
-      // POV Poodle Rendering (1st Person)
-      if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
-        drawPriscillaPOV(
-          ctx,
-          sw,
-          sh,
-          state.isJumping,
-          isLeaning,
-          isGraspingCollar,
-          nowSeconds,
-          state.isPetting,
-          state.lastPetTime
-        );
-      } else {
-        drawPoodlePOV(
-          ctx,
-          sw,
-          sh,
-          state.isJumping,
-          isLeaning,
-          isGraspingCollar,
-          nowSeconds,
-          state.ridingAnimal,
-          state.isPetting,
-          state.lastPetTime,
-          state.characterName
-        );
-      }
-    }
+    // Stage 2: Independent Self-Lit Character Pass (constant brightness unaffected by lighting conditions)
+    renderSelfLitCharacterPass(
+      ctx,
+      sw,
+      sh,
+      isNight,
+      state.visualPrefs,
+      () => drawActiveCharacterLayer(ctx, sw, sh, state, nowSeconds),
+      lighting
+    );
+
+    // Stage 3: Foreground Non-Dimming Overlays (Hybrid 2-D Orthographic Blueprint Inset)
+    applyForegroundHudOverlays(ctx, sw, sh, state, pipeline, nowSeconds, isNight);
   } else {
     // High-Quality / Standard Path
     ctx.scale(physicalScale, physicalScale);
@@ -275,163 +314,25 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     ctx.fillStyle = isNight ? '#000000' : '#050505';
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-    const { isLeaning, isGraspingCollar } = state;
-
-    // Draw Environment
+    // Stage 1: Environment, World Objects, Window Views & Environment-Only Visual Mode Pass
     drawEnvironment(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
     drawWorldObjects(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
-
-    // Draw Window Views
     drawWindowViews(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds, cstDate);
+    applyEnvironmentVisualPass(ctx, GAME_WIDTH, GAME_HEIGHT, state, pipeline, nowSeconds, isNight);
 
-    if (state.viewMode === 'Rider') {
-      if (state.visualPrefs === 'Active3D' || state.visualPrefs === '3D') {
-        if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
-          drawAnninneAmelia3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
-        } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
-          drawAbigail3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
-        } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
-          drawDymond3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
-        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
-          drawClassicWhitePoodle3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
-        } else {
-          drawPoodle3D(ctx, GAME_WIDTH, GAME_HEIGHT, nowSeconds, 0);
-        }
-      } else {
-        // Draw Poodle (Rider's View - 3rd Person)
-        if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
-          drawPriscillaRiderView(
-            ctx,
-            GAME_WIDTH,
-            GAME_HEIGHT,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isPetting,
-            state.lastPetTime
-          );
-        } else if (state.ridingAnimal === 'Anninne-Amelia Rose Julisus') {
-          drawAnninneAmeliaRiderView(
-            ctx,
-            GAME_WIDTH,
-            GAME_HEIGHT,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isUmbrellaEquipped,
-            state.isUmbrellaOpen,
-            state.isPetting,
-            state.lastPetTime
-          );
-        } else if (state.ridingAnimal === 'Abigail Marigold Kenyatta') {
-          drawAbigailRiderView(
-            ctx,
-            GAME_WIDTH,
-            GAME_HEIGHT,
-            isLeaning,
-            nowSeconds,
-            state.isPetting,
-            state.lastPetTime
-          );
-        } else if (state.isRidingToy) {
-          drawToyInterface(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
-        } else if (state.ridingAnimal === 'Dymond Daisy Qin-Reynolds') {
-          drawDymondRiderView(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
-        } else if (state.ridingAnimal === 'Classic White Poodle' || state.ridingAnimal === 'White Poodle') {
-          drawClassicWhitePoodleRiderView(
-            ctx,
-            GAME_WIDTH,
-            GAME_HEIGHT,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isPetting
-          );
-        } else {
-          drawPoodleRiderView(
-            ctx,
-            GAME_WIDTH,
-            GAME_HEIGHT,
-            isLeaning,
-            isGraspingCollar,
-            nowSeconds,
-            state.isUmbrellaEquipped,
-            state.isUmbrellaOpen,
-            state.isPetting,
-            state.lastPetTime
-          );
-        }
-      }
-    } else {
-      // POV Poodle Rendering (1st Person)
-      if (state.characterName === 'Priscilla' || state.ridingAnimal === 'Olga-Olivia') {
-        drawPriscillaPOV(
-          ctx,
-          GAME_WIDTH,
-          GAME_HEIGHT,
-          state.isJumping,
-          isLeaning,
-          isGraspingCollar,
-          nowSeconds,
-          state.isPetting,
-          state.lastPetTime
-        );
-      } else {
-        drawPoodlePOV(
-          ctx,
-          GAME_WIDTH,
-          GAME_HEIGHT,
-          state.isJumping,
-          isLeaning,
-          isGraspingCollar,
-          nowSeconds,
-          state.ridingAnimal,
-          state.isPetting,
-          state.lastPetTime,
-          state.characterName
-        );
-      }
-    }
+    // Stage 2: Independent Self-Lit Character Pass (constant brightness unaffected by lighting conditions)
+    renderSelfLitCharacterPass(
+      ctx,
+      GAME_WIDTH,
+      GAME_HEIGHT,
+      isNight,
+      state.visualPrefs,
+      () => drawActiveCharacterLayer(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds),
+      lighting
+    );
 
-    // Hybrid Mode: Scanlines
-    if (state.visualPrefs === 'Hybrid') {
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
-      for (let i = 0; i < GAME_HEIGHT; i += 4) {
-        ctx.fillRect(0, i, GAME_WIDTH, 2);
-      }
-      ctx.restore();
-    }
-
-    // 3D+ Mode: Slight Bloom/Glow
-    if (state.visualPrefs === '3DPlus') {
-      ctx.save();
-      const bloomGrad = ctx.createRadialGradient(
-        GAME_WIDTH / 2,
-        GAME_HEIGHT / 2,
-        50,
-        GAME_WIDTH / 2,
-        GAME_HEIGHT / 2,
-        GAME_WIDTH
-      );
-      bloomGrad.addColorStop(0, 'rgba(255, 192, 203, 0.05)');
-      bloomGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = bloomGrad;
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-      ctx.restore();
-    }
-
-    // Super 3D Effects
-    if (state.visualPrefs === 'Super3D') {
-      ctx.save();
-      ctx.globalAlpha = 0.05;
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 50; i++) {
-        ctx.fillRect(Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT, 1, 1);
-      }
-      ctx.restore();
-    }
+    // Stage 3: Foreground Non-Dimming Overlays (Hybrid 2-D Orthographic Blueprint Inset)
+    applyForegroundHudOverlays(ctx, GAME_WIDTH, GAME_HEIGHT, state, pipeline, nowSeconds, isNight);
   }
 
   // Draw CST Clock if enabled

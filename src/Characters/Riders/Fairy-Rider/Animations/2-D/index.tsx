@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider 2-D Animations
  * Logic for 2D character rendering and sprite management.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SoundContext } from '../../../../../../SoundContext';
 
 export async function playPianoMusic(context: SoundContext, x: number = 0, y: number = 0, z: number = 0) {

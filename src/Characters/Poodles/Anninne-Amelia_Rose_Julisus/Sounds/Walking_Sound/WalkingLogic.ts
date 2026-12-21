@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * WalkingLogic.ts
  * Logic for Anninne-Amelia's 4-beat nyhabinghi walking rhythm.
  * [PRESERVED ARTISTIC CRAFT: DO NOT ALTER WITHOUT PERMISSION]

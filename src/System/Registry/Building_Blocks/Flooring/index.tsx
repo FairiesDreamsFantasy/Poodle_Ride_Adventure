@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Building_Blocks/Flooring/index.tsx
  *
  * Scientific Flooring Material Registry uniting Tiles, Carpets, Hardwood,
@@ -163,6 +167,15 @@ const MATERIAL_SPECS: Record<string, FlooringMaterialSpec> = {
     restitution: 0.54,
     resonanceProfile: SurfaceImpactResonance.getProfile('asphalt'),
   },
+  brick: {
+    id: 'brick',
+    label: 'Kiln-Fired Manor Brick',
+    category: 'outdoor',
+    isHardSurface: true,
+    frictionCoefficient: 0.84,
+    restitution: 0.61,
+    resonanceProfile: SurfaceImpactResonance.getProfile('brick'),
+  },
   cobblestone: {
     id: 'cobblestone',
     label: 'Historic Cobblestone',
@@ -296,7 +309,8 @@ export function resolveFlooringMaterialSpec(surfaceId: string): FlooringMaterial
   if (key.includes('tatami')) return MATERIAL_SPECS.tatami;
   if (key.includes('asphalt') || key.includes('street')) return MATERIAL_SPECS.asphalt;
   if (key.includes('concrete') || key.includes('sidewalk')) return MATERIAL_SPECS.concrete;
-  if (key.includes('cobble') || key.includes('brick')) return MATERIAL_SPECS.cobblestone;
+  if (key.includes('brick')) return MATERIAL_SPECS.brick;
+  if (key.includes('cobble')) return MATERIAL_SPECS.cobblestone;
   if (key.includes('slate')) return MATERIAL_SPECS.slate;
   if (key.includes('basalt')) return MATERIAL_SPECS.basalt;
   if (key.includes('limestone')) return MATERIAL_SPECS.limestone;

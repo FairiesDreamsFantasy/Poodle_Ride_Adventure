@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <algorithm>
 
 namespace pra::system_ai_in_game_category_visuals_animations_color_palette_texture_palette {

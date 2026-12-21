@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Skin Animations Index
  */
 import { TwoDSkin } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Description/Body/Skin/2-D';

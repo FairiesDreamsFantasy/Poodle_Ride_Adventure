@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 
 export type RidePace = 'Slow Walk' | 'Very Slow Walk' | 'Walk' | 'Gallop';

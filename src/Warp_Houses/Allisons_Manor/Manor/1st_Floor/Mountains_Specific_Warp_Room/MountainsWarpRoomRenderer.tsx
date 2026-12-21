@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 import React from 'react';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants/Dimensions';

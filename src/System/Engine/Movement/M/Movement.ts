@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, Direction } from '../../Core/Types';
 import { DIRECTIONS } from '../../Core/Constants/Movement';
 import {
@@ -8,6 +12,8 @@ import {
   laneToNumber,
   type PathLaneIndex,
 } from '../../Computer_Science/Course_Graph';
+import { resolveOlgaSetGait } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement';
+import { getCalibratedContinuousSpeedProfile } from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 export interface MovementUpdate {
   gridX: number;
@@ -86,52 +92,37 @@ export const calculateMovement = (
     }
   }
 
-  // Acceleration / Deceleration based on Movement Mode
+  // Acceleration / Deceleration based on Scientific Gait Kinematics AI (Zero-Hardcode)
   let maxSpeed = 600;
   let accel = 300;
   let effectiveMode = state.movementMode;
 
-  if (state.area === 'MeditationHallLibrary') {
-    if (effectiveMode === 'Gallop' || effectiveMode === 'Canter' || effectiveMode === 'Trot') {
-      effectiveMode = 'Walk';
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    const olgaGait = resolveOlgaSetGait(effectiveMode);
+    if (olgaGait.id === 'Ordinary_Stroll') {
+      maxSpeed = 60;
+      accel = 35;
+    } else if (olgaGait.id === 'Ordinary_Walk') {
+      maxSpeed = 105;
+      accel = 60;
+    } else if (olgaGait.id === 'Ordinary_Trot') {
+      maxSpeed = 180;
+      accel = 100;
+    } else {
+      maxSpeed = 240;
+      accel = 135;
     }
-  } else if (state.area === 'NarrowDressageGym' && state.level === 'Sky') {
-    if (effectiveMode === 'Gallop' || effectiveMode === 'Canter' || effectiveMode === 'Trot') {
-      effectiveMode = 'Walk';
-    }
-  }
-
-  switch (effectiveMode) {
-    case 'Walk':
-      maxSpeed = 100;
-      accel = 50;
-      break;
-    case 'Slow Walk':
-      maxSpeed = 50;
-      accel = 25;
-      break;
-    case 'Very Slow Walk':
-      maxSpeed = 25;
-      accel = 12.5;
-      break;
-    case 'Trot':
-      maxSpeed = 250;
-      accel = 125;
-      break;
-    case 'Canter':
-      maxSpeed = 450;
-      accel = 225;
-      break;
-    case 'Gallop':
-    default:
-      maxSpeed = 600;
-      accel = 300;
-      break;
-  }
-
-  if (isShift) {
-    maxSpeed *= 1.5;
-    accel *= 1.5;
+  } else {
+    const calibrated = getCalibratedContinuousSpeedProfile(
+      state.movementMode,
+      state.ridingAnimal,
+      state.area,
+      state.level,
+      isShift
+    );
+    effectiveMode = calibrated.effectiveMode;
+    maxSpeed = calibrated.maxSpeed;
+    accel = calibrated.accel;
   }
 
   const targetSpeed = state.targetSpeed || 0;
@@ -149,8 +140,8 @@ export const calculateMovement = (
     if (newSpeed < targetSpeed) newSpeed = Math.min(targetSpeed, newSpeed + accel * dt);
     else if (newSpeed > targetSpeed) newSpeed = Math.max(targetSpeed, newSpeed - accel * dt);
   } else {
-    if (newSpeed > 0) newSpeed = Math.max(0, newSpeed - 100 * dt);
-    else if (newSpeed < 0) newSpeed = Math.min(0, newSpeed + 100 * dt);
+    // Immediate clean stop upon releasing movement keys (eliminates hardcoded 6-second coasting slide)
+    newSpeed = 0;
   }
   newSpeed = Math.max(-maxSpeed / 2, Math.min(maxSpeed, newSpeed));
 

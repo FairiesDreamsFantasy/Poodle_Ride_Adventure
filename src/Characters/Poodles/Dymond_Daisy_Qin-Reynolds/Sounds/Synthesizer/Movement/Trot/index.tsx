@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Dymond Daisy Qin-Reynolds: Trot Synthesizer
  * Warm 2-beat steady trot calibrated to Dymond's acoustic resonance.
  */

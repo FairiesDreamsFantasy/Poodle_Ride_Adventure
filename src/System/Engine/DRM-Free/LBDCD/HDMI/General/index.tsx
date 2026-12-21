@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific LBDCD HDMI Core Module
  * Digital video/audio projection pipelines supporting unrestricted video capture and mirroring.
  */

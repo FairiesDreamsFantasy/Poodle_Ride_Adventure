@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SoundContext } from '../../../../SoundContext';
 import { SCIENTIFIC_CHIME_FREQUENCIES } from '../../../../../Registry/Sound/Ambience/Wind_Chimes/Scientific';
 

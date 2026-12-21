@@ -1,55 +1,55 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PlaceResolverGeneralEngine } from '@/src/System/Engine/Resolver/Place';
+import { drawOlgaOlivia } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations';
+import { resolveManorVisualSuite } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ManorVisualSuiteRegistry';
+import { ensureAllManorVisualSuitesRegistered } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D/RegisterAllManorVisualSuites';
+import { drawSimulatedGardenArea2D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Simulated_Garden_Area/Animations/2-D/index';
+import { drawSkyFoyer2D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer/Animations/2-D/index';
 
 /**
  * 2D Canvas rendering utilities (Engine/Science/Graphical_Renderer/2-D/Drawing).
+ * Renders each area's fortified scientific 2-D architectural blueprint while
+ * preserving Simulated Garden Area, Sky Foyer, and Olga-Olivia's isolated 2-D art.
  */
+export function draw2DView(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  state: GameState,
+  time: number = 0
+) {
+  ensureAllManorVisualSuitesRegistered();
 
-export function draw2DView(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState) {
   ctx.save();
-  ctx.fillStyle = '#1a1a1a';
-  ctx.fillRect(0, 0, width, height);
+  const suite = resolveManorVisualSuite(state.area);
 
-  const currentDims = PlaceResolverGeneralEngine.getDimensions(state.area);
-  const scaleX = width / Math.max(1, currentDims.width);
-  const scaleY = height / Math.max(1, currentDims.height);
-
-  // Draw Grid
-  ctx.strokeStyle = '#333';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= currentDims.width; x += 200) {
-    ctx.beginPath();
-    ctx.moveTo(x * scaleX, 0);
-    ctx.lineTo(x * scaleX, height);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= currentDims.height; y += 200) {
-    ctx.beginPath();
-    ctx.moveTo(0, y * scaleY);
-    ctx.lineTo(width, y * scaleY);
-    ctx.stroke();
+  // Preserve artisanal handcrafted 2-D masterpieces where specifically authored
+  if (state.area === 'SimulatedGardenArea') {
+    drawSimulatedGardenArea2D(ctx, width, height, Math.min(width, height) / 600, time);
+  } else if (state.area === 'Foyer' && state.level === 'Sky') {
+    drawSkyFoyer2D(ctx, width, height, Math.min(width, height) / 600, time);
+  } else {
+    suite.twoD.render(ctx, width, height, state, time);
   }
 
-  // Draw Poodle as a dot
-  ctx.fillStyle = '#ff69b4';
-  ctx.beginPath();
-  ctx.arc(state.gridX * scaleX, state.gridY * scaleY, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Draw direction indicator
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(state.gridX * scaleX, state.gridY * scaleY);
-  const dirX = state.direction === 'East' ? 20 : state.direction === 'West' ? -20 : 0;
-  const dirY = state.direction === 'South' ? 20 : state.direction === 'North' ? -20 : 0;
-  ctx.lineTo(state.gridX * scaleX + dirX, state.gridY * scaleY + dirY);
-  ctx.stroke();
-
-  // Label
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText(`2D MODE: ${state.area} (${Math.floor(state.gridX)}, ${Math.floor(state.gridY)})`, 20, 30);
+  // Overlay isolated Olga-Olivia 2-D character rendering when she is the active mount
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    const currentDims = PlaceResolverGeneralEngine.getDimensions(state.area);
+    const pos = suite.twoD.transformWorldToCanvas(
+      state.gridX,
+      state.gridY,
+      currentDims.width,
+      currentDims.height,
+      width,
+      height,
+      Math.max(16, Math.round(Math.min(width, height) * 0.06))
+    );
+    drawOlgaOlivia(ctx, pos.x, pos.y, state, false);
+  }
 
   ctx.restore();
 }

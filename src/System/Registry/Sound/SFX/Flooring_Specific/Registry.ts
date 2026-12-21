@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Sound/SFX/Flooring_Specific/Registry.ts
  *
  * Scientific Database & Resolver for Flooring-Specific Acoustic Profiles.
@@ -151,6 +155,14 @@ export const FLOORING_SFX_REGISTRY: Record<string, FlooringSFXRegistration> = {
     substrateLayeringGain: 0.20,
     maxTextureLayerGain: 0.15,
     transientEmphasis: 1.08,
+    supportsSubstrateThud: true,
+  },
+  brick: {
+    surfaceId: 'brick',
+    baseProfile: SurfaceImpactResonance.getProfile('brick'),
+    substrateLayeringGain: 0.23,
+    maxTextureLayerGain: 0.17,
+    transientEmphasis: 1.15,
     supportsSubstrateThud: true,
   },
   cobblestone: {

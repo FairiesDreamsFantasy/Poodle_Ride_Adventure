@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Validator for client build vs production server build
 export interface BuildValidationResult {
   isValid: boolean;

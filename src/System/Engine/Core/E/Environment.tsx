@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerRenderer';
 import { drawCellarRamp, drawCellar } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B1/CellarRenderer';

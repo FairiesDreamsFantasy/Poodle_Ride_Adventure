@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '@/src/System/AI/In-Game/Category/Visuals/Animations/Pixelations/Dot_Matrix/index.tsx';
 import { PixelBlockConfig, DEFAULT_PIXEL_BLOCK } from '@/src/System/Registry/AI/Visuals/Animations/Pixelations/General/index.tsx';
 

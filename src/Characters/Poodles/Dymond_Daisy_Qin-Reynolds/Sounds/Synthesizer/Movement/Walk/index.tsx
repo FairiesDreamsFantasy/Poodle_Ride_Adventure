@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Dymond Daisy Qin-Reynolds: Walk, Slow Walk & Very Slow Walk Synthesizer
  */
 

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './Validator';
 export * from './Ping';
 export * from './Version_Check';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Sound/SFX/Flooring_Specific/index.tsx
  *
  * Flat modular re-export barrel for Flooring-Specific Acoustic & Bit-Depth Profiles.

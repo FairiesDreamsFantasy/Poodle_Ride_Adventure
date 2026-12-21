@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Objects_Items/Magic_Wand/index.tsx
  *
  * Canonical Magic Wand sparkle and sweep SFX.

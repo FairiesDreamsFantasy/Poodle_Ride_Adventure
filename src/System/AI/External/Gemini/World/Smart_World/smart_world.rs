@@ -1,3 +1,4 @@
+//! SPDX-License-Identifier: GPL-3.0-or-later
 #![no_std]
 
 pub fn verify_sector_link(from_idx: usize, to_idx: usize, total: usize) -> Result<(), &'static str> {

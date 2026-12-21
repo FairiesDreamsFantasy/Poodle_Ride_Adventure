@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * East Grand Arcade Dimensions
  */
 export const EAST_GRAND_ARCADE_DIMENSIONS = {

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Basic 2D Drawing Interpreter Core Module
  * Deterministic 2D line drawing, circle rasterizer, and ASCII art renderer.
  */

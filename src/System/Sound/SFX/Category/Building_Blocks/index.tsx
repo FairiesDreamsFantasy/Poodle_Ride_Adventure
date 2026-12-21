@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * as Flooring from './Flooring';
 export * as Doors from './Doors';
 export * as Obstacles from './Obstacles';

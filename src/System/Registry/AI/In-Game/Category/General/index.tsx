@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '../Animal/index.tsx';
 export * from '../UI/index.tsx';
 export * from '../Arena/index.tsx';

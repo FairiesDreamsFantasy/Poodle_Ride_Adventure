@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Digital Signal Processing (DSP) General Core
  * Mathematical audio filters, non-linear waveshaping, dynamic range compression,
  * biquad filter topologies, and scientific audio signal transformers.

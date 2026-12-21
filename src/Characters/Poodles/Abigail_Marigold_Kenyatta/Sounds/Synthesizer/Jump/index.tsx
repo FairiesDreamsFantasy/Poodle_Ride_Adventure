@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export function playJumpSound(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,

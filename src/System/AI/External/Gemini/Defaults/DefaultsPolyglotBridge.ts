@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Defaults/DefaultsPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Defaults parameter budgeting & deadline guards.
  */

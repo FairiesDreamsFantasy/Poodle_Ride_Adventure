@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { FEMMY_COLORS } from "@/src/Characters/Riders/Femmy/Animations/Color_Palette";
 
 export const FEMMY_REGISTRY_POV = {

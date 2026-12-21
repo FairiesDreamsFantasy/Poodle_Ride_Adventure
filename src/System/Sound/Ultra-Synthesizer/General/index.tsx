@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Ultra-Synthesizer Master Module
  * High-fidelity richness enhancement engine that overlays advanced synthesis textures without altering core audio assets.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../../../../../../../AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '../../../../../../../Sound/SoundManager';
 import { handleAbigayBark, handleAbigayPet, handleAbigayLean, handleAbigayCollar } from '../Abigay_Rose_Kone';
@@ -5,6 +9,7 @@ import { handleAnninneAmeliaBark, handleAnninneAmeliaPet, handleAnninneAmeliaLea
 import { handleDymondBark, handleDymondPet, handleDymondLean, handleDymondCollar } from '../Dymond_Daisy_Qin-Reynolds';
 import { handleAbigailBark, handleAbigailPet, handleAbigailLean, handleAbigailCollar } from '../Abigail_Marigold_Kenyatta';
 import { handleClassicWhitePoodleBark, handleClassicWhitePoodlePet, handleClassicWhitePoodleLean, handleClassicWhitePoodleCollar } from '../Classic/White_Poodle';
+import { handleOlgaBark, handleOlgaPet, handleOlgaLean, handleOlgaCollar } from '../Olga_Olivia_Jospehs';
 import { disambiguatePoodle, PoodleClass } from '../../../../../../../Registry/Characters/Poodles/Disambiguation';
 
 /**
@@ -30,7 +35,9 @@ export function handlePoodleBark(
   
   if (!pData) return; // Zero-Fallback: Ignore unrecognized animals
 
-  if (ridingAnimal === 'Abigay Rose Kone') {
+  if (ridingAnimal === 'Olga-Olivia') {
+    handleOlgaBark(stateRef, audio, speak, announce, isCore, count, areaOverride);
+  } else if (ridingAnimal === 'Abigay Rose Kone') {
     handleAbigayBark(stateRef, audio, speak, announce, isCore, count, areaOverride);
   } else if (ridingAnimal === 'Anninne-Amelia Rose Julisus') {
     handleAnninneAmeliaBark(stateRef, audio, speak, announce, isCore, count, areaOverride);
@@ -54,7 +61,9 @@ export function handlePoodlePet(
 
   if (!pData) return;
 
-  if (ridingAnimal === 'Abigay Rose Kone') {
+  if (ridingAnimal === 'Olga-Olivia') {
+    handleOlgaPet(stateRef, setGameState, audio, speak);
+  } else if (ridingAnimal === 'Abigay Rose Kone') {
     handleAbigayPet(stateRef, setGameState, audio, speak);
   } else if (ridingAnimal === 'Anninne-Amelia Rose Julisus') {
     handleAnninneAmeliaPet(stateRef, setGameState, audio, speak);
@@ -78,7 +87,9 @@ export function handlePoodleLean(
 
   if (!pData) return;
 
-  if (ridingAnimal === 'Abigay Rose Kone') {
+  if (ridingAnimal === 'Olga-Olivia') {
+    handleOlgaLean(stateRef, setGameState, audio, speak);
+  } else if (ridingAnimal === 'Abigay Rose Kone') {
     handleAbigayLean(stateRef, setGameState, audio, speak);
   } else if (ridingAnimal === 'Anninne-Amelia Rose Julisus') {
     handleAnninneAmeliaLean(stateRef, setGameState, audio, speak);
@@ -102,7 +113,9 @@ export function handlePoodleCollar(
 
   if (!pData) return;
 
-  if (ridingAnimal === 'Abigay Rose Kone') {
+  if (ridingAnimal === 'Olga-Olivia') {
+    handleOlgaCollar(stateRef, setGameState, audio, speak);
+  } else if (ridingAnimal === 'Abigay Rose Kone') {
     handleAbigayCollar(stateRef, setGameState, audio, speak);
   } else if (ridingAnimal === 'Anninne-Amelia Rose Julisus') {
     handleAnninneAmeliaCollar(stateRef, setGameState, audio, speak);

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ISynth, SynthSurfaceType } from "../I_Synth";
 import { playCarpetStep, playCarpetSlide } from "../CarpetAcoustics";
 import * as AbigaySynth from "../../../../Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer";
@@ -40,7 +44,16 @@ export class ClassicSynth implements ISynth {
     return animal === 'Abigail Marigold Kenyatta' || animal === 'Abigail Marigold_Kenyatta';
   }
 
+  private isBabylonianIsolated(animal: string): boolean {
+    return (
+      animal === 'Olga-Olivia' ||
+      animal === 'Chloe Joseph Gray-Michaels' ||
+      animal === 'Priscilla'
+    );
+  }
+
   playPoodleGallop(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playAnninneAmeliasGallop(ctx, this.sfxConnector, surfaceType, hasReverb, area);
     } else if (this.isAbigail(animal)) {
@@ -55,6 +68,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleCanter(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playAnninneAmeliaCanter(ctx, this.sfxConnector, surfaceType, hasReverb);
     } else if (this.isAbigail(animal)) {
@@ -69,6 +83,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleTrot(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playAnninneAmeliaTrot(ctx, this.sfxConnector, surfaceType, hasReverb);
     } else if (this.isAbigail(animal)) {
@@ -83,6 +98,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleWalk(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playAnninneAmeliaWalk(ctx, this.sfxConnector, surfaceType, hasReverb, area);
     } else if (this.isAbigail(animal)) {
@@ -97,6 +113,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleSlowWalk(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playAnninneAmeliaSlowWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
     } else if (this.isAbigail(animal)) {
@@ -111,6 +128,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleVerySlowWalk(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playAnninneAmeliaVerySlowWalk(ctx, this.sfxConnector, surfaceType, hasReverb);
     } else if (this.isAbigail(animal)) {
@@ -125,6 +143,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleScoot(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     const now = ctx.currentTime;
     if (surfaceType === 'hard') {
       this.playThump(ctx, now, 0.3, 60, hasReverb);
@@ -136,6 +155,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playRunningJumpSound(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playRunningJumpSound(ctx, this.sfxConnector, hasReverb);
     } else if (animal === 'Dymond Daisy Qin-Reynolds') {
@@ -150,6 +170,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playJumpSound(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     if (animal === 'Anninne-Amelia Rose Julisus') {
       AnninneAmeliaSynth.playJumpSound(ctx, this.sfxConnector, hasReverb);
     } else if (animal === 'Dymond Daisy Qin-Reynolds') {
@@ -186,6 +207,7 @@ export class ClassicSynth implements ISynth {
   }
 
   playPoodleThump(ctx: AudioContext, destination: AudioNode, surfaceType: SynthSurfaceType, hasReverb: boolean, area: string, animal: string = 'Abigay Rose Kone'): void {
+    if (this.isBabylonianIsolated(animal)) return;
     const now = ctx.currentTime;
     if (surfaceType === 'hard') {
       this.playThump(ctx, now, 0.5, 45, hasReverb);

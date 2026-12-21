@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine XML DOM Parser & Tree Serializer Core Module
  * Strict XML schema validation, element node parsing, and attribute serialization.
  */

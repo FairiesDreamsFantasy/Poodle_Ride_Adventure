@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Sound/BGM/Ambience/General/index.tsx
  *
  * Calibrated Ambient Acoustic Profile Resolver for Manor & Outdoor Spaces.

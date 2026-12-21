@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../../AI/In-Game/Logic/GameLogic';
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const DRESSAGE_WIDTH = 1000;
 export const DRESSAGE_HEIGHT = 2000;
 

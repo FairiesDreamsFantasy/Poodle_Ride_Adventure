@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Index/Assembly/Web_Assembly/General/index.tsx
  * Monotonic frame index counter and valid WebAssembly index-stride verifier binary.
  */

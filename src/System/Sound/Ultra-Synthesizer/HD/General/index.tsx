@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Ultra-Synthesizer HD Module
  * Lossless 96kHz/24-bit synthesis pipelines for ultra-clear high-frequency resolution.
  */

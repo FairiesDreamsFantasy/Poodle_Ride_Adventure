@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState } from 'react';
 import { 
   ChevronDown, 
@@ -157,8 +161,9 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
             { key: 'Auto', label: 'Auto Sense (3D/2D)' },
             { key: '2D', label: '2D Mode' },
             { key: 'Simulated3D', label: 'Simulated 3D' },
+            { key: 'Vintage3D', label: 'Vintage 3-D' },
             { key: '3D', label: '3D (Lightweight)' },
-            { key: 'Hybrid', label: '3D Hybrid' },
+            { key: 'Hybrid', label: '3D Hybrid (2-D/3-D)' },
             { key: '3DPlus', label: '3D+' },
             { key: 'Super3D', label: 'Super 3D (16GB+ RAM)' },
             { key: 'Active3D', label: 'Active 3D (Masterpiece)' }

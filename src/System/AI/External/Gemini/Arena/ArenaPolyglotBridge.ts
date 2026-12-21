@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Arena/ArenaPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Arena spatial blueprints & midpoint scaling.
  */

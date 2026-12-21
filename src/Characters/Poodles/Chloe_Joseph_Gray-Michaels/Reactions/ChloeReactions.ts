@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * ChloeReactions.ts
  * Response behaviors, barks, and interactions for Chloe.
  * She has specialized reactions such as barking aggressively at Abigail and trying to chew tires or knock over streetcars.

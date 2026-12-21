@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific LBDCD Analog S-Video Core Module
  * Separated video signal (Chroma/Luma) management.
  */

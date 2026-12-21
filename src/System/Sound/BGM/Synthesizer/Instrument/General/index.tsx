@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Comprehensive Modular Instrument Synthesizer Engine
 // Supports Reggae Bass, Off-Beat Skank Chords, Organ Bubble, Lead Melodica/Horns, and 900 Instrument Presets.
 // Includes 400% Anti-Spike Gain Protection across 8-bit, 16-bit, 32-bit, and 64-bit rendering modes.

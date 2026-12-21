@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerRenderer';
 import { drawRuggedPlayField } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Rugged_Play_Field/RuggedPlayFieldRenderer';
@@ -28,6 +32,12 @@ import { drawRastaManor2ndFloor } from '@/src/Arena/Manorsville/Rasta-Manor/2nd_
 import { drawRastaManor3rdFloor } from '@/src/Arena/Manorsville/Rasta-Manor/3rd_Floor/RastaManor3rdFloorRenderer';
 import { drawMezzanineStairwayAndRamps } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/MezzanineRenderer';
 import { drawSpectatorArea } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Spectator_Area/SpectatorAreaRenderer';
+import { drawDiningRoomMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Dining_Room_Mezzanine/DiningRoomMezzanineRenderer';
+import { drawEastCommunalMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/East_Communal_Space_Mezzanine/EastCommunalMezzanineRenderer';
+import { drawWestCommunalMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/West_Communal_Space_Mezzanine/WestCommunalMezzanineRenderer';
+import { drawGrandBallroomsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Ballrooms_Mezzanine/GrandBallroomsMezzanineRenderer';
+import { drawGrandPlaygroundsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Playgrounds_Mezzanine/GrandPlaygroundsMezzanineRenderer';
+import { drawMeditationHallsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Meditation_Halls_Mezzanine/MeditationHallsMezzanineRenderer';
 import { drawBoilerRoom } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B2/Boiler_Room/BoilerRoomRenderer';
 import { drawSidewalk } from '@/src/System/Building_Blocks/World/Cities/City_parts/Sidewalk/SidewalkRenderer';
 import { drawStreet } from '@/src/System/Building_Blocks/World/Cities/City_parts/Street/StreetRenderer';
@@ -35,6 +45,15 @@ import { drawAdventureHouse } from '@/src/Arena/Manorsville/Adventure_House/Adve
 import { drawAdventurePath } from '@/src/Main_Game/World/0/Levels/Level_0/Adventure_Path/AdventurePathRenderer';
 import { drawPortalTunnel } from '@/src/Roads_and_Tunnels/Portal_Tunnel/PortalTunnelRenderer';
 import { drawWandaWarpHouse } from '@/src/Warp_Houses/Wandas_Warp_House/WandaRenderer';
+import {
+  drawWandaWestFarmHallway,
+  drawWandaWestBarnWarpHouse,
+} from '@/src/Warp_Houses/Wandas_Warp_House/Farm_and_Western/FarmAndWesternRenderer';
+import {
+  drawWandaEastBrickHallway,
+  drawWandaEastSquareHouse,
+} from '@/src/Warp_Houses/Wandas_Warp_House/Square_House/SquareHouseRenderer';
+import { drawMariasWarpCastle } from '@/src/Warp_Houses/Marias_Warp_Castle/MariasWarpCastleRenderer';
 import { drawStoryBookDecisionZone, drawStoryBookCourse } from '@/src/Courses/Poodle_Ride_Story_Book/StoryBookRenderer';
 import { drawCourse1Segment1 } from '@/src/Courses/Poodle_Ride_Story_Book/Course_Area/Course_1/Segment1';
 import { drawCourse1Segment2 } from '@/src/Courses/Poodle_Ride_Story_Book/Course_Area/Course_1/Segment2';
@@ -197,6 +216,24 @@ export function drawEnvironment(ctx: CanvasRenderingContext2D, width: number, he
     case 'RastaManor3rdFloor':
       drawRastaManor3rdFloor(ctx, width, height, state, time);
       break;
+    case 'DiningRoomMezzanine':
+      drawDiningRoomMezzanine(ctx, width, height, state, time);
+      break;
+    case 'EastCommunalSpaceMezzanine':
+      drawEastCommunalMezzanine(ctx, width, height, state, time);
+      break;
+    case 'WestCommunalSpaceMezzanine':
+      drawWestCommunalMezzanine(ctx, width, height, state, time);
+      break;
+    case 'GrandBallroomsMezzanine':
+      drawGrandBallroomsMezzanine(ctx, width, height, state, time);
+      break;
+    case 'GrandPlaygroundsMezzanine':
+      drawGrandPlaygroundsMezzanine(ctx, width, height, state, time);
+      break;
+    case 'MeditationHallsMezzanine':
+      drawMeditationHallsMezzanine(ctx, width, height, state, time);
+      break;
     case 'RuggedPlayFieldPlaceholderEast':
     case 'ManorTransitionPlaceholder':
       drawFoyer(ctx, width, height, state, time); // Use Foyer as default for placeholders
@@ -210,6 +247,10 @@ export function drawEnvironment(ctx: CanvasRenderingContext2D, width: number, he
     case 'AdventureHouseFoyer':
     case 'AdventureHouseHallway':
     case 'AdventureHouseTeaRoom':
+    case 'AdventureHouseNarrowHallway':
+    case 'AdventureHouseMusicRoom':
+    case 'AdventureHouseBridgeHallway':
+    case 'AdventureHouseTrenchHallway':
       drawAdventureHouse(ctx, width, height, state, time);
       break;
     case 'PortalTunnel':
@@ -218,6 +259,24 @@ export function drawEnvironment(ctx: CanvasRenderingContext2D, width: number, he
     case 'WandasWarpHouse':
     case 'WandaPlatform':
       drawWandaWarpHouse(ctx, width, height, state, time);
+      break;
+    case 'WandaWestFarmHallway':
+      drawWandaWestFarmHallway(ctx, width, height, state, time);
+      break;
+    case 'WandaWestBarnWarpHouse':
+      drawWandaWestBarnWarpHouse(ctx, width, height, state, time);
+      break;
+    case 'WandaEastBrickHallway':
+      drawWandaEastBrickHallway(ctx, width, height, state, time);
+      break;
+    case 'WandaEastSquareHouse':
+      drawWandaEastSquareHouse(ctx, width, height, state, time);
+      break;
+    case 'MariasWarpCastle':
+      drawMariasWarpCastle(ctx, width, height, state, time);
+      break;
+    case 'AllisonsDecisionZone':
+      drawAllisonsPorch(ctx, width, height, state, time);
       break;
     case 'PoodleRideStoryBookDecisionZone':
       drawStoryBookDecisionZone(ctx, width, height, state, time);

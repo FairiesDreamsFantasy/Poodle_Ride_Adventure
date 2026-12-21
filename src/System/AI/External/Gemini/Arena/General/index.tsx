@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { WildcardArena } from '@/src/System/AI/External/Gemini/Arena/_Wildcard_';
 import { GeminiWorld } from '@/src/System/AI/External/Gemini/Arena/World';

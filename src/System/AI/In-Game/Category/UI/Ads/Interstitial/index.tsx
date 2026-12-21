@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { X, Clock } from 'lucide-react';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_characterspoodles
 
 const TargetFPS = 60.0

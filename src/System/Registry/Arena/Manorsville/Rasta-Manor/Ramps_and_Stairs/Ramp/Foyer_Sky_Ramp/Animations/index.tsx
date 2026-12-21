@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { FoyerSkyRamp3DAnimations } from './3-D';
 import { FoyerSkyRamp2DAnimations } from './2-D';
 import { FoyerSkyRampPolygons } from './Polygons';

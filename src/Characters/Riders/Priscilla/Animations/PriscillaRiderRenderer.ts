@@ -1,4 +1,9 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { computeOlgaNonElegantMotion } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations/OlgaAnimationSystem';
 
 /**
  * PRISCILLA RIDER RENDERER: DISTINCT POV & RIDER VISUALS
@@ -289,16 +294,24 @@ export function drawPriscillaPOV(
   isGraspingCollar: boolean,
   time: number,
   isPetting: boolean = false,
-  lastPetTime: number = 0
+  lastPetTime: number = 0,
+  isRunningJump: boolean = false,
+  movementMode: string = 'Walk'
 ) {
   ctx.save();
   const centerX = GAME_WIDTH / 2;
-  // Jerky/chaotic bobbing offset instead of smooth gallop
-  const bobbingTime = (time * 1000) % 300;
-  const bobbingOffset = Math.sin((bobbingTime / 300) * Math.PI) * 6; // Coarser bounce
+  const motion = computeOlgaNonElegantMotion(time, movementMode, isJumping, isRunningJump, isLeaning);
+  const bobbingOffset = motion.bobOffsetY;
 
-  const centerY = GAME_HEIGHT - 90 + (isJumping ? -35 : 0) + (isLeaning ? 40 : 0);
-  const poodleYOffset = (isJumping ? -35 : 0) + bobbingOffset;
+  const centerY = GAME_HEIGHT - 90 + motion.jumpOffsetY + (isLeaning ? 40 : 0);
+  const poodleYOffset = motion.jumpOffsetY + bobbingOffset;
+
+  if (isJumping) {
+    ctx.translate(centerX, centerY + 45 + poodleYOffset);
+    ctx.rotate(motion.jumpPitchRad * 0.65);
+    ctx.scale(motion.bodyScaleX, motion.bodyScaleY);
+    ctx.translate(-centerX, -(centerY + 45 + poodleYOffset));
+  }
 
   // 1. Olga-Olivia body sphere (Mottled Dark Grey)
   const breathing = Math.sin(time * 4) * 3; // Chaotic/fast breathing
@@ -332,7 +345,7 @@ export function drawPriscillaPOV(
 
   // Head (Mottled dark grey, slightly smaller than Abigay, standing around 4ft)
   const headRadius = 65;
-  const headY = centerY - 165 + poodleYOffset;
+  const headY = centerY - 165 + poodleYOffset + motion.headDipOffsetY;
   const headGrad = ctx.createRadialGradient(centerX - 15, headY - 10, 5, centerX, headY, headRadius);
   headGrad.addColorStop(0, "#5a5a5a");
   headGrad.addColorStop(1, "#404040");
@@ -427,20 +440,29 @@ export function drawPriscillaRiderView(
   isGraspingCollar: boolean,
   time: number,
   isPetting: boolean = false,
-  lastPetTime: number = 0
+  lastPetTime: number = 0,
+  isJumping: boolean = false,
+  isRunningJump: boolean = false,
+  movementMode: string = 'Walk'
 ) {
   const centerX = width / 2;
   const bottomY = height - 50;
 
   ctx.save();
 
-  // Jerky/erratic bobbing bounce for the Babylonian ride feel
-  const bobbingTime = (time * 1000) % 300;
-  const bobbingOffset = Math.sin((bobbingTime / 300) * Math.PI) * 6;
+  const motion = computeOlgaNonElegantMotion(time, movementMode, isJumping, isRunningJump, isLeaning);
+  const bobbingOffset = motion.bobOffsetY;
 
   const leanOffset = isLeaning ? 40 : 0;
-  const poodleYOffset = bobbingOffset;
-  const riderYOffset = leanOffset + bobbingOffset;
+  const poodleYOffset = bobbingOffset + motion.jumpOffsetY;
+  const riderYOffset = leanOffset + bobbingOffset + motion.jumpOffsetY;
+
+  if (isJumping) {
+    ctx.translate(centerX, bottomY - 120 + poodleYOffset);
+    ctx.rotate(motion.jumpPitchRad);
+    ctx.scale(motion.bodyScaleX, motion.bodyScaleY);
+    ctx.translate(-centerX, -(bottomY - 120 + poodleYOffset));
+  }
 
   // 1. Olga-Olivia's Body (Two mottled dark grey spheres, smaller and stockier)
   const breathing = Math.sin(time * 4) * 4;
@@ -549,7 +571,7 @@ export function drawPriscillaRiderView(
   drawPriscillaDressSkirt(ctx, centerX, bottomY, riderYOffset);
 
   // 4. Olga-Olivia's Head at Front (Un-elegant proportions, 4 feet high)
-  const headY = bottomY - 260 + poodleYOffset;
+  const headY = bottomY - 260 + poodleYOffset + motion.headDipOffsetY;
   const headRadius = 55;
   const headGrad = ctx.createRadialGradient(centerX - 10, headY - 10, 5, centerX, headY, headRadius);
   headGrad.addColorStop(0, "#555555");

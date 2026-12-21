@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/BGM/Synthesizer/Instrument/Drum/General/PolyglotBridge.ts
  * Domain-calibrated WebAssembly + 60 FPS Polyglot Runtime Bridge (sound).
  */

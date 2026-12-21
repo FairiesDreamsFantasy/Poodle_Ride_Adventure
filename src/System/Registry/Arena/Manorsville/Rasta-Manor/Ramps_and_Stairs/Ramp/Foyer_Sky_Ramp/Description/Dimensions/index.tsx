@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import {
   RAMP_X_MAX,
   RAMP_Y_MIN,

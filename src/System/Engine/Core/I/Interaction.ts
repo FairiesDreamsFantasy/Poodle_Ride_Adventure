@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { MANOR_OBJECTS } from '@/src/Warp_Houses/Allisons_Manor/Manor/InteractiveObjects';
 import { addItemToInventory, removeItemFromInventory } from '@/src/System/UI/Inventory/InventoryManager';
@@ -60,9 +64,9 @@ export function handleInteraction(state: GameState, speak: (msg: string, lang: s
     return { ...state, isSimulatedGardenDoorOpen: isOpening };
   }
 
-  // Elevator Door Interaction
+  // Elevator Door Interaction (works from both landing outside and inside cab)
   const isNearElevatorDoor = (area === 'LobbyStairwayAndRamps' || area === 'SouthwestMezzanineStairwayAndRamps') &&
-                             gridX >= 970 && gridX <= 985 && gridY >= 980 && gridY <= 1000;
+                             gridX >= 970 && gridX <= 1000 && gridY >= 980 && gridY <= 1000;
   
   if (isNearElevatorDoor) {
     const isOpening = !state.isElevatorDoorOpen;

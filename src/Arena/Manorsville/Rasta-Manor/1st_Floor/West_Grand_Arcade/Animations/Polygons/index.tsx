@@ -1,4 +1,16 @@
 /**
- * West Grand Arcade Polygon Animations
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
-export const WestGrandArcadePolygons = { name: 'West Grand Arcade Polygons' };
+/**
+ * WestGrandArcadePolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
+ */
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { WestGrandArcade3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(WestGrandArcade3D.spec);
+
+export const WestGrandArcadePolygons = {
+  ...baseModule,
+};

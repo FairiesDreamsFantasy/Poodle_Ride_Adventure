@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useMemo, useState } from 'react';
 import {
   MOUNT_SELECTION_PAGE_SIZE,
@@ -10,9 +14,11 @@ import { paginateSelectionItems } from '@/src/System/AI/Category/UI/RiderSelecti
 import {
   CRAFTED_INITIAL_MOUNTS,
   CLASSIC_INITIAL_MOUNTS,
+  UNCATEGORIZED_INITIAL_MOUNTS,
   CUSTOM_INITIAL_MOUNTS,
   CraftedMountGrid,
   ClassicMountGrid,
+  UncategorizedMountGrid,
   CustomMountGrid,
 } from '../Animal';
 import { InitialMountSelectionTabs } from '../Tabs';
@@ -40,7 +46,12 @@ export const InitialMountSelectionMain: React.FC<InitialMountSelectionMainProps>
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const allMounts = useMemo(
-    () => [...CRAFTED_INITIAL_MOUNTS, ...CLASSIC_INITIAL_MOUNTS, ...CUSTOM_INITIAL_MOUNTS],
+    () => [
+      ...CRAFTED_INITIAL_MOUNTS,
+      ...CLASSIC_INITIAL_MOUNTS,
+      ...UNCATEGORIZED_INITIAL_MOUNTS,
+      ...CUSTOM_INITIAL_MOUNTS,
+    ],
     []
   );
 
@@ -57,7 +68,14 @@ export const InitialMountSelectionMain: React.FC<InitialMountSelectionMainProps>
   const handleMountButtonActivate = (mount: MountSelectionDescriptor) => {
     onSelectMount(mount);
     const barkRequest = buildMountBarkRequest(mount);
-    if (barkRequest.canPlayElegantBark && audio) {
+    if (barkRequest.canPlayOrdinaryBark && audio) {
+      try {
+        audio.init?.();
+        audio.playOlgaOrdinaryBark?.(0, 0, 0, 'Foyer');
+      } catch (err) {
+        console.error('Initial mount ordinary bark preview failed:', err);
+      }
+    } else if (barkRequest.canPlayElegantBark && audio) {
       try {
         audio.init?.();
         audio.playPoodleBark?.(0, 0, 0, 'Foyer', barkRequest.animalKey, barkRequest.barkType);
@@ -86,6 +104,7 @@ export const InitialMountSelectionMain: React.FC<InitialMountSelectionMainProps>
         activeTab={activeTab}
         craftedCount={CRAFTED_INITIAL_MOUNTS.length}
         classicCount={CLASSIC_INITIAL_MOUNTS.length}
+        uncategorizedCount={UNCATEGORIZED_INITIAL_MOUNTS.length}
         customCount={CUSTOM_INITIAL_MOUNTS.length}
         onTabChange={handleTabChange}
       />
@@ -100,6 +119,14 @@ export const InitialMountSelectionMain: React.FC<InitialMountSelectionMainProps>
 
       {activeTab === 'Classic' && (
         <ClassicMountGrid
+          mounts={pageItems}
+          selectedMountId={selectedMount.id}
+          onSelectMount={handleMountButtonActivate}
+        />
+      )}
+
+      {activeTab === 'Uncategorized' && (
+        <UncategorizedMountGrid
           mounts={pageItems}
           selectedMountId={selectedMount.id}
           onSelectMount={handleMountButtonActivate}

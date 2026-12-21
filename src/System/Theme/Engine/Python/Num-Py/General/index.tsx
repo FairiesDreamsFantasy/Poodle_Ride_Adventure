@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Engine/Python/Num-Py/General/index.tsx
  * Scientific Theme Engine Python Num-Py Tensor Color Space Module
  * Linear RGB <-> XYZ <-> perceptual lightness L* transforms and vector palette distance.

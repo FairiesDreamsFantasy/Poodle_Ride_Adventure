@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GeminiComponentsGeneral } from '@/src/System/AI/External/Gemini/Components/General';
 
 export { GeminiComponentsGeneral as GeminiComponents };

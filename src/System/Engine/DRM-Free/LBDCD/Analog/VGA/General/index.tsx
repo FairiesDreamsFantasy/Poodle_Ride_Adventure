@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific LBDCD Analog VGA Core Module
  * VGA scanline conversion and analog display timing synchronization.
  */

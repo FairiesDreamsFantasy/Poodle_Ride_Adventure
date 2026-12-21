@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rider Disambiguation System
  * Zero-Fallback Policy: every rider is explicitly classified.
  */

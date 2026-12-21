@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/UI_System/Audio_Controls/index.tsx
  *
  * Canonical Audio Engine & Mode Controls: Bit Mode, Synth Mode, Reverb Profile,

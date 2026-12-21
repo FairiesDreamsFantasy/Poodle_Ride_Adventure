@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Modular Decor Element: African Lion Circular Picture (8ft diameter)
 // Positioned on the North wall of Selector House (10 to 100 ft from west wall).
 

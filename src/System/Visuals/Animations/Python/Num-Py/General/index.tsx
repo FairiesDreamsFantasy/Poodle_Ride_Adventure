@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Animations/Python/Num-Py/General/index.tsx
  * Motion trajectory vector buffers, 4x4 Bayer dithering matrix sampler, and kinematic velocity norms.
  */

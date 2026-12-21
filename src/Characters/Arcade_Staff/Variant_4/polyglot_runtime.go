@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_charactersarcadestaffvariant4
 
 const TargetFPS = 60.0

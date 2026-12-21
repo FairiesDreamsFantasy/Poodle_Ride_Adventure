@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Animal/Selection_Screen/General/index.tsx
  * 
  * Dedicated Selection AI Pipeline for Animal & Poodle Selection Screens.
@@ -14,6 +18,61 @@
  */
 
 import { handlePoodleAboutAI } from '@/src/System/AI/In-Game/Category/Animal/Poodle/General';
+
+export type PoodleSelectionTabType = 'Classic' | 'Crafted' | 'Uncategorized';
+
+export const POODLE_SELECTION_TABS: readonly PoodleSelectionTabType[] = [
+  'Classic',
+  'Crafted',
+  'Uncategorized',
+] as const;
+
+export interface PoodleTabNavigationResult {
+  nextTab: PoodleSelectionTabType;
+  changed: boolean;
+  atBoundary: 'LEFT' | 'RIGHT' | null;
+}
+
+/**
+ * Bounded, non-looping horizontal tab navigation for the keyboard-driven
+ * in-game Poodle Selection Screen (alphabetical: Classic -> Crafted -> Uncategorized).
+ * Strictly prevents wrap-around loopbacks so blind and keyboard players never get disoriented.
+ */
+export const navigatePoodleSelectionTab = (
+  currentTab: PoodleSelectionTabType,
+  direction: 'LEFT' | 'RIGHT'
+): PoodleTabNavigationResult => {
+  const currentIndex = POODLE_SELECTION_TABS.indexOf(currentTab);
+  const safeIndex = currentIndex === -1 ? 1 : currentIndex;
+
+  if (direction === 'LEFT') {
+    if (safeIndex <= 0) {
+      return {
+        nextTab: POODLE_SELECTION_TABS[0],
+        changed: false,
+        atBoundary: 'LEFT',
+      };
+    }
+    return {
+      nextTab: POODLE_SELECTION_TABS[safeIndex - 1],
+      changed: true,
+      atBoundary: null,
+    };
+  }
+
+  if (safeIndex >= POODLE_SELECTION_TABS.length - 1) {
+    return {
+      nextTab: POODLE_SELECTION_TABS[POODLE_SELECTION_TABS.length - 1],
+      changed: false,
+      atBoundary: 'RIGHT',
+    };
+  }
+  return {
+    nextTab: POODLE_SELECTION_TABS[safeIndex + 1],
+    changed: true,
+    atBoundary: null,
+  };
+};
 
 export interface AnimalSelectionTransitionOptions {
   targetPoodleName: string;

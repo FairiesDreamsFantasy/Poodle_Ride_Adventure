@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { Direction, GameState } from '@/src/System/Engine/Core/Types';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 
@@ -23,64 +27,73 @@ export const handleMezzanineTransitions = (
   let isDescending = false;
   let handled = false;
 
-  // --- Tarsis Effects / Ramps (Northwest Corner Ramp System: X 1-220, Y 950-1000) ---
-  if (!handled && nextY >= 950 && nextX <= 220) {
-      const isEnteringRamp = gridY < 950 || gridX > 220;
-      if (isEnteringRamp) {
-          // West Wing (1-110)
-          if (nextX <= 110) {
-              if (nextX <= 55) {
-                  // Ramp 1: 2nd Floor
-                  msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Westernmost ramp of the West Wing to the Rasta-Manor Second Floor.";
-                  nextArea = 'RastaManor2ndFloor' as any;
-                  nextLevel = 'Sky'; // Second Floor is also Sky level in this building scale
-                  nextX_out = nextX;
-                  nextY_out = 945;
-                  handled = true;
-              } else {
-                  // Ramp 2: 1st Floor (Lobby)
-                  msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride down the Eastern ramp of the West Wing back to the Lobby Level.";
-                  nextArea = 'LobbyStairwayAndRamps' as any;
-                  nextLevel = 'Floor';
-                  nextX_out = nextX;
-                  nextY_out = 945;
-                  isDescending = true;
-                  handled = true;
-              }
-          } 
-          // East Wing (111-220)
-          else {
-              if (nextX >= 166) {
-                  // Ramp 1: 1st Floor (Lobby)
-                  msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride down the Easternmost ramp of the East Wing back to the Lobby Level.";
-                  nextArea = 'LobbyStairwayAndRamps' as any;
-                  nextLevel = 'Floor';
-                  nextX_out = nextX;
-                  nextY_out = 945;
-                  isDescending = true;
-                  handled = true;
-              } else {
-                  // Ramp 2: 2nd Floor
-                  msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Western ramp of the East Wing to the Rasta-Manor Second Floor.";
-                  nextArea = 'RastaManor2ndFloor' as any;
-                  nextLevel = 'Sky';
-                  nextX_out = nextX;
-                  nextY_out = 945;
-                  handled = true;
-              }
+  // --- Tarsis Effects / Ramps (Northwest Corner Ramp System: X 1-220, Corridor Y 950-975, Ramp Entry North at Y >= 976) ---
+  if (!handled && direction === 'North' && nextY >= 976 && gridY >= 950 && nextX <= 220) {
+      // West Wing (1-110)
+      if (nextX <= 110) {
+          if (nextX <= 55) {
+              // Ramp 1: 2nd Floor
+              msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Westernmost ramp of the West Wing to the Rasta-Manor Second Floor.";
+              nextArea = 'RastaManor2ndFloor' as any;
+              nextLevel = 'Sky';
+              nextX_out = nextX;
+              nextY_out = 960;
+              handled = true;
+          } else {
+              // Ramp 2: 1st Floor (Lobby)
+              msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride down the Eastern ramp of the West Wing back to the Lobby Level.";
+              nextArea = 'LobbyStairwayAndRamps' as any;
+              nextLevel = 'Floor';
+              nextX_out = nextX;
+              nextY_out = 960;
+              isDescending = true;
+              handled = true;
+          }
+      }
+      // East Wing (111-220)
+      else {
+          if (nextX >= 166) {
+              // Ramp 1: 1st Floor (Lobby)
+              msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride down the Easternmost ramp of the East Wing back to the Lobby Level.";
+              nextArea = 'LobbyStairwayAndRamps' as any;
+              nextLevel = 'Floor';
+              nextX_out = nextX;
+              nextY_out = 960;
+              isDescending = true;
+              handled = true;
+          } else {
+              // Ramp 2: 2nd Floor
+              msg = state.hasAnnouncedLobbyRampRide ? "" : "You ride up the Western ramp of the East Wing to the Rasta-Manor Second Floor.";
+              nextArea = 'RastaManor2ndFloor' as any;
+              nextLevel = 'Sky';
+              nextX_out = nextX;
+              nextY_out = 960;
+              handled = true;
           }
       }
   }
 
-  // Elevator (NE Corner)
+  // Elevator (NE Corner: x >= 980, y >= 980; entrance faces West at y = 982..998)
   if (!handled && doorwayStep === 0) {
-     const isAtElevator = nextX >= 980 && nextY >= 980;
-     if (isAtElevator && (direction === 'North' || direction === 'East')) {
-        msg = "You enter the elevator at the Northeast corner. The doors close.";
+     const enteringViaWestDoor =
+       gridX < 980 &&
+       nextX >= 980 &&
+       nextY >= 982 &&
+       nextY <= 998 &&
+       direction === 'East';
+     const alreadyInsideDescending =
+       gridX >= 980 &&
+       gridY >= 980 &&
+       (direction === 'South' || direction === 'North' || direction === 'East');
+
+     if ((enteringViaWestDoor && state.isElevatorDoorOpen) || alreadyInsideDescending) {
+        msg = "You take the elevator down to the 1st Floor Lobby and step out onto the landing.";
         nextArea = 'LobbyStairwayAndRamps' as any;
         nextLevel = 'Floor';
-        nextX_out = 990;
+        // Land cleanly outside the West elevator doors on the 1st floor so player never clips or gets trapped
+        nextX_out = 975;
         nextY_out = 990;
+        isDescending = true;
         handled = true;
      }
   }

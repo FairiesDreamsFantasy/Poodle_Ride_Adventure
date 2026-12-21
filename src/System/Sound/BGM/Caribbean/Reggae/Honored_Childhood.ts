@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // 2-Minute Full Reggae BGM Engine for "Honored Childhood"
 // Inspired by 16-bit SNES & 64-bit authentic Reggae / One-Drop / Nyabinghi arrangements
 // Incorporates 400% anti-spike gain protection, smooth looping, and modular instruments.

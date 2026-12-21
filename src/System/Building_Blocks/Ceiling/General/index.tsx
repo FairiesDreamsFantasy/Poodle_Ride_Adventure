@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { CeilingGeometryConfig, calculateVaultedZ } from '../Geometry';
 import { CEILING_PALETTE, CeilingPattern, CeilingTexture } from '../Color_Palette';

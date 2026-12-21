@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Master Registry constants for all gameplay, accessibility, and UI defaults.
  */
 

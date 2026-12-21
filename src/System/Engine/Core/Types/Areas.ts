@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export type Area = 
   | 'Foyer' 
   | 'Garden' 
@@ -148,5 +152,13 @@ export type Area =
   | 'World_1_Level_18'
   | 'World_1_Level_19'
   | 'World_1_Level_20'
-  | 'AIGeneratedLevel';
+  | 'AIGeneratedLevel'
+  | 'DiningRoomMezzanine'
+  | 'EastCommunalSpaceMezzanine'
+  | 'WestCommunalSpaceMezzanine'
+  | 'GrandBallroomsMezzanine'
+  | 'GrandPlaygroundsMezzanine'
+  | 'MeditationHallsMezzanine'
+  | 'MariasWarpCastle'
+  | 'AllisonsDecisionZone';
 

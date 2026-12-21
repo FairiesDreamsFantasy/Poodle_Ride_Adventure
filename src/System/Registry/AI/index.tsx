@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/index.tsx
  * Master registry for AI systems, including In-Game logic and External integrations.
  */

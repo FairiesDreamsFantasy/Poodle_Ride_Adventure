@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific LBDCD Core Core Module
  * Open-source alternative to HDCP. Enables unrestricted high-bandwidth digital content delivery for capture cards and custom output devices.
  */

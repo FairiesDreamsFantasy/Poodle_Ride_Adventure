@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { playSlidingDoorOpenSound, SlidingDoorSoundOptions } from './Open';
 import { playSlidingDoorCloseSound } from './Close';
 

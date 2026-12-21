@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Building_Blocks/Types.ts
  *
  * Data structures for Gemini AI Building Blocks (Exploratory, Path-Based, and Hybrid arenas).

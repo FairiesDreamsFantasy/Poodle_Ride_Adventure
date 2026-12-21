@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rasta-Manor Sky Foyer Perimeter Glass Barrier Metrics
  * Specific case: Foyer elevated perimeter.
  */

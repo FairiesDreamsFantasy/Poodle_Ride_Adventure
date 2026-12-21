@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * as Nature from './Nature';
 export * as Chimes from './Chimes';
 export * as Environments from './Environments';

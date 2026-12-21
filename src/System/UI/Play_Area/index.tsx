@@ -1,4 +1,8 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { InterstitialAd, InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
@@ -346,7 +350,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     return poodleCollar(gameStateRef, setGameState, audio, speak);
   }, [speak]);
 
-  const movementCtx: MovementContext = {
+  const movementCtx: MovementContext = useMemo(() => ({
     gameStateRef,
     audio,
     speak,
@@ -366,7 +370,18 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     mt,
     setPendingState,
     setShowAd
-  };
+  }), [speak, announceToScreenReader, bark, mt]);
+
+  // Ensure held movement keys are never left stuck across ads, pause, or inventory overlays
+  useEffect(() => {
+    if (showAd || gameState.isPaused || gameState.isInventoryOpen || !gameState.isPlaying) {
+      keysPressed.current.clear();
+      if (gameStateRef.current.speed !== 0 && !gameStateRef.current.targetSpeed) {
+        gameStateRef.current = { ...gameStateRef.current, speed: 0 };
+        setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+      }
+    }
+  }, [showAd, gameState.isPaused, gameState.isInventoryOpen, gameState.isPlaying]);
 
   const moveForward = useCallback((isTappedOverride?: boolean, strafeDir?: 'Left' | 'Right', moveAngleOverride?: number, isReverseMode?: boolean) => {
     return handleMoveForward(movementCtx, isTappedOverride, strafeDir, moveAngleOverride, isReverseMode);

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Geometry Euclidean Module
  * Advanced 2D/3D shape primitives and affine transformations.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Keyboards and Controllers Engine Core
  * Ultra-responsive, zero-spike input state processing engine.
  * Handles rapid key polling, joystick emulator math, and continuous rotation listeners without lag.

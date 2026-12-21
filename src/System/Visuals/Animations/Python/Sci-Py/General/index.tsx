@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Animations/Python/Sci-Py/General/index.tsx
  * Damped sinusoidal oscillation envelope and Savitzky-Golay 5-point animation smoothing filter.
  */

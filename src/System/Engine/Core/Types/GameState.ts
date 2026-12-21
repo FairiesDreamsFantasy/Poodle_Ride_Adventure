@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import type { Direction, SynthMode } from '@/src/types';
 import { Opponent } from '@/src/System/Engine/Core/O/Opponents';
 import { GameStatistics } from '@/src/System/AI/In-Game/Logic/Statistics/StatisticsLogic';
@@ -76,7 +80,7 @@ export interface GameState {
     automatedTurning: boolean;
     turningGranularity: '4-Direction' | '8-Direction' | '16-Direction' | 'Full';
   };
-  visualPrefs: 'Auto' | '2D' | 'Simulated3D' | '3D' | 'Hybrid' | '3DPlus' | 'Super3D' | 'Active3D';
+  visualPrefs: 'Auto' | '2D' | 'Simulated3D' | 'Vintage3D' | '3D' | 'Hybrid' | '3DPlus' | 'Super3D' | 'Active3D';
   // Look around state
   isLookingAround: boolean;
   lookRotation: number; // offset in degrees
@@ -148,6 +152,10 @@ export interface GameState {
   isRuggedEastArcadeDoorOpen: boolean;
   ruggedEastArcadeDoorProgress: number; // 0 to 1
   accumulatedDistance: number;
+  // Scientific Gallop Run-Up Momentum State (Crafted & Classic Poodles)
+  consecutiveGallopStrides?: number;
+  gallopRunUpDistanceFeet?: number;
+  lastForwardGallopTimeMs?: number;
   // Umbrella State
   isUmbrellaEquipped: boolean;
   isUmbrellaOpen: boolean;

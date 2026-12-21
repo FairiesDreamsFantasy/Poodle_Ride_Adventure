@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { drawAfricanLionDecor } from '@/src/Warp_Houses/Selector_House/Decor';
 import { drawPinkBrickRoadArt } from '@/src/System/Items/Art/Pink_Brick_Road';

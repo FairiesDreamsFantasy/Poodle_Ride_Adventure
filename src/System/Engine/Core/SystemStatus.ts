@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PlaceResolverGeneralEngine } from '../Resolver/Place';
 import { detectHardwareProfile } from '@/src/System/HardwareOptimization';

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { playSlidingDoor } from '@/src/System/Sound/SFX/Category/Building_Blocks/Doors';
 

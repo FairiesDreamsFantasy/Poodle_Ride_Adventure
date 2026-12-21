@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { 
   GameState, DIRECTIONS, MOVE_COOLDOWN, getCSTTime, getLightingMode, 
@@ -18,6 +22,13 @@ import {
 } from '../../../../../../Engine/Computer_Science/Course_Graph';
 import { playActiveGaitAudio } from '../../../../../../AI/In-Game/Category/Sound/MovementAcousticsAI';
 import { InterstitialAdPolicyEngine } from '../../../../../../AI/In-Game/Category/UI/Ads';
+import { resolveOlgaSetGait } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Movement';
+import {
+  advanceGallopRunUpState,
+  getCalibratedForwardStepFeet,
+  getCalibratedReverseStepFeet,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 import { useLevelLogic } from '../../../../../../../Levels/Logic/LevelLogic';
 
 
@@ -76,35 +87,26 @@ export function handleMoveForward(
     isReverse: Boolean(isReverseMode),
     isStrafing: Boolean(strafeDir),
   });
-  if (state.isPositioningEnabled && state.area === 'Garden' && state.gridY < 100) {
-    audio.playAmbientChimes(0, 0, 1);
-  }
   
   let { gridX, gridY, direction, area, doorwayStep, level } = state;
   let nextX = gridX;
   let nextY = gridY;
   
-  let stepSize = 4;
-  switch (state.movementMode) {
-    case 'Very Slow Walk': stepSize = 1; break;
-    case 'Slow Walk': stepSize = 2; break;
-    case 'Walk': stepSize = 4; break;
-    case 'Trot': stepSize = 8; break;
-    case 'Canter': stepSize = 12; break;
-    case 'Gallop': stepSize = 16; break;
-  }
+  let stepSize = getCalibratedForwardStepFeet(state.movementMode, state.ridingAnimal, isShift);
 
-  // SCIENTIFIC MANDATE: Babylonian characters (Olga-Olivia, etc.) MUST NOT use the elegant 16-unit system.
-  // They utilize jerky, superficial movement with variable offsets.
-  if (state.ridingAnimal === 'Olga-Olivia' || state.ridingAnimal === 'Chloe Joseph Gray-Michaels' || state.ridingAnimal === 'Priscilla') {
+  // SCIENTIFIC MANDATE: Olga-Olivia uses her own fixed Set Gait System (ordinary real-world poodle),
+  // strictly separated from the crafted 16-unit 6-gait system.
+  if (state.ridingAnimal === 'Olga-Olivia') {
+    const olgaGait = resolveOlgaSetGait(state.movementMode);
+    const jerkyFactor = 0.9 + Math.sin(Date.now() / 110) * 0.1;
+    stepSize = olgaGait.stepUnits * jerkyFactor;
+  } else if (state.ridingAnimal === 'Chloe Joseph Gray-Michaels' || state.ridingAnimal === 'Priscilla') {
     if (stepSize > 8) stepSize = 8; // Cap Babylonian speed
-    // Apply jerky movement factor (non-elegant)
-    const jerkyFactor = 0.85 + (Math.sin(Date.now() / 100) * 0.15); 
+    const jerkyFactor = 0.85 + (Math.sin(Date.now() / 100) * 0.15);
     stepSize *= jerkyFactor;
   }
 
-  if (isShift && stepSize < 16) stepSize *= 1.5;
-  else if (isTapped) stepSize = 1;
+  if (isTapped) stepSize = 1;
   
   const finalStepSize = state.isRunningJump ? stepSize * 2 : stepSize;
   const timeSinceLastMove = Math.max(MOVE_COOLDOWN, Math.min(1000, Date.now() - lastMoveTime.current));
@@ -231,38 +233,6 @@ export function handleMoveForward(
   };
   const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection, doorwayStep, stateWithProposedS);
 
-  // Elevator Logic
-  const isInsideElevator = (area === 'LobbyStairwayAndRamps' || area === 'SouthwestMezzanineStairwayAndRamps' || area === 'RastaManor2ndFloor' || area === 'Cellar') &&
-                           gridX >= 980 && gridX <= 1000 && gridY >= 980 && gridY <= 1000;
-  
-  if (isInsideElevator && !state.isJumping) {
-    if (moveDirection === 'North' || moveDirection === 'South') {
-      const floors: any[] = ['Cellar', 'Floor', 'Mezzanine', 'Level1', 'Level2'];
-      const currentIndex = floors.indexOf(state.elevatorCurrentFloor);
-      let nextIndex = currentIndex;
-      if (moveDirection === 'North' && currentIndex < floors.length - 1) nextIndex++;
-      else if (moveDirection === 'South' && currentIndex > 0) nextIndex--;
-
-      if (nextIndex !== currentIndex) {
-        const nextFloor = floors[nextIndex];
-        audio.playElevatorMovement(1.5);
-        setTimeout(() => {
-          audio.playElevatorFloorBeep(gridX, gridY);
-          const floorName = nextFloor === 'Floor' ? '1st Floor' : nextFloor === 'Level1' ? 'Upper Level 1' : nextFloor === 'Level2' ? 'Upper Level 2' : nextFloor;
-          speak(`${floorName}`, 'EN_US');
-          announceToScreenReader(`${floorName}`);
-          setGameState(prev => ({ 
-            ...prev, 
-            elevatorCurrentFloor: nextFloor,
-            level: (nextFloor === 'Level1' || nextFloor === 'Level2') ? nextFloor : (nextFloor === 'Floor' ? 'Floor' : nextFloor),
-            area: nextFloor === 'Cellar' ? 'Cellar' : (nextFloor === 'Floor' ? 'LobbyStairwayAndRamps' : (nextFloor === 'Mezzanine' ? 'SouthwestMezzanineStairwayAndRamps' : prev.area))
-          }));
-        }, 1500);
-        return;
-      }
-    }
-  }
-
   if (collision.shouldBark) bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
 
   const obstacleResult = checkObstacleCollision(
@@ -340,8 +310,9 @@ export function handleMoveForward(
   if (collision.isBlocked) {
     const clampedX = collision.nextArea === area ? collision.nextX : state.gridX;
     const clampedY = collision.nextArea === area ? collision.nextY : state.gridY;
-    gameStateRef.current = { ...state, gridX: clampedX, gridY: clampedY, speed: 0 };
-    setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
+    const clearedRunUp = resetGallopRunUpState();
+    gameStateRef.current = { ...state, ...clearedRunUp, gridX: clampedX, gridY: clampedY, speed: 0 };
+    setGameState(prev => ({ ...prev, ...clearedRunUp, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
       audio.playWallHit(area);
@@ -358,7 +329,9 @@ export function handleMoveForward(
   }
 
   if (collision.nextArea === 'Garden') {
-    if (moveDirection === 'West' && collision.nextX < Math.floor(nextDims.width * 0.2)) audio.playWindInBushes(-1, 0, 0);
+    if (moveDirection === 'West' && collision.nextX < Math.floor(nextDims.width * 0.2) && Math.random() < 0.2) {
+      audio.playWindInBushes(-1, 0, 0);
+    }
     if (moveDirection === 'East' && collision.nextX > Math.floor(nextDims.width * 0.8)) {
       const hour = getCSTTime().getHours();
       if (hour >= 17 || hour < 7) audio.playGoatMunch(1, 0, 0);
@@ -426,11 +399,31 @@ export function handleMoveForward(
       })
     : null;
 
+  const nextGallopRunUp = advanceGallopRunUpState({
+    current: {
+      consecutiveGallopStrides: state.consecutiveGallopStrides ?? 0,
+      gallopRunUpDistanceFeet: state.gallopRunUpDistanceFeet ?? 0,
+      lastForwardGallopTimeMs: state.lastForwardGallopTimeMs ?? 0,
+    },
+    animalName: state.ridingAnimal,
+    movementMode: state.movementMode,
+    area: nextArea,
+    level: collision.nextLevel as any,
+    forwardDistanceDeltaFeet: isTapped ? 0 : finalStepSize,
+    stridesCompleted: isTapped ? 0 : 1,
+    nowMs: Date.now(),
+    isForwardIntent: !isTapped && !isReverseMode && !strafeDir,
+    isBlocked: collision.isBlocked,
+    isReverse: Boolean(isReverseMode),
+    isStrafing: Boolean(strafeDir),
+  });
+
   if (isLevelTransition || transitionAdDecision?.shouldShowAd) {
     const nextLength = CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height;
     const updatedState: GameState = {
       ...state,
       ...announcementUpdates,
+      ...nextGallopRunUp,
       gridX: collision.nextX,
       gridY: collision.nextY,
       speed: transitionAdDecision?.shouldShowAd ? 0 : (state.targetSpeed > 0 ? state.targetSpeed : finalStepSize * 10),
@@ -453,7 +446,7 @@ export function handleMoveForward(
     };
 
     if (transitionAdDecision?.shouldShowAd) {
-      setGameState(prev => ({ ...prev, speed: 0 }));
+      setGameState(prev => ({ ...prev, speed: 0, ...resetGallopRunUpState() }));
       setPendingState({
         ...updatedState,
         adLevelTheme: transitionAdDecision.levelTheme,
@@ -467,27 +460,30 @@ export function handleMoveForward(
     return;
   }
 
-  setGameState(prev => ({
-    ...prev,
+  const committedState: GameState = {
+    ...state,
     ...announcementUpdates,
+    ...nextGallopRunUp,
     gridX: collision.nextX,
     gridY: collision.nextY,
-    speed: prev.targetSpeed > 0 ? prev.targetSpeed : finalStepSize * 10,
+    speed: state.targetSpeed > 0 ? state.targetSpeed : finalStepSize * 10,
     coins: didChangeArea ? generateCoins(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : coinResult.updatedCoins,
-    obstacles: didChangeArea ? generateObstacles(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : prev.obstacles,
-    score: prev.score + coinResult.points,
+    obstacles: didChangeArea ? generateObstacles(nextArea, CourseGraphEngine.getTrackLengthFeet(nextArea) ?? nextDims.height) : state.obstacles,
+    score: state.score + coinResult.points,
     area: nextArea,
-    rotation: didChangeArea ? (collision.nextRotation ?? prev.rotation) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextRotation : prev.rotation),
-    direction: didChangeArea ? (collision.nextDirection || prev.direction) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? moveDirection : (isReverseMode ? prev.direction : (collision.nextDirection || prev.direction))),
-    pathDistanceFeet: didChangeArea ? (collision.nextPathDistanceFeet ?? 0) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextPathDistanceFeet : prev.pathDistanceFeet),
+    rotation: didChangeArea ? (collision.nextRotation ?? state.rotation) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextRotation : state.rotation),
+    direction: didChangeArea ? (collision.nextDirection || state.direction) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? moveDirection : (isReverseMode ? state.direction : (collision.nextDirection || state.direction))),
+    pathDistanceFeet: didChangeArea ? (collision.nextPathDistanceFeet ?? 0) : (CourseGraphEngine.hasDistanceSpine(nextArea) ? nextPathDistanceFeet : state.pathDistanceFeet),
     level: collision.nextLevel as any,
     doorwayStep: collision.nextDoorwayStep,
-    currentLane: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? nextLane : (prev.currentLane ?? 0)),
-    laneVisualOffset: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? getLaneCenterOffsetFeet(nextLane) : (prev.laneVisualOffset ?? 0)),
-    isStrafingEnabled: didChangeArea ? CourseGraphEngine.isTrackSegment(nextArea) : prev.isStrafingEnabled,
+    currentLane: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? nextLane : (state.currentLane ?? 0)),
+    laneVisualOffset: didChangeArea ? 0 : (didShiftLane || CourseGraphEngine.isTrackSegment(nextArea) ? getLaneCenterOffsetFeet(nextLane) : (state.laneVisualOffset ?? 0)),
+    isStrafingEnabled: didChangeArea ? CourseGraphEngine.isTrackSegment(nextArea) : state.isStrafingEnabled,
     isMiniatureMode: nextArea === 'Sidewalk' || nextArea === 'Street' || nextArea.startsWith('Mini'),
     isLevelComplete: collision.isLevelComplete || false
-  }));
+  };
+  gameStateRef.current = committedState;
+  setGameState(committedState);
 }
 
 export function handleMoveReverse(ctx: MovementContext) {
@@ -503,15 +499,7 @@ export function handleMoveReverse(ctx: MovementContext) {
   let nextX = gridX;
   let nextY = gridY;
   
-  let reverseStep = 4;
-  switch (state.movementMode) {
-    case 'Very Slow Walk': reverseStep = 1; break;
-    case 'Slow Walk': reverseStep = 2; break;
-    case 'Walk': reverseStep = 4; break;
-    case 'Trot': reverseStep = 6; break;
-    case 'Canter': reverseStep = 8; break;
-    case 'Gallop': reverseStep = 10; break;
-  }
+  const reverseStep = getCalibratedReverseStepFeet(state.movementMode, state.ridingAnimal);
 
   let reversePathDistanceFeet = state.pathDistanceFeet ?? 0;
   let reverseRotation = state.rotation;
@@ -667,6 +655,7 @@ export function handleMoveReverse(ctx: MovementContext) {
   setGameState(prev => ({
     ...prev,
     ...reverseNextState,
+    ...resetGallopRunUpState(),
     speed: prev.targetSpeed !== 0 ? prev.targetSpeed : -10,
   }));
 }

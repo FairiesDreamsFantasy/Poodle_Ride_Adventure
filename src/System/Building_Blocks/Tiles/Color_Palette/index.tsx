@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { TilesTexturePalette } from './Texture_Palette';
 import { TilesPatternPalette } from './Pattern_Palette';

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Animal/Dog/Poodle/Movement/Jump/index.tsx
  *
  * Categorized Poodle Jump, Running Jump, and Hop synthesis router.

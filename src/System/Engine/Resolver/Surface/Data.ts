@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Resolver/Surface/Data.ts
  *
  * Authoritative Surface & Layered Substrate Blueprint Registry for Poodle Ride Adventure.
@@ -61,7 +65,7 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   FoyerEast2: { areaId: 'FoyerEast2', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.15, isOutdoor: false },
   FrontPorch: { areaId: 'FrontPorch', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: true },
   BackPorch: { areaId: 'BackPorch', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: true },
-  Sidewalk: { areaId: 'Sidewalk', primarySurfaceId: 'concrete', isOutdoor: true },
+  Sidewalk: { areaId: 'Sidewalk', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
   Street: { areaId: 'Street', primarySurfaceId: 'asphalt', substrateSurfaceId: 'concrete', substrateCoupling: 0.25, isOutdoor: true },
   Overpass: { areaId: 'Overpass', primarySurfaceId: 'concrete', isOutdoor: true },
   Suburb: { areaId: 'Suburb', primarySurfaceId: 'asphalt', isOutdoor: true },
@@ -219,7 +223,7 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   GrandDiningRoomExtra: { areaId: 'GrandDiningRoomExtra', primarySurfaceId: 'hardwood', isOutdoor: false },
   GrandDiningRoomEast: { areaId: 'GrandDiningRoomEast', primarySurfaceId: 'hardwood', isOutdoor: false },
   RecyclingRoom: { areaId: 'RecyclingRoom', primarySurfaceId: 'stone', isOutdoor: false },
-  CommunalStore: { areaId: 'CommunalStore', primarySurfaceId: 'hardwood', isOutdoor: false },
+  CommunalStore: { areaId: 'CommunalStore', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
   EastGrandArcade: { areaId: 'EastGrandArcade', primarySurfaceId: 'stone', isOutdoor: false },
   WestGrandArcade: { areaId: 'WestGrandArcade', primarySurfaceId: 'stone', isOutdoor: false },
   GrandArcadeExtension: { areaId: 'GrandArcadeExtension', primarySurfaceId: 'stone', isOutdoor: false },
@@ -229,6 +233,12 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   VendingMachineRoomWest: { areaId: 'VendingMachineRoomWest', primarySurfaceId: 'stone', isOutdoor: false },
   TheGrandGym: { areaId: 'TheGrandGym', primarySurfaceId: 'hardwood', substrateSurfaceId: 'concrete', substrateCoupling: 0.22, isOutdoor: false },
   NarrowDressageGym: { areaId: 'NarrowDressageGym', primarySurfaceId: 'hardwood', substrateSurfaceId: 'concrete', substrateCoupling: 0.22, isOutdoor: false },
+  DiningRoomMezzanine: { areaId: 'DiningRoomMezzanine', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
+  EastCommunalSpaceMezzanine: { areaId: 'EastCommunalSpaceMezzanine', primarySurfaceId: 'stone', isOutdoor: false },
+  WestCommunalSpaceMezzanine: { areaId: 'WestCommunalSpaceMezzanine', primarySurfaceId: 'stone', isOutdoor: false },
+  GrandBallroomsMezzanine: { areaId: 'GrandBallroomsMezzanine', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
+  GrandPlaygroundsMezzanine: { areaId: 'GrandPlaygroundsMezzanine', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'concrete', substrateCoupling: 0.15, isOutdoor: false },
+  MeditationHallsMezzanine: { areaId: 'MeditationHallsMezzanine', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: false },
   RastaManor2ndFloor: { areaId: 'RastaManor2ndFloor', primarySurfaceId: 'hardwood', isOutdoor: false },
   RastaManor3rdFloor: { areaId: 'RastaManor3rdFloor', primarySurfaceId: 'hardwood', isOutdoor: false },
   ManorTransitionPlaceholder: { areaId: 'ManorTransitionPlaceholder', primarySurfaceId: 'stone', isOutdoor: false },
@@ -241,8 +251,8 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   RastafariCave: { areaId: 'RastafariCave', primarySurfaceId: 'stone', isOutdoor: false },
   OpenTrench: { areaId: 'OpenTrench', primarySurfaceId: 'dirt', isOutdoor: true },
   Soca_Path: { areaId: 'Soca_Path', primarySurfaceId: 'dirt', isOutdoor: true },
-  WestManorPath: { areaId: 'WestManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
-  EastManorPath: { areaId: 'EastManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
+  WestManorPath: { areaId: 'WestManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
+  EastManorPath: { areaId: 'EastManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
   ElevatedPath: { areaId: 'ElevatedPath', primarySurfaceId: 'hardwood', isOutdoor: true },
   PablotsFarm: { areaId: 'PablotsFarm', primarySurfaceId: 'grass', substrateSurfaceId: 'soil', substrateCoupling: 0.24, isOutdoor: true },
   PablotsPonyField: { areaId: 'PablotsPonyField', primarySurfaceId: 'grass', isOutdoor: true },
@@ -329,13 +339,13 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
 
   // Mini Manor
   MiniManor: { areaId: 'MiniManor', primarySurfaceId: 'hardwood', isOutdoor: false },
-  MiniFrontPorch: { areaId: 'MiniFrontPorch', primarySurfaceId: 'hardwood', isOutdoor: true },
-  MiniBackPorch: { areaId: 'MiniBackPorch', primarySurfaceId: 'hardwood', isOutdoor: true },
+  MiniFrontPorch: { areaId: 'MiniFrontPorch', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: true },
+  MiniBackPorch: { areaId: 'MiniBackPorch', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: true },
   MiniGarden: { areaId: 'MiniGarden', primarySurfaceId: 'grass', isOutdoor: true },
   MiniStreet: { areaId: 'MiniStreet', primarySurfaceId: 'asphalt', isOutdoor: true },
-  MiniSidewalk: { areaId: 'MiniSidewalk', primarySurfaceId: 'concrete', isOutdoor: true },
-  MiniWestManorPath: { areaId: 'MiniWestManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
-  MiniEastManorPath: { areaId: 'MiniEastManorPath', primarySurfaceId: 'dirt', isOutdoor: true },
+  MiniSidewalk: { areaId: 'MiniSidewalk', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
+  MiniWestManorPath: { areaId: 'MiniWestManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
+  MiniEastManorPath: { areaId: 'MiniEastManorPath', primarySurfaceId: 'brick', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: true },
 
   // Wanda's, Maria's & Arena Courses
   WandasWarpHouse: { areaId: 'WandasWarpHouse', primarySurfaceId: 'hardwood', isOutdoor: false },

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SKY_FOYER_GLASS_BARRIER_METRICS } from './General';
 
 /**

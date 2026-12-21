@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Resolution/Python/Num-Py/General/index.tsx
  * Aspect correction Jacobian scale matrix and orthographic projection bounds.
  */

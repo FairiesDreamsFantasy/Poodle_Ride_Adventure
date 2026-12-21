@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Sky Foyer North Wall Dimensions
  */
 export const REGISTERED_SKY_NORTH_WALL_DIMENSIONS = {

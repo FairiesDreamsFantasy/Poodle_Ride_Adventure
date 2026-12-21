@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawEastGrandArcadeNorth } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/East_Grand_Arcade/Animations/North';
 import { drawEastGrandArcadeSouth } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/East_Grand_Arcade/Animations/South';

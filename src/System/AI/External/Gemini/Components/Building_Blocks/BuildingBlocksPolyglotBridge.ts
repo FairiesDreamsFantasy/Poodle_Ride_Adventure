@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Building_Blocks/BuildingBlocksPolyglotBridge.ts
  *
  * Polyglot Kernel Bridge for Gemini Components/Building_Blocks:

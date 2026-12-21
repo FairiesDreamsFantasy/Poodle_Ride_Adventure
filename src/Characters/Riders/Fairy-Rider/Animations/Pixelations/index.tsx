@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Fairy-Rider Pixelations
  * Retro-style and low-resolution pixel rendering for the rider.
  */

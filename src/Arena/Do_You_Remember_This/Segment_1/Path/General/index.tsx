@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { CourseGraphEngine, clampLaneIndex, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
 

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 3-D Spherical Geometry Calibration for Abigay Rose Kone
  * Protected physical proportions mapped to 3-D space.
  */

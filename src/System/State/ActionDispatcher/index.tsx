@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../../InputTypes';
 import { Area } from '../../Engine/Core/Types/Areas';
 

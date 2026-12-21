@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CellarRamp3DAnimations } from './3-D';
 import { CellarRamp2DAnimations } from './2-D';
 import { CellarRampPolygons } from './Polygons';

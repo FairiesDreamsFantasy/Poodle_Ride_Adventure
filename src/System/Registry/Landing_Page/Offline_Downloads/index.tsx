@@ -1,4 +1,22 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
+
+export {
+  OFFLINE_DOWNLOAD_API,
+  OFFLINE_DOWNLOAD_PLATFORMS,
+  OFFLINE_DOWNLOAD_MODAL_COPY,
+  resolveDownloadArchiveFilename,
+  findOfflineDownloadTarget,
+} from './DownloadCatalogRegistry';
+export type {
+  DownloadPlatformId,
+  DownloadIconKey,
+  DownloadDeliveryMode,
+  OfflineDownloadTarget,
+} from './DownloadCatalogRegistry';
 
 interface OfflineDownloadsTriggerProps {
   onClick: () => void;

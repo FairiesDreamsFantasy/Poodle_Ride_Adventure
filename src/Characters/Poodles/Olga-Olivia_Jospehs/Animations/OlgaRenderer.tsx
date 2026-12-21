@@ -1,13 +1,27 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { computeOlgaNonElegantMotion } from './OlgaAnimationSystem';
 
 export function drawOlgaOlivia(ctx: CanvasRenderingContext2D, x: number, y: number, state: GameState, isBarking: boolean) {
   // Olga-Olivia: Priscilla's poodle partner.
-  // [CRAFTED BABYLONIAN DESIGN]
-  const time = Date.now();
-  const bobbing = Math.sin(time / 150) * 5; // Chaotic bobbing
+  // Dedicated non-elegant Set Gait & non-crafted jump animation (isolated from crafted poodles)
+  const timeSeconds = Date.now() / 1000;
+  const motion = computeOlgaNonElegantMotion(
+    timeSeconds,
+    state?.movementMode || 'Walk',
+    Boolean(state?.isJumping),
+    Boolean(state?.isRunningJump),
+    Boolean(state?.isLeaning)
+  );
+  const totalYOffset = motion.bobOffsetY * 0.65 + motion.jumpOffsetY * 0.6;
   
   ctx.save();
-  ctx.translate(x, y + bobbing);
+  ctx.translate(x, y + totalYOffset);
+  ctx.rotate(motion.jumpPitchRad);
+  ctx.scale(motion.bodyScaleX, motion.bodyScaleY);
   
   // 1. Babylonian Body (Mottled Dark Grey)
   ctx.fillStyle = '#444444';
@@ -64,8 +78,8 @@ export function drawOlgaOlivia(ctx: CanvasRenderingContext2D, x: number, y: numb
   
   ctx.restore();
   
-  // 6. Babylonian Paws (Accurate poodle shape but jerky)
-  const pawOffset = Math.sin(time / 100) * 4;
+  // 6. Babylonian Paws (Non-crafted Set Gait / tucked during hop)
+  const pawOffset = motion.pawCycleOffset * 0.55;
   ctx.fillStyle = '#333';
   // Front Paws
   ctx.fillRect(8, 10 + pawOffset, 6, 6);

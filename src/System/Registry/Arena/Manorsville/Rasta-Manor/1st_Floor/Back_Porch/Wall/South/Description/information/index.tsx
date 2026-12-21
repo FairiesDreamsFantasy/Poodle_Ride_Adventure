@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const REGISTERED_SOUTH_WALL_INFORMATION = {
   material: 'Ornate wooden railings',
   balustradeType: 'Carved Mahogany',

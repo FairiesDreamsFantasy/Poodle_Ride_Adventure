@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Accessibility Engine Architecture
 // Centralizes TTS narration, high-contrast visual filters, keyboard focus assist, and descriptive speech flags
 

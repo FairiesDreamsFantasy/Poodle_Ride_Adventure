@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemSoundBgmSynthesizerInstrumentGeneral;
 
 public static class SystemSoundBgmSynthesizerInstrumentGeneralPolyglotKernel

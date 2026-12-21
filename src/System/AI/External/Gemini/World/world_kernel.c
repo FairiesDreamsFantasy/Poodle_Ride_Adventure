@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 #include <stdint.h>
 
 uint32_t pra_world_seed_mix(int32_t world_num, int32_t level_num) {

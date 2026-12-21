@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine Basic Sequential Command Engine Core Module
  * Deterministic BASIC line-number sequential command execution engine.
  */

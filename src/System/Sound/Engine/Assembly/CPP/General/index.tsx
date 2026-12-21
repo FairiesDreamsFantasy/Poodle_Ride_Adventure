@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine Assembly CPP Voice Node Synthesizer Core Module
  * RAII polymorphic voice pool, PolyBLEP anti-aliased oscillators,
  * exponential ADSR envelope generator, and harmonic additive synthesis.

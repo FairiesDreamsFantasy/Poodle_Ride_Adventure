@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 3D Projective Geometry, Camera Matrix & Spherical Coordinate Registry
  * Mathematical formulations for spherical perspective and tensor rotations.
  */

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from '@/src/System/AI/In-Game/Category/Visuals/Animations/Color_Palette/Monochrome/Grayscale/index.tsx';
 import { calculateLuminance } from '@/src/System/AI/In-Game/Category/Visuals/Animations/Color_Palette/Monochrome/Grayscale/General/index.tsx';
 import { 

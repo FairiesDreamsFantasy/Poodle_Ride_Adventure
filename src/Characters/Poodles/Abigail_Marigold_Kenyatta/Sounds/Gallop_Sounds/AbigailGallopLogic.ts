@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * AbigailGallopLogic.ts
  * Logic for Abigail Marigold Kenyatta's 300ms gallop rhythm.
  * [CRAFTSMANSHIP: Standardization AA]

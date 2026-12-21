@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GAME_WIDTH, GAME_HEIGHT, TRUE_BLACK } from '../../../../types';
 
 export { GAME_WIDTH, GAME_HEIGHT, TRUE_BLACK };

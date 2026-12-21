@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Animal/Dog/Poodle/Bark/index.tsx
  *
  * Canonical categorized Poodle Bark synthesizer router.

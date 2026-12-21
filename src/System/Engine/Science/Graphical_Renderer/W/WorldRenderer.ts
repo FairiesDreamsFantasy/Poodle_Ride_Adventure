@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../G/GameLogic';
 import { Opponent } from '../../../Opponents';
 import { renderCoins } from '../../../../Items/Coins';

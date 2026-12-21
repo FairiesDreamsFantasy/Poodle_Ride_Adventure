@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Building_Blocks/Assembly/Web_Assembly/General/index.tsx
  * Scientific Building Blocks Assembly Web_Assembly Core Module
  * Fast coordinate clamping and valid WebAssembly structural perimeter binary.

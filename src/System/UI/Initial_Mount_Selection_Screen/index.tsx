@@ -1,8 +1,13 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import type { MountSelectionDescriptor } from '@/src/System/AI/Category/UI/InitialMountSelectionAI';
 import {
   CRAFTED_INITIAL_MOUNTS,
   CLASSIC_INITIAL_MOUNTS,
+  UNCATEGORIZED_INITIAL_MOUNTS,
   CUSTOM_INITIAL_MOUNTS,
 } from './Animal';
 import { InitialMountSelectionHeader } from './Header';
@@ -20,6 +25,7 @@ export * from './Footer';
 export const ALL_INITIAL_MOUNTS: MountSelectionDescriptor[] = [
   ...CRAFTED_INITIAL_MOUNTS,
   ...CLASSIC_INITIAL_MOUNTS,
+  ...UNCATEGORIZED_INITIAL_MOUNTS,
   ...CUSTOM_INITIAL_MOUNTS,
 ];
 

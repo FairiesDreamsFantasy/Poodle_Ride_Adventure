@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific TTS Master Volume Control General Core
  * High-precision calibrated gain staging, smooth exponential ramping,
  * speech ducking coordination, and overload protection for text-to-speech engines.

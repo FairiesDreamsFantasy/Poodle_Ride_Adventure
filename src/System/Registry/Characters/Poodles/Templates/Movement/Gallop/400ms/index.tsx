@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/Characters/Templates/Movement/Gallop/400ms/index.tsx
  * Standard 1-2-3 Gallop Rhythm (400ms total cycle).
  * Used by: Abigay Rose Kone, Anninne-Amelia Rose Julisus.

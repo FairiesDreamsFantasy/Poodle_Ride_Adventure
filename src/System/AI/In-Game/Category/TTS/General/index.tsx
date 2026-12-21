@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/TTS/General/index.tsx
  * Ultra-Scientific Text-To-Speech Queuing, Directional Cadence Balancing,
  * and Speech Priority Control.

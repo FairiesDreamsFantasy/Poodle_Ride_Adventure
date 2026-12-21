@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/World/Smart_World/General/index.tsx
  *
  * Gemini Smart_World orchestrator: organizes sorted generated arenas into

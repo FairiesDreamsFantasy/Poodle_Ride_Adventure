@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export * from './400ms';
 export * from './300ms';
 export * from './Nybinghi_Rhythm';

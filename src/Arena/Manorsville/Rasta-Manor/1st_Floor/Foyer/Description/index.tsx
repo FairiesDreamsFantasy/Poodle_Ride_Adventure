@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rasta-Manor: Foyer Description
  */
 export * from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/Description/Dimensions';

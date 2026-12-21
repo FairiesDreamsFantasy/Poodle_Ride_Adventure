@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/General/Movement/index.tsx
  * General-purpose movement templates and shared logic.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rabbit Rider: Zion Garden - Sound Manager
  * Located in src/Sound/SoundManager.ts
  */
@@ -22,6 +26,7 @@ import * as AmbienceSFX from './SFX/Category/Ambience';
 import * as UISystemSFX from './SFX/Category/UI_System';
 
 import * as PoodleSFX from './SFX/Category/Animal/Dog/Poodle';
+import * as OlgaSynth from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds';
 import * as BulldogSFX from './SFX/Category/Animal/Dog/Bulldog';
 import * as OpossumSFX from './SFX/Category/Animal/Opossum';
 import * as RabbitSFX from './SFX/Category/Animal/Rabbit';
@@ -70,6 +75,10 @@ export class SoundManager {
     this.setMuted = this.setMuted.bind(this);
     this.setVolume = this.setVolume.bind(this);
     this.playPoodleBark = this.playPoodleBark.bind(this);
+    this.playOlgaOrdinaryBark = this.playOlgaOrdinaryBark.bind(this);
+    this.playOlgaOrdinaryJump = this.playOlgaOrdinaryJump.bind(this);
+    this.playOlgaOrdinaryRunningJump = this.playOlgaOrdinaryRunningJump.bind(this);
+    this.playOlgaOrdinaryLandingThump = this.playOlgaOrdinaryLandingThump.bind(this);
     this.playPoodleThump = this.playPoodleThump.bind(this);
     this.playPoodleGallop = this.playPoodleGallop.bind(this);
     this.playPoodleWalk = this.playPoodleWalk.bind(this);
@@ -347,6 +356,24 @@ export class SoundManager {
     this.setReverbProfile(reverbProfile);
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
 
+    // SCIENTIFIC MANDATE: Olga-Olivia is Babylonian / uncrafted and MUST NEVER enter
+    // ClassicSynth, AdvancedSynth, or any crafted/classic poodle gait/jump audio pipeline.
+    if (animal === 'Olga-Olivia') {
+      OlgaSynth.dispatchOlgaOrdinarySoundMethod(
+        String(method),
+        this.ctx,
+        this.sfxGain,
+        (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+        surfaceType,
+        hasReverb,
+        this.reverbDelay || null,
+        coordX,
+        coordY,
+        typeof _z === 'number' ? _z : 0
+      );
+      return;
+    }
+
     // Crafted poodle synths & Babylonian voices remain 100% intact
     if (this.currentSynthMode === 'Classic' || this.currentSynthMode === 'Mix') {
       const classicFn = (this.classicSynth as any)?.[method];
@@ -439,6 +466,80 @@ export class SoundManager {
   async playPoodleThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
     this.init();
     await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal);
+  }
+
+  /**
+   * Dedicated ordinary real-world sound methods for Olga-Olivia Jospehs.
+   * Completely isolated from crafted and classic poodle sound pipelines.
+   */
+  async playOlgaOrdinaryBark(x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', volumeMultiplier: number = 1.0) {
+    this.init();
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryBark(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      { x, y, z, volumeMultiplier, hasReverb, reverbDelay: this.reverbDelay || null }
+    );
+  }
+
+  async playOlgaOrdinaryJump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryJumpSound(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      surfaceDecision.synthSurfaceType,
+      x,
+      y,
+      z,
+      hasReverb,
+      this.reverbDelay || null
+    );
+  }
+
+  async playOlgaOrdinaryRunningJump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryRunningJumpSound(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      surfaceDecision.synthSurfaceType,
+      x,
+      y,
+      z,
+      hasReverb,
+      this.reverbDelay || null
+    );
+  }
+
+  async playOlgaOrdinaryLandingThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
+    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
+    this.setReverbProfile(reverbProfile);
+    const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    OlgaSynth.playOlgaOrdinaryLandingThump(
+      this.ctx,
+      this.sfxGain,
+      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      surfaceDecision.synthSurfaceType,
+      x,
+      y,
+      z,
+      hasReverb,
+      this.reverbDelay || null
+    );
   }
 
   async playOpossumHunt(x: number = 0, y: number = 0, z: number = 0) {

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const ANGELA_COLORS = {
   skin: "#F5C7A9", // Peach with a tan undertone
   skinShadow: "#D19F82",

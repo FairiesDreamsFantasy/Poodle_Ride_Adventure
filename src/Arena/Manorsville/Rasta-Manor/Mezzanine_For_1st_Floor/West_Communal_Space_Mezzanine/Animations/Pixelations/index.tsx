@@ -1,4 +1,16 @@
 /**
- * West Communal Space Mezzanine Pixelation Animations
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
-export const WestCommunalSpaceMezzaninePixelations = { name: 'West Communal Space Mezzanine Pixelations' };
+/**
+ * WestCommunalSpaceMezzaninePixelations — Scientific Pixelation & Retro Quantization Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPixelationEngine.
+ */
+import { createScientificManorPixelationModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPixelationEngine";
+import { WestCommunalSpaceMezzanine3D } from "../3-D/index";
+
+const baseModule = createScientificManorPixelationModule(WestCommunalSpaceMezzanine3D.spec, 4);
+
+export const WestCommunalSpaceMezzaninePixelations = {
+  ...baseModule,
+};

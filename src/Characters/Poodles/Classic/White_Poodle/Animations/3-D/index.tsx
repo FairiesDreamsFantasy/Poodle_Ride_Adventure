@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const THREE_D_RENDERER = "Classic White Poodle 3D";
 
 interface Point3D {

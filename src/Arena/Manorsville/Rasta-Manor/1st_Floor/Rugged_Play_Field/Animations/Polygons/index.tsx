@@ -1,8 +1,17 @@
 /**
- * Rugged Play Field Polygons
- * Polygonal mesh rendering for structural elements.
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
+/**
+ * RuggedPlayFieldPolygons — Scientific Architectural Polygon Mesh & Shading Module
+ * Fortified via Category/Arena/Architecture_3D/ArchitecturalPolygonEngine.
+ */
+import { createScientificManorPolygonModule } from "@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ArchitecturalPolygonEngine";
+import { RuggedPlayField3D } from "../3-D/index";
+
+const baseModule = createScientificManorPolygonModule(RuggedPlayField3D.spec);
+
 export const RuggedPlayFieldPolygons = {
-  name: "Rugged Play Field Polygons",
-  type: "Polygonal",
+  ...baseModule,
+  type: "Polygonal" as const,
 };

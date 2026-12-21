@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/SFX/Category/Animal/Dog/Poodle/Bark/Synthesis64Bit/index.tsx
  *
  * 64-bit Precision Audio Synthesis Engine for Crafted & Classic Poodles.

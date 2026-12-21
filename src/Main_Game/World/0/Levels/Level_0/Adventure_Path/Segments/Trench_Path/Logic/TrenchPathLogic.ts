@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const TRENCH_PATH_SEGMENT = {
   name: "Trench_Path",
   length: 15840, // 3 miles in feet (previously Overpass)

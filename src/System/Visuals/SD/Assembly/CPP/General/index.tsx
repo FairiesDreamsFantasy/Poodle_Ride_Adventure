@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/SD/Assembly/CPP/General/index.tsx
  * SD scanline parity field allocator (NTSC 480i / PAL 576i) and low-RAM block pool.
  */

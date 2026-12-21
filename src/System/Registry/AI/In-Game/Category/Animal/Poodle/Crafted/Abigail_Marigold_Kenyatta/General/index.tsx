@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/In-Game/Category/Animal/Poodle/Crafted/Abigail_Marigold_Kenyatta/General/index.tsx
  * Authoritative interaction constants and specifications for Abigail Marigold Kenyatta.
  */

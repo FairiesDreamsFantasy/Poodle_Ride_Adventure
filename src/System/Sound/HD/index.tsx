@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * HD Audio System
  * Support for high-definition audio processing and synthesis.
  */

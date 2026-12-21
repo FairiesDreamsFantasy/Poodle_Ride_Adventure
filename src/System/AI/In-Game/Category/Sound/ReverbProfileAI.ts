@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Sound/ReverbProfileAI.ts
  *
  * Dynamic Room Reverberation AI backed by Eyring-Norris RT60 & Helmholtz Physics.

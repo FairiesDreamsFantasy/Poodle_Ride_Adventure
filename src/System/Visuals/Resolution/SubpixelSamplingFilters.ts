@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SubpixelSamplingFilters.ts
  * Mathematical resampling impulse-response kernels (Lanczos-3, Mitchell-Netravali,
  * Catmull-Rom, Bilinear, Nearest) and mipmap LOD bias solvers for crisp sprite/canvas scaling.

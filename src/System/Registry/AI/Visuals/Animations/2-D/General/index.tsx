@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * 2D Kinematics and Affine Transformation Registry
  * Grounded in strict Cartesian geometry and trigonometric constants.
  */

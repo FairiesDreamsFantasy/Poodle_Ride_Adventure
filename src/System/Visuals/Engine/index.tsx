@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Visuals Engine Entry Point
  * Re-exports the ultra-precise visual engine core from General and all scientific visual engine modules.
  */

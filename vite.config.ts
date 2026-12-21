@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -17,6 +21,8 @@ export default defineConfig(({mode}) => {
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
         output: {
+          banner:
+            '/*! @license SPDX-License-Identifier: GPL-3.0-or-later | Artistic Assets: CC-BY-SA-4.0 | Poodle Ride Adventure (Fairies Dreams & Fantasy) */',
           inlineDynamicImports: true,
           entryFileNames: 'Assets/JS/index.js',
           chunkFileNames: 'Assets/JS/[name].js',

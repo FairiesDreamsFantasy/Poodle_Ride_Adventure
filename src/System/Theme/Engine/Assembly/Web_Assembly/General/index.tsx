@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Theme/Engine/Assembly/Web_Assembly/General/index.tsx
  * Scientific Theme Engine Assembly Web_Assembly Core Module
  * Native scalar interpolation, WCAG contrast evaluator, and WebAssembly 1.0

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from "react";
 import { RiderPOVSpec } from "@/src/types";
 import { GEORGE_COLORS } from "../Animations/Color_Palette";

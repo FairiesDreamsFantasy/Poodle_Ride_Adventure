@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Geometry Configuration for the Central Glass and Brass Barrier
  * Details height, thicknesses, and structural coordinates.
  */

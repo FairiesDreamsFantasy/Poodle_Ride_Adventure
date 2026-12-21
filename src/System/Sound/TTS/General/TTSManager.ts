@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ITTSEngine } from "../types";
 import { NativeTTSEngine } from "../Native/NativeTTSEngine";
 import { GeminiTTSEngine } from "../Gemini/GeminiTTSEngine";

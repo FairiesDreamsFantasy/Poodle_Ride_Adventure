@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Defaults/GeminiDefaults.ts
  *
  * Default configuration constants for Poodle Ride Adventure's Gemini integration.

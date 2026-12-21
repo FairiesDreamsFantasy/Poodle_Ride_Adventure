@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Crafted Pink and White Archway Building Block
 // Found at the doorway to the Rugged Play Field / Simulated Garden Area
 

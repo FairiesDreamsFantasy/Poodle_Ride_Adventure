@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import type { MountSelectionTab } from '@/src/System/AI/Category/UI/InitialMountSelectionAI';
 
@@ -5,6 +9,7 @@ export interface InitialMountSelectionTabsProps {
   activeTab: MountSelectionTab;
   craftedCount: number;
   classicCount: number;
+  uncategorizedCount: number;
   customCount: number;
   onTabChange: (tab: MountSelectionTab) => void;
 }
@@ -13,6 +18,7 @@ export const InitialMountSelectionTabs: React.FC<InitialMountSelectionTabsProps>
   activeTab,
   craftedCount,
   classicCount,
+  uncategorizedCount,
   customCount,
   onTabChange,
 }) => {
@@ -44,6 +50,18 @@ export const InitialMountSelectionTabs: React.FC<InitialMountSelectionTabsProps>
         }`}
       >
         Classic Poodles ({classicCount})
+      </button>
+      <button
+        type="button"
+        aria-pressed={activeTab === 'Uncategorized'}
+        onClick={() => onTabChange('Uncategorized')}
+        className={`px-6 py-2.5 font-extrabold uppercase tracking-wider text-sm rounded-lg border transition-all cursor-pointer ${
+          activeTab === 'Uncategorized'
+            ? 'bg-pink-500 text-black border-pink-300 shadow-[0_0_18px_rgba(236,72,153,0.45)]'
+            : 'bg-zinc-950 text-pink-300 border-pink-900/60 hover:border-pink-500/70'
+        }`}
+      >
+        Uncategorized ({uncategorizedCount})
       </button>
       <button
         type="button"

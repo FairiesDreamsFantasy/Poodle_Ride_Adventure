@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Poodle Movement Synthesizer Registry
  * Consolidates Gallop, Canter, Trot, Walk, Jump, etc.
  */

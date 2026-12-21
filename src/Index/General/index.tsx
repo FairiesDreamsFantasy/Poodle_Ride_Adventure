@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Root App Helpers - General Helper Systems
  * Standardized work of scientific programming.
  */

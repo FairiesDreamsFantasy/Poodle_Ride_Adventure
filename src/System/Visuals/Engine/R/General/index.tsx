@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine R Palette Distribution & Histograms Core Module
  * Color palette frequency distributions and pixel luminosity histograms.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Computer_Science/PolyglotKernels.ts
  *
  * Polyglot Systems Engineering Paradigms inside the Gemini module:

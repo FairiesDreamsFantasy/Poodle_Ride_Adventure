@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Server Ping & Latency Telemetry for arcade.fairiesdreamsfantasy.com/Poodle_Ride_Adventure
 export interface PingResult {
   isOnline: boolean;

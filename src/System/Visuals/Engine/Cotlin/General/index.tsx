@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine Cotlin Animation Coroutines Core Module
  * Reactive frame animation pipelines, sprite transition flows, and sealed rendering states.
  */

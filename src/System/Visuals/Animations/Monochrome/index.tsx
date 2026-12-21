@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Monochrome Animation System
  * Core logic for monochromatic and single-color visual processing.
  */

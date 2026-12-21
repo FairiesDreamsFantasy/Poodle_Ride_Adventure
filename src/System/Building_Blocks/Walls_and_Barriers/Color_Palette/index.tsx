@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { WallsAndBarriersTexturePalette } from './Texture_Palette';
 import { WallsAndBarriersPatternPalette } from './Pattern_Palette';

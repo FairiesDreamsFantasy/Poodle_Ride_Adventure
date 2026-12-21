@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/In-Game/Category/Arena/General/index.tsx
  * 
  * Master Arena AI Pipeline.
@@ -66,9 +70,118 @@ export const getEnvironmentalAcoustics = (areaId: string): AcousticProfile => {
       return { echoDelay: 50, reverbGain: 0.05, spatialPresence: 'Low' };
     case 'Concrete':
       return { echoDelay: 200, reverbGain: 0.4, spatialPresence: 'High' };
+    case 'Brick':
+      return { echoDelay: 190, reverbGain: 0.36, spatialPresence: 'Medium' };
     default:
       return { echoDelay: 150, reverbGain: 0.2, spatialPresence: 'Medium' };
   }
+};
+
+export type ArenaDomainCategory =
+  | 'RastaManor'
+  | 'ManorsvilleExterior'
+  | 'AdventureHouse'
+  | 'AllisonsManor'
+  | 'WandasWarpHouse'
+  | 'MariasWarpCastle'
+  | 'SelectorHouse'
+  | 'PinkHouse'
+  | 'StoryBookAndCourses'
+  | 'World1'
+  | 'AIGenerated';
+
+/**
+ * Classifies any areaId into its canonical domain so accessibility, rendering,
+ * and spatial physics subsystems route cleanly without monolithic if/else chains.
+ */
+export const classifyArenaDomain = (areaId: string): ArenaDomainCategory => {
+  if (areaId === 'AIGeneratedLevel' || areaId.startsWith('ai_gen_')) return 'AIGenerated';
+  if (areaId === 'SelectorHouse' || areaId === 'Selector_House') return 'SelectorHouse';
+  if (areaId === 'MariasWarpCastle') return 'MariasWarpCastle';
+  if (areaId.startsWith('PinkHouse')) return 'PinkHouse';
+  if (areaId.startsWith('AdventureHouse')) return 'AdventureHouse';
+  if (
+    areaId.startsWith('Wanda') ||
+    areaId === 'WandasWarpHouse'
+  ) {
+    return 'WandasWarpHouse';
+  }
+  if (
+    areaId.startsWith('Allisons') ||
+    areaId === 'WesternWarpRoom' ||
+    areaId === 'GardenSpecificWarpRoom' ||
+    areaId === 'SoutheastCoastWarpRoom' ||
+    areaId === 'FuturisticFrenzy' ||
+    areaId === 'BabylonIsFinallyFallen' ||
+    areaId === 'WesternTarsisEffect' ||
+    areaId === 'PablotsFarm' ||
+    areaId === 'PablotsPonyField' ||
+    areaId === 'Barn' ||
+    areaId === 'Barn2ndFloor'
+  ) {
+    return 'AllisonsManor';
+  }
+  if (
+    areaId === 'FrontPorch' ||
+    areaId === 'BackPorch' ||
+    areaId === 'Sidewalk' ||
+    areaId === 'Street' ||
+    areaId === 'Garden' ||
+    areaId === 'WestManorPath' ||
+    areaId === 'EastManorPath' ||
+    areaId.startsWith('Mini')
+  ) {
+    return 'ManorsvilleExterior';
+  }
+  if (
+    areaId === 'Do_You_Remember_This' ||
+    areaId.startsWith('World_1_') ||
+    areaId.startsWith('World1_')
+  ) {
+    return 'World1';
+  }
+  if (
+    areaId.startsWith('PoodleRideStoryBook') ||
+    areaId.startsWith('PixelGardenGallop') ||
+    areaId.startsWith('PrincessTrinika') ||
+    areaId === 'Soca_Path' ||
+    areaId === 'AdventurePath' ||
+    areaId === 'HedgePath' ||
+    areaId === 'RastafariCave' ||
+    areaId === 'Overpass' ||
+    areaId === 'Suburb' ||
+    areaId === 'OpenTrench' ||
+    areaId === 'ElevatedPath' ||
+    areaId === 'PortalTunnel'
+  ) {
+    return 'StoryBookAndCourses';
+  }
+  return 'RastaManor';
+};
+
+export interface BoundaryDistances {
+  North: number;
+  South: number;
+  East: number;
+  West: number;
+}
+
+/**
+ * Computes exact signed-clamped distances to all four cardinal boundaries
+ * using the canonical manor coordinate frame (+Y = North, 0 = South, +X = East, 0 = West).
+ */
+export const computeBoundaryDistances = (
+  x: number,
+  y: number,
+  areaId: string
+): BoundaryDistances => {
+  const metrics = formulateAreaMetrics(areaId);
+  return {
+    North: Math.max(0, metrics.height - y),
+    South: Math.max(0, y),
+    East: Math.max(0, metrics.width - x),
+    West: Math.max(0, x),
+  };
 };
 
 /**
@@ -94,7 +207,8 @@ export const validateCoordinateIntegrity = (
 };
 
 /**
- * Formulates a dynamic wall description based on distance to boundaries.
+ * Formulates a dynamic wall proximity description based on accurate cardinal boundary distances.
+ * (No raw X/Y coordinates or room dimensions.)
  */
 export const formulateWallDescription = (
   x: number,
@@ -105,20 +219,14 @@ export const formulateWallDescription = (
   const metrics = formulateAreaMetrics(areaId);
   const resolved = PlaceResolverGeneralEngine.resolve(areaId);
   const areaName = ArenaRegistryConfig.areas.find(a => a.id === areaId)?.name || resolved.name || areaId;
-  
-  let distance = 0;
-  switch (direction) {
-    case 'North': distance = y; break;
-    case 'South': distance = metrics.height - y; break;
-    case 'East': distance = metrics.width - x; break;
-    case 'West': distance = x; break;
-  }
+  const distances = computeBoundaryDistances(x, y, areaId);
+  const distance = distances[direction];
 
   if (distance < metrics.collisionMargin * 2) {
-    return `You are touching the ${direction} wall of the ${areaName}.`;
+    return `You are right against the ${direction} wall of the ${areaName}.`;
   } else if (distance < 100) {
     return `You are very close to the ${direction} wall of the ${areaName}.`;
   }
   
-  return `The ${direction} wall of the ${areaName} is ahead.`;
+  return `The ${direction} wall of the ${areaName} lies ahead.`;
 };

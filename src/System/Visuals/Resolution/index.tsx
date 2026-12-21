@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Resolution System Core
  * Logic for managing visual resolution scaling across all precision levels.
  */

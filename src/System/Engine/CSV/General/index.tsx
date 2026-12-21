@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Engine CSV Tabular Record Stream Parser Core Module
  * Delimited data streaming, typed row casting, and CSV dataset generators.
  */

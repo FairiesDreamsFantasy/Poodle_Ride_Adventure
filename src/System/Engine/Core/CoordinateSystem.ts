@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Coordinate System and Grid Management
  * 
  * This system supports both Classic (800x800) and Modern (1600x1600) modes.

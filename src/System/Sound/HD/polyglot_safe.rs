@@ -1,4 +1,5 @@
 #![no_std]
+//! SPDX-License-Identifier: GPL-3.0-or-later
 
 pub const TARGET_FPS_60: f64 = 60.0;
 pub const FRAME_BUDGET_MS_60: f64 = 1000.0 / TARGET_FPS_60;

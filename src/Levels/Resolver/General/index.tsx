@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { WorldLevelEntry } from '@/src/World/General';
 import { WORLD_0_LEVEL_0_ENTRY } from '@/src/World/0';
 import { getWorld1LevelEntry, WORLD_1_LEVEL_LINEUP } from '@/src/World/1/Levels';

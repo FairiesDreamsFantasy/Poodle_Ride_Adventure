@@ -1,6 +1,5 @@
 # Poodle Ride Adventure - Root Table Of Contents
 - Accessibility/
-- Color_Manager/
 - Primary_Characters/
 - World/
 - Levels/
@@ -8,5 +7,4 @@
 - Objects/
 - Sound/
 - Visuals/
-- Text_Manager/
 - Play_Area/PoodleRideAdventure.tsx

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * src/System/Sound/Synths/Advanced_Synth/index.tsx
  *
  * Advanced Yamaha Synthesizer Entry Point
@@ -103,6 +107,14 @@ export class AdvancedSynth implements ISynth {
     return resolvePoodleFMProfile(animal);
   }
 
+  private isBabylonianIsolated(animal: string): boolean {
+    return (
+      animal === 'Olga-Olivia' ||
+      animal === 'Chloe Joseph Gray-Michaels' ||
+      animal === 'Priscilla'
+    );
+  }
+
   playPoodleGallop(
     ctx: AudioContext,
     destination: AudioNode,
@@ -111,6 +123,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleGallopSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
@@ -122,6 +135,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleWalkSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
@@ -133,6 +147,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleSlowWalkSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
@@ -144,6 +159,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleVerySlowWalkSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
@@ -155,6 +171,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleCanterSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
@@ -166,6 +183,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleTrotSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb, animal);
   }
 
@@ -177,6 +195,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleScootSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
   }
 
@@ -188,6 +207,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playRunningJumpSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
   }
 
@@ -199,6 +219,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playJumpSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
   }
 
@@ -210,6 +231,7 @@ export class AdvancedSynth implements ISynth {
     area: string,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playPoodleThumpSFX(ctx, this.pannerFactory, this.sfxConnector, surfaceType, hasReverb);
   }
 
@@ -222,6 +244,7 @@ export class AdvancedSynth implements ISynth {
     disableInternalEcho: boolean,
     animal: string = 'Abigay Rose Kone'
   ): void {
+    if (this.isBabylonianIsolated(animal)) return;
     playElegantBarkSFX(
       ctx,
       this.pannerFactory,

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React from 'react';
 import { GameState } from '../../../Engine/Core/Types';
 import { CourseGraphEngine, type PathLaneIndex } from '../../../Engine/Computer_Science/Course_Graph';

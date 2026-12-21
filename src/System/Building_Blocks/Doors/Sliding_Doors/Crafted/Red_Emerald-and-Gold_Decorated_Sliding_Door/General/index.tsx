@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Red Emerald-and-Gold Decorated Sliding Door Metrics
  * Pocket door logic: Panels slide into walls using coordinate subtraction.
  */

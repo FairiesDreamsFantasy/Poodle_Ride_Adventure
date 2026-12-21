@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Rasta-Manor Level
  * Entry point for Level 0: The beginning of the Poodle Ride Adventure.
  */

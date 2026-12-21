@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Input/InputPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Components/Input Numpad yaw integration & command sanitization.
  */

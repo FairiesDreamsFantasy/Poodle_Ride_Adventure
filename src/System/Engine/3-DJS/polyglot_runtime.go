@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systemengine3djs
 
 const TargetFPS = 60.0

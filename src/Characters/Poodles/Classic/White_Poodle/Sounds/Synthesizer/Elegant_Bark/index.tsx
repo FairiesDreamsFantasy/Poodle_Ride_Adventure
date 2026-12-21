@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Classic White Poodle: Elegant Bark Synthesizer
  * Feature: Lower pitch than Abigay Rose Kone (Standardized signature)
  */

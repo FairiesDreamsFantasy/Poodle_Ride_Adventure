@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 import { POODLE_HEAD_ORIENTATION_MAP, HeadOrientation } from '../../General';
 

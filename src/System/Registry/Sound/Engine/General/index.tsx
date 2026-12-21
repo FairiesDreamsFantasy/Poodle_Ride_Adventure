@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Registry Sound Engine Core
  * Handles registration and synthesis parameter indexing for SFX, BGM, Voice Synthesizers, and Sound language engines.
  */

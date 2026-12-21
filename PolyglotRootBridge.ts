@@ -1,4 +1,7 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * PolyglotRootBridge.ts
  * Root WebAssembly & 60 FPS Runtime Bridge linking Poodle Ride Adventure's browser loop
  * with compiled ./Assets/WebAssembly/*.wasm and ./Assets/Assembly/*.wasm artifacts.

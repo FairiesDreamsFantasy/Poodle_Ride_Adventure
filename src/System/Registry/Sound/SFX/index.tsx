@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SFX Registry
  */
 export * from './Poodle/Elegant_Bark/Bow';

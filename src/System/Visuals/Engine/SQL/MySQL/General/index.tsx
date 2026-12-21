@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine SQL MySQL Sprite Asset Schema Core Module
  * Relational sprite asset dictionary, texture dimensions, and level sprite mappings.
  */

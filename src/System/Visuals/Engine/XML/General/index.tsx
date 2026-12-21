@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Engine XML SVG Sprite Sheet Parser Core Module
  * SVG path parsing and sprite coordinate manifest extraction.
  */

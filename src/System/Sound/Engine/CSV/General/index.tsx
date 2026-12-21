@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Sound Engine CSV Rhythm Timing Parser Core Module
  * Parsing BPM cue points, gallop interval timestamps, and footstep audio triggers.
  */

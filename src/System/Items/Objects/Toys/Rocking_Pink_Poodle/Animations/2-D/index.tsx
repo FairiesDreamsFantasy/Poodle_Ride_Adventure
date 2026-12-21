@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { ROCKING_PINK_POODLE_COLORS } from '../Color_Palette';
 
 /**

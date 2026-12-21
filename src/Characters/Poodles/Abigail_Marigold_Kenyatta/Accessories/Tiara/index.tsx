@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Tiara accessory logic for Abigail Marigold Kenyatta
 export const Tiara = {
   name: "Rose Gold Tiara",

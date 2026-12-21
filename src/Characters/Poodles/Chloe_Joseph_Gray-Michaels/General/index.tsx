@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Chloe General Specifications
  */
 export const CHLOE_DESCRIPTION = "Chloe Joseph Gray-Michaels: An antagonist with conventional brown nose, stocky yellow coat, parading vanity.";

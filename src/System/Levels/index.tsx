@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /** Levels Entry */
 export * from '@/src/System/Levels/Level_0';
 export * from '@/src/System/Levels/General';

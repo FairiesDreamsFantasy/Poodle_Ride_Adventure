@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Smart_Arenas/Preloader.ts
  *
  * Ahead-of-Time Smart Arena Pre-Generation Coordinator.

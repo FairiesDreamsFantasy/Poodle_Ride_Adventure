@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/UI/Inventory/Items/index.tsx
  * Inventory Items registry, utilizing modular object definitions.
  */

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Building_Blocks/Assembly/C/General/index.tsx
  * Scientific Building Blocks Assembly C Core Module
  * Q16.16 fixed-point structural coordinates, integer AABB overlap test,

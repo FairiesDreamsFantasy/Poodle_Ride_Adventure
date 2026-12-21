@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Bandwidth_Booster Core Core Module
  * High-bandwidth throughput scaling engine. Coordinates parallel stream multiplexing and hardware bus identification for unrestricted data delivery.
  */

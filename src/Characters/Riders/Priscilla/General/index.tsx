@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Priscilla General Specifications
  */
 export const PRISCILLA_DESCRIPTION = "Priscilla: A Babylonian rider from Vanity House who rides Olga-Olivia.";

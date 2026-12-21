@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const HEDGE_PATH_SEGMENT = {
   name: "Hedge_Path",
   length: 21120, // 4 miles in feet

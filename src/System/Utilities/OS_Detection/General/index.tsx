@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const isWindows = (): boolean => {
   if (typeof window === 'undefined') return false;
   const ua = window.navigator.userAgent;

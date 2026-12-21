@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 TARGET_FPS: float = 60.0
 FRAME_BUDGET_MS: float = 1000.0 / TARGET_FPS

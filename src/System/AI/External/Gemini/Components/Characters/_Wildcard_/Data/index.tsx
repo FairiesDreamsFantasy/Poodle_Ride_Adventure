@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Characters/_Wildcard_/Data/index.tsx
  * Wildcard character dynamic AI data definitions.
  */

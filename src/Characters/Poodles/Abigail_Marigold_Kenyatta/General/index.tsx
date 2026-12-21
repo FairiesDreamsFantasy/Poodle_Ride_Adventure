@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * POODLE CORE FEATURES & DESIGN - Abigail Marigold Kenyatta
  * Centralized repository for the Poodle's identity, design, and core capabilities.
  */

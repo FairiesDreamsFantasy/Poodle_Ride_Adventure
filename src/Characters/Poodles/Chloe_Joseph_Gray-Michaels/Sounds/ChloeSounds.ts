@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * ChloeSounds.ts
  * Comical and raspy synthesizer sound logic for Chloe Joseph Gray-Michaels.
  * She has a bad imitation of our crafted elegance, using slightly chaotic, higher pitch tones.

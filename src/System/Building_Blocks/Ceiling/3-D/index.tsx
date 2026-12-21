@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { CeilingPoint } from '@/src/System/Building_Blocks/Ceiling/Geometry';
 
 export interface Camera3D {

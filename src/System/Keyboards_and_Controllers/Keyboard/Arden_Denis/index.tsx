@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { InputContext, InputHandlerResult } from '../../../InputTypes';
 import { handleCommonInventoryKeys } from '../Common';
 import { handleWorldInteraction } from '../Common/Interactions';
@@ -6,6 +10,10 @@ import { MovementMode } from '../../../Engine/Core/Types';
 import { handleRegularMultiTap, handleShiftMultiTap } from '../Multitap';
 import { CourseGraphEngine } from '../../../Engine/Computer_Science/Course_Graph';
 import { InGameRadarScanner } from '../../../AI/In-Game/Category/Accessibility/Radar';
+import {
+  resolveArdenDenisSmartGait,
+  resetGallopRunUpState,
+} from '../../../AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
 
 /**
  * Arden Denis Keyboard Layout Logic
@@ -105,19 +113,47 @@ export const handleArdenDenisKeyDown = (e: KeyboardEvent, ctx: InputContext): bo
     return true;
   }
 
-  // I and K: Cruise Control (Target Speed)
+  // I and K: Cruise Control (Target Speed) + Arden Denis Exclusive Smart Gait
   if (e.code === 'KeyI' && !isShift) {
     const nextSpeed = Math.min(100, state.targetSpeed + 5);
-    setGameState(prev => ({ ...prev, targetSpeed: nextSpeed }));
-    const msg = `Target speed increased to ${nextSpeed}.`;
+    const smartGait = resolveArdenDenisSmartGait({
+      currentMode: state.movementMode,
+      targetSpeed: nextSpeed,
+      animalName: state.ridingAnimal,
+      area: state.area,
+      level: state.level,
+    });
+    setGameState(prev => ({
+      ...prev,
+      targetSpeed: nextSpeed,
+      movementMode: smartGait.applied ? smartGait.nextMode : prev.movementMode,
+      ...(smartGait.resetGallopRunUp ? resetGallopRunUpState() : {}),
+    }));
+    const msg = smartGait.changed && smartGait.announcement
+      ? `Target speed increased to ${nextSpeed}. ${smartGait.announcement}`
+      : `Target speed increased to ${nextSpeed}.`;
     speak(msg);
     announceToScreenReader(msg);
     return true;
   }
   if (e.code === 'KeyK' && !isShift) {
     const nextSpeed = Math.max(0, state.targetSpeed - 5);
-    setGameState(prev => ({ ...prev, targetSpeed: nextSpeed }));
-    const msg = `Target speed decreased to ${nextSpeed}.`;
+    const smartGait = resolveArdenDenisSmartGait({
+      currentMode: state.movementMode,
+      targetSpeed: nextSpeed,
+      animalName: state.ridingAnimal,
+      area: state.area,
+      level: state.level,
+    });
+    setGameState(prev => ({
+      ...prev,
+      targetSpeed: nextSpeed,
+      movementMode: smartGait.applied ? smartGait.nextMode : prev.movementMode,
+      ...(smartGait.resetGallopRunUp || nextSpeed === 0 ? resetGallopRunUpState() : {}),
+    }));
+    const msg = smartGait.changed && smartGait.announcement
+      ? `Target speed decreased to ${nextSpeed}. ${smartGait.announcement}`
+      : `Target speed decreased to ${nextSpeed}.`;
     speak(msg);
     announceToScreenReader(msg);
     return true;
@@ -298,41 +334,28 @@ export const handleArdenDenisMovement = (ctx: InputContext): InputHandlerResult 
   const isJoystickDownLeft = keysPressed.has('Numpad1');
   const isJoystickDownRight = keysPressed.has('Numpad3');
 
-  const isUp = keysPressed.has('KeyW') || keysPressed.has('ArrowUp') || isJoystickUp;
-  const isDown = keysPressed.has('KeyS') || keysPressed.has('ArrowDown') || isJoystickDown;
+  const isUp = keysPressed.has('KeyW') || keysPressed.has('ArrowUp');
+  const isDown = keysPressed.has('KeyS') || keysPressed.has('ArrowDown');
   const isLeft = keysPressed.has('KeyA') || keysPressed.has('ArrowLeft');
   const isRight = keysPressed.has('KeyD') || keysPressed.has('ArrowRight');
 
-  if (isJoystickUp) {
+  if (isJoystickUp || isUp) {
     moveForward();
     results.lastMoveTime = time;
-  }
-  if (isJoystickDown) {
+  } else if (isJoystickDown || isDown) {
     moveReverse();
     results.lastMoveTime = time;
-  }
-  if (isJoystickUpLeft) {
+  } else if (isJoystickUpLeft) {
     moveForward(false, undefined, (gameState.rotation - 45 + 360) % 360);
     results.lastMoveTime = time;
-  }
-  if (isJoystickUpRight) {
+  } else if (isJoystickUpRight) {
     moveForward(false, undefined, (gameState.rotation + 45) % 360);
     results.lastMoveTime = time;
-  }
-  if (isJoystickDownLeft) {
+  } else if (isJoystickDownLeft) {
     moveForward(false, undefined, (gameState.rotation - 135 + 360) % 360, true);
     results.lastMoveTime = time;
-  }
-  if (isJoystickDownRight) {
+  } else if (isJoystickDownRight) {
     moveForward(false, undefined, (gameState.rotation + 135) % 360, true);
-    results.lastMoveTime = time;
-  }
-
-  if (isUp) {
-    moveForward();
-    results.lastMoveTime = time;
-  } else if (isDown) {
-    moveReverse();
     results.lastMoveTime = time;
   } else if (gameState.targetSpeed > 0) {
     moveForward();

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package pra_systemenginecodec
 
 const TargetFPS = 60.0

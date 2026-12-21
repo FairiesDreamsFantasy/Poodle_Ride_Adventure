@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Grayscale Brightness
  * Specialized brightness control for grayscale visuals.
  */

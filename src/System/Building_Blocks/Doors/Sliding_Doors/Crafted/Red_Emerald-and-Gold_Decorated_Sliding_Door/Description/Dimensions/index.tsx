@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Red Emerald-and-Gold Decorated Sliding Door Dimensions (Metrics)
  */
 export const RED_EMERALD_DOOR_DIMENSIONS = {

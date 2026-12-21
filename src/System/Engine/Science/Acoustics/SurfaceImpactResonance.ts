@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * SurfaceImpactResonance — Material Physics & Layered Acoustic Impact Solver
  * Adopted from Opossum Ride Adventure's scientific surface strategy and extended
  * with layered substrate coupling (e.g., rug over ceramic tile, carpet over hardwood)
@@ -35,6 +39,7 @@ const SURFACE_RESONANCE_TABLE: Record<string, SurfaceAcousticResonanceProfile> =
   tatami:       { surfaceKey: 'tatami',       fundamentalFreqHz: 72,  transientFreqHz: 340,  qFactor: 0.88, decayTimeSeconds: 0.035, highTransientGain: 0.24, restitution: 0.24, baseGain: 0.84, isHardSurface: false, isTextile: true },
   asphalt:      { surfaceKey: 'asphalt',      fundamentalFreqHz: 210, transientFreqHz: 1100, qFactor: 3.8, decayTimeSeconds: 0.032, highTransientGain: 0.82, restitution: 0.54, baseGain: 1.05, isHardSurface: true },
   concrete:     { surfaceKey: 'concrete',     fundamentalFreqHz: 230, transientFreqHz: 1450, qFactor: 5.2, decayTimeSeconds: 0.034, highTransientGain: 0.88, restitution: 0.58, baseGain: 1.12, isHardSurface: true },
+  brick:        { surfaceKey: 'brick',        fundamentalFreqHz: 252, transientFreqHz: 1780, qFactor: 6.1, decayTimeSeconds: 0.033, highTransientGain: 0.91, restitution: 0.61, baseGain: 1.16, isHardSurface: true },
   cobblestone:  { surfaceKey: 'cobblestone',  fundamentalFreqHz: 240, transientFreqHz: 1520, qFactor: 5.8, decayTimeSeconds: 0.035, highTransientGain: 0.89, restitution: 0.59, baseGain: 1.14, isHardSurface: true },
   slate:        { surfaceKey: 'slate',        fundamentalFreqHz: 270, transientFreqHz: 1650, qFactor: 7.4, decayTimeSeconds: 0.036, highTransientGain: 0.91, restitution: 0.64, baseGain: 1.18, isHardSurface: true },
   basalt:       { surfaceKey: 'basalt',       fundamentalFreqHz: 285, transientFreqHz: 1700, qFactor: 7.9, decayTimeSeconds: 0.034, highTransientGain: 0.93, restitution: 0.66, baseGain: 1.22, isHardSurface: true },

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Visuals/Animations/Assembly/CPP/General/index.tsx
  * RAII animation clip pool, Catmull-Rom spline evaluation, and damped spring kinematics.
  */

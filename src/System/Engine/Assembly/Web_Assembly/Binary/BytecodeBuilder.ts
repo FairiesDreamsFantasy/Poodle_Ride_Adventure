@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific WebAssembly Binary Bytecode Builder
  * Constructs valid, standardized WebAssembly 1.0 (MVP) binary modules dynamically in memory.
  * Emits LEB128-encoded integers, opcodes, function signatures, linear memory, and export tables.

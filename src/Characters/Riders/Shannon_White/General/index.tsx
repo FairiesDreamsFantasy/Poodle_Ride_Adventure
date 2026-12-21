@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const SHANNON_WHITE_GENERAL_CONFIG = {
   id: "shannon_white",
   name: "Shannon White",

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { SoundManager } from '@/src/System/Sound/SoundManager';
 
 /**

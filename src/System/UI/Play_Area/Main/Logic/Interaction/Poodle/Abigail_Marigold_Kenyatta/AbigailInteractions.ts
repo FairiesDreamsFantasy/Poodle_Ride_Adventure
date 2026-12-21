@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../../../../../../../AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '../../../../../../../Sound/SoundManager';
 import { playElegantBark } from '../../../../../../../../Characters/Poodles/Abigail_Marigold_Kenyatta';

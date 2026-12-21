@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * RhythmMatching.ts
  * 
  * Future rhythm synchronization algorithms for Pixel Garden Gallop.

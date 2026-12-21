@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 export const FEMMY_COLORS = {
   skin: "#5C3826", // Dark-Brown
   skinShadow: "#3F2417",

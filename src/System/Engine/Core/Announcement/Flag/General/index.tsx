@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState } from '../../../Types';
 
 // Session-wide absolute singleton tracker to guarantee announcements are made exactly once per game session.
@@ -57,8 +61,8 @@ export const checkAnnouncementFlags = (state: GameState, area: string, x: number
     }
   }
 
-  // Wind Chimes - Keep it one-time only as requested for key areas
-  const inGardenChimes = area === 'Garden' && y > 1600;
+  // Wind Chimes - Scientifically aligned to the South of the Garden & South of Meditation Hall
+  const inGardenChimes = area === 'Garden' && y <= 400;
   const inMeditationChimes = area === 'MeditationHall' && y < 400;
   if ((inGardenChimes || inMeditationChimes) && !state.hasAnnouncedWindChimes && !sessionAnnouncedKeys.has('wind_chimes')) {
     updates.hasAnnouncedWindChimes = true;

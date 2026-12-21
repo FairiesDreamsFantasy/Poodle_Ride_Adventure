@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { drawPoodleRiderView } from '../../../../Characters/Poodles/Abigay_Rose_Kone';
 import { drawPoodlePOV } from '../../../../Characters/Riders/Fairy-Rider/POV';

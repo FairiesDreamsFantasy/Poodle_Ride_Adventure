@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Ultra-Precise Surround Sound System
  * [PRESERVED ARTISTIC CRAFT: Multi-channel discrete spatialization]
  */

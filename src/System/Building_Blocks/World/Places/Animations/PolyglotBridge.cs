@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace PoodleRideAdventure.SystemBuildingBlocksWorldPlacesAnimations;
 
 public static class SystemBuildingBlocksWorldPlacesAnimationsPolyglotKernel

@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 import { POODLE_NOSE_STYLE_MAP, NoseMetadata, NoseNostrils, NoseMoisture, NoseTemperature, NoseStyle } from '../../General';
 

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * AdaptiveResolutionGovernor.ts
  * Closed-loop dynamic resolution scaling (DRS) governor using exponential moving average (EMA)
  * frame-time telemetry with hysteresis damping to prevent tier oscillation.

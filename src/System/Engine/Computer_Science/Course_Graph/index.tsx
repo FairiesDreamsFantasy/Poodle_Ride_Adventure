@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Engine/Computer_Science/Course_Graph/index.tsx
  *
  * Imprint: Fairies Dreams & Fantasy
@@ -606,48 +610,8 @@ export const COURSE_SEGMENTS: readonly PathCourseSegment[] = [
     surface: 'Hardwood',
     isOutdoor: true,
   },
-  {
-    id: 'WestManorPath',
-    courseId: 'Manor_Paths',
-    name: 'West Manor Path',
-    steeringMode: 'AutoCompassStrafe',
-    turningMode: 'FourDirection',
-    axis: 'Y',
-    bearingDeg: 0,
-    direction: 'North',
-    widthFeet: TOTAL_PATH_WIDTH_FEET,
-    lengthFeet: 7500,
-    startS: 0,
-    endS: 7500,
-    centerCoord: 25,
-    laneCount: 3,
-    laneWidthFeet: LANE_WIDTH_FEET,
-    isTrackSegment: true,
-    isWideZone: false,
-    surface: 'Dirt',
-    isOutdoor: true,
-  },
-  {
-    id: 'EastManorPath',
-    courseId: 'Manor_Paths',
-    name: 'East Manor Path',
-    steeringMode: 'AutoCompassStrafe',
-    turningMode: 'FourDirection',
-    axis: 'Y',
-    bearingDeg: 0,
-    direction: 'North',
-    widthFeet: TOTAL_PATH_WIDTH_FEET,
-    lengthFeet: 7500,
-    startS: 0,
-    endS: 7500,
-    centerCoord: 25,
-    laneCount: 3,
-    laneWidthFeet: LANE_WIDTH_FEET,
-    isTrackSegment: true,
-    isWideZone: false,
-    surface: 'Dirt',
-    isOutdoor: true,
-  },
+  // WestManorPath and EastManorPath are open exploratory brick walkways with side doors into Rasta-Manor
+  // (intentionally excluded from 3-lane track locking so players can freely turn East/West to enter doors).
   {
     id: 'PrincessTrinikasRidingPaths',
     courseId: 'PrincessTrinika',

@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/AI/External/Gemini/Components/Visuals/VisualsPolyglotBridge.ts
  * Polyglot kernel bridge for Gemini/Components/Visuals perspective projection & RGBA mixing.
  */

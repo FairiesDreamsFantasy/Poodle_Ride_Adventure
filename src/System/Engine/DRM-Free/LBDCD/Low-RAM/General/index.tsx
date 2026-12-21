@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific LBDCD Low-RAM Core Module
  * Active memory-paging and garbage collection coordinator for extremely restricted hardware.
  */

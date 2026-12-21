@@ -1,3 +1,7 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { GameState, AREA_DIMENSIONS, GRID_SIZE } from "@/src/System/AI/In-Game/Logic/GameLogic";
 import { drawTable, drawBench, drawFence, drawDoors } from '@/src/System/AI/In-Game/Logic/Garden/GardenObjects';
 import { drawRailwayEffect } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';
@@ -15,17 +19,18 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
     ctx.fillStyle = '#000011';
     ctx.fillRect(0, 0, width, horizon);
     
-    // Stars (Reduced count for performance)
+    // Stars (Batched single fill path for zero-hitch frame pacing)
     const starCount = state.pixelRatio < 1 ? 30 : 100;
     ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
     for (let i = 0; i < starCount; i++) {
       const x = (Math.sin(i * 123.45) * 0.5 + 0.5) * width;
       const y = (Math.cos(i * 678.90) * 0.5 + 0.5) * horizon;
       const size = state.pixelRatio < 1 ? 1 : (Math.sin(time / 1000 + i) * 1 + 1);
-      ctx.beginPath();
+      ctx.moveTo(x + size, y);
       ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fill();
     }
+    ctx.fill();
     
     // Moon
     ctx.save();
@@ -78,21 +83,21 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
   ctx.fillStyle = grassColor;
   ctx.fillRect(0, horizon, width, height - horizon);
   
-  // Grass Blades (Simple texture)
+  // Grass Blades (Batched into a single stroke draw call for smooth galloping)
   ctx.save();
   ctx.strokeStyle = isNight ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.1)";
+  ctx.beginPath();
   for (let i = 0; i < width; i += 40) {
+    const sway = Math.sin(time / 500 + i) * 5;
     for (let j = horizon; j < height; j += 40) {
-      ctx.beginPath();
       ctx.moveTo(i, j);
-      ctx.lineTo(i + Math.sin(time/500 + i)*5, j-10);
-      ctx.stroke();
+      ctx.lineTo(i + sway, j - 10);
     }
   }
+  ctx.stroke();
   ctx.restore();
 
-  // Wind Chimes (Visual renewal)
-  // Positioned at the back porch area or near the corners
+  // Wind Chimes (Aligned to the South of the Garden)
   const drawWindChime = (x: number, y: number, flicker: number) => {
     ctx.save();
     ctx.translate(x, y);
@@ -104,15 +109,15 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
     ctx.lineTo(0, 50);
     ctx.stroke();
     // Chimes
+    ctx.fillStyle = "#c0c0c0";
     for (let i = -2; i <= 2; i++) {
-        const h = 40 + Math.sin(time/200 + i) * 10 * flicker;
-        ctx.fillStyle = "#silver";
+        const h = 40 + Math.sin(time / 200 + i) * 10 * flicker;
         ctx.fillRect(i * 10 - 2, 50, 4, h);
     }
     ctx.restore();
   };
 
-  if (state.gridY >= currentDims.height - 300) {
+  if (state.gridY <= 300) {
     drawWindChime(width * 0.2, horizon - 100, 1.0);
     drawWindChime(width * 0.8, horizon - 100, 0.8);
   }

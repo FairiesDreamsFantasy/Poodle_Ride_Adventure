@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * System/Registry/AI/Visuals/Resolution/index.tsx
  *
  * Registry bridge for the Scientific Resolution & Viewport Matrix Pipeline.

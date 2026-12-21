@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Coin Manager
  * Spawns collectible coins in various areas.
  * [PRESERVED ARTISTIC CRAFT]

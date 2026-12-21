@@ -1,4 +1,8 @@
 /**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/**
  * Scientific Visuals Codec WEBM Module
  * WebM container (VP8/VP9/AV1) sub-module.
  */
