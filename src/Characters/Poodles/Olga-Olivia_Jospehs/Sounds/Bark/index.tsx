@@ -57,8 +57,9 @@ export function playOlgaOrdinaryBark(
   panner.connect(sfxGain);
 
   // Subtle everyday room reflection only when indoors (no crafted echo delays)
+  let wetBleed: GainNode | null = null;
   if (hasReverb && reverbDelay) {
-    const wetBleed = ctx.createGain();
+    wetBleed = ctx.createGain();
     wetBleed.gain.setValueAtTime(0.16, now);
     outputBus.connect(wetBleed);
     wetBleed.connect(reverbDelay);
@@ -153,4 +154,36 @@ export function playOlgaOrdinaryBark(
   chestGain.connect(outputBus);
   chestOsc.start(now);
   chestOsc.stop(now + 0.13);
+
+  // Deterministic node graph teardown to prevent WebKit CoreAudio memory accumulation
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    try { vocalSaw.onended = null; } catch {}
+    const nodes: Array<AudioNode | null> = [
+      vocalSaw,
+      vocalTri,
+      throatFormant,
+      mouthLowpass,
+      vocalGain,
+      puffSrc,
+      puffFilter,
+      puffGain,
+      chestOsc,
+      chestGain,
+      wetBleed,
+      outputBus,
+      panner,
+    ];
+    for (const node of nodes) {
+      if (node) {
+        try { node.disconnect(); } catch {}
+      }
+    }
+  };
+  vocalSaw.onended = cleanup;
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(cleanup, Math.ceil((barkDuration + 0.25) * 1000));
+  }
 }

@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { X, Clock } from 'lucide-react';
 import { speak } from '@/src/System/Sound/ttsService';
@@ -35,12 +35,24 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
 
   const [isAdBlocked, setIsAdBlocked] = useState(false);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const hasClosedRef = useRef(false);
+
+  const triggerSafeClose = useCallback(() => {
+    if (hasClosedRef.current) return;
+    hasClosedRef.current = true;
+    onCloseRef.current();
+  }, []);
+
   useEffect(() => {
+    let isMounted = true;
     const script = document.createElement('script');
     script.src = "//ads.fairiesdreamsfantasy.com/adserver/www/delivery/asyncjs.php";
     script.async = true;
     
     script.onerror = () => {
+      if (!isMounted) return;
       setIsAdBlocked(true);
       speak("Ad blocker detected. Please consider whitelisting our site or making a donation to support independent development.");
     };
@@ -48,6 +60,7 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
     document.body.appendChild(script);
 
     const checkBlocked = setTimeout(() => {
+      if (!isMounted) return;
       // @ts-ignore
       if (!window.hasOwnProperty('reviveAsync')) {
         const ins = document.querySelector('ins[data-revive-zoneid="13"]');
@@ -79,6 +92,7 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
     }, 1000);
 
     return () => {
+      isMounted = false;
       clearInterval(timer);
       clearInterval(skipInterval);
       clearTimeout(checkBlocked);
@@ -86,13 +100,13 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
         document.body.removeChild(script);
       }
     };
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     if (timeLeft === 0) {
-      onClose();
+      triggerSafeClose();
     }
-  }, [timeLeft, onClose]);
+  }, [timeLeft, triggerSafeClose]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -120,7 +134,8 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
         
         {canSkip ? (
           <button
-            onClick={onClose}
+            type="button"
+            onClick={triggerSafeClose}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 px-6 py-2 rounded-full font-bold uppercase tracking-widest text-xs transition-all shadow-lg shadow-emerald-900/20"
           >
             <X className="w-4 h-4" />

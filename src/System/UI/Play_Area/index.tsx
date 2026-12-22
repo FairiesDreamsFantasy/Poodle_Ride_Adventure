@@ -2,9 +2,9 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { InterstitialAd, InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads';
+import { InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads/Policy';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
 import { manageDoorProximity } from '@/src/System/UI/Play_Area/General/DoorManager';
 import {
@@ -31,10 +31,8 @@ import {
   syncStoryBookPoodleAutoSwitch,
   syncToyAndBookAnnouncements
 } from '@/src/System/AI/In-Game/Category/UI/Play_Area';
-import { renderCanvasFrame } from '@/src/System/AI/In-Game/Category/Visuals/Canvas';
 import { CourseGraphEngine } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
-import { PoodleSelectionMenu } from '@/src/System/UI/Animal_Selection';
 import { checkCollision } from '@/src/System/Engine/Core/C/Collision';
 import { checkAnnouncementFlags } from '@/src/System/Engine/Core/Announcement';
 import { detectHardwareProfile } from '@/src/System/HardwareOptimization';
@@ -45,15 +43,10 @@ import { SystemTheme, ThemeProvider } from '@/src/System/Theme';
 import { getMeasurementDescription, getSpeedDescription, convertText } from '@/src/System/Engine/Science/Physics/Measurements';
 import { checkCourseTransition } from '@/src/System/Levels/CourseManager';
 import { generateObstacles, checkObstacleCollision } from '@/src/System/Building_Blocks/Obstacles/ObstacleManager';
-import { KeyboardCommandsModal } from '@/src/System/Modal';
 import { BitMode } from '@/src/types';
-import { InventoryMenu } from '@/src/System/Registry/UI/Inventory';
 import { generateCoins, checkCoinCollection } from '@/src/System/Items/Coins';
 import { getWallDescription } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { PoodleLandingPage } from '@/src/System/UI/Landing_Page';
-import { RiderSelectionScreen } from '@/src/System/UI/Rider_Selection_Screen';
-import { InitialMountSelectionScreen, findInitialMountByName } from '@/src/System/UI/Initial_Mount_Selection_Screen';
-import { FinalScore } from '@/src/System/UI/Play_Area/Final_Score';
 import { triggerAmbientSounds } from '@/src/System/Engine/Audio/Ambient';
 import { handleGoatSchedule } from '@/src/System/Engine/Audio/GoatSchedule';
 import { GeneralDOM, DOMEngine } from '@/src/System/DOM';
@@ -69,6 +62,89 @@ import {
   lean as poodleLean,
   collar as poodleCollar
 } from '@/src/System/UI/Play_Area/Main/General';
+
+import {
+  useMobilePortraitLayout,
+} from '@/src/System/AI/In-Game/Category/UI/Play_Area/Mobile_Portrait';
+import {
+  useInputModalityController,
+} from '@/src/System/Keyboards_and_Controllers/Touchscreen/InputModalityDetector';
+import type {
+  TouchDirectionKey,
+} from '@/src/System/Keyboards_and_Controllers/Touchscreen/TouchControlDeck';
+import {
+  GameControllerManager,
+  resolveGamepadAButtonRole,
+} from '@/src/System/Keyboards_and_Controllers/Game_Controllers';
+import {
+  cycleCedellaAdjustableGait,
+  resetGallopRunUpState,
+} from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
+
+// Scientific on-demand code-splitting: keep heavy non-active screens, modals, portrait touch UI,
+// and the 44+ Manor canvas renderer pipeline out of iPadOS WebKit RAM until actually mounted.
+const MobilePortraitPlayArea = lazy(() =>
+  import('@/src/System/UI/Play_Area/Mobile_Portrait/MobilePortraitPlayArea').then((m) => ({
+    default: m.MobilePortraitPlayArea,
+  }))
+);
+const TouchCommandsModal = lazy(() =>
+  import('@/src/System/Modal/Touch_Commands').then((m) => ({
+    default: m.TouchCommandsModal,
+  }))
+);
+const InterstitialAd = lazy(() =>
+  import('@/src/System/AI/In-Game/Category/UI/Ads/Interstitial').then((m) => ({
+    default: m.InterstitialAd,
+  }))
+);
+const PoodleSelectionMenu = lazy(() =>
+  import('@/src/System/UI/Animal_Selection').then((m) => ({
+    default: m.PoodleSelectionMenu,
+  }))
+);
+const KeyboardCommandsModal = lazy(() =>
+  import('@/src/System/Modal/Keyboard_Commands').then((m) => ({
+    default: m.KeyboardCommandsModal,
+  }))
+);
+const InventoryMenu = lazy(() =>
+  import('@/src/System/UI/Inventory/Menu').then((m) => ({
+    default: m.InventoryMenu,
+  }))
+);
+const RiderSelectionScreen = lazy(() =>
+  import('@/src/System/UI/Rider_Selection_Screen').then((m) => ({
+    default: m.RiderSelectionScreen,
+  }))
+);
+const InitialMountSelectionScreen = lazy(() =>
+  import('@/src/System/UI/Initial_Mount_Selection_Screen').then((m) => ({
+    default: m.InitialMountSelectionScreen,
+  }))
+);
+const FinalScore = lazy(() =>
+  import('@/src/System/UI/Play_Area/Final_Score').then((m) => ({
+    default: m.FinalScore,
+  }))
+);
+
+type CanvasRendererFn = typeof import('@/src/System/AI/In-Game/Category/Visuals/Canvas').renderCanvasFrame;
+let cachedRenderCanvasFrame: CanvasRendererFn | null = null;
+let pendingCanvasRendererLoad: Promise<CanvasRendererFn> | null = null;
+
+function loadCanvasRenderer(): Promise<CanvasRendererFn> {
+  if (cachedRenderCanvasFrame) {
+    return Promise.resolve(cachedRenderCanvasFrame);
+  }
+  if (!pendingCanvasRendererLoad) {
+    pendingCanvasRendererLoad = import('@/src/System/AI/In-Game/Category/Visuals/Canvas').then((m) => {
+      cachedRenderCanvasFrame = m.renderCanvasFrame;
+      return m.renderCanvasFrame;
+    });
+  }
+  return pendingCanvasRendererLoad;
+}
 
 const audio = new SoundManager();
 
@@ -119,9 +195,20 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const [pendingViewMode, setPendingViewMode] = useState<'Rider' | 'POV'>('Rider');
   const [selectedRiderName, setSelectedRiderName] = useState<string>('Fairy-Rider');
   const [selectedMountName, setSelectedMountName] = useState<string>('Abigay Rose Kone');
+  const [selectedMountCategory, setSelectedMountCategory] = useState<'Crafted' | 'Classic' | 'Uncategorized' | 'Custom'>('Crafted');
   const [showGrid, setShowGrid] = useState(false);
   const [selectedBitMode] = useState<BitMode>('64-bit');
   const [isKeyboardModalOpen, setIsKeyboardModalOpen] = useState(false);
+  const [isTouchModalOpen, setIsTouchModalOpen] = useState(false);
+  const [canvasMountEpoch, setCanvasMountEpoch] = useState(0);
+  const handlePortraitCanvasMounted = useCallback(() => {
+    setCanvasMountEpoch((prev) => prev + 1);
+  }, []);
+
+  const portraitLayout = useMobilePortraitLayout();
+  const inputModality = useInputModalityController(portraitLayout.isPhoneOrTablet);
+  const isMobilePortraitActive =
+    !isEmbedded && (portraitLayout.isPhonePortrait || portraitLayout.isTabletPortrait);
 
   const gameContainerRef = useRef<HTMLElement>(null);
   const [showAd, setShowAd] = useState(false);
@@ -444,6 +531,191 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     });
   }, [speak, announceToScreenReader, jump, bark, pet, lean, collar, readHUD, handleSetSynth]);
 
+  // Unified Touchscreen & Game Controller Action Handlers (Zero duplicated physics/gameplay logic)
+  const handleHoldDirection = useCallback((dir: TouchDirectionKey, pressed: boolean) => {
+    const codeMap: Record<TouchDirectionKey, string> = {
+      forward: 'ArrowUp',
+      backward: 'ArrowDown',
+      left: 'ArrowLeft',
+      right: 'ArrowRight',
+    };
+    const code = codeMap[dir];
+    if (pressed) {
+      keysPressed.current.add(code);
+    } else {
+      keysPressed.current.delete(code);
+      if (
+        (dir === 'forward' || dir === 'backward') &&
+        !keysPressed.current.has('ArrowUp') &&
+        !keysPressed.current.has('ArrowDown')
+      ) {
+        const state = gameStateRef.current;
+        if (state.speed !== 0 && !state.targetSpeed) {
+          gameStateRef.current = { ...state, speed: 0 };
+          setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+        }
+      }
+    }
+  }, []);
+
+  const handleReleaseAllDirections = useCallback(() => {
+    keysPressed.current.delete('ArrowUp');
+    keysPressed.current.delete('ArrowDown');
+    keysPressed.current.delete('ArrowLeft');
+    keysPressed.current.delete('ArrowRight');
+    const state = gameStateRef.current;
+    if (state.speed !== 0 && !state.targetSpeed) {
+      gameStateRef.current = { ...state, speed: 0 };
+      setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+    }
+  }, []);
+
+  const handleUnifiedInteract = useCallback(() => {
+    const state = gameStateRef.current;
+    if (state.isToyReady && !state.isRidingToy) {
+      handleToyRideChoice(true);
+      return;
+    }
+    // Dispatch synthetic non-trusted KeyE so all arena interactions execute identically
+    // without falsely marking a physical keyboard as connected (e.isTrusted === false).
+    if (typeof window !== 'undefined') {
+      const target = document.getElementById('game-canvas') || window;
+      target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+      target.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', key: 'e', bubbles: true }));
+    }
+  }, [handleToyRideChoice]);
+
+  const handleJumpOrInteract = useCallback(() => {
+    const state = gameStateRef.current;
+    const { isNearToy: nearToyNow } = evaluateStoryBookProximity(state);
+    const role = resolveGamepadAButtonRole(state, nearToyNow);
+    if (role === 'INTERACT') {
+      handleUnifiedInteract();
+    } else {
+      jump();
+    }
+  }, [handleUnifiedInteract, jump]);
+
+  const handleTogglePause = useCallback(() => {
+    setGameState(prev => {
+      const nextPaused = !prev.isPaused;
+      speak(nextPaused ? 'Game Paused.' : 'Game Resumed.', 'EN_US');
+      return { ...prev, isPaused: nextPaused };
+    });
+  }, [speak]);
+
+  const handleToggleViewMode = useCallback(() => {
+    setGameState(prev => {
+      const nextMode = prev.viewMode === 'Rider' ? 'POV' : 'Rider';
+      speak(`View mode switched to ${nextMode}.`, 'EN_US');
+      return { ...prev, viewMode: nextMode };
+    });
+  }, [speak]);
+
+  const handleToggleInventory = useCallback(() => {
+    setGameState(prev => {
+      const nextOpen = !prev.isInventoryOpen;
+      speak(nextOpen ? 'Inventory opened.' : 'Inventory closed.', 'EN_US');
+      return { ...prev, isInventoryOpen: nextOpen };
+    });
+  }, [speak]);
+
+  const handleCycleGait = useCallback(() => {
+    const state = gameStateRef.current;
+    if (state.isInventoryOpen || state.isPoodleSelectionOpen) return;
+    const decision = cycleCedellaAdjustableGait(state.movementMode, state.ridingAnimal);
+    if (!decision.allowed) {
+      speak(`Movement mode remains ${state.movementMode}.`, 'EN_US');
+      return;
+    }
+    setGameState(prev => ({
+      ...prev,
+      movementMode: decision.nextMode,
+      ...(decision.resetGallopRunUp ? resetGallopRunUpState() : {}),
+    }));
+    const msg = decision.announcement ?? `Movement mode toggled to ${decision.nextMode}.`;
+    speak(msg, 'EN_US');
+    announceToScreenReader(msg);
+  }, [speak, announceToScreenReader]);
+
+  const handleInspectArea = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const target = document.getElementById('game-canvas') || window;
+      target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV', key: 'v', bubbles: true }));
+      target.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyV', key: 'v', bubbles: true }));
+    }
+  }, []);
+
+  const handleOpenPoodleSelection = useCallback(() => {
+    setGameState(prev => ({
+      ...prev,
+      isPoodleSelectionOpen: !prev.isPoodleSelectionOpen,
+    }));
+  }, []);
+
+  const handleCancelOrBack = useCallback(() => {
+    const state = gameStateRef.current;
+    if (state.isToyReady && !state.isRidingToy) {
+      handleToyRideChoice(false);
+    } else if (state.isInventoryOpen) {
+      setGameState(prev => ({ ...prev, isInventoryOpen: false }));
+    } else if (state.isPoodleSelectionOpen) {
+      setGameState(prev => ({ ...prev, isPoodleSelectionOpen: false }));
+    }
+  }, [handleToyRideChoice]);
+
+  // Scientific Web Gamepad Manager (Xbox, Nintendo, PlayStation, HID — dual Jump+Interact "A" button)
+  useEffect(() => {
+    if (showLanding || showAd || gameState.isGameOver || gameState.isLevelComplete) return;
+
+    const gamepadManager = new GameControllerManager({
+      getGameState: () => gameStateRef.current,
+      isNearToy: () => evaluateStoryBookProximity(gameStateRef.current).isNearToy,
+      onJump: jump,
+      onInteract: handleUnifiedInteract,
+      onBark: () => bark('The poodle barks elegantly.', true),
+      onPet: pet,
+      onLean: lean,
+      onCollar: collar,
+      onToggleViewMode: handleToggleViewMode,
+      onTogglePause: handleTogglePause,
+      onToggleInventory: handleToggleInventory,
+      onReadHUD: readHUD,
+      onCycleGait: handleCycleGait,
+      onCancelOrBack: handleCancelOrBack,
+      onMovementAxesChange: ({ forward, backward, turnLeft, turnRight }) => {
+        if (forward) keysPressed.current.add('ArrowUp');
+        else keysPressed.current.delete('ArrowUp');
+        if (backward) keysPressed.current.add('ArrowDown');
+        else keysPressed.current.delete('ArrowDown');
+        if (turnLeft) keysPressed.current.add('ArrowLeft');
+        else keysPressed.current.delete('ArrowLeft');
+        if (turnRight) keysPressed.current.add('ArrowRight');
+        else keysPressed.current.delete('ArrowRight');
+      },
+    });
+
+    gamepadManager.start();
+    return () => gamepadManager.stop();
+  }, [
+    showLanding,
+    showAd,
+    gameState.isGameOver,
+    gameState.isLevelComplete,
+    jump,
+    handleUnifiedInteract,
+    bark,
+    pet,
+    lean,
+    collar,
+    handleToggleViewMode,
+    handleTogglePause,
+    handleToggleInventory,
+    readHUD,
+    handleCycleGait,
+    handleCancelOrBack,
+  ]);
+
   // Area Coin Population
   useEffect(() => {
     syncCoinsForArea(gameState.area, gameState.coins, setGameState);
@@ -531,33 +803,61 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     );
   }, [gameState.automationStep, gameState.area, jump, speak]);
 
-  // Modular Canvas Render Loop
+  // Modular Canvas Render Loop (loads the 44+ Manor visual renderer chunk on-demand only when gameplay canvas mounts)
   useEffect(() => {
+    if (showLanding || showAd || gameState.isGameOver || gameState.isLevelComplete) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const renderTick = (time: number) => {
-      renderCanvasFrame(
-        {
-          canvas,
-          ctx,
-          time,
-          hardwareProfile,
-          gameStateRef,
-          lastRenderTime,
-          renderRequestRef
-        },
-        () => {
-          renderRequestRef.current = requestAnimationFrame(renderTick);
-        }
-      );
+    let cancelled = false;
+
+    const startLoop = (renderFn: CanvasRendererFn) => {
+      if (cancelled) return;
+      const renderTick = (time: number) => {
+        if (cancelled) return;
+        renderFn(
+          {
+            canvas,
+            ctx,
+            time,
+            hardwareProfile,
+            gameStateRef,
+            lastRenderTime,
+            renderRequestRef
+          },
+          () => {
+            if (!cancelled) {
+              renderRequestRef.current = requestAnimationFrame(renderTick);
+            }
+          }
+        );
+      };
+      renderRequestRef.current = requestAnimationFrame(renderTick);
     };
 
-    renderRequestRef.current = requestAnimationFrame(renderTick);
-    return () => cancelAnimationFrame(renderRequestRef.current);
-  }, [gameState.isStarted, showLanding]);
+    if (cachedRenderCanvasFrame) {
+      startLoop(cachedRenderCanvasFrame);
+    } else {
+      loadCanvasRenderer()
+        .then((renderFn) => startLoop(renderFn))
+        .catch((err) => console.error('Failed to load canvas renderer chunk:', err));
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(renderRequestRef.current);
+    };
+  }, [
+    gameState.isStarted,
+    showLanding,
+    showAd,
+    gameState.isGameOver,
+    gameState.isLevelComplete,
+    portraitLayout.layoutMode,
+    canvasMountEpoch,
+  ]);
 
   const handleUpdateNotifications = (notifs: GameState['notifications']) => {
     setGameState(prev => ({
@@ -583,73 +883,79 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       pendingState?.adLevelTheme ||
       InterstitialAdPolicyEngine.resolveThemeForArea(targetArea, pendingState?.type);
     return (
-      <InterstitialAd
-        levelTheme={adLevel}
-        dynamicArenaTheme={pendingState?.dynamicArenaTheme}
-        onClose={() => {
-          if (pendingState) {
-            if (pendingState.type === 'START_GAME') {
-              startGame(
-                pendingState.isBeta,
-                pendingState.viewMode,
-                pendingState.characterName,
-                pendingState.ridingAnimal,
-                pendingState.poodleBarkType
-              );
-            } else {
-              const {
-                adLevelTheme: _ignoredTheme,
-                dynamicArenaTheme: _ignoredDynamicTheme,
-                type: _ignoredType,
-                ...nextStatePatch
-              } = pendingState;
-              setGameState(prev => {
-                const merged: GameState = {
-                  ...prev,
-                  ...nextStatePatch,
-                  showInterstitialAd: false,
-                  currentAdLevel: nextStatePatch.currentAdLevel ?? prev.currentAdLevel ?? 0
-                };
-                gameStateRef.current = merged;
-                return merged;
-              });
+      <Suspense fallback={<div className="fixed inset-0 z-[10000] bg-black" />}>
+        <InterstitialAd
+          levelTheme={adLevel}
+          dynamicArenaTheme={pendingState?.dynamicArenaTheme}
+          onClose={() => {
+            audio.unlock?.();
+            if (pendingState) {
+              if (pendingState.type === 'START_GAME') {
+                startGame(
+                  pendingState.isBeta,
+                  pendingState.viewMode,
+                  pendingState.characterName,
+                  pendingState.ridingAnimal,
+                  pendingState.poodleBarkType
+                );
+              } else {
+                const {
+                  adLevelTheme: _ignoredTheme,
+                  dynamicArenaTheme: _ignoredDynamicTheme,
+                  type: _ignoredType,
+                  ...nextStatePatch
+                } = pendingState;
+                setGameState(prev => {
+                  const merged: GameState = {
+                    ...prev,
+                    ...nextStatePatch,
+                    showInterstitialAd: false,
+                    currentAdLevel: nextStatePatch.currentAdLevel ?? prev.currentAdLevel ?? 0
+                  };
+                  gameStateRef.current = merged;
+                  return merged;
+                });
+              }
+              setPendingState(null);
             }
-            setPendingState(null);
-          }
-          setShowAd(false);
-          setTimeout(() => GeneralDOM.triggerFocusMode('game-canvas'), 100);
-        }}
-      />
+            setShowAd(false);
+            setTimeout(() => GeneralDOM.triggerFocusMode('game-canvas'), 100);
+          }}
+        />
+      </Suspense>
     );
   }
 
   if (gameState.isGameOver) {
     return (
-      <FinalScore
-        score={gameState.score}
-        onRestart={() => {
-          setGameState(INITIAL_STATE);
-          const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
-          if (adDecision.shouldShowAd) {
-            setPendingState({
-              type: 'START_GAME',
-              isBeta: false,
-              viewMode: pendingViewMode,
-              characterName: selectedRiderName,
-              ridingAnimal: selectedMountName,
-              adLevelTheme: adDecision.levelTheme,
-              currentAdLevel: adDecision.targetAdLevel
-            });
-            setShowAd(true);
-          } else {
-            startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
-          }
-        }}
-        onHome={() => {
-          setNavigationScreen('landing');
-          setGameState(INITIAL_STATE);
-        }}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
+        <FinalScore
+          score={gameState.score}
+          onRestart={() => {
+            audio.unlock?.();
+            setGameState(INITIAL_STATE);
+            const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
+            if (adDecision.shouldShowAd) {
+              setPendingState({
+                type: 'START_GAME',
+                isBeta: false,
+                viewMode: pendingViewMode,
+                characterName: selectedRiderName,
+                ridingAnimal: selectedMountName,
+                adLevelTheme: adDecision.levelTheme,
+                currentAdLevel: adDecision.targetAdLevel
+              });
+              setShowAd(true);
+            } else {
+              startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
+            }
+          }}
+          onHome={() => {
+            setNavigationScreen('landing');
+            setGameState(INITIAL_STATE);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -658,64 +964,93 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       <>
         <PoodleLandingPage
           onStart={(selectedViewMode: 'Rider' | 'POV') => {
+            audio.unlock?.();
             setPendingViewMode(selectedViewMode);
             setNavigationScreen('rider_selection');
           }}
           onBack={onBack}
           onOpenKeyboardModal={() => setIsKeyboardModalOpen(true)}
+          onOpenTouchModal={() => setIsTouchModalOpen(true)}
+          isPhoneOrTablet={portraitLayout.isPhoneOrTablet}
           onOpenDownloads={onOpenDownloads}
-          isExternalModalOpen={isKeyboardModalOpen}
+          isExternalModalOpen={isKeyboardModalOpen || isTouchModalOpen}
         />
-        <KeyboardCommandsModal
-          isOpen={isKeyboardModalOpen}
-          onClose={() => setIsKeyboardModalOpen(false)}
-        />
+        {isKeyboardModalOpen && (
+          <Suspense fallback={null}>
+            <KeyboardCommandsModal
+              isOpen={isKeyboardModalOpen}
+              onClose={() => setIsKeyboardModalOpen(false)}
+            />
+          </Suspense>
+        )}
+        {isTouchModalOpen && (
+          <Suspense fallback={null}>
+            <TouchCommandsModal
+              isOpen={isTouchModalOpen}
+              onClose={() => setIsTouchModalOpen(false)}
+            />
+          </Suspense>
+        )}
       </>
     );
   }
 
   if (navigationScreen === 'rider_selection' && !isEmbedded) {
     return (
-      <RiderSelectionScreen
-        selectedRiderNameOrId={selectedRiderName}
-        onSelectRider={(rider) => setSelectedRiderName(rider.name)}
-        onNext={() => setNavigationScreen('mount_selection')}
-        onBackToLanding={() => setNavigationScreen('landing')}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
+        <RiderSelectionScreen
+          selectedRiderNameOrId={selectedRiderName}
+          onSelectRider={(rider) => setSelectedRiderName(rider.name)}
+          onNext={() => {
+            audio.unlock?.();
+            setNavigationScreen('mount_selection');
+          }}
+          onBackToLanding={() => setNavigationScreen('landing')}
+        />
+      </Suspense>
     );
   }
 
   if (navigationScreen === 'mount_selection' && !isEmbedded) {
     return (
-      <InitialMountSelectionScreen
-        selectedMountNameOrId={selectedMountName}
-        selectedRiderName={selectedRiderName}
-        audio={audio}
-        onSelectMount={(mount) => setSelectedMountName(mount.name)}
-        onGoBack={() => setNavigationScreen('rider_selection')}
-        onBackToLanding={() => setNavigationScreen('landing')}
-        onRideNow={() => {
-          const chosenMount = findInitialMountByName(selectedMountName);
-          const chosenBarkType: 'Generic' | 'BOW' = chosenMount.category === 'Classic' ? 'Generic' : 'BOW';
-          setNavigationScreen('playing');
-          const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RIDE_NOW');
-          if (adDecision.shouldShowAd) {
-            setPendingState({
-              type: 'START_GAME',
-              isBeta: false,
-              viewMode: pendingViewMode,
-              characterName: selectedRiderName,
-              ridingAnimal: chosenMount.name,
-              poodleBarkType: chosenBarkType,
-              adLevelTheme: adDecision.levelTheme,
-              currentAdLevel: adDecision.targetAdLevel
-            });
-            setShowAd(true);
-          } else {
-            startGame(false, pendingViewMode, selectedRiderName, chosenMount.name, chosenBarkType);
-          }
-        }}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
+        <InitialMountSelectionScreen
+          selectedMountNameOrId={selectedMountName}
+          selectedRiderName={selectedRiderName}
+          audio={audio}
+          onSelectMount={(mount) => {
+            setSelectedMountName(mount.name);
+            setSelectedMountCategory(mount.category);
+          }}
+          onGoBack={() => setNavigationScreen('rider_selection')}
+          onBackToLanding={() => setNavigationScreen('landing')}
+          onRideNow={() => {
+            audio.unlock?.();
+            const isClassicMount =
+              selectedMountCategory === 'Classic' ||
+              selectedMountName === 'Classic White Poodle' ||
+              selectedMountName === 'White Poodle';
+            const chosenBarkType: 'Generic' | 'BOW' = isClassicMount ? 'Generic' : 'BOW';
+            setNavigationScreen('playing');
+            const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RIDE_NOW');
+            if (adDecision.shouldShowAd) {
+              setPendingState({
+                type: 'START_GAME',
+                isBeta: false,
+                viewMode: pendingViewMode,
+                characterName: selectedRiderName,
+                ridingAnimal: selectedMountName,
+                poodleBarkType: chosenBarkType,
+                adLevelTheme: adDecision.levelTheme,
+                currentAdLevel: adDecision.targetAdLevel
+              });
+              setShowAd(true);
+            } else {
+              startGame(false, pendingViewMode, selectedRiderName, selectedMountName, chosenBarkType);
+            }
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -770,33 +1105,145 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       );
     } else {
       return (
-        <FinalScore
-          score={gameState.score}
-          onRestart={() => {
-            setGameState(INITIAL_STATE);
-            const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
-            if (adDecision.shouldShowAd) {
-              setPendingState({
-                type: 'START_GAME',
-                isBeta: false,
-                viewMode: pendingViewMode,
-                characterName: selectedRiderName,
-                ridingAnimal: selectedMountName,
-                adLevelTheme: adDecision.levelTheme,
-                currentAdLevel: adDecision.targetAdLevel
-              });
-              setShowAd(true);
-            } else {
-              startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
-            }
-          }}
-          onHome={() => {
-            setShowLanding(true);
-            setGameState(INITIAL_STATE);
-          }}
-        />
+        <Suspense fallback={<div className="min-h-screen bg-black" />}>
+          <FinalScore
+            score={gameState.score}
+            onRestart={() => {
+              audio.unlock?.();
+              setGameState(INITIAL_STATE);
+              const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
+              if (adDecision.shouldShowAd) {
+                setPendingState({
+                  type: 'START_GAME',
+                  isBeta: false,
+                  viewMode: pendingViewMode,
+                  characterName: selectedRiderName,
+                  ridingAnimal: selectedMountName,
+                  adLevelTheme: adDecision.levelTheme,
+                  currentAdLevel: adDecision.targetAdLevel
+                });
+                setShowAd(true);
+              } else {
+                startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
+              }
+            }}
+            onHome={() => {
+              setShowLanding(true);
+              setGameState(INITIAL_STATE);
+            }}
+          />
+        </Suspense>
       );
     }
+  }
+
+  if (isMobilePortraitActive) {
+    return (
+      <>
+        <Suspense fallback={<div className="h-[100dvh] w-full bg-black" />}>
+          <MobilePortraitPlayArea
+            variant={portraitLayout.isTabletPortrait ? 'tablet' : 'phone'}
+            canvasRef={canvasRef}
+            gameState={gameState}
+            setGameState={setGameState}
+            gameWidth={GAME_WIDTH}
+            gameHeight={GAME_HEIGHT}
+            showGrid={showGrid}
+            setShowGrid={setShowGrid}
+            isNearToy={isNearToy}
+            selectedSynth={selectedSynth}
+            onUpdateSynth={handleSetSynth}
+            onToggleMute={() => setIsMuted(!isMuted)}
+            onToggleSurroundSound={handleToggleSurroundSound}
+            onUpdateNotifications={handleUpdateNotifications}
+            onUpdateVisualPrefs={handleUpdateVisualPrefs}
+            onUpdateKeyboardLayout={handleUpdateKeyboardLayout}
+            onToggleCoordinates={() =>
+              setGameState(prev => ({ ...prev, useCoordinates: !prev.useCoordinates }))
+            }
+            onToggleDiagnostics={() =>
+              setGameState(prev => ({ ...prev, showDiagnostics: !prev.showDiagnostics }))
+            }
+            onToggleGrid={() => setShowGrid(!showGrid)}
+            onOpenKeyboardModal={() => setIsKeyboardModalOpen(true)}
+            onOpenTouchModal={() => setIsTouchModalOpen(true)}
+            onGoToLanding={() => {
+              handleReleaseAllDirections();
+              setShowLanding(true);
+              setGameState(INITIAL_STATE);
+            }}
+            onTogglePause={handleTogglePause}
+            onToyRideChoice={handleToyRideChoice}
+            onCanvasMounted={handlePortraitCanvasMounted}
+            activeModality={inputModality.activeModality}
+            shouldShowTouchControls={inputModality.shouldShowTouchControls}
+            isGamepadConnected={inputModality.isGamepadConnected}
+            gamepadBrand={inputModality.gamepadBrand}
+            onRestoreTouchControls={inputModality.restoreTouchControls}
+            onUnlockAudio={() => audio.unlock?.()}
+            onHoldDirection={handleHoldDirection}
+            onReleaseAllDirections={handleReleaseAllDirections}
+            onJumpOrInteract={handleJumpOrInteract}
+            onJumpOnly={jump}
+            onInteract={handleUnifiedInteract}
+            onBark={() => bark('The poodle barks elegantly.', true)}
+            onPet={pet}
+            onLean={lean}
+            onCollar={collar}
+            onToggleViewMode={handleToggleViewMode}
+            onToggleInventory={handleToggleInventory}
+            onReadHUD={readHUD}
+            onCycleGait={handleCycleGait}
+            onInspectArea={handleInspectArea}
+            onOpenPoodleSelection={handleOpenPoodleSelection}
+          />
+        </Suspense>
+
+        <MultipleChoiceOverlay
+          choices={gameState.choices}
+          onSelect={(choice, index) => {
+            speak(`Choice ${index + 1}: ${choice} selected.`, 'EN_US');
+          }}
+        />
+
+        {isKeyboardModalOpen && (
+          <Suspense fallback={null}>
+            <KeyboardCommandsModal
+              isOpen={isKeyboardModalOpen}
+              onClose={() => setIsKeyboardModalOpen(false)}
+            />
+          </Suspense>
+        )}
+
+        {isTouchModalOpen && (
+          <Suspense fallback={null}>
+            <TouchCommandsModal
+              isOpen={isTouchModalOpen}
+              onClose={() => setIsTouchModalOpen(false)}
+            />
+          </Suspense>
+        )}
+
+        {gameState.isInventoryOpen && (
+          <Suspense fallback={null}>
+            <InventoryMenu state={gameState} />
+          </Suspense>
+        )}
+
+        <AnimatePresence>
+          {gameState.isPoodleSelectionOpen && (
+            <Suspense fallback={null}>
+              <PoodleSelectionMenu
+                state={gameState}
+                setGameState={setGameState}
+                speak={(m) => audio.speak(m, 'EN_US')}
+                audio={audio}
+              />
+            </Suspense>
+          )}
+        </AnimatePresence>
+      </>
+    );
   }
 
   return (
@@ -830,6 +1277,8 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             showGrid={showGrid}
             onToggleGrid={() => setShowGrid(!showGrid)}
             onOpenKeyboardModal={() => setIsKeyboardModalOpen(true)}
+            onOpenTouchModal={() => setIsTouchModalOpen(true)}
+            isPhoneOrTablet={portraitLayout.isPhoneOrTablet}
             onToggleSurroundSound={handleToggleSurroundSound}
           />
         }
@@ -843,10 +1292,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
               isEmbedded={isEmbedded}
               showGrid={showGrid}
               setShowGrid={setShowGrid}
-              onTogglePause={() => {
-                setGameState(prev => ({ ...prev, isPaused: !prev.isPaused }));
-                speak(gameState.isPaused ? 'Game Resumed.' : 'Game Paused.', 'EN_US');
-              }}
+              onTogglePause={handleTogglePause}
               onToyRideChoice={handleToyRideChoice}
               isNearToy={isNearToy}
               gameWidth={GAME_WIDTH}
@@ -864,21 +1310,40 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         }}
       />
 
-      <KeyboardCommandsModal
-        isOpen={isKeyboardModalOpen}
-        onClose={() => setIsKeyboardModalOpen(false)}
-      />
+      {isKeyboardModalOpen && (
+        <Suspense fallback={null}>
+          <KeyboardCommandsModal
+            isOpen={isKeyboardModalOpen}
+            onClose={() => setIsKeyboardModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <InventoryMenu state={gameState} />
+      {isTouchModalOpen && (
+        <Suspense fallback={null}>
+          <TouchCommandsModal
+            isOpen={isTouchModalOpen}
+            onClose={() => setIsTouchModalOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {gameState.isInventoryOpen && (
+        <Suspense fallback={null}>
+          <InventoryMenu state={gameState} />
+        </Suspense>
+      )}
 
       <AnimatePresence>
         {gameState.isPoodleSelectionOpen && (
-          <PoodleSelectionMenu
-            state={gameState}
-            setGameState={setGameState}
-            speak={(m) => audio.speak(m, 'EN_US')}
-            audio={audio}
-          />
+          <Suspense fallback={null}>
+            <PoodleSelectionMenu
+              state={gameState}
+              setGameState={setGameState}
+              speak={(m) => audio.speak(m, 'EN_US')}
+              audio={audio}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
     </ThemeProvider>

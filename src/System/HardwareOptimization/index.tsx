@@ -17,13 +17,18 @@ export interface HardwareProfile {
 }
 
 export function detectHardwareProfile(): HardwareProfile {
-  const ram = (navigator as any).deviceMemory || 4;
-  const isiPad = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
-                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  const isMobile = isiPad || isAndroid || /Mobi/i.test(navigator.userAgent);
+  const nav = typeof navigator !== 'undefined' ? navigator : ({} as Navigator);
+  const ua = nav.userAgent || '';
+  const ram = (nav as any).deviceMemory || 4;
+  const isiPad =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    ((nav.platform === 'MacIntel' || /Macintosh/i.test(ua)) && (nav.maxTouchPoints || 0) > 1);
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isiPad || isAndroid || /Mobi/i.test(ua);
   const isLegacy = ram <= 4 || isMobile;
-  const maxDPR = isLegacy ? 1.25 : (isMobile ? 1.5 : 2.0);
+  // iPadOS WebKit strictly enforces IOSurface + Jetsam limits across Safari, CriOS, and FxiOS;
+  // capping DPR at 1.0 reduces canvas backing-store VRAM by 36%+ with zero gameplay/HUD changes.
+  const maxDPR = isiPad ? 1.0 : (isLegacy ? 1.25 : (isMobile ? 1.5 : 2.0));
   const targetFPS = 60;
 
   return {
@@ -34,10 +39,10 @@ export function detectHardwareProfile(): HardwareProfile {
     targetFPS,
     targetFrameBudgetMs: 1000 / targetFPS,
     useGPU: !isLegacy,
-    ramLimitMB: ram * 1024 * 0.1,
+    ramLimitMB: isiPad ? Math.min(256, ram * 1024 * 0.08) : ram * 1024 * 0.1,
     isBabylonFree: true,
     maxDPR,
-    canvasMemoryOptimized: isMobile
+    canvasMemoryOptimized: isMobile || isiPad
   };
 }
 

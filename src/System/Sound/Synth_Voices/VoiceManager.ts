@@ -26,8 +26,15 @@ export class VoiceManager {
   private activeNoteCount = 0;
   private readonly MAX_CONCURRENT_NOTES = 24;
 
+  private buffersInitialized = false;
+
   constructor(private ctx: AudioContext, private masterGain: AudioNode) {
     this.initializeVoices();
+  }
+
+  private ensureBuffersInitialized() {
+    if (this.buffersInitialized || !this.ctx) return;
+    this.buffersInitialized = true;
     this.generatePCMSamples();
     this.generateSharedNoiseBuffer();
   }
@@ -56,9 +63,11 @@ export class VoiceManager {
   }
 
   private generatePCMSamples() {
-    // Generate high-fidelity PCM samples (simulated)
+    // Generate high-fidelity PCM samples lazily with integer frame counts for WebKit safety
+    const sampleRate = Math.max(8000, Math.floor(this.ctx.sampleRate || 44100));
+    const frameCount = Math.max(1, Math.floor(sampleRate * 0.5));
     for (let i = 0; i < 2; i++) {
-      const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.5, this.ctx.sampleRate);
+      const buffer = this.ctx.createBuffer(1, frameCount, sampleRate);
       const data = buffer.getChannelData(0);
       for (let j = 0; j < data.length; j++) {
         // Complex harmonic synthesis for PCM
@@ -68,11 +77,12 @@ export class VoiceManager {
     }
   }
 
-  // Pre-generate a 2-second shared static white noise buffer to prevent runtime allocation spikes
+  // Lazily pre-generate a 2-second shared static white noise buffer to prevent runtime allocation spikes
   private generateSharedNoiseBuffer() {
     const duration = 2.0;
-    const length = this.ctx.sampleRate * duration;
-    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const sampleRate = Math.max(8000, Math.floor(this.ctx.sampleRate || 44100));
+    const length = Math.max(1, Math.floor(sampleRate * duration));
+    const buffer = this.ctx.createBuffer(1, length, sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) {
       data[i] = Math.random() * 2 - 1;
@@ -83,6 +93,10 @@ export class VoiceManager {
   public playVoice(id: number, freq: number, duration: number, volume: number) {
     const voice = this.voices[id];
     if (!voice) return;
+
+    if (voice.type === 'pcm' || voice.type === 'noise') {
+      this.ensureBuffersInitialized();
+    }
 
     // Safety fallback: clip concurrent voices to safeguard CPU/RAM resources (prevents browser crash on mashing)
     if (this.activeNoteCount >= this.MAX_CONCURRENT_NOTES) {

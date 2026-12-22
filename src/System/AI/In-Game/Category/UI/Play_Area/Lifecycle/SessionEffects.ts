@@ -55,6 +55,7 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     announceToScreenReader
   } = params;
 
+  audio.unlock?.();
   audio.init();
   const foyerMetrics = formulateAreaMetrics('Foyer');
   const foyerDims = { width: foyerMetrics.width, height: foyerMetrics.height };
@@ -95,13 +96,27 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     area: 'Foyer',
     keyboardLayout: currentState.keyboardLayout
   });
-  speak(welcomeMsg, 'EN_US');
   announceToScreenReader(welcomeMsg);
+
+  const isIOSWebKit =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/i.test(navigator.userAgent || '') ||
+      (/Macintosh/i.test(navigator.userAgent || '') && (navigator.maxTouchPoints || 0) > 1));
+
   if (activeMount === 'Olga-Olivia') {
     audio.playOlgaOrdinaryBark?.(0, 0, 0, 'Foyer');
   } else {
     const startBarkArg = isClassicWhite ? 'Classic_A' : activeBarkType;
     audio.playPoodleBark(0, 0, 0, 'Foyer', activeMount, startBarkArg);
+  }
+
+  if (isIOSWebKit) {
+    // Stagger AVSpeechSynthesizer start slightly so iPadOS CoreAudio AVAudioSession does not collide with the opening bark
+    setTimeout(() => {
+      speak(welcomeMsg, 'EN_US');
+    }, 180);
+  } else {
+    speak(welcomeMsg, 'EN_US');
   }
 }
 

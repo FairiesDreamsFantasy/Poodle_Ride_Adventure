@@ -24,14 +24,14 @@ export const InitialMountSelectionTabs: React.FC<InitialMountSelectionTabsProps>
 }) => {
   return (
     <div
-      className="flex flex-wrap justify-center gap-3 mb-6 border-b border-pink-900/50 pb-4"
+      className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2 sm:gap-3 mb-4 md:mb-6 border-b border-pink-900/50 pb-3 md:pb-4"
       aria-label="Mount Categories"
     >
       <button
         type="button"
         aria-pressed={activeTab === 'Crafted'}
         onClick={() => onTabChange('Crafted')}
-        className={`px-6 py-2.5 font-extrabold uppercase tracking-wider text-sm rounded-lg border transition-all cursor-pointer ${
+        className={`min-h-[44px] px-3 sm:px-6 py-2.5 font-extrabold uppercase tracking-wider text-xs sm:text-sm rounded-lg border transition-all cursor-pointer ${
           activeTab === 'Crafted'
             ? 'bg-pink-500 text-black border-pink-300 shadow-[0_0_18px_rgba(236,72,153,0.45)]'
             : 'bg-zinc-950 text-pink-300 border-pink-900/60 hover:border-pink-500/70'
@@ -43,7 +43,7 @@ export const InitialMountSelectionTabs: React.FC<InitialMountSelectionTabsProps>
         type="button"
         aria-pressed={activeTab === 'Classic'}
         onClick={() => onTabChange('Classic')}
-        className={`px-6 py-2.5 font-extrabold uppercase tracking-wider text-sm rounded-lg border transition-all cursor-pointer ${
+        className={`min-h-[44px] px-3 sm:px-6 py-2.5 font-extrabold uppercase tracking-wider text-xs sm:text-sm rounded-lg border transition-all cursor-pointer ${
           activeTab === 'Classic'
             ? 'bg-pink-500 text-black border-pink-300 shadow-[0_0_18px_rgba(236,72,153,0.45)]'
             : 'bg-zinc-950 text-pink-300 border-pink-900/60 hover:border-pink-500/70'
@@ -55,7 +55,7 @@ export const InitialMountSelectionTabs: React.FC<InitialMountSelectionTabsProps>
         type="button"
         aria-pressed={activeTab === 'Uncategorized'}
         onClick={() => onTabChange('Uncategorized')}
-        className={`px-6 py-2.5 font-extrabold uppercase tracking-wider text-sm rounded-lg border transition-all cursor-pointer ${
+        className={`min-h-[44px] px-3 sm:px-6 py-2.5 font-extrabold uppercase tracking-wider text-xs sm:text-sm rounded-lg border transition-all cursor-pointer ${
           activeTab === 'Uncategorized'
             ? 'bg-pink-500 text-black border-pink-300 shadow-[0_0_18px_rgba(236,72,153,0.45)]'
             : 'bg-zinc-950 text-pink-300 border-pink-900/60 hover:border-pink-500/70'
@@ -67,7 +67,7 @@ export const InitialMountSelectionTabs: React.FC<InitialMountSelectionTabsProps>
         type="button"
         aria-pressed={activeTab === 'Custom'}
         onClick={() => onTabChange('Custom')}
-        className={`px-6 py-2.5 font-extrabold uppercase tracking-wider text-sm rounded-lg border transition-all cursor-pointer ${
+        className={`min-h-[44px] px-3 sm:px-6 py-2.5 font-extrabold uppercase tracking-wider text-xs sm:text-sm rounded-lg border transition-all cursor-pointer ${
           activeTab === 'Custom'
             ? 'bg-pink-500 text-black border-pink-300 shadow-[0_0_18px_rgba(236,72,153,0.45)]'
             : 'bg-zinc-950 text-pink-300 border-pink-900/60 hover:border-pink-500/70'

@@ -9,6 +9,7 @@ export * from './Offline_Downloads';
 export * from './GitHub_Source';
 export * from './Insert_AI';
 export * from './Keyboard_Commands';
+export * from './Touch_Commands';
 export * from './Start_Game';
 export * from './Navigation';
 export * from './Content';
