@@ -22,17 +22,34 @@ export function setSynthMode(contextState: any, mode: any) {
 export function setReverbProfile(contextState: any, profile: any) {
   contextState.init();
   const { ctx, reverbGain, reverbDelay, reverbFeedback, reverbFilter } = contextState;
-  const now = ctx.currentTime;
+  if (!ctx || !reverbGain || !reverbDelay || !reverbFeedback || !reverbFilter) return;
+
+  const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
   if (!profile) {
     reverbGain.gain.setTargetAtTime(0, now, 0.1);
+    reverbFeedback.gain.setTargetAtTime(0, now, 0.1);
     return;
   }
 
-  reverbDelay.delayTime.setTargetAtTime(profile.delayTime, now, 0.1);
-  reverbGain.gain.setTargetAtTime(profile.gain, now, 0.1);
-  reverbFeedback.gain.setTargetAtTime(profile.feedback, now, 0.1);
-  if (profile.filterFreq) {
-    reverbFilter.frequency.setTargetAtTime(profile.filterFreq, now, 0.1);
+  // Strictly clamp delayTime > 0.005s and < maxDelayTime (2.0s), feedback < 0.78 for BIBO stability,
+  // and filterFreq below Nyquist (0.45 * sampleRate) to prevent IIR pole instability / NaN on WebKit CoreAudio.
+  const safeDelay = Number.isFinite(profile.delayTime)
+    ? Math.max(0.005, Math.min(1.95, profile.delayTime))
+    : 0.1;
+  const safeGain = Number.isFinite(profile.gain)
+    ? Math.max(0, Math.min(0.95, profile.gain))
+    : 0;
+  const safeFeedback = Number.isFinite(profile.feedback)
+    ? Math.max(0, Math.min(0.78, profile.feedback))
+    : 0;
+  const nyquistSafeMax = Math.max(4000, (ctx.sampleRate || 44100) * 0.45);
+
+  reverbDelay.delayTime.setTargetAtTime(safeDelay, now, 0.1);
+  reverbGain.gain.setTargetAtTime(safeGain, now, 0.1);
+  reverbFeedback.gain.setTargetAtTime(safeFeedback, now, 0.1);
+  if (Number.isFinite(profile.filterFreq)) {
+    const safeFreq = Math.max(120, Math.min(nyquistSafeMax, profile.filterFreq));
+    reverbFilter.frequency.setTargetAtTime(safeFreq, now, 0.1);
   }
 }
 

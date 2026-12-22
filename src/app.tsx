@@ -2,14 +2,21 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import PoodleRideAdventure from './System/UI/Play_Area';
-import { OfflineDownloadsModal as DownloadsView } from './System/Modal';
-import {
-  evaluateCopyleftCompliance,
-  CopyleftEnforcementNotice,
-  SwitchDegradedGame,
-} from './System/Security/Copyleft_Enforcement';
+import { evaluateCopyleftCompliance } from './System/Security/Copyleft_Enforcement/General';
+
+const DownloadsView = lazy(() =>
+  import('./System/Modal/Offline_Downloads').then((m) => ({ default: m.OfflineDownloadsModal }))
+);
+const CopyleftEnforcementNotice = lazy(() =>
+  import('./System/Security/Copyleft_Enforcement').then((m) => ({ default: m.CopyleftEnforcementNotice }))
+);
+const SwitchDegradedGame = lazy(() =>
+  import('./System/Security/Copyleft_Enforcement/Switch_Degradation').then((m) => ({
+    default: m.SwitchDegradedGame,
+  }))
+);
 
 export default function App() {
   // Hard Copyleft Platform Verification (GNU GPL v3 Anti-Tivoization & Unauthorized DRM Guard)
@@ -21,15 +28,25 @@ export default function App() {
     if (copyleftResult.platformType === 'NINTENDO_SWITCH_DRM_CARTRIDGE') {
       if (!switchCartAcknowledged) {
         return (
-          <CopyleftEnforcementNotice
-            result={copyleftResult}
-            onAcknowledge={() => setSwitchCartAcknowledged(true)}
-          />
+          <Suspense fallback={<div className="min-h-screen bg-black" />}>
+            <CopyleftEnforcementNotice
+              result={copyleftResult}
+              onAcknowledge={() => setSwitchCartAcknowledged(true)}
+            />
+          </Suspense>
         );
       }
-      return <SwitchDegradedGame />;
+      return (
+        <Suspense fallback={<div className="min-h-screen bg-black" />}>
+          <SwitchDegradedGame />
+        </Suspense>
+      );
     }
-    return <CopyleftEnforcementNotice result={copyleftResult} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
+        <CopyleftEnforcementNotice result={copyleftResult} />
+      </Suspense>
+    );
   }
 
   return (
@@ -39,7 +56,9 @@ export default function App() {
           <PoodleRideAdventure onOpenDownloads={() => setView('downloads')} />
         </div>
       ) : (
-        <DownloadsView isOpen={true} onClose={() => setView('main')} />
+        <Suspense fallback={<div className="min-h-screen bg-black" />}>
+          <DownloadsView isOpen={true} onClose={() => setView('main')} />
+        </Suspense>
       )}
     </div>
   );

@@ -66,6 +66,7 @@ export class SoundManager {
   constructor() {
     // Bind all public methods to 'this' to prevent context loss in callbacks
     this.init = this.init.bind(this);
+    this.unlock = this.unlock.bind(this);
     this.createPanner = this.createPanner.bind(this);
     this.connectSFX = this.connectSFX.bind(this);
     this.setBitMode = this.setBitMode.bind(this);
@@ -127,9 +128,64 @@ export class SoundManager {
     this.playDymondElegantBark = this.playDymondElegantBark.bind(this);
   }
 
+  private isUnlockedForWebKit: boolean = false;
+
+  private isIOSWebKit(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  /**
+   * Safely unlocks/resumes WebKit AudioContext inside a user gesture (tap/click/keydown)
+   * without throwing or stalling on iPadOS / iOS Safari, Chrome (CriOS), and Firefox (FxiOS).
+   */
+  unlock() {
+    this.init();
+    if (!this.ctx) return;
+
+    const state = this.ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      try {
+        const resumeResult = this.ctx.resume();
+        if (resumeResult && typeof resumeResult.catch === 'function') {
+          resumeResult.catch((e) => console.warn('AudioContext resume deferred:', e));
+        }
+      } catch (e) {
+        console.warn('AudioContext resume failed:', e);
+      }
+    }
+
+    if (!this.isUnlockedForWebKit && this.isIOSWebKit()) {
+      try {
+        const silentBuf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate || 44100);
+        const silentSrc = this.ctx.createBufferSource();
+        silentSrc.buffer = silentBuf;
+        silentSrc.connect(this.masterGain || this.ctx.destination);
+        silentSrc.onended = () => {
+          try {
+            silentSrc.disconnect();
+          } catch {
+            // Already disconnected
+          }
+        };
+        silentSrc.start(0);
+        this.isUnlockedForWebKit = true;
+      } catch {
+        // Ignore if context is not yet ready
+      }
+    }
+  }
+
   init() {
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtxCtor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtxCtor) return;
+      try {
+        this.ctx = new AudioCtxCtor({ latencyHint: 'interactive' });
+      } catch {
+        this.ctx = new AudioCtxCtor();
+      }
       this.masterGain = this.ctx.createGain();
       
       this.musicGain = this.ctx.createGain();
@@ -145,10 +201,10 @@ export class SoundManager {
       this.ttsGain.connect(this.masterGain);
       
       // Reverb Chain: SFX -> Reverb Delay -> Reverb Filter -> Reverb Gain -> Master
-      // Feedback loop: Filter -> Feedback Gain -> Delay
+      // Feedback loop: Filter -> Feedback Gain -> Delay (strictly BIBO-stable < 0.8)
       this.reverbDelay.delayTime.value = 0.1; 
       this.reverbFilter.type = 'lowpass';
-      this.reverbFilter.frequency.value = 2000;
+      this.reverbFilter.frequency.value = Math.min(2000, (this.ctx.sampleRate || 44100) * 0.45);
       this.reverbFeedback.gain.value = 0.2;
       this.reverbGain.gain.value = 0.33; // Amplified 10% for ambient depth
 
@@ -162,22 +218,26 @@ export class SoundManager {
       
       this.masterGain.connect(this.ctx.destination);
 
-      // Spatial Audio: Listener
+      // Spatial Audio: Listener (guarded for strict WebKit/iPadOS AudioParam compliance)
       this.listener = this.ctx.listener;
-      if (this.listener.positionX) {
-        this.listener.positionX.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.positionY.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.positionZ.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.forwardX.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.forwardY.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.forwardZ.setValueAtTime(-1, this.ctx.currentTime);
-        this.listener.upX.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.upY.setValueAtTime(1, this.ctx.currentTime);
-        this.listener.upZ.setValueAtTime(0, this.ctx.currentTime);
-      } else {
-        // Fallback for older browsers
-        this.listener.setPosition(0, 0, 0);
-        this.listener.setOrientation(0, 0, -1, 0, 1, 0);
+      try {
+        const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+        if (this.listener.positionX && typeof this.listener.positionX.setValueAtTime === 'function') {
+          this.listener.positionX.setValueAtTime(0, now);
+          this.listener.positionY.setValueAtTime(0, now);
+          this.listener.positionZ.setValueAtTime(0, now);
+          this.listener.forwardX.setValueAtTime(0, now);
+          this.listener.forwardY.setValueAtTime(0, now);
+          this.listener.forwardZ.setValueAtTime(-1, now);
+          this.listener.upX.setValueAtTime(0, now);
+          this.listener.upY.setValueAtTime(1, now);
+          this.listener.upZ.setValueAtTime(0, now);
+        } else if (typeof this.listener.setPosition === 'function') {
+          this.listener.setPosition(0, 0, 0);
+          this.listener.setOrientation(0, 0, -1, 0, 1, 0);
+        }
+      } catch {
+        // Fallback for older iPadOS WebKit AudioListener implementations
       }
 
       // Set initial volumes (BGM -25%, SFX +12.5%, Ambience +10%)
@@ -188,15 +248,25 @@ export class SoundManager {
       this.ttsManager = new TTSManager(this.ctx, this.ttsGain);
       this.ttsManager.setEngine('native');
 
-      // Initialize Synths
+      // Initialize Synths (VoiceManager allocates PCM/noise AudioBuffers lazily to avoid iPadOS cold-start RAM spikes)
       const pannerFactory = (x: number, y: number, z: number) => this.createPanner(x, y, z);
       const sfxConnector = (node: AudioNode, hasReverb: boolean) => this.connectSFX(node, hasReverb);
       
       this.classicSynth = new ClassicSynth(pannerFactory, sfxConnector);
       this.advancedSynth = new AdvancedSynth(pannerFactory, sfxConnector);
       this.voiceManager = new VoiceManager(this.ctx, this.sfxGain);
-    } else if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(e => console.error("Failed to resume AudioContext:", e));
+    }
+
+    const state = this.ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      try {
+        const resumeResult = this.ctx.resume();
+        if (resumeResult && typeof resumeResult.catch === 'function') {
+          resumeResult.catch((e) => console.error('Failed to resume AudioContext:', e));
+        }
+      } catch (e) {
+        console.error('Failed to resume AudioContext:', e);
+      }
     }
   }
 
@@ -204,21 +274,35 @@ export class SoundManager {
     const panner = this.ctx.createPanner();
     panner.panningModel = 'equalpower';
     panner.distanceModel = 'linear';
-    panner.refDistance = 10000; // Effectively no attenuation for most distances
+    // SCIENTIFIC FIX (IEEE 754 / WebKit DistanceEffect::linearGain):
+    // maxDistance MUST strictly exceed refDistance so (maxDistance - refDistance) !== 0,
+    // eliminating 0/0 = NaN gain that previously poisoned the IIR reverb feedback loop on iPadOS WebKit.
+    // With rolloffFactor = 0, linear gain evaluates cleanly to 1.0 for every finite distance.
+    panner.refDistance = 1;
     panner.maxDistance = 10000;
     panner.rolloffFactor = 0; // No attenuation
+    // Enforce W3C Web Audio cone invariant: coneOuterAngle >= coneInnerAngle
     panner.coneInnerAngle = 360;
-    panner.coneOuterAngle = 0;
+    panner.coneOuterAngle = 360;
     panner.coneOuterGain = 0;
 
-    // We still set position for simple stereo panning if needed, 
-    // but with rolloffFactor 0 it won't affect volume.
-    if (panner.positionX) {
-      panner.positionX.setValueAtTime(x, this.ctx.currentTime);
-      panner.positionY.setValueAtTime(y, this.ctx.currentTime);
-      panner.positionZ.setValueAtTime(z, this.ctx.currentTime);
-    } else {
-      panner.setPosition(x, y, z);
+    // Avoid coincident (0, 0, 0) source/listener azimuth singularity (||p - l|| = 0) on WebKit CoreAudio
+    const safeX = Number.isFinite(x) ? x : 0;
+    const safeY = Number.isFinite(y) ? y : 0;
+    const rawZ = Number.isFinite(z) ? z : 0;
+    const safeZ = safeX === 0 && safeY === 0 && rawZ === 0 ? -1 : rawZ;
+
+    try {
+      const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+      if (panner.positionX && typeof panner.positionX.setValueAtTime === 'function') {
+        panner.positionX.setValueAtTime(safeX, now);
+        panner.positionY.setValueAtTime(safeY, now);
+        panner.positionZ.setValueAtTime(safeZ, now);
+      } else if (typeof panner.setPosition === 'function') {
+        panner.setPosition(safeX, safeY, safeZ);
+      }
+    } catch {
+      // Ignore legacy WebKit AudioParam scheduling errors
     }
     return panner;
   }

@@ -29,8 +29,8 @@ export const UncategorizedRiderGrid: React.FC<UncategorizedRiderGridProps> = ({
   });
 
   return (
-    <div className="w-full flex justify-center my-4" id="Rider_Selection_Uncategorized_Quilt">
-      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3 w-full p-4 rounded-xl border border-amber-900/50 bg-black/80">
+    <div className="w-full flex justify-center my-2 md:my-4" id="Rider_Selection_Uncategorized_Quilt">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-8 gap-2.5 md:gap-3 w-full p-3 md:p-4 rounded-xl border border-amber-900/50 bg-black/80">
         {gridCells.map(({ index, isEvenCheck, rider }) => {
           if (rider) {
             const riderId = (rider.id || rider.name).toLowerCase();
@@ -68,7 +68,7 @@ export const UncategorizedRiderGrid: React.FC<UncategorizedRiderGridProps> = ({
             <div
               key={`uncategorized-quilt-tile-${index}`}
               aria-hidden="true"
-              className={`border p-3 rounded-lg flex items-center justify-center min-h-[96px] ${
+              className={`hidden md:flex border p-3 rounded-lg items-center justify-center min-h-[96px] ${
                 isEvenCheck
                   ? 'bg-zinc-950/40 border-amber-950/30 text-amber-950/40'
                   : 'bg-stone-950/20 border-stone-900/30 text-stone-800/40'

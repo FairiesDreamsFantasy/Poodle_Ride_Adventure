@@ -94,7 +94,7 @@ export const CraftedMountGrid: React.FC<CraftedMountGridProps> = ({
 
   return (
     <div
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full p-4 rounded-xl border border-pink-900/50 bg-black/80"
+      className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3 w-full p-3 md:p-4 rounded-xl border border-pink-900/50 bg-black/80"
       id="Initial_Mount_Crafted_Grid"
     >
       {cells.map(({ index, isEvenCheck, mount }) => {
@@ -138,7 +138,7 @@ export const CraftedMountGrid: React.FC<CraftedMountGridProps> = ({
           <div
             key={`crafted-quilt-tile-${index}`}
             aria-hidden="true"
-            className={`border p-4 rounded-lg flex items-center justify-center min-h-[104px] ${
+            className={`hidden lg:flex border p-4 rounded-lg items-center justify-center min-h-[104px] ${
               isEvenCheck
                 ? 'bg-zinc-950/40 border-pink-950/30 text-pink-950/40'
                 : 'bg-rose-950/10 border-rose-950/20 text-rose-950/30'

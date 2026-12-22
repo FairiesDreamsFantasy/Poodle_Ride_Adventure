@@ -262,9 +262,14 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
   const pixelRatio = pipeline.pixelRatio;
 
   // Compute total physical scaling (DPR mapped alongside visual quality multiplier)
-  const physicalScale = dpr * pixelRatio;
-  const physicalWidth = Math.round(GAME_WIDTH * physicalScale);
-  const physicalHeight = Math.round(GAME_HEIGHT * physicalScale);
+  // On iPadOS WebKit, cap physical backing-store scale to <= 1.0x logical resolution (<= 1200x800)
+  // so IOSurface VRAM cannot trigger Jetsam termination even on older/refurbished iPads.
+  const rawPhysicalScale = dpr * pixelRatio;
+  const physicalScale = hw?.isiPad
+    ? Math.min(rawPhysicalScale, 1200 / GAME_WIDTH, 800 / GAME_HEIGHT)
+    : rawPhysicalScale;
+  const physicalWidth = Math.max(1, Math.round(GAME_WIDTH * physicalScale));
+  const physicalHeight = Math.max(1, Math.round(GAME_HEIGHT * physicalScale));
 
   // Dynamically size backing store only on changes to protect physical VRAM layout
   if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
@@ -276,7 +281,7 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
   if (pixelRatio < 1) {
     // Multiplier scaling for low resolution / performance pixelation
-    const renderScale = dpr * pixelRatio * pixelRatio;
+    const renderScale = physicalScale * pixelRatio;
     ctx.scale(renderScale, renderScale);
 
     // Adjust width/height for scaled context

@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { 
   LandingPageNavigation, 
   GraphicsDisplay, 
@@ -12,16 +12,26 @@ import {
   StartGameTrigger,
   InsertAITrigger,
   KeyboardCommandsTrigger,
+  TouchCommandsTrigger,
   OfflineDownloadsTrigger,
   ExploreGitHubTrigger,
   LandingPageFooter
 } from './index';
-import { CreditsModal, InsertAIModal } from '../../Modal';
+import { isPhoneOrTabletViewport } from '../../AI/In-Game/Category/UI/Play_Area/Mobile_Portrait';
+
+const CreditsModal = lazy(() =>
+  import('../../Modal/Credits').then((m) => ({ default: m.CreditsModal }))
+);
+const InsertAIModal = lazy(() =>
+  import('../../Modal/Insert_AI').then((m) => ({ default: m.InsertAIModal }))
+);
 
 interface PoodleLandingPageProps {
   onStart: (viewMode: 'Rider' | 'POV') => void;
   onBack?: () => void;
   onOpenKeyboardModal: () => void;
+  onOpenTouchModal?: () => void;
+  isPhoneOrTablet?: boolean;
   onOpenDownloads?: () => void;
   isExternalModalOpen?: boolean;
 }
@@ -30,9 +40,13 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
   onStart,
   onBack,
   onOpenKeyboardModal,
+  onOpenTouchModal,
+  isPhoneOrTablet,
   onOpenDownloads,
   isExternalModalOpen
 }) => {
+  const showTouchCommandsBtn =
+    typeof isPhoneOrTablet === 'boolean' ? isPhoneOrTablet : isPhoneOrTabletViewport();
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'Rider' | 'POV'>('Rider');
@@ -42,7 +56,7 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
     const convolver = audioCtx.createConvolver();
     
     const sampleRate = audioCtx.sampleRate;
-    const length = sampleRate * 1.5;
+    const length = Math.max(1, Math.floor(sampleRate * 1.5));
     const impulse = audioCtx.createBuffer(2, length, sampleRate);
     for (let channel = 0; channel < 2; channel++) {
       const channelData = impulse.getChannelData(channel);
@@ -108,6 +122,9 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
               Test Speaker Settings
             </button>
             <KeyboardCommandsTrigger onClick={onOpenKeyboardModal} />
+            {showTouchCommandsBtn && onOpenTouchModal && (
+              <TouchCommandsTrigger onClick={onOpenTouchModal} />
+            )}
             <button 
               type="button"
               onClick={() => setIsCreditsOpen(true)}
@@ -124,8 +141,16 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
       <LandingPageFooter />
       </div>
 
-      <CreditsModal isOpen={isCreditsOpen} onClose={() => setIsCreditsOpen(false)} />
-      <InsertAIModal isOpen={isAIModalOpen} onClose={() => setIsAIModalOpen(false)} />
+      {isCreditsOpen && (
+        <Suspense fallback={null}>
+          <CreditsModal isOpen={isCreditsOpen} onClose={() => setIsCreditsOpen(false)} />
+        </Suspense>
+      )}
+      {isAIModalOpen && (
+        <Suspense fallback={null}>
+          <InsertAIModal isOpen={isAIModalOpen} onClose={() => setIsAIModalOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

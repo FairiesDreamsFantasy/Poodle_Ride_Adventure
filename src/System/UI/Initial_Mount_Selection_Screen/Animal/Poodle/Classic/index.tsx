@@ -91,7 +91,7 @@ export const ClassicMountGrid: React.FC<ClassicMountGridProps> = ({
           <div
             key={`classic-quilt-tile-${index}`}
             aria-hidden="true"
-            className={`border p-4 rounded-lg flex items-center justify-center min-h-[104px] ${
+            className={`hidden lg:flex border p-4 rounded-lg items-center justify-center min-h-[104px] ${
               isEvenCheck
                 ? 'bg-zinc-950/40 border-sky-950/30 text-sky-950/40'
                 : 'bg-slate-950/20 border-slate-900/30 text-slate-800/40'
