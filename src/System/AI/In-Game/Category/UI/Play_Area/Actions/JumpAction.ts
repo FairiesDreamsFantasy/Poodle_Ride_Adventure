@@ -26,6 +26,9 @@ import {
   evaluateCalibratedPoodleJump,
   resetGallopRunUpState,
 } from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
+import type { LandingKinematicsMetadata } from '@/src/System/AI/In-Game/Category/Sound/Landing';
+
+let activeCraftedLandingTimer: ReturnType<typeof setTimeout> | null = null;
 
 export interface JumpActionContext {
   gameStateRef: MutableRefObject<GameState>;
@@ -356,9 +359,33 @@ export function executePoodleJump(context: JumpActionContext): void {
     announceToScreenReader(ceilingMsg);
   }
 
-  setTimeout(() => {
+  const landingKinematics: LandingKinematicsMetadata = {
+    jumpKind: jumpDecision ? jumpDecision.kind : 'STANDING_JUMP',
+    forwardDistanceFeet: calibratedForwardDistance,
+    airtimeMs: jumpDuration,
+    gallopIntervalMs: jumpDecision ? jumpDecision.gallopIntervalMs : 400,
+    momentumRatio: jumpDecision ? jumpDecision.momentumRatio : 0,
+  };
+
+  if (activeCraftedLandingTimer !== null) {
+    clearTimeout(activeCraftedLandingTimer);
+    activeCraftedLandingTimer = null;
+  }
+
+  activeCraftedLandingTimer = setTimeout(() => {
+    activeCraftedLandingTimer = null;
     const latest = gameStateRef.current;
-    audio.playPoodleThump(latest.area || area, latest.gridX ?? gridX, latest.gridY ?? gridY, 0, state.ridingAnimal); // Land thump
+    // Lifecycle safety guard: never emit a phantom landing thump if paused or exited to landing screen
+    if (latest.isPlaying && !latest.isPaused) {
+      audio.playPoodleThump(
+        latest.area || area,
+        latest.gridX ?? gridX,
+        latest.gridY ?? gridY,
+        0,
+        state.ridingAnimal,
+        landingKinematics
+      );
+    }
     setGameState(prev => ({ ...prev, isJumping: false, isRunningJump: false }));
   }, jumpDuration);
 }

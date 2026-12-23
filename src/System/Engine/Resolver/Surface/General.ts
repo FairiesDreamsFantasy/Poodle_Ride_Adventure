@@ -50,38 +50,33 @@ function isPointInsideShape(x: number, y: number, shape: SurfaceShapeSpec): bool
   return nx * nx + ny * ny <= 1.0;
 }
 
+function inferPhysicalSubstrate(
+  primarySurfaceId: string,
+  isOutdoor: boolean
+): { substrateSurfaceId?: string; substrateCoupling: number } {
+  const profile = SurfaceImpactResonance.getProfile(primarySurfaceId);
+  if (profile.isTextile) {
+    return { substrateSurfaceId: isOutdoor ? 'wood' : 'hardwood', substrateCoupling: 0.26 };
+  }
+  if (!profile.isHardSurface) {
+    if (primarySurfaceId === 'soil' || primarySurfaceId === 'peat' || primarySurfaceId === 'silt') {
+      return { substrateSurfaceId: undefined, substrateCoupling: 0.18 };
+    }
+    return { substrateSurfaceId: 'soil', substrateCoupling: 0.24 };
+  }
+  if (primarySurfaceId === 'stone' || primarySurfaceId === 'concrete' || primarySurfaceId === 'granite' || primarySurfaceId === 'basalt') {
+    return { substrateSurfaceId: undefined, substrateCoupling: 0.14 };
+  }
+  return {
+    substrateSurfaceId: isOutdoor ? 'concrete' : 'stone',
+    substrateCoupling: 0.16,
+  };
+}
+
 function mapMaterialToSurfaceId(material?: string, areaId?: string): string {
-  const mat = (material || '').toLowerCase().replace(/[\s-]+/g, '_');
-  if (mat === 'ceramictile' || mat === 'ceramic_tile' || mat === 'ceramic' || mat === 'tile') return 'ceramic_tile';
-  if (mat === 'marble') return 'marble';
-  if (mat === 'cowhide_rug') return 'cowhide_rug';
-  if (mat === 'tatami') return 'tatami';
-  if (mat === 'rug') return 'rug';
-  if (mat === 'carpet') return 'carpet';
-  if (mat === 'hardwood') return 'hardwood';
-  if (mat === 'wood') return 'wood';
-  if (mat === 'deck') return 'deck';
-  if (mat === 'slate') return 'slate';
-  if (mat === 'basalt') return 'basalt';
-  if (mat === 'limestone') return 'limestone';
-  if (mat === 'granite') return 'granite';
-  if (mat === 'stone') return 'stone';
-  if (mat === 'brick') return 'brick';
-  if (mat === 'cobblestone') return 'cobblestone';
-  if (mat === 'asphalt') return 'asphalt';
-  if (mat === 'concrete') return 'concrete';
-  if (mat === 'metal_grate') return 'metal_grate';
-  if (mat === 'grass') return 'grass';
-  if (mat === 'soil') return 'soil';
-  if (mat === 'dirt') return 'dirt';
-  if (mat === 'gravel') return 'gravel';
-  if (mat === 'mulch') return 'mulch';
-  if (mat === 'moss') return 'moss';
-  if (mat === 'peat') return 'peat';
-  if (mat === 'silt') return 'silt';
-  if (mat === 'sand') return 'sand';
-  if (mat === 'snow') return 'snow';
-  if (mat === 'ice') return 'ice';
+  if (material && material.trim().length > 0) {
+    return SurfaceImpactResonance.normalizeSurfaceId(material);
+  }
 
   const id = (areaId || '').toLowerCase();
   if (id === 'simulatedgardenarea' || id === 'simulated_garden_area') return 'ceramic_tile';
@@ -116,16 +111,24 @@ export class SurfaceResolverEngine {
 
     const regDef = ArenaRegistryConfig.areas.find((a) => a.id === areaId);
     if (regDef) {
+      const primarySurfaceId = mapMaterialToSurfaceId(regDef.material, regDef.id);
+      const inferred = inferPhysicalSubstrate(primarySurfaceId, regDef.isOutdoor);
       return {
         areaId: regDef.id,
-        primarySurfaceId: mapMaterialToSurfaceId(regDef.material, regDef.id),
+        primarySurfaceId,
+        substrateSurfaceId: inferred.substrateSurfaceId,
+        substrateCoupling: inferred.substrateCoupling,
         isOutdoor: regDef.isOutdoor,
       };
     }
 
+    const fallbackSurface = mapMaterialToSurfaceId(undefined, areaId);
+    const inferred = inferPhysicalSubstrate(fallbackSurface, false);
     return {
       areaId: areaId || 'Foyer',
-      primarySurfaceId: mapMaterialToSurfaceId(undefined, areaId),
+      primarySurfaceId: fallbackSurface,
+      substrateSurfaceId: inferred.substrateSurfaceId,
+      substrateCoupling: inferred.substrateCoupling,
       isOutdoor: false,
     };
   }

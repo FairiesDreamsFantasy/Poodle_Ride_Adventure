@@ -239,6 +239,299 @@ export class SpecialEffectsEngine {
     src.start(now);
     src.stop(now + texDuration + 0.01);
   }
+
+  /**
+   * Additive Surface-Aware Quadruped Landing Synthesizer.
+   * Sits smoothly beneath the preserved crafted ClassicSynth / AdvancedSynth `playPoodleThump`
+   * without modifying crafted jump, running-jump, or movement voices.
+   *
+   * Synthesizes:
+   *  - Phase 1 (t = 0): Forelimb structural modal body across ALL 32 surfaces (including bare
+   *    hard slabs), impedance-coupled subfloor thud, and Hertzian contact transient.
+   *  - Phase 2 (t = hindlimbDelaySec): Hindlimb stabilization resonance + Coulomb tangential
+   *    braking shear, low-friction micro-skid (ice/marble/tile), and granular scatter bursts
+   *    (gravel/sand/dirt/mulch/soil/snow).
+   */
+  public playSurfaceAwareLanding(
+    ctx: AudioContext,
+    target: AudioNode,
+    options: import('./Types').SurfaceAwareLandingFXOptions
+  ): void {
+    const { plan, reverbTarget } = options;
+    if (!ctx || !target || !plan) return;
+
+    const bitDepth = options.bitDepth ?? 64;
+    const now = Number.isFinite(options.time) ? (options.time as number) : ctx.currentTime;
+    const sampleRate = ctx.sampleRate || 44100;
+
+    // Unified landing bus with optional Eyring-Norris room reverb send
+    const landingBus = ctx.createGain();
+    landingBus.gain.setValueAtTime(1.0, now);
+    landingBus.connect(target);
+
+    if (reverbTarget && plan.reverbSendGain > 0.005) {
+      const sendGain = ctx.createGain();
+      sendGain.gain.setValueAtTime(AcousticStabilizer.clampFinite(plan.reverbSendGain, 0, 0.48, 0), now);
+      landingBus.connect(sendGain);
+      sendGain.connect(reverbTarget);
+    }
+
+    // Single compact quantized noise buffer reused across all landing transients (iPadOS RAM-friendly)
+    const noiseBufDuration = Math.max(0.16, plan.shearDurationSec + 0.04);
+    const noiseSamples = Math.max(256, Math.floor(sampleRate * noiseBufDuration));
+    const sharedNoiseBuffer = ctx.createBuffer(1, noiseSamples, sampleRate);
+    const noiseData = sharedNoiseBuffer.getChannelData(0);
+    const quantSteps = Math.pow(2, bitDepth > 16 ? 16 : bitDepth) - 1;
+    for (let i = 0; i < noiseSamples; i++) {
+      let s = Math.random() * 2 - 1;
+      if (bitDepth < 32) {
+        s = Math.round(s * quantSteps) / quantSteps;
+      }
+      noiseData[i] = AcousticStabilizer.flushDenormal(s);
+    }
+
+    const triggerModalBody = (
+      startTime: number,
+      freqHz: number,
+      decaySec: number,
+      gainAmt: number,
+      addOvertone: boolean
+    ) => {
+      const safeGain = AcousticStabilizer.applySoftKneeLimiter(gainAmt, 0.28, 0.34);
+      if (safeGain <= 0.002) return;
+
+      const safeFreq = AcousticStabilizer.clampNyquistFrequency(freqHz, sampleRate);
+      const safeDecay = AcousticStabilizer.clampFinite(decaySec, 0.028, 0.16, 0.055);
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type =
+        bitDepth <= 16
+          ? 'triangle'
+          : plan.materialCategory === 'timber' || plan.materialCategory === 'metallic'
+          ? 'triangle'
+          : 'sine';
+      osc.frequency.setValueAtTime(safeFreq, startTime);
+      // Natural flexural slab pitch drop as contact patch unloads
+      const pitchEndRatio = plan.isHardSurface ? 0.62 : 0.44;
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(28, safeFreq * pitchEndRatio),
+        startTime + safeDecay
+      );
+
+      gain.gain.setValueAtTime(0.0005, startTime);
+      gain.gain.linearRampToValueAtTime(safeGain, startTime + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + safeDecay + 0.01);
+
+      osc.connect(gain);
+      gain.connect(landingBus);
+      osc.start(startTime);
+      osc.stop(startTime + safeDecay + 0.018);
+
+      // Subtle second structural bending mode for metallic grates, crystalline slabs, & timber decks
+      if (
+        addOvertone &&
+        (plan.materialCategory === 'metallic' ||
+          plan.materialCategory === 'crystalline' ||
+          plan.materialCategory === 'timber')
+      ) {
+        const modeRatio =
+          plan.materialCategory === 'metallic'
+            ? 2.756 // clamped bar/grate 2nd bending mode
+            : plan.materialCategory === 'timber'
+            ? 1.88 // orthotropic wood plate mode
+            : 2.24; // rigid ceramic/marble slab mode
+        const overtoneFreq = AcousticStabilizer.clampNyquistFrequency(safeFreq * modeRatio, sampleRate);
+        const overtoneOsc = ctx.createOscillator();
+        const overtoneGain = ctx.createGain();
+        overtoneOsc.type = 'sine';
+        overtoneOsc.frequency.setValueAtTime(overtoneFreq, startTime);
+        overtoneOsc.frequency.exponentialRampToValueAtTime(
+          Math.max(45, overtoneFreq * 0.78),
+          startTime + safeDecay * 0.65
+        );
+
+        const overtoneLevel = safeGain * (plan.materialCategory === 'metallic' ? 0.42 : 0.28);
+        overtoneGain.gain.setValueAtTime(0.0004, startTime);
+        overtoneGain.gain.linearRampToValueAtTime(overtoneLevel, startTime + 0.0025);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, startTime + safeDecay * 0.7);
+
+        overtoneOsc.connect(overtoneGain);
+        overtoneGain.connect(landingBus);
+        overtoneOsc.start(startTime);
+        overtoneOsc.stop(startTime + safeDecay * 0.75 + 0.01);
+      }
+    };
+
+    const triggerContactTransient = (
+      startTime: number,
+      centerFreqHz: number,
+      durationSec: number,
+      qVal: number,
+      gainAmt: number,
+      filterType: BiquadFilterType
+    ) => {
+      const safeGain = AcousticStabilizer.applySoftKneeLimiter(gainAmt, 0.24, 0.30);
+      if (safeGain <= 0.002) return;
+
+      const dur = AcousticStabilizer.clampFinite(durationSec, 0.018, noiseBufDuration - 0.01, 0.045);
+      const src = ctx.createBufferSource();
+      src.buffer = sharedNoiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(
+        AcousticStabilizer.clampNyquistFrequency(centerFreqHz, sampleRate),
+        startTime
+      );
+      filter.Q.setValueAtTime(AcousticStabilizer.clampFinite(qVal, 0.5, 8.0, 1.4), startTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0005, startTime);
+      gain.gain.linearRampToValueAtTime(safeGain, startTime + (plan.isTextile ? 0.006 : 0.003));
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(landingBus);
+      src.start(startTime, 0, dur + 0.01);
+      src.stop(startTime + dur + 0.015);
+    };
+
+    const primaryFilterType: BiquadFilterType = plan.isTextile
+      ? 'lowpass'
+      : plan.isHardSurface
+      ? 'bandpass'
+      : 'bandpass';
+
+    // =========================================================================
+    // PHASE 1: FORELIMB PRIMARY TOUCHDOWN (t = now)
+    // =========================================================================
+    triggerModalBody(
+      now,
+      plan.forelimbModalFreqHz,
+      plan.forelimbModalDecaySec,
+      plan.forelimbModalGain,
+      true
+    );
+
+    // Impedance-coupled subfloor substrate resonance thud (e.g., tile/hardwood beneath rug/carpet, or deep earth)
+    if (plan.substrateSurfaceId || !plan.isHardSurface) {
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      const subFreq = AcousticStabilizer.clampNyquistFrequency(
+        plan.substrateResonanceFreqHz * 0.68,
+        sampleRate
+      );
+      subOsc.type = bitDepth <= 16 ? 'triangle' : 'sine';
+      subOsc.frequency.setValueAtTime(subFreq, now);
+      subOsc.frequency.exponentialRampToValueAtTime(Math.max(26, subFreq * 0.42), now + 0.085);
+
+      const safeSubGain = AcousticStabilizer.applySoftKneeLimiter(plan.substrateThudGain, 0.24, 0.30);
+      subGain.gain.setValueAtTime(0.0006, now);
+      subGain.gain.linearRampToValueAtTime(safeSubGain, now + 0.006);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.092);
+
+      subOsc.connect(subGain);
+      subGain.connect(landingBus);
+      subOsc.start(now);
+      subOsc.stop(now + 0.10);
+    }
+
+    // Forelimb Hertzian contact transient
+    triggerContactTransient(
+      now,
+      plan.forelimbTransientFreqHz,
+      Math.max(0.028, Math.min(0.072, plan.forelimbModalDecaySec * 0.9)),
+      plan.isTextile ? 0.72 : Math.min(4.2, plan.forelimbModalQ * 0.55),
+      plan.forelimbTransientGain,
+      primaryFilterType
+    );
+
+    // =========================================================================
+    // PHASE 2: QUADRUPED HINDLIMB STABILIZATION (t = now + hindlimbDelaySec)
+    // =========================================================================
+    const hindTime = now + plan.hindlimbDelaySec;
+    triggerModalBody(
+      hindTime,
+      plan.hindlimbModalFreqHz,
+      plan.forelimbModalDecaySec * 0.82,
+      plan.hindlimbModalGain,
+      false
+    );
+    triggerContactTransient(
+      hindTime,
+      plan.forelimbTransientFreqHz * 0.92,
+      Math.max(0.024, Math.min(0.062, plan.forelimbModalDecaySec * 0.78)),
+      plan.isTextile ? 0.7 : Math.min(3.6, plan.forelimbModalQ * 0.48),
+      plan.hindlimbTransientGain,
+      primaryFilterType
+    );
+
+    // =========================================================================
+    // TANGENTIAL COULOMB BRAKING SHEAR, MICRO-SKID & GRANULAR PARTICLE SCATTER
+    // =========================================================================
+    if (plan.shearGain > 0.004) {
+      const shearStart = now + plan.hindlimbDelaySec * 0.42;
+      triggerContactTransient(
+        shearStart,
+        plan.shearFilterFreqHz,
+        plan.shearDurationSec,
+        plan.shearFilterQ,
+        plan.shearGain,
+        plan.isTextile ? 'lowpass' : 'bandpass'
+      );
+    }
+
+    // Low-friction hard micro-skid arrest (ice, polished marble, glazed ceramic tile)
+    if (plan.skidGain > 0.005) {
+      const skidStart = now + plan.hindlimbDelaySec * 0.35;
+      const skidDur = Math.max(0.035, Math.min(0.11, plan.shearDurationSec * 0.85));
+      const skidSrc = ctx.createBufferSource();
+      skidSrc.buffer = sharedNoiseBuffer;
+
+      const skidFilter = ctx.createBiquadFilter();
+      skidFilter.type = 'bandpass';
+      skidFilter.frequency.setValueAtTime(
+        AcousticStabilizer.clampNyquistFrequency(plan.skidFreqHz, sampleRate),
+        skidStart
+      );
+      skidFilter.frequency.exponentialRampToValueAtTime(
+        AcousticStabilizer.clampNyquistFrequency(plan.skidFreqHz * 0.68, sampleRate),
+        skidStart + skidDur
+      );
+      skidFilter.Q.setValueAtTime(4.2, skidStart);
+
+      const skidGainNode = ctx.createGain();
+      skidGainNode.gain.setValueAtTime(0.0004, skidStart);
+      skidGainNode.gain.linearRampToValueAtTime(plan.skidGain, skidStart + 0.008);
+      skidGainNode.gain.exponentialRampToValueAtTime(0.0001, skidStart + skidDur);
+
+      skidSrc.connect(skidFilter);
+      skidFilter.connect(skidGainNode);
+      skidGainNode.connect(landingBus);
+      skidSrc.start(skidStart, 0, skidDur + 0.01);
+      skidSrc.stop(skidStart + skidDur + 0.015);
+    }
+
+    // Loose granular particle scatter micro-clicks (gravel, mulch, dirt, sand, soil, snow)
+    if (plan.granularScatterCount > 0 && plan.granularScatterGain > 0.004) {
+      for (let g = 0; g < plan.granularScatterCount; g++) {
+        const progress = (g + 1) / (plan.granularScatterCount + 1);
+        const grainTime = now + 0.014 + progress * (plan.hindlimbDelaySec + plan.shearDurationSec * 0.75);
+        const grainFreq = plan.forelimbTransientFreqHz * (0.85 + 0.42 * ((g * 0.6180339) % 1));
+        const grainGain = plan.granularScatterGain * (1.0 - 0.35 * progress);
+        triggerContactTransient(
+          grainTime,
+          grainFreq,
+          0.022,
+          2.4,
+          grainGain,
+          'bandpass'
+        );
+      }
+    }
+  }
 }
 
 export const specialEffectsEngine = new SpecialEffectsEngine();

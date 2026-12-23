@@ -27,9 +27,10 @@ export async function playPoodleThump(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-  animal: string = 'Abigay Rose Kone'
+  animal: string = 'Abigay Rose Kone',
+  landingKinematics?: import('@/src/System/AI/In-Game/Category/Sound/Landing').LandingKinematicsMetadata
 ) {
-  await context.playWithSynth('playPoodleThump', area, x, y, z, animal);
+  await context.playWithSynth('playPoodleThump', area, x, y, z, animal, landingKinematics);
 }
 
 export async function playForwardSound(

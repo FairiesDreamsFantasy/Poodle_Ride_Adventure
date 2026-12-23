@@ -16,6 +16,8 @@ import {
   LayeredSurfaceAI,
   MovementAcousticsAI,
   ReverbProfileAI,
+  SurfaceLandingAcousticsAI,
+  LandingKinematicsMetadata,
 } from '@/src/System/AI/In-Game/Category/Sound';
 import { specialEffectsEngine, BitDepthMode } from './SFX/Special_Effects/General';
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
@@ -425,7 +427,8 @@ export class SoundManager {
       x = 0,
       y = 0,
       _z = 0,
-      animal = 'Abigay Rose Kone'
+      animal = 'Abigay Rose Kone',
+      landingKinematics,
     ] = args;
 
     const coordX = typeof x === 'number' && Number.isFinite(x) ? x : 0;
@@ -435,8 +438,9 @@ export class SoundManager {
     const surfaceDecision = SurfaceProfilesAI.resolveAt(area, coordX, coordY);
     const surfaceType: SynthSurfaceType = surfaceDecision.synthSurfaceType;
 
-    // Resolve area reverberation via Eyring-Norris RT60 physics
-    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, coordX, coordY);
+    // Resolve area reverberation via geometry-driven Eyring-Norris-Knudsen physics
+    const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, coordX, coordY);
+    const reverbProfile = reverbSpec.reverbProfile;
     this.setReverbProfile(reverbProfile);
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
 
@@ -472,8 +476,8 @@ export class SoundManager {
       }
     }
 
-    // Add subtle 64-bit layered surface coupling (rug/carpet fibers over tile/wood/stone/grass)
-    // ONLY for movement steps of non-Babylonian characters so barks and Babylonian voices stay isolated.
+    // Add subtle 64-bit additive surface physics layer ONLY for non-Babylonian movement/landing
+    // so crafted jump, running-jump, Advanced Yamaha synth, barks, and Babylonian voices stay intact.
     const movementDecision = MovementAcousticsAI.evaluateStep(String(method), String(animal));
     if (movementDecision.allowLayeredSurfaceFX && this.ctx && this.sfxGain) {
       const bitStr = String(this.currentBitMode);
@@ -486,20 +490,39 @@ export class SoundManager {
           ? 32
           : 64;
 
-      const layeredParams = LayeredSurfaceAI.computeLayerParameters(
-        surfaceDecision.surfaceContext,
-        movementDecision.gaitIntensity
-      );
+      if (method === 'playPoodleThump') {
+        const landingPlan = SurfaceLandingAcousticsAI.computeLandingPlan({
+          animal: String(animal),
+          surface: surfaceDecision.surfaceContext,
+          reverbSpec,
+          kinematics:
+            landingKinematics && typeof landingKinematics === 'object'
+              ? (landingKinematics as LandingKinematicsMetadata)
+              : undefined,
+        });
+        if (landingPlan) {
+          specialEffectsEngine.playSurfaceAwareLanding(this.ctx, this.sfxGain, {
+            plan: landingPlan,
+            bitDepth,
+            reverbTarget: hasReverb ? this.reverbDelay || null : null,
+          });
+        }
+      } else {
+        const layeredParams = LayeredSurfaceAI.computeLayerParameters(
+          surfaceDecision.surfaceContext,
+          movementDecision.gaitIntensity
+        );
 
-      specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
-        topSurface: layeredParams.topSurfaceId,
-        substrateSurface: layeredParams.substrateSurfaceId,
-        substrateCoupling: layeredParams.substrateCoupling,
-        substrateResonanceFreq: layeredParams.substrateResonanceFreq,
-        bitDepth,
-        fiberTextureGain: layeredParams.fiberTextureGain,
-        substrateThudGain: layeredParams.substrateThudGain,
-      });
+        specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
+          topSurface: layeredParams.topSurfaceId,
+          substrateSurface: layeredParams.substrateSurfaceId,
+          substrateCoupling: layeredParams.substrateCoupling,
+          substrateResonanceFreq: layeredParams.substrateResonanceFreq,
+          bitDepth,
+          fiberTextureGain: layeredParams.fiberTextureGain,
+          substrateThudGain: layeredParams.substrateThudGain,
+        });
+      }
     }
   }
 
@@ -547,9 +570,16 @@ export class SoundManager {
     await PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  async playPoodleThump(
+    area: string = 'Foyer',
+    x: number = 0,
+    y: number = 0,
+    z: number = 0,
+    animal: string = 'Abigay Rose Kone',
+    landingKinematics?: LandingKinematicsMetadata
+  ) {
     this.init();
-    await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal);
+    await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal, landingKinematics);
   }
 
   /**
