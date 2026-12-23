@@ -1,0 +1,128 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
+(module
+  (memory (export "mem") 1)
+
+  ;; Constant physical invariants
+  (func (export "gravity_mps2") (result f64) (f64.const 9.80665))
+  (func (export "forelimb_share") (result f64) (f64.const 0.62))
+  (func (export "hindlimb_share") (result f64) (f64.const 0.38))
+  (func (export "v_ref_mps") (result f64) (f64.const 8.60))
+
+  ;; Compute jump launch vy0 (returns 0.0 for non-crafted Babylonian poodles)
+  (func (export "compute_launch_vy0")
+    (param $kind i32) (param $is_crafted i32) (param $gait_ms f64) (result f64)
+    (local $boost f64)
+    (local $vy0 f64)
+    (if (i32.eqz (local.get $is_crafted))
+      (then (return (f64.const 0.0))))
+    (local.set $boost (f64.const 1.0))
+    (if (i32.and
+          (f64.gt (local.get $gait_ms) (f64.const 100.0))
+          (f64.le (local.get $gait_ms) (f64.const 310.0)))
+      (then (local.set $boost (f64.const 1.08))))
+    (if (i32.eq (local.get $kind) (i32.const 0))
+      (then (local.set $vy0 (f64.mul (f64.const 4.35) (local.get $boost))))
+      (else
+        (if (i32.eq (local.get $kind) (i32.const 1))
+          (then (local.set $vy0 (f64.mul (f64.const 4.80) (local.get $boost))))
+          (else (local.set $vy0 (f64.mul (f64.const 5.60) (local.get $boost)))))))
+    (local.get $vy0)
+  )
+
+  ;; Compute horizontal launch velocity vx0
+  (func (export "compute_launch_vx0")
+    (param $kind i32) (param $is_crafted i32) (param $gait_ms f64) (result f64)
+    (local $boost f64)
+    (if (i32.eqz (local.get $is_crafted))
+      (then (return (f64.const 0.0))))
+    (local.set $boost (f64.const 1.0))
+    (if (i32.and
+          (f64.gt (local.get $gait_ms) (f64.const 100.0))
+          (f64.le (local.get $gait_ms) (f64.const 310.0)))
+      (then (local.set $boost (f64.const 1.08))))
+    (if (i32.eq (local.get $kind) (i32.const 0))
+      (then (return (f64.const 0.0))))
+    (if (i32.eq (local.get $kind) (i32.const 1))
+      (then (return (f64.mul (f64.const 4.20) (local.get $boost)))))
+    (f64.mul (f64.const 8.60) (local.get $boost))
+  )
+
+  ;; Ballistic apex height vy0^2 / (2 * g)
+  (func (export "compute_apex_height") (param $vy0 f64) (result f64)
+    (f64.div
+      (f64.mul (local.get $vy0) (local.get $vy0))
+      (f64.mul (f64.const 2.0) (f64.const 9.80665)))
+  )
+
+  ;; Ballistic flight time (2 * vy0) / g
+  (func (export "compute_flight_time") (param $vy0 f64) (result f64)
+    (f64.div
+      (f64.mul (f64.const 2.0) (local.get $vy0))
+      (f64.const 9.80665))
+  )
+
+  ;; Forelimb energy partition (62% of vertical touchdown kinetic energy)
+  (func (export "compute_forelimb_energy")
+    (param $mass_kg f64) (param $vy_mps f64) (param $pause_guard i32) (result f64)
+    (local $m f64)
+    (local $ke f64)
+    (if (i32.or (i32.ne (local.get $pause_guard) (i32.const 0))
+                (f64.le (local.get $vy_mps) (f64.const 0.0)))
+      (then (return (f64.const 0.0))))
+    (local.set $m (f64.select (local.get $mass_kg) (f64.const 14.5)
+                    (f64.gt (local.get $mass_kg) (f64.const 2.0))))
+    (local.set $ke (f64.mul (f64.mul (f64.const 0.5) (local.get $m))
+                            (f64.mul (local.get $vy_mps) (local.get $vy_mps))))
+    (f64.mul (f64.const 0.62) (local.get $ke))
+  )
+
+  ;; Hindlimb energy partition (38% of vertical touchdown kinetic energy)
+  (func (export "compute_hindlimb_energy")
+    (param $mass_kg f64) (param $vy_mps f64) (param $pause_guard i32) (result f64)
+    (local $m f64)
+    (local $ke f64)
+    (if (i32.or (i32.ne (local.get $pause_guard) (i32.const 0))
+                (f64.le (local.get $vy_mps) (f64.const 0.0)))
+      (then (return (f64.const 0.0))))
+    (local.set $m (f64.select (local.get $mass_kg) (f64.const 14.5)
+                    (f64.gt (local.get $mass_kg) (f64.const 2.0))))
+    (local.set $ke (f64.mul (f64.mul (f64.const 0.5) (local.get $m))
+                            (f64.mul (local.get $vy_mps) (local.get $vy_mps))))
+    (f64.mul (f64.const 0.38) (local.get $ke))
+  )
+
+  ;; Hindlimb touchdown lag relative to forelimb contact
+  (func (export "compute_hindlimb_delay")
+    (param $gait_ms f64) (param $vx_mps f64) (result f64)
+    (local $tg f64)
+    (local.set $tg (f64.select (f64.mul (local.get $gait_ms) (f64.const 0.001))
+                               (f64.const 0.400)
+                               (f64.gt (local.get $gait_ms) (f64.const 100.0))))
+    (f64.mul (local.get $tg)
+             (f64.add (f64.const 0.115)
+                      (f64.mul (f64.const 0.085)
+                               (f64.div (local.get $vx_mps) (f64.const 8.60)))))
+  )
+
+  ;; Hertzian contact peak force
+  (func (export "compute_hertzian_peak")
+    (param $mass_kg f64) (param $vy_mps f64) (param $impedance_rayl_1e6 f64)
+    (param $damping f64) (result f64)
+    (local $m f64)
+    (local $ke f64)
+    (local $stiffness f64)
+    (local.set $m (f64.select (local.get $mass_kg) (f64.const 14.5)
+                    (f64.gt (local.get $mass_kg) (f64.const 2.0))))
+    (local.set $ke (f64.mul (f64.mul (f64.const 0.5) (local.get $m))
+                            (f64.mul (local.get $vy_mps) (local.get $vy_mps))))
+    (local.set $stiffness
+      (f64.mul
+        (f64.add (f64.const 0.4) (f64.mul (f64.const 0.12) (local.get $impedance_rayl_1e6)))
+        (f64.sub (f64.const 1.0) (f64.mul (f64.const 0.55) (local.get $damping)))))
+    (f64.add
+      (f64.mul (local.get $m) (f64.const 9.80665))
+      (f64.sqrt (f64.max (f64.const 0.0)
+                         (f64.mul (f64.mul (local.get $ke) (f64.const 650.0))
+                                  (local.get $stiffness)))))
+  )
+)

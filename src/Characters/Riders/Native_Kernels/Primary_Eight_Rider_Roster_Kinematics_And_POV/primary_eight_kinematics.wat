@@ -1,0 +1,88 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
+(module
+  ;; Primary 8 Babylon-Free Riders Saddle Kinematics & Independent Cranial Stability
+
+  (func $clamp01 (param $v f64) (result f64)
+    (if (result f64) (f64.lt (local.get $v) (f64.const 0.0))
+      (then (f64.const 0.0))
+      (else
+        (if (result f64) (f64.gt (local.get $v) (f64.const 1.0))
+          (then (f64.const 1.0))
+          (else (local.get $v))
+        )
+      )
+    )
+  )
+
+  (func (export "pra_rdr_primary_height_in") (param $id i32) (result f64)
+    (if (result f64) (i32.eq (local.get $id) (i32.const 0)) (then (f64.const 64.0))
+    (else (if (result f64) (i32.eq (local.get $id) (i32.const 1)) (then (f64.const 75.0))
+    (else (if (result f64) (i32.eq (local.get $id) (i32.const 2)) (then (f64.const 73.0))
+    (else (if (result f64) (i32.eq (local.get $id) (i32.const 3)) (then (f64.const 52.0))
+    (else (if (result f64) (i32.eq (local.get $id) (i32.const 4)) (then (f64.const 80.0))
+    (else (if (result f64) (i32.eq (local.get $id) (i32.const 5)) (then (f64.const 39.0))
+    (else (if (result f64) (i32.eq (local.get $id) (i32.const 6)) (then (f64.const 71.5))
+    (else (f64.const 47.0)))))))))))))))
+  )
+
+  (func (export "pra_rdr_primary_is_compact") (param $id i32) (result i32)
+    (if (result i32)
+      (i32.or
+        (i32.eq (local.get $id) (i32.const 3))
+        (i32.or (i32.eq (local.get $id) (i32.const 5)) (i32.eq (local.get $id) (i32.const 7)))
+      )
+      (then (i32.const 1))
+      (else (i32.const 0))
+    )
+  )
+
+  (func (export "pra_rdr_primary_torso_y_offset")
+    (param $id i32)
+    (param $poodle_y f64)
+    (param $lean_01 f64)
+    (param $stride_bob f64)
+    (result f64)
+    (local $lean f64)
+    (local $drop_scale f64)
+    (local.set $lean (call $clamp01 (local.get $lean_01)))
+    (local.set $drop_scale
+      (if (result f64) (i32.ne (call 2 (local.get $id)) (i32.const 0))
+        (then (f64.const 2.4))
+        (else (f64.const 3.8))
+      )
+    )
+    (f64.sub
+      (f64.add (local.get $poodle_y) (f64.mul (local.get $stride_bob) (f64.const 0.45)))
+      (f64.mul (local.get $lean) (local.get $drop_scale))
+    )
+  )
+
+  (func (export "pra_rdr_primary_mounted_head_y")
+    (param $poodle_head_y_base f64)
+    (param $poodle_y f64)
+    (param $lean_01 f64)
+    (result f64)
+    ;; Cranial head stability: strictly independent of rider lean
+    (drop (local.get $lean_01))
+    (f64.add (local.get $poodle_head_y_base) (local.get $poodle_y))
+  )
+
+  (func (export "pra_rdr_primary_collar_tension_n")
+    (param $lean_01 f64)
+    (param $speed_fps f64)
+    (result f64)
+    (local $lean f64)
+    (local $spd f64)
+    (local.set $lean (call $clamp01 (local.get $lean_01)))
+    (local.set $spd
+      (if (result f64) (f64.ge (local.get $speed_fps) (f64.const 0.0))
+        (then (local.get $speed_fps))
+        (else (f64.const 0.0))
+      )
+    )
+    (f64.add
+      (f64.const 14.5)
+      (f64.add (f64.mul (local.get $lean) (f64.const 28.0)) (f64.mul (local.get $spd) (f64.const 0.95)))
+    )
+  )
+)
