@@ -27,7 +27,7 @@ export function resolveAdvancedSynthReverb(
   const acoustics = ReverbProfileAI.resolveBarkAcoustics(area, animal, x, y);
   return {
     hasReverb: acoustics.hasReverb,
-    disableInternalEcho: acoustics.disableInternalEcho,
+    disableInternalEcho: true,
     echoDelays: acoustics.echoDelays,
     acoustics,
   };
@@ -47,15 +47,11 @@ export function resolveBarkCallParameters(
   const resolvedAnimal =
     typeof disableInternalEchoOrAnimal === 'string' ? disableInternalEchoOrAnimal : animalArg;
   const resolved = resolveAdvancedSynthReverb(area, resolvedAnimal);
-  const disableInternalEcho =
-    typeof disableInternalEchoOrAnimal === 'boolean'
-      ? disableInternalEchoOrAnimal
-      : resolved.disableInternalEcho;
 
   return {
     animal: resolvedAnimal,
-    hasReverb: hasReverbArg || resolved.hasReverb,
-    disableInternalEcho,
+    hasReverb: area ? resolved.hasReverb : Boolean(hasReverbArg),
+    disableInternalEcho: true,
     echoDelays: resolved.echoDelays,
   };
 }

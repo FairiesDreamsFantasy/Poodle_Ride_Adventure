@@ -390,15 +390,8 @@ export function playElegantBarkSFX(
   const resolved = resolveBarkCallParameters(area, hasReverb, disableInternalEcho, animal);
   const basePitch = resolvePoodleFMProfile(resolved.animal).barkBasePitch;
 
-  // Authentic Yamaha FM Elegant Bark: resonant bell-yip with frequency modulation
+  // Authentic Yamaha FM Elegant Bark: resonant bell-yip with frequency modulation.
+  // Post-bark synthetic echoes are omitted so scientific room reverb profiles govern reflections cleanly.
   playFMSoundNode(ctx, pannerFactory, sfxConnector, now, basePitch, 0.12, 1.5, 600, resolved.hasReverb);
   playFMSoundNode(ctx, pannerFactory, sfxConnector, now + 0.015, basePitch * 0.94, 0.10, 1.5, 450, resolved.hasReverb);
-
-  if (!resolved.disableInternalEcho) {
-    const [d1, d2] = resolved.echoDelays;
-    const t1 = (d1 || 150) / 1000;
-    const t2 = (d2 || 300) / 1000;
-    playFMSoundNode(ctx, pannerFactory, sfxConnector, now + t1, basePitch, 0.10, 1.5, 200, resolved.hasReverb);
-    playFMSoundNode(ctx, pannerFactory, sfxConnector, now + t2, basePitch, 0.08, 1.5, 100, resolved.hasReverb);
-  }
 }

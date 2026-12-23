@@ -38,6 +38,7 @@ export function useGameLoop(
   const lastMoveTime = useRef<number>(0);
   const lastFrameTime = useRef<number>(0);
   const lastSoundTimeRef = useRef<number>(0);
+  const lastBetaDoorwayStepTimeRef = useRef<number>(0);
   const lastReactUpdateTime = useRef<number>(0);
 
   const getStepSize = (state: GameState, isShift: boolean) => {
@@ -419,6 +420,48 @@ export function useGameLoop(
         newRotation = collision.nextRotation;
       }
 
+      let effectiveDoorwayStep = collision.nextDoorwayStep;
+      const isDoorwayProgression =
+        !collision.isBlocked &&
+        (collision.nextDoorwayStep !== state.doorwayStep || collision.shouldBark);
+
+      if (isDoorwayProgression) {
+        const isThrottledDoorwayTick =
+          (state.doorwayStep > 0 || collision.shouldBark) &&
+          now - lastBetaDoorwayStepTimeRef.current < calibratedCooldownMs;
+
+        if (isThrottledDoorwayTick && collision.nextArea === state.area) {
+          effectiveDoorwayStep = state.doorwayStep;
+        } else {
+          lastBetaDoorwayStepTimeRef.current = now;
+          if (collision.shouldBark) {
+            const targetArea = collision.barkArea || state.area;
+            const barkCount = Math.max(1, collision.barkCount || 1);
+            const animal = state.ridingAnimal;
+            if (animal === 'Olga-Olivia') {
+              audio.playOlgaOrdinaryBark(0, 0, 0, targetArea);
+            } else if (animal === 'Classic White Poodle' || animal === 'White Poodle' || animal.includes('Classic')) {
+              if (barkCount > 1) {
+                audio.playMultipleBarks(barkCount, 0, 0, 0, targetArea, animal, 'Classic_A');
+              } else {
+                audio.playPoodleBark(0, 0, 0, targetArea, animal, 'Classic_A');
+              }
+            } else if (
+              animal === 'Abigay Rose Kone' ||
+              animal === 'Anninne-Amelia Rose Julisus' ||
+              animal === 'Dymond Daisy Qin-Reynolds' ||
+              animal === 'Abigail Marigold Kenyatta'
+            ) {
+              if (barkCount > 1) {
+                audio.playMultipleBarks(barkCount, 0, 0, 0, targetArea, animal, state.poodleBarkType);
+              } else {
+                audio.playPoodleBark(0, 0, 0, targetArea, animal, state.poodleBarkType);
+              }
+            }
+          }
+        }
+      }
+
       const nextSeg = CourseGraphEngine.getSegment(collision.nextArea);
       const resolvedPathS =
         collision.nextArea !== state.area
@@ -464,7 +507,7 @@ export function useGameLoop(
           speed: newSpeed,
           rotation: newRotation,
           direction: currentDir,
-          doorwayStep: collision.nextDoorwayStep,
+          doorwayStep: effectiveDoorwayStep,
           area: collision.nextArea as any,
           level: collision.nextLevel as any,
           accumulatedDistance: newAccumulated,
@@ -492,13 +535,14 @@ export function useGameLoop(
       
       // Throttle React state updates to ~30fps to save CPU/RAM
       // Only update if state actually changed to prevent idle re-renders
-      if (time - lastReactUpdateTime.current > 33) {
+      if (newState.doorwayStep !== state.doorwayStep || time - lastReactUpdateTime.current > 33) {
         if (newState.gridX !== state.gridX || 
             newState.gridY !== state.gridY || 
             newState.rotation !== state.rotation || 
             newState.speed !== state.speed ||
             newState.direction !== state.direction ||
-            newState.area !== state.area) {
+            newState.area !== state.area ||
+            newState.doorwayStep !== state.doorwayStep) {
           setGameState(newState);
         }
         lastReactUpdateTime.current = time;

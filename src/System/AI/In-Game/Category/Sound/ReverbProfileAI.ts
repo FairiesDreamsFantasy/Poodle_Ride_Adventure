@@ -29,16 +29,21 @@ export interface DynamicBarkAcoustics {
 }
 
 export class ReverbProfileAI {
-  public static resolveAreaSpec(areaId: string, x: number = 0, y: number = 0): ArenaRoomAcousticSpec {
+  public static resolveAreaSpec(areaId: string, _x: number = 0, _y: number = 0): ArenaRoomAcousticSpec {
     const blueprint = SurfaceResolverEngine.resolveBlueprint(areaId);
-    const surface = SurfaceResolverEngine.resolve(areaId, x, y);
     const place = PlaceResolverGeneralEngine.resolve(areaId);
+    const areaWeightedFloorAlpha = SurfaceResolverEngine.computeAreaWeightedFloorAbsorption(
+      areaId,
+      place.width,
+      place.height
+    );
 
     return RoomReverbAcoustics.resolveArenaSpec(areaId, {
       isOutdoor: blueprint.isOutdoor,
-      surfaceId: surface.primarySurfaceId,
-      substrateSurfaceId: surface.substrateSurfaceId,
-      substrateCoupling: surface.substrateCoupling,
+      surfaceId: blueprint.primarySurfaceId,
+      substrateSurfaceId: blueprint.substrateSurfaceId,
+      substrateCoupling: blueprint.substrateCoupling,
+      areaWeightedFloorAlpha,
       widthFeet: place.width,
       heightFeet: place.height,
     });
@@ -68,7 +73,7 @@ export class ReverbProfileAI {
       spec,
       reverbProfile,
       hasReverb,
-      disableInternalEcho: spec.disableInternalEcho,
+      disableInternalEcho: true,
       internalReverbEnabled: spec.internalReverbEnabled,
       echoDelays: this.resolveEchoDelays(animal),
     };

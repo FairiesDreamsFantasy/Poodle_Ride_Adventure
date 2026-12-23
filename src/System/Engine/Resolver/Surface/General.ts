@@ -73,6 +73,44 @@ function inferPhysicalSubstrate(
   };
 }
 
+function computeShapeAreaFeet2(shape: SurfaceShapeSpec): number {
+  if (shape.kind === 'rect') {
+    return Math.max(0, shape.xMax - shape.xMin) * Math.max(0, shape.yMax - shape.yMin);
+  }
+  if (shape.kind === 'circle') {
+    return Math.PI * Math.max(0, shape.radius) * Math.max(0, shape.radius);
+  }
+  return Math.PI * Math.max(0, shape.rx) * Math.max(0, shape.ry);
+}
+
+function inferOutdoorAreaId(areaId?: string): boolean {
+  const id = (areaId || '').toLowerCase();
+  if (!id || id.includes('simulatedgarden') || id.includes('warp') || id.includes('ruggedplayfield')) {
+    return false;
+  }
+  return (
+    id.includes('street') ||
+    id.includes('sidewalk') ||
+    id.includes('forest') ||
+    id.includes('meadow') ||
+    id.includes('hedge') ||
+    id.includes('path') ||
+    id.includes('garden') ||
+    id.includes('farm') ||
+    id.includes('mountain') ||
+    id.includes('canyon') ||
+    id.includes('cliff') ||
+    id.includes('suburb') ||
+    id.includes('overpass') ||
+    id.includes('alley') ||
+    id.includes('trench') ||
+    id.includes('rooftop') ||
+    id.includes('outdoor') ||
+    id.includes('parking') ||
+    id.includes('porch')
+  );
+}
+
 function mapMaterialToSurfaceId(material?: string, areaId?: string): string {
   if (material && material.trim().length > 0) {
     return SurfaceImpactResonance.normalizeSurfaceId(material);
@@ -80,12 +118,15 @@ function mapMaterialToSurfaceId(material?: string, areaId?: string): string {
 
   const id = (areaId || '').toLowerCase();
   if (id === 'simulatedgardenarea' || id === 'simulated_garden_area') return 'ceramic_tile';
-  if (id.includes('pixelgardengallop')) return 'grass';
+  if (id.includes('pixelgardengallop') || id.includes('forest') || id.includes('meadow')) return 'grass';
   if (id.includes('garden') && !id.includes('simulated')) return 'dirt';
+  if (id.includes('mountain') || id.includes('canyon') || id.includes('cliff')) return 'granite';
   if (id.includes('storybook')) return 'hardwood';
   if (id.includes('cave') || id.includes('castle')) return 'stone';
   if (id.includes('street') || id.includes('asphalt')) return 'asphalt';
-  if (id.includes('sidewalk') || id.includes('concrete')) return 'concrete';
+  if (id.includes('sidewalk') || id.includes('concrete') || id.includes('parking') || id.includes('alley')) {
+    return 'concrete';
+  }
   return 'hardwood';
 }
 
@@ -122,15 +163,60 @@ export class SurfaceResolverEngine {
       };
     }
 
+    const inferredOutdoor = inferOutdoorAreaId(areaId);
     const fallbackSurface = mapMaterialToSurfaceId(undefined, areaId);
-    const inferred = inferPhysicalSubstrate(fallbackSurface, false);
+    const inferred = inferPhysicalSubstrate(fallbackSurface, inferredOutdoor);
     return {
       areaId: areaId || 'Foyer',
       primarySurfaceId: fallbackSurface,
       substrateSurfaceId: inferred.substrateSurfaceId,
       substrateCoupling: inferred.substrateCoupling,
-      isOutdoor: false,
+      isOutdoor: inferredOutdoor,
     };
+  }
+
+  /**
+   * Computes the true physical area-weighted mean floor absorption alpha for Eyring-Norris-Knudsen
+   * room acoustics so stepping onto a localized rug/runner does not collapse whole-room RT60.
+   */
+  public static computeAreaWeightedFloorAbsorption(
+    areaId: string,
+    widthFeet: number,
+    heightFeet: number
+  ): number {
+    const blueprint = this.resolveBlueprint(areaId);
+    const baseProfile = blueprint.substrateSurfaceId
+      ? SurfaceImpactResonance.getLayeredProfile(
+          blueprint.primarySurfaceId,
+          blueprint.substrateSurfaceId,
+          blueprint.substrateCoupling ?? 0.2
+        )
+      : SurfaceImpactResonance.getProfile(blueprint.primarySurfaceId);
+
+    if (blueprint.locked || !blueprint.subZones || blueprint.subZones.length === 0) {
+      return baseProfile.acousticAbsorption;
+    }
+
+    const totalAreaFt2 = Math.max(1, widthFeet * heightFeet);
+    let coveredFraction = 0;
+    let weightedZoneAlpha = 0;
+
+    for (const zone of blueprint.subZones) {
+      const zoneAreaFt2 = computeShapeAreaFeet2(zone.shape);
+      const remaining = Math.max(0, 1 - coveredFraction);
+      const fraction = Math.min(remaining, Math.max(0, zoneAreaFt2 / totalAreaFt2));
+      if (fraction <= 0) continue;
+
+      const zoneProfile = SurfaceImpactResonance.getLayeredProfile(
+        zone.topSurfaceId,
+        zone.substrateSurfaceId ?? blueprint.primarySurfaceId,
+        zone.substrateCoupling
+      );
+      weightedZoneAlpha += fraction * zoneProfile.acousticAbsorption;
+      coveredFraction += fraction;
+    }
+
+    return (1 - coveredFraction) * baseProfile.acousticAbsorption + weightedZoneAlpha;
   }
 
   public static resolve(areaId: string, x: number = 0, y: number = 0): ResolvedSurfaceContext {

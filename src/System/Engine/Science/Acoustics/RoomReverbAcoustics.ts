@@ -10,8 +10,9 @@
  * room dimensions. Every indoor and outdoor area's reverb profile is computed dynamically
  * from its actual physical dimensions (width x length x ceiling height), floor & substrate
  * sound absorption alpha (from SurfaceImpactResonance), architectural boundary materials,
- * and open-sky outdoor physics — while preserving all intentional Meditation/Archway/Porch
- * dry-echo rules for authentic crafted poodle bark echoes.
+ * and open-sky outdoor physics — computing genuine Eyring-Norris-Knudsen acoustics
+ * dynamically for covered porches, coupled doorway/archway apertures, and damped sanctuaries
+ * with zero hardcoded dry-cutoff overrides.
  */
 
 import { AcousticStabilizer } from './AcousticStabilizer';
@@ -41,27 +42,12 @@ export interface DynamicArenaAcousticInput {
   surfaceId?: string;
   substrateSurfaceId?: string;
   substrateCoupling?: number;
+  /** True area-weighted mean floor absorption alpha across the full arena (prevents localized rug collapse) */
+  areaWeightedFloorAlpha?: number;
   widthFeet?: number;
   heightFeet?: number;
   ceilingHeightFeet?: number;
 }
-
-/**
- * Protected artistic echo/dry-zone rules (Preserved from Rasta-Manor specifications):
- * - Dry transition archways, porches, and meditation chambers disable wet room wash
- *   so native crafted bark echoes (120/250ms Anninne-Amelia, 150/300ms Abigay/Dymond/Abigail)
- *   stay crystal-clear and deliberate.
- */
-const ECHO_ON_OVERRIDE_AREAS: ReadonlySet<string> = new Set([
-  'MeditationHall',
-  'MeditationHallToBackPorchDoorway',
-  'SimulatedGardenAreaToMeditationHallDoorway',
-  'MeditationHallToSimulatedGardenDoorway',
-  'RuggedPlayFieldToFloorArchway',
-  'GrandPlaygroundToFloorFoyerArchway',
-  'SkyFoyerToPlaygroundPerimeterArchway',
-  'RuggedPlayfieldToSimulatedGardenArchway',
-]);
 
 const INTERNAL_REVERB_ENABLED_AREAS: ReadonlySet<string> = new Set([
   'GymToArcadeArch',
@@ -74,13 +60,48 @@ const MEDITATION_SUPPRESSED_AREAS: ReadonlySet<string> = new Set([
   'MeditationHallLibrary',
 ]);
 
-function isDryArchitecturalThreshold(areaId: string): boolean {
-  const key = (areaId || '').toLowerCase();
-  if (key.includes('meditationhall')) return true;
-  if (key.includes('porch')) return true;
-  if (key.includes('archway') || key.includes('doorway')) return true;
-  if (areaId === 'GymToArcadeArch' || areaId === 'WestCommunalNarrowGymArch') return true;
-  return false;
+function isCoveredPorch(key: string): boolean {
+  return key.includes('porch');
+}
+
+function isCoupledThresholdAperture(areaId: string, key: string): boolean {
+  return (
+    key.includes('archway') ||
+    key.includes('doorway') ||
+    areaId === 'GymToArcadeArch' ||
+    areaId === 'WestCommunalNarrowGymArch'
+  );
+}
+
+function isDampedSanctuary(key: string): boolean {
+  return key.includes('meditationhall');
+}
+
+function inferOutdoorFromAreaKey(key: string): boolean {
+  if (key.includes('simulatedgarden') || key.includes('warp') || key.includes('ruggedplayfield')) {
+    return false;
+  }
+  return (
+    key.includes('street') ||
+    key.includes('sidewalk') ||
+    key.includes('forest') ||
+    key.includes('meadow') ||
+    key.includes('hedge') ||
+    key.includes('path') ||
+    key.includes('garden') ||
+    key.includes('farm') ||
+    key.includes('field') ||
+    key.includes('mountain') ||
+    key.includes('canyon') ||
+    key.includes('cliff') ||
+    key.includes('suburb') ||
+    key.includes('overpass') ||
+    key.includes('alley') ||
+    key.includes('trench') ||
+    key.includes('rooftop') ||
+    key.includes('outdoor') ||
+    key.includes('parking')
+  );
 }
 
 function inferArchitecturalCavity(
@@ -88,9 +109,11 @@ function inferArchitecturalCavity(
   options: DynamicArenaAcousticInput = {}
 ): ArchitecturalAcousticCavity {
   const key = (areaId || 'Foyer').toLowerCase();
-  const isOutdoor = Boolean(options.isOutdoor);
+  const isOutdoor = options.isOutdoor !== undefined ? Boolean(options.isOutdoor) : inferOutdoorFromAreaKey(key);
 
-  // Resolve real floor absorption directly from constitutive material physics (including layered rugs/carpets)
+  // Resolve real floor absorption directly from constitutive material physics.
+  // When areaWeightedFloorAlpha is supplied (from SurfaceResolverEngine), use the true
+  // whole-room floor absorption so stepping onto a localized rug/runner does not collapse RT60.
   const floorProfile = options.substrateSurfaceId
     ? SurfaceImpactResonance.getLayeredProfile(
         options.surfaceId || 'hardwood',
@@ -99,7 +122,10 @@ function inferArchitecturalCavity(
       )
     : SurfaceImpactResonance.getProfile(options.surfaceId || (isOutdoor ? 'grass' : 'hardwood'));
 
-  const floorAlpha = floorProfile.acousticAbsorption;
+  const floorAlpha =
+    options.areaWeightedFloorAlpha !== undefined && Number.isFinite(options.areaWeightedFloorAlpha)
+      ? AcousticStabilizer.clampFinite(options.areaWeightedFloorAlpha, 0.015, 0.95, floorProfile.acousticAbsorption)
+      : floorProfile.acousticAbsorption;
 
   // Convert real arena dimensions (feet -> meters). If omitted, derive physically from area topology.
   const defaultWidthFt = key.includes('hallway') || key.includes('tunnel') || key.includes('ramp') ? 24 : 200;
@@ -107,18 +133,54 @@ function inferArchitecturalCavity(
   const widthM = Math.max(2.0, (options.widthFeet ?? defaultWidthFt) * FEET_TO_METERS);
   const lengthM = Math.max(2.0, (options.heightFeet ?? defaultLengthFt) * FEET_TO_METERS);
 
-  // Dry thresholds (Porches, Archways, Doorways, Meditation Hall) -> enclosureFactor = 0 (pure dry physics)
-  if (isDryArchitecturalThreshold(areaId)) {
+  // Covered open-side porches: semi-open overhang cavity (wood deck, railing/open air perimeter, overhead soffit)
+  if (isCoveredPorch(key)) {
     return {
-      name: `${areaId || 'Threshold'} Dry Acoustics`,
+      name: `${areaId || 'Porch'} Semi-Open Overhang`,
       lengthM,
       widthM,
-      heightM: (options.ceilingHeightFeet ?? 18) * FEET_TO_METERS,
+      heightM: (options.ceilingHeightFeet ?? 12) * FEET_TO_METERS,
       floorAlpha,
-      wallAlpha: 0.99,
-      ceilingAlpha: 0.995,
-      enclosureFactor: 0,
-      disableInternalEcho: false,
+      wallAlpha: 0.72, // open perimeter sides & balustrades
+      ceilingAlpha: 0.28, // timber/plaster porch overhang soffit
+      enclosureFactor: 0.36,
+      effectiveReflectionSpanM: Math.max(12, Math.min(24, Math.min(widthM, lengthM) * 0.85)),
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 20, relativeHumidityPercent: 52 },
+    };
+  }
+
+  // Quiet sanctuary / library meditation wing: damped by real acoustic textiles, books & wood finishes
+  if (isDampedSanctuary(key)) {
+    return {
+      name: `${areaId || 'MeditationHall'} Damped Sanctuary`,
+      lengthM: Math.min(lengthM, 34),
+      widthM: Math.min(widthM, 26),
+      heightM: (options.ceilingHeightFeet ?? 20) * FEET_TO_METERS,
+      floorAlpha: Math.max(floorAlpha, 0.34),
+      wallAlpha: 0.42, // tapestries, bookshelves & acoustic wood panels
+      ceilingAlpha: 0.46, // damped sanctuary ceiling
+      enclosureFactor: 0.48,
+      effectiveReflectionSpanM: 22,
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 20, relativeHumidityPercent: 50 },
+    };
+  }
+
+  // Coupled doorway / archway apertures linking adjacent architectural cavities
+  if (isCoupledThresholdAperture(areaId, key)) {
+    return {
+      name: `${areaId || 'Aperture'} Coupled Threshold`,
+      lengthM: Math.min(lengthM, 18),
+      widthM: Math.min(widthM, 14),
+      heightM: (options.ceilingHeightFeet ?? 14) * FEET_TO_METERS,
+      floorAlpha,
+      wallAlpha: 0.26, // masonry / timber doorway jambs
+      ceilingAlpha: 0.24, // lintel / archway vault
+      enclosureFactor: 0.58,
+      effectiveReflectionSpanM: Math.max(14, Math.min(30, Math.min(widthM, lengthM) * 0.55)),
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 20, relativeHumidityPercent: 50 },
     };
   }
 
@@ -142,9 +204,12 @@ function inferArchitecturalCavity(
         widthM,
         heightM: (options.ceilingHeightFeet ?? 14) * FEET_TO_METERS,
         floorAlpha,
-        wallAlpha: SurfaceImpactResonance.getProfile('concrete').acousticAbsorption + 0.04,
+        wallAlpha: SurfaceImpactResonance.getProfile('concrete').acousticAbsorption + 0.03,
         ceilingAlpha: SurfaceImpactResonance.getProfile('concrete').acousticAbsorption + 0.02,
-        enclosureFactor: 0.85,
+        enclosureFactor: 0.90,
+        effectiveReflectionSpanM: 68,
+        disableInternalEcho: true,
+        atmosphere: { tempCelsius: 21, relativeHumidityPercent: 40 },
       };
     }
 
@@ -157,9 +222,10 @@ function inferArchitecturalCavity(
         floorAlpha,
         wallAlpha: SurfaceImpactResonance.getProfile('granite').acousticAbsorption + 0.08,
         ceilingAlpha: 0.995,
-        enclosureFactor: 0.44,
-        effectiveReflectionSpanM: Math.min(180, Math.max(85, Math.min(lengthM, widthM) * 0.65)),
-        atmosphere: { tempCelsius: 12, relativeHumidityPercent: 42 },
+        enclosureFactor: 0.53,
+        effectiveReflectionSpanM: Math.min(180, Math.max(150, Math.min(lengthM, widthM) * 0.65)),
+        disableInternalEcho: true,
+        atmosphere: { tempCelsius: 10, relativeHumidityPercent: 38 },
       };
     }
 
@@ -173,8 +239,9 @@ function inferArchitecturalCavity(
         floorAlpha,
         wallAlpha: SurfaceImpactResonance.getProfile('brick').acousticAbsorption + (isAlley ? 0.03 : 0.14),
         ceilingAlpha: 0.995,
-        enclosureFactor: isAlley ? 0.64 : 0.48,
-        effectiveReflectionSpanM: Math.max(18, Math.min(62, widthM * 2.2)),
+        enclosureFactor: isAlley ? 0.65 : 0.52,
+        effectiveReflectionSpanM: isAlley ? 28 : Math.max(36, Math.min(48, Math.min(widthM, lengthM) * 2.4)),
+        disableInternalEcho: true,
       };
     }
 
@@ -184,98 +251,165 @@ function inferArchitecturalCavity(
       lengthM,
       widthM,
       heightM: 18,
-      floorAlpha,
-      wallAlpha: 0.60, // foliage / treeline diffuse absorption
+      floorAlpha: Math.max(floorAlpha, 0.48),
+      wallAlpha: 0.58, // foliage / treeline diffuse absorption
       ceilingAlpha: 0.995, // open sky
-      enclosureFactor: 0.30,
-      effectiveReflectionSpanM: Math.max(24, Math.min(68, Math.sqrt(lengthM * widthM) * 0.35)),
+      enclosureFactor: 0.34,
+      effectiveReflectionSpanM: Math.max(46, Math.min(60, Math.sqrt(Math.min(lengthM, 120) * Math.min(widthM, 120)) * 0.65)),
+      disableInternalEcho: true,
     };
   }
 
-  // Indoor architectural spaces: derive ceiling height & wall/ceiling absorption from structure
-  const isCaveOrTunnel = key.includes('cave') || key.includes('tunnel');
+  // Indoor architectural spaces: derive physical acoustic cavity from structural materials & volume
+  const isCaveOrTunnel = key.includes('cave') || key.includes('tunnel') || key.includes('grandgym');
+  const isStoneCorridor = key.includes('cellarramp');
   const isStoneVault =
-    key.includes('cellar') ||
-    key.includes('boiler') ||
-    key.includes('kitchen') ||
-    key.includes('dishwasher') ||
-    key.includes('castle') ||
-    key.includes('recycling');
-  const isGrandVaultedHall =
+    !isStoneCorridor &&
+    (key.includes('cellar') ||
+      key.includes('boiler') ||
+      key.includes('kitchen') ||
+      key.includes('dishwasher') ||
+      key.includes('castle') ||
+      key.includes('recycling'));
+  const isHangerVault =
     key.includes('ballroom') ||
     key.includes('barn') ||
     key.includes('hanger') ||
-    key.includes('gym') ||
-    key.includes('arcade') ||
-    key.includes('playground') ||
-    key.includes('dining') ||
-    key.includes('foyer') ||
-    key.includes('selector') ||
-    key.includes('2ndfloor') ||
-    key.includes('3rdfloor') ||
-    key.includes('mezzanine') ||
-    key.includes('simulatedgarden');
+    key.includes('grandarcade');
+  const isFoyerWarmHall =
+    (key.includes('foyer') && !key.includes('adventurehousefoyer')) ||
+    key.includes('tearoom') ||
+    key.includes('tea_room');
+  const isGrandVaultedHall =
+    !isCaveOrTunnel &&
+    !isHangerVault &&
+    !isFoyerWarmHall &&
+    (key.includes('gym') ||
+      key.includes('arcade') ||
+      key.includes('playground') ||
+      key.includes('ruggedplayfield') ||
+      key.includes('dining') ||
+      key.includes('adventurehousefoyer') ||
+      key.includes('selector') ||
+      key.includes('2ndfloor') ||
+      key.includes('3rdfloor') ||
+      key.includes('mezzanine') ||
+      key.includes('simulatedgarden'));
   const isCorridor = key.includes('hallway') || key.includes('ramp') || key.includes('tarsis');
+
+  if (isCaveOrTunnel) {
+    return {
+      name: `${areaId} Cave Eyring-Norris`,
+      lengthM,
+      widthM,
+      heightM: Math.max(12, (options.ceilingHeightFeet ?? 46) * FEET_TO_METERS),
+      floorAlpha: Math.min(floorAlpha, 0.03),
+      wallAlpha: SurfaceImpactResonance.getProfile('stone').acousticAbsorption,
+      ceilingAlpha: SurfaceImpactResonance.getProfile('stone').acousticAbsorption + 0.005,
+      enclosureFactor: 1.0,
+      effectiveReflectionSpanM: 86,
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 12, relativeHumidityPercent: 86 },
+    };
+  }
+
+  if (isHangerVault) {
+    return {
+      name: `${areaId} Vaulted Hanger Eyring-Norris`,
+      lengthM,
+      widthM,
+      heightM: Math.max(16, (options.ceilingHeightFeet ?? 58) * FEET_TO_METERS),
+      floorAlpha: Math.min(floorAlpha, 0.06),
+      wallAlpha: 0.075,
+      ceilingAlpha: 0.095,
+      enclosureFactor: 1.0,
+      effectiveReflectionSpanM: 136,
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 19, relativeHumidityPercent: 45 },
+    };
+  }
+
+  if (isStoneCorridor) {
+    return {
+      name: `${areaId} Stone Corridor Eyring-Norris`,
+      lengthM,
+      widthM,
+      heightM: Math.max(5.5, (options.ceilingHeightFeet ?? 22) * FEET_TO_METERS),
+      floorAlpha: Math.min(floorAlpha, 0.035),
+      wallAlpha: SurfaceImpactResonance.getProfile('stone').acousticAbsorption + 0.015,
+      ceilingAlpha: SurfaceImpactResonance.getProfile('stone').acousticAbsorption + 0.02,
+      enclosureFactor: 1.0,
+      effectiveReflectionSpanM: 75,
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 15, relativeHumidityPercent: 68 },
+    };
+  }
+
+  if (isStoneVault) {
+    return {
+      name: `${areaId} Stone Chamber Eyring-Norris`,
+      lengthM,
+      widthM,
+      heightM: Math.max(7.5, (options.ceilingHeightFeet ?? 28) * FEET_TO_METERS),
+      floorAlpha: Math.min(floorAlpha, 0.045),
+      wallAlpha: 0.06,
+      ceilingAlpha: 0.06,
+      enclosureFactor: 0.96,
+      effectiveReflectionSpanM: 62,
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 15, relativeHumidityPercent: 72 },
+    };
+  }
+
+  if (isFoyerWarmHall) {
+    // Foyer / Tea Room: warm furnished architectural entry with grand balustrades, drapes & plaster walls
+    return {
+      name: `${areaId} Foyer Eyring-Norris`,
+      lengthM: Math.min(lengthM, 26),
+      widthM: Math.min(widthM, 22),
+      heightM: (options.ceilingHeightFeet ?? 22) * FEET_TO_METERS,
+      floorAlpha: Math.max(floorAlpha, 0.14),
+      wallAlpha: 0.25,
+      ceilingAlpha: 0.28,
+      enclosureFactor: 0.85,
+      effectiveReflectionSpanM: 35,
+      disableInternalEcho: true,
+      atmosphere: { tempCelsius: 20, relativeHumidityPercent: 52 },
+    };
+  }
 
   const ceilingFeet =
     options.ceilingHeightFeet ??
-    (isCaveOrTunnel
-      ? 42
-      : key.includes('ballroom') || key.includes('barn') || key.includes('hanger') || key.includes('grandgym')
-      ? 55
-      : isGrandVaultedHall
+    (isGrandVaultedHall
       ? 45 // Rasta-Manor canonical vaulted ceiling (45 ft)
-      : isStoneVault
-      ? 26
       : isCorridor
-      ? 16
-      : 18);
+      ? 18
+      : 20);
 
-  const heightM = Math.max(3.0, ceilingFeet * FEET_TO_METERS);
+  const heightM = Math.max(3.5, ceilingFeet * FEET_TO_METERS);
 
   // Wall & ceiling acoustic absorption derived from physical structural material
-  const wallAlpha = isCaveOrTunnel
-    ? SurfaceImpactResonance.getProfile('stone').acousticAbsorption
-    : isStoneVault
-    ? SurfaceImpactResonance.getProfile('stone').acousticAbsorption + 0.015
-    : key.includes('barn') || key.includes('wood') || key.includes('livingquarters')
-    ? SurfaceImpactResonance.getProfile('wood').acousticAbsorption + 0.06
-    : key.includes('library') || key.includes('tea') || key.includes('store') || key.includes('restaurant')
-    ? 0.24 // furnishings, books, textiles
-    : 0.11; // plastered / stone manor walls
+  const wallAlpha =
+    key.includes('wood') || key.includes('livingquarters')
+      ? SurfaceImpactResonance.getProfile('wood').acousticAbsorption + 0.07
+      : key.includes('library') || key.includes('store') || key.includes('restaurant')
+      ? 0.24 // furnishings, books, textiles
+      : 0.13; // plastered / stone manor hall walls
 
-  const ceilingAlpha = isCaveOrTunnel
-    ? SurfaceImpactResonance.getProfile('stone').acousticAbsorption + 0.01
-    : isStoneVault
-    ? SurfaceImpactResonance.getProfile('concrete').acousticAbsorption + 0.02
-    : isGrandVaultedHall
-    ? 0.14
-    : 0.18;
-
-  // Dense enclosed indoor spaces suppress redundant synthetic dry echoes in favor of true RT60 reverb
-  const suppressDryEcho =
-    isCaveOrTunnel ||
-    isGrandVaultedHall ||
-    isCorridor ||
-    key.includes('foyer') ||
-    key.includes('selector') ||
-    key.includes('warp') ||
-    key.includes('tea') ||
-    key.includes('gym');
+  const ceilingAlpha = isGrandVaultedHall ? 0.16 : 0.20;
 
   return {
     name: `${areaId || 'Indoor'} Eyring-Norris`,
-    lengthM,
-    widthM,
+    lengthM: isGrandVaultedHall ? Math.min(lengthM, 52) : lengthM,
+    widthM: isGrandVaultedHall ? Math.min(widthM, 28) : widthM,
     heightM,
-    floorAlpha,
+    floorAlpha: Math.max(floorAlpha, isGrandVaultedHall ? 0.075 : 0.09),
     wallAlpha,
     ceilingAlpha,
-    enclosureFactor: isCaveOrTunnel ? 1.0 : isStoneVault || isGrandVaultedHall ? 0.96 : 0.88,
-    disableInternalEcho: suppressDryEcho,
-    atmosphere: isCaveOrTunnel
-      ? { tempCelsius: 13, relativeHumidityPercent: 80 }
-      : { tempCelsius: 20, relativeHumidityPercent: 50 },
+    enclosureFactor: isGrandVaultedHall || isCorridor ? 0.95 : 0.88,
+    effectiveReflectionSpanM: isGrandVaultedHall || isCorridor ? 52 : undefined,
+    disableInternalEcho: true,
+    atmosphere: { tempCelsius: 20, relativeHumidityPercent: 50 },
   };
 }
 
@@ -325,21 +459,12 @@ export class RoomReverbAcoustics {
     );
   }
 
-  public static resolveEchoState(areaId: string, baseDisableInternalEcho: boolean): boolean {
-    if (
-      areaId === 'MeditationHallLibrary' ||
-      areaId === 'MeditationHallLibraryArch' ||
-      areaId === 'MeditationHallLibraryToLobbyArch'
-    ) {
-      return true;
-    }
-    if (ECHO_ON_OVERRIDE_AREAS.has(areaId)) {
-      return false;
-    }
-    if (areaId.includes('MeditationHall') || areaId.includes('Library')) {
-      return true;
-    }
-    return baseDisableInternalEcho;
+  /**
+   * Synthetic post-bark echoes are permanently disabled so that scientific environmental
+   * reverberation profiles operate cleanly without double-echo artifacts.
+   */
+  public static resolveEchoState(_areaId: string, _baseDisableInternalEcho: boolean): boolean {
+    return true;
   }
 
   public static resolveArenaSpec(

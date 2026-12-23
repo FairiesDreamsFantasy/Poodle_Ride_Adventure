@@ -80,11 +80,11 @@ export function deriveReverbProfileFromPhysics(cavity: ArchitecturalAcousticCavi
     cavity.atmosphere?.relativeHumidityPercent ?? 50.0
   );
 
-  // Use effective bounded acoustic coupling footprint so ultra-long corridors/roads
-  // compute realistic local reverberant energy rather than infinite-room energy.
-  const effL = Math.min(L, 110);
-  const effW = Math.min(W, 110);
-  const effH = Math.min(H, 32);
+  // Effective acoustic coupling footprint with gentle logarithmic scaling for vast arenas
+  // so 200ft rooms, 2000ft halls, and 8000ft wings remain acoustically distinct instead of saturating.
+  const effL = L <= 60 ? L : 60 + 28 * Math.log1p((L - 60) / 45);
+  const effW = W <= 60 ? W : 60 + 28 * Math.log1p((W - 60) / 45);
+  const effH = Math.min(H, 34);
 
   const volumeM3 = effL * effW * effH;
   const floorArea = effL * effW;
@@ -110,10 +110,23 @@ export function deriveReverbProfileFromPhysics(cavity: ArchitecturalAcousticCavi
   const boundaryLoss = -surfaceAreaM2 * Math.log(Math.max(0.01, 1.0 - meanAbsorptionAlpha));
   const airLoss = 4.0 * airAttenuationNeperPerM * volumeM3;
   const rawRt60 = (0.161 * volumeM3) / Math.max(1e-4, boundaryLoss + airLoss);
+
+  // Smooth hyperbolic compression prevents vast halls from pinning identically at the ceiling
+  const isOpenAir = enclosure > 0.001 && enclosure < 0.75;
+  const horizontalReflectivity = Math.max(0.05, 1.0 - (0.65 * wallA + 0.35 * floorA));
+  const openAirSpanM = cavity.effectiveReflectionSpanM ?? Math.max(18, Math.min(90, meanFreePathM * 2.2));
+  // Open-air reflections escape upward into the open sky; returning energy scales with solid-angle capture (enclosure^2)
+  const solidAngleCapture = enclosure * enclosure;
+  const openAirRt60 = (openAirSpanM / cAir) * (1.1 + 3.4 * horizontalReflectivity * solidAngleCapture);
+
+  const scaledRawRt60 = isOpenAir
+    ? Math.max(rawRt60 * solidAngleCapture, openAirRt60)
+    : rawRt60 * (0.28 + 0.72 * enclosure);
+  const softRt60 = 5.4 * (scaledRawRt60 / (scaledRawRt60 + 2.8));
   const rt60Seconds =
     enclosure <= 0.001
       ? 0.08
-      : Number(AcousticStabilizer.clampFinite(rawRt60 * (0.28 + 0.72 * enclosure), 0.12, 6.5, 0.6).toFixed(3));
+      : Number(AcousticStabilizer.clampFinite(softRt60, 0.14, 5.2, 0.6).toFixed(3));
 
   // Image-source early reflection tap times (ms) derived from local cavity dimensions / c_air
   const minDim = Math.min(effL, effW, effH);
@@ -144,28 +157,36 @@ export function deriveReverbProfileFromPhysics(cavity: ArchitecturalAcousticCavi
         gain: 0,
         feedback: 0,
         filterFreq: 20000,
-        disableInternalEcho: Boolean(cavity.disableInternalEcho),
+        disableInternalEcho: cavity.disableInternalEcho ?? true,
       },
     };
   }
 
   // Primary reverberation comb delay derived from mean free path (or open-air reflection span) / c_air
   const reflectionPathM = cavity.effectiveReflectionSpanM
-    ? AcousticStabilizer.clampFinite(cavity.effectiveReflectionSpanM, 6, 200, meanFreePathM * 3)
-    : meanFreePathM * 2.4;
+    ? AcousticStabilizer.clampFinite(cavity.effectiveReflectionSpanM, 8, 200, meanFreePathM * 3.1)
+    : meanFreePathM * 3.1;
   const delayTime = Number(
-    AcousticStabilizer.clampFinite(reflectionPathM / cAir, 0.045, 0.55, 0.12).toFixed(4)
+    AcousticStabilizer.clampFinite(reflectionPathM / cAir, 0.052, 0.55, 0.12).toFixed(4)
   );
 
-  // Schroeder exponential feedback law: g_fb = 10^(-3 * delayTime / RT60_eff) for -60 dB at t = RT60_eff
-  // Includes volumetric air & architectural furniture scattering dissipation so grand rooms do not saturate.
-  const scatteringDissipatedRt60 = Math.max(
-    0.18,
-    rt60Seconds / (1.0 + 0.032 * meanFreePathM + 0.85 * meanAbsorptionAlpha)
-  );
-  const rawFeedback = Math.pow(10, (-3.0 * delayTime) / scatteringDissipatedRt60);
+  // Schroeder-Eyring feedback law:
+  // - Open air loses energy into the open upper hemisphere proportional to solid-angle capture (enclosure^2).
+  // - Enclosed spaces sustain energy monotonically with Eyring RT60, boundary reflectivity (1 - alpha_bar),
+  //   air transmission exp(-m * d), and Schroeder comb decay 10^(-k * tau / RT60) — with zero backward
+  //   meanFreePathM penalty that previously inverted large halls below outdoor streets.
+  const airBounceFactor = Math.exp(-airAttenuationNeperPerM * reflectionPathM);
+  let rawFeedback: number;
+  if (isOpenAir) {
+    rawFeedback = 0.055 + 0.62 * horizontalReflectivity * airBounceFactor * solidAngleCapture;
+  } else {
+    const boundaryRetention = Math.pow(Math.max(0.05, 1.0 - meanAbsorptionAlpha), 1.45);
+    const rtSustenance = rt60Seconds / (rt60Seconds + 1.25);
+    const schroeder = Math.pow(10, (-0.52 * delayTime) / Math.max(0.35, rt60Seconds));
+    rawFeedback = 0.66 * enclosure * boundaryRetention * rtSustenance * schroeder * airBounceFactor;
+  }
   const feedback = Number(
-    AcousticStabilizer.clampFinite(rawFeedback * (0.30 + 0.70 * enclosure), 0.08, 0.58, 0.25).toFixed(3)
+    AcousticStabilizer.clampFinite(rawFeedback, 0.09, 0.56, 0.25).toFixed(3)
   );
 
   // Room Constant R = S * alpha / (1 - alpha) and Critical Distance d_c = 0.057 * sqrt(V / RT60)
@@ -174,39 +195,56 @@ export function deriveReverbProfileFromPhysics(cavity: ArchitecturalAcousticCavi
     AcousticStabilizer.clampFinite(0.057 * Math.sqrt(volumeM3 / Math.max(0.1, rt60Seconds)), 0.5, 80, 4.0).toFixed(2)
   );
 
-  // Evaluate diffuse-to-direct ratio at rider-poodle acoustic listening distance (2.5 m)
-  const listenerDistM = 2.5;
-  const directEnergy = 1.0 / (4.0 * Math.PI * listenerDistM * listenerDistM);
-  const diffuseEnergy = 4.0 / Math.max(1.0, roomConstant);
-  const ratio = diffuseEnergy / Math.max(1e-5, directEnergy);
-  const physicalWetness = Math.sqrt(ratio / (1.0 + ratio));
-  // Combine diffuse wetness with enclosure geometry and modest reverberant presence scaling
+  // Reverberant wetness scales monotonically with diffuse reflectance and reverberant field buildup
+  // (preventing huge vaulted halls with large Room Constant R from losing wet presence relative to small rooms).
+  let rawGain: number;
+  if (isOpenAir) {
+    rawGain = 0.08 + 0.48 * enclosure * (0.35 + 0.65 * horizontalReflectivity);
+  } else {
+    const diffuseReflectance = Math.pow(Math.max(0.05, 1.0 - meanAbsorptionAlpha), 1.45);
+    const reverberantBuildup = rt60Seconds / (rt60Seconds + 0.95);
+    // Subtle room-constant coupling adds intimate presence in tighter stone corridors without inverting halls
+    const listenerDistM = 2.5;
+    const directEnergy = 1.0 / (4.0 * Math.PI * listenerDistM * listenerDistM);
+    const diffuseEnergy = 4.0 / Math.max(1.0, roomConstant);
+    const intimateCoupling = Math.sqrt(diffuseEnergy / (directEnergy + diffuseEnergy));
+    rawGain =
+      enclosure *
+      (0.12 + 0.50 * diffuseReflectance * reverberantBuildup + 0.07 * intimateCoupling * diffuseReflectance);
+  }
   const gain = Number(
-    AcousticStabilizer.clampFinite(
-      enclosure * (0.16 + 0.48 * physicalWetness * (1.0 - 0.42 * meanAbsorptionAlpha)),
-      0.12,
-      0.62,
-      0.30
-    ).toFixed(3)
+    AcousticStabilizer.clampFinite(rawGain, 0.11, 0.60, 0.28).toFixed(3)
   );
 
-  // High-frequency damping cutoff derived from ISO 9613-1 air absorption over multiple reflection bounces
-  // plus boundary high-frequency surface damping & humidity-driven cave warmth
-  const multiBouncePathM = Math.max(12, reflectionPathM * (2.6 + 2.2 * feedback));
+  // High-frequency damping cutoff derived from ISO 9613-1 air absorption, atmospheric humidity,
+  // boundary surface HF absorption, and cumulative enclosed-cavity scattering warmth.
+  const rh = AcousticStabilizer.clampFinite(cavity.atmosphere?.relativeHumidityPercent ?? 50.0, 10, 95, 50);
+  const tempC = AcousticStabilizer.clampFinite(cavity.atmosphere?.tempCelsius ?? 20.0, -10, 45, 20);
+  const multiBouncePathM = Math.max(12, reflectionPathM * (2.4 + 2.0 * feedback));
   const airAtten = WavePropagationPhysics.computeMultiBandAttenuation(
     multiBouncePathM,
     cavity.atmosphere
   );
-  const airNormalized = AcousticStabilizer.clampFinite(airAtten.lowPassCutoffHz / 20000, 0.25, 1.0, 0.8);
-  const boundaryBrightness = AcousticStabilizer.clampFinite(1.0 - 0.72 * meanAbsorptionAlpha, 0.28, 1.0, 0.75);
-  const cavityWarmth = AcousticStabilizer.clampFinite(1.0 - 0.16 * Math.min(1, rt60Seconds / 4.5), 0.78, 1.0, 0.9);
+  const airNormalized = AcousticStabilizer.clampFinite(airAtten.lowPassCutoffHz / 20000, 0.35, 1.0, 0.85);
+  const humidityFactor = AcousticStabilizer.clampFinite(1.18 - 0.0052 * rh + 0.004 * (tempC - 15), 0.62, 1.15, 0.94);
+
+  let rawFilterFreq: number;
+  if (isOpenAir) {
+    // Open-air reflections stay crisp on hard brick/alpine rock (~1500-2000 Hz) and warm through foliage (~1200 Hz)
+    const crispness = 0.48 + 0.66 * horizontalReflectivity;
+    rawFilterFreq = 1920 * crispness * airNormalized * humidityFactor;
+  } else {
+    // Enclosed rooms: porous wood/plaster & damp subterranean rock damp HF more than dry concrete/metal vaults
+    const wallBright = AcousticStabilizer.clampFinite(1.0 - 0.85 * wallA, 0.35, 1.0, 0.8);
+    // Low-ceiling wide decks (e.g., concrete parking deck) exhibit crisp early flutter slap;
+    // tall/deep subterranean stone caves exhibit deep warm HF roll-off over dense multi-bounce tails.
+    const aspectCrispness = AcousticStabilizer.clampFinite(Math.sqrt(Math.max(0.25, meanFreePathM / Math.max(3.5, effH))), 0.62, 1.45, 0.95);
+    const tailWarmth = AcousticStabilizer.clampFinite(1.0 - 0.32 * Math.min(1, (rt60Seconds * (rh / 50)) / 5.2), 0.56, 0.98, 0.82);
+    rawFilterFreq = 1650 * wallBright * aspectCrispness * tailWarmth * airNormalized * humidityFactor;
+  }
+
   const filterFreq = Math.round(
-    AcousticStabilizer.clampFinite(
-      2350 * airNormalized * (0.45 + 0.55 * boundaryBrightness) * cavityWarmth,
-      740,
-      2300,
-      1350
-    )
+    AcousticStabilizer.clampFinite(rawFilterFreq, 780, 2100, 1200)
   );
 
   return {
@@ -224,23 +262,26 @@ export function deriveReverbProfileFromPhysics(cavity: ArchitecturalAcousticCavi
       gain,
       feedback,
       filterFreq,
-      disableInternalEcho: cavity.disableInternalEcho,
+      disableInternalEcho: cavity.disableInternalEcho ?? true,
     },
   };
 }
 
 // Canonical environmental reverb profiles — ALL computed dynamically from physical cavity geometry
 // (zero hardcoded delayTime / gain / feedback / filterFreq literals).
+// All canonical profiles suppress synthetic post-bark echoes (disableInternalEcho: true) so
+// scientific reverberation profiles govern acoustic space cleanly without double-echo artifacts.
 
 export const GENERIC_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   name: 'Generic',
-  lengthM: 18,
-  widthM: 14,
-  heightM: 5.5,
-  floorAlpha: 0.14,
-  wallAlpha: 0.24,
+  lengthM: 22,
+  widthM: 16,
+  heightM: 6.0,
+  floorAlpha: 0.16,
+  wallAlpha: 0.25,
   ceilingAlpha: 0.28,
   enclosureFactor: 0.85,
+  effectiveReflectionSpanM: 35,
   disableInternalEcho: true,
 }).reverbProfile;
 
@@ -253,6 +294,7 @@ export const NO_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   wallAlpha: 0.99,
   ceilingAlpha: 0.995,
   enclosureFactor: 0,
+  disableInternalEcho: true,
 }).reverbProfile;
 
 export const ALLEY_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -265,6 +307,7 @@ export const ALLEY_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   ceilingAlpha: 0.99,
   enclosureFactor: 0.65,
   effectiveReflectionSpanM: 28,
+  disableInternalEcho: true,
 }).reverbProfile;
 
 export const CAVE_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -272,13 +315,13 @@ export const CAVE_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   lengthM: 65,
   widthM: 16,
   heightM: 14,
-  floorAlpha: 0.025,
-  wallAlpha: 0.03,
-  ceilingAlpha: 0.035,
+  floorAlpha: 0.02,
+  wallAlpha: 0.025,
+  ceilingAlpha: 0.03,
   enclosureFactor: 1.0,
-  effectiveReflectionSpanM: 82,
+  effectiveReflectionSpanM: 86,
   disableInternalEcho: true,
-  atmosphere: { tempCelsius: 13, relativeHumidityPercent: 82 },
+  atmosphere: { tempCelsius: 12, relativeHumidityPercent: 86 },
 }).reverbProfile;
 
 export const CITIES_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -291,6 +334,7 @@ export const CITIES_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   ceilingAlpha: 0.99,
   enclosureFactor: 0.52,
   effectiveReflectionSpanM: 42,
+  disableInternalEcho: true,
 }).reverbProfile;
 
 export const FORESTS_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -303,6 +347,7 @@ export const FORESTS_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   ceilingAlpha: 0.92,
   enclosureFactor: 0.34,
   effectiveReflectionSpanM: 52,
+  disableInternalEcho: true,
 }).reverbProfile;
 
 export const HALLWAY_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -310,10 +355,11 @@ export const HALLWAY_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   lengthM: 48,
   widthM: 12,
   heightM: 9.5,
-  floorAlpha: 0.06,
-  wallAlpha: 0.12,
-  ceilingAlpha: 0.15,
+  floorAlpha: 0.08,
+  wallAlpha: 0.13,
+  ceilingAlpha: 0.16,
   enclosureFactor: 0.95,
+  effectiveReflectionSpanM: 52,
   disableInternalEcho: true,
 }).reverbProfile;
 
@@ -323,11 +369,12 @@ export const HANGER_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   widthM: 65,
   heightM: 18,
   floorAlpha: 0.05,
-  wallAlpha: 0.08,
-  ceilingAlpha: 0.10,
+  wallAlpha: 0.07,
+  ceilingAlpha: 0.09,
   enclosureFactor: 1.0,
-  effectiveReflectionSpanM: 125,
+  effectiveReflectionSpanM: 136,
   disableInternalEcho: true,
+  atmosphere: { tempCelsius: 19, relativeHumidityPercent: 45 },
 }).reverbProfile;
 
 export const MOUNTAINS_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -338,9 +385,10 @@ export const MOUNTAINS_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   floorAlpha: 0.35,
   wallAlpha: 0.12,
   ceilingAlpha: 0.995,
-  enclosureFactor: 0.45,
-  effectiveReflectionSpanM: 168,
-  atmosphere: { tempCelsius: 10, relativeHumidityPercent: 40 },
+  enclosureFactor: 0.53,
+  effectiveReflectionSpanM: 170,
+  disableInternalEcho: true,
+  atmosphere: { tempCelsius: 10, relativeHumidityPercent: 38 },
 }).reverbProfile;
 
 export const PARKING_LOT_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -348,11 +396,13 @@ export const PARKING_LOT_REVERB: ReverbProfile = deriveReverbProfileFromPhysics(
   lengthM: 60,
   widthM: 45,
   heightM: 4.2,
-  floorAlpha: 0.03,
+  floorAlpha: 0.035,
   wallAlpha: 0.06,
-  ceilingAlpha: 0.04,
-  enclosureFactor: 0.88,
+  ceilingAlpha: 0.045,
+  enclosureFactor: 0.90,
   effectiveReflectionSpanM: 68,
+  disableInternalEcho: true,
+  atmosphere: { tempCelsius: 21, relativeHumidityPercent: 40 },
 }).reverbProfile;
 
 export const STONE_ROOM_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -360,11 +410,13 @@ export const STONE_ROOM_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
   lengthM: 35,
   widthM: 35,
   heightM: 8.5,
-  floorAlpha: 0.025,
-  wallAlpha: 0.03,
-  ceilingAlpha: 0.035,
-  enclosureFactor: 0.98,
-  effectiveReflectionSpanM: 60,
+  floorAlpha: 0.04,
+  wallAlpha: 0.06,
+  ceilingAlpha: 0.06,
+  enclosureFactor: 0.96,
+  effectiveReflectionSpanM: 62,
+  disableInternalEcho: true,
+  atmosphere: { tempCelsius: 15, relativeHumidityPercent: 72 },
 }).reverbProfile;
 
 export const STONE_CORRIDOR_REVERB: ReverbProfile = deriveReverbProfileFromPhysics({
@@ -372,9 +424,11 @@ export const STONE_CORRIDOR_REVERB: ReverbProfile = deriveReverbProfileFromPhysi
   lengthM: 55,
   widthM: 8,
   heightM: 6.5,
-  floorAlpha: 0.025,
-  wallAlpha: 0.03,
-  ceilingAlpha: 0.035,
+  floorAlpha: 0.03,
+  wallAlpha: 0.04,
+  ceilingAlpha: 0.045,
   enclosureFactor: 1.0,
-  effectiveReflectionSpanM: 74,
+  effectiveReflectionSpanM: 75,
+  disableInternalEcho: true,
+  atmosphere: { tempCelsius: 15, relativeHumidityPercent: 68 },
 }).reverbProfile;

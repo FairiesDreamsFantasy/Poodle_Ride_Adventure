@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { Direction, GameState } from '@/src/System/Engine/Core/Types';
-import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { handleFrontDoorTransition } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/Foyer/Archways/FrontDoor';
 import { handleSouthDoorTransition } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/Handlers/Foyer/Archways/SouthDoor';
@@ -27,32 +26,7 @@ export const handleFoyerTransitions = (
   isAtSouthDoor: boolean,
   state: GameState
 ): TransitionResult | null => {
-  // 1. Handle Front Porch to Foyer (South Door re-entry)
-  if (area === 'FrontPorch' && direction === 'South' && nextY <= 1) {
-    if (doorwayStep === 10) {
-      return {
-        nextArea: 'Foyer' as any,
-        nextX: Math.floor((nextX / currentDims.width) * AREA_DIMENSIONS.Foyer.width),
-        nextY: AREA_DIMENSIONS.Foyer.height - 10,
-        nextLevel: 'Floor',
-        nextDoorwayStep: 0,
-        msg: "You pass through the north doors into the grand Foyer.",
-        isBlocked: false,
-        shouldBark: false,
-        barkMsg: "", barkCount: 1, isRampStep: false, isDescending: false
-      };
-    } else {
-      return {
-        nextArea: 'FrontPorch' as any,
-        nextX, nextY: 1, nextLevel: 'Floor',
-        nextDoorwayStep: doorwayStep + 1,
-        msg: "", isBlocked: false, shouldBark: true, barkMsg: "The Poodle Barks Elegantly",
-        barkCount: 1, isRampStep: false, isDescending: false
-      };
-    }
-  }
-
-  // 2. Delegate to archway handlers
+  // 1. Delegate to archway handlers (FrontPorch exterior transitions are governed by SpatialPortalGraph)
   const northRes = handleFrontDoorTransition(direction, isAtNorthDoor, level, nextX, currentDims, doorwayStep);
   if (northRes) return northRes;
 

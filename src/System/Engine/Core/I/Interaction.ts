@@ -71,7 +71,7 @@ export function handleInteraction(state: GameState, speak: (msg: string, lang: s
   if (isNearElevatorDoor) {
     const isOpening = !state.isElevatorDoorOpen;
     speak(isOpening ? "Opening the elevator door." : "Closing the elevator door.", 'EN_US');
-    audio.playElevatorButtonIntersection(gridX, gridY); // Using button click for door? Or separate sound?
+    audio.playElevatorButtonIntersection(0, 0, -1); // Using button click for door? Or separate sound?
     // User wants "special sound that is pre-recorded or mathematically" - I generated a click.
     return { ...state, isElevatorDoorOpen: isOpening };
   }

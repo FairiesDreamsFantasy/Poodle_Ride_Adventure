@@ -101,6 +101,93 @@ export const DOORWAY_GALLOP_CADENCE_REGISTRY = {
     arrivalMessage: 'You enter the Grand Ballroom.',
     barkMessage: 'The Poodle Barks Elegantly',
   },
+  // --- Front Porch Bidirectional (8 steps, 1 bark per step either way) ---
+  front_porch_to_sidewalk: {
+    id: 'front_porch_to_sidewalk',
+    requiredGallops: 8,
+    targetArea: 'Sidewalk',
+    arrivalMessage: 'You step off the Rasta-Manor Front Porch onto the red brick sidewalk of Manorsville.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  sidewalk_to_front_porch: {
+    id: 'sidewalk_to_front_porch',
+    requiredGallops: 8,
+    targetArea: 'FrontPorch',
+    arrivalMessage: 'You step up from the red brick sidewalk back onto the Rasta-Manor Front Porch.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  front_porch_to_foyer: {
+    id: 'front_porch_to_foyer',
+    requiredGallops: 8,
+    targetArea: 'Foyer',
+    arrivalMessage: 'You pass through the grand blue front doors back into the Floor Foyer.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  foyer_to_front_porch: {
+    id: 'foyer_to_front_porch',
+    requiredGallops: 8,
+    targetArea: 'FrontPorch',
+    arrivalMessage: 'You pass through the front doors onto the porch.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  front_porch_to_communal_store: {
+    id: 'front_porch_to_communal_store',
+    requiredGallops: 6,
+    targetArea: 'CommunalStore',
+    arrivalMessage: 'The automatic glass sliding doors part smoothly as you enter the Communal Store.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  // --- Foyer Doors & Archways ---
+  foyer_south_door: {
+    id: 'foyer_south_door',
+    requiredGallops: 8,
+    targetArea: 'RuggedPlayField',
+    arrivalMessage: 'You pass through the green and gold striped archway into the Rugged Play Field. The floor is covered in ceramic tiles with a forest floor theme, and the ceiling is exceptionally high.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  foyer_west_archway: {
+    id: 'foyer_west_archway',
+    requiredGallops: 6,
+    targetArea: 'TheGrandPlayground',
+    arrivalMessage: 'You enter the Grand Indoor Playground through the rainbow star archway.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  foyer_east_archway: {
+    id: 'foyer_east_archway',
+    requiredGallops: 8,
+    targetArea: 'GrandBallroom',
+    arrivalMessage: "You transition through the East archway to the Ballroom's perimeter walkway.",
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  // --- Back Porch & Garden ---
+  back_porch_to_meditation_hall: {
+    id: 'back_porch_to_meditation_hall',
+    requiredGallops: 8,
+    targetArea: 'MeditationHall',
+    arrivalMessage: 'You glide through the rainbow glass doors back into the Meditation Hall.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  back_porch_to_kitchen: {
+    id: 'back_porch_to_kitchen',
+    requiredGallops: 8,
+    targetArea: 'Kitchen',
+    arrivalMessage: 'You enter the 1st Floor Kitchen through the rear connecting service door.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  back_porch_to_garden: {
+    id: 'back_porch_to_garden',
+    requiredGallops: 8,
+    targetArea: 'Garden',
+    arrivalMessage: 'You pass through the 20-foot brass railing opening into the tranquil Rasta-Manor Garden.',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
+  garden_to_back_porch: {
+    id: 'garden_to_back_porch',
+    requiredGallops: 16,
+    targetArea: 'BackPorch',
+    arrivalMessage: '',
+    barkMessage: 'The Poodle Barks Elegantly',
+  },
 } as const satisfies Record<string, DoorwayCadenceSpec>;
 
 export type DoorwayCadenceId = keyof typeof DOORWAY_GALLOP_CADENCE_REGISTRY;
@@ -128,6 +215,7 @@ export interface DoorwayCadenceEvalParams {
   holdY: number;
   arrivalX: number;
   arrivalY: number;
+  arrivalMessage?: string;
 }
 
 /**
@@ -146,7 +234,7 @@ export function evaluateDoorwayCadenceStep(params: DoorwayCadenceEvalParams): Tr
       nextY: params.arrivalY,
       nextLevel: params.arrivalLevel ?? params.level,
       nextDoorwayStep: 0,
-      msg: spec.arrivalMessage,
+      msg: params.arrivalMessage ?? spec.arrivalMessage,
       isBlocked: false,
       shouldBark: true,
       barkMsg: spec.barkMessage,

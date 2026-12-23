@@ -351,12 +351,13 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   WandasWarpHouse: { areaId: 'WandasWarpHouse', primarySurfaceId: 'hardwood', isOutdoor: false },
   WandaWestFarmHallway: { areaId: 'WandaWestFarmHallway', primarySurfaceId: 'hardwood', isOutdoor: false },
   WandaWestBarnWarpHouse: { areaId: 'WandaWestBarnWarpHouse', primarySurfaceId: 'hardwood', isOutdoor: false },
-  WandaEastBrickHallway: { areaId: 'WandaEastBrickHallway', primarySurfaceId: 'cobblestone', isOutdoor: false },
+  WandaEastBrickHallway: { areaId: 'WandaEastBrickHallway', primarySurfaceId: 'brick', isOutdoor: false },
   WandaEastSquareHouse: { areaId: 'WandaEastSquareHouse', primarySurfaceId: 'hardwood', isOutdoor: false },
   MariasWarpCastle: { areaId: 'MariasWarpCastle', primarySurfaceId: 'stone', isOutdoor: false },
   WandaPlatform: { areaId: 'WandaPlatform', primarySurfaceId: 'stone', isOutdoor: true },
   PortalTunnel: { areaId: 'PortalTunnel', primarySurfaceId: 'stone', isOutdoor: false },
   Do_You_Remember_This: { areaId: 'Do_You_Remember_This', primarySurfaceId: 'asphalt', substrateSurfaceId: 'concrete', substrateCoupling: 0.20, isOutdoor: true },
+  AIGeneratedLevel: { areaId: 'AIGeneratedLevel', primarySurfaceId: 'hardwood', isOutdoor: false },
 
   // Pink House & StoryBook
   PinkHouseFoyer: { areaId: 'PinkHouseFoyer', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.15, isOutdoor: false },

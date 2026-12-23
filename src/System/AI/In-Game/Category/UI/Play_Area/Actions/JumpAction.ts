@@ -83,7 +83,7 @@ export function executePoodleJump(context: JumpActionContext): void {
     gridY <= 1000;
 
   if (isInsideElevator) {
-    audio.playElevatorButtonIntersection(gridX, gridY);
+    audio.playElevatorButtonIntersection(0, 0, -1);
     speak('Elevator button clicked.', 'EN_US');
     setGameState(prev => ({ ...prev, isJumping: true }));
     setTimeout(() => {
@@ -283,8 +283,8 @@ export function executePoodleJump(context: JumpActionContext): void {
       state.obstacles
     );
 
-    if (collision.shouldBark) {
-      bark(collision.barkMsg, true, collision.barkCount);
+    if (!collision.isBlocked && collision.shouldBark) {
+      bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
     }
 
     setGameState(prev => {

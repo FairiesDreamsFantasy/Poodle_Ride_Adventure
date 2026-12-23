@@ -10,7 +10,8 @@ export async function playBulldogBark(
   y: number = 0,
   z: number = 0
 ) {
-  const { ctx, createPanner, connectSFX } = context;
+  const { ctx, createPanner, connectSFX, currentReverbProfile } = context;
+  if (!ctx) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -24,7 +25,8 @@ export async function playBulldogBark(
   gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
 
   const panner = createPanner(x, y, z);
-  connectSFX(panner, true);
+  const hasReverb = Boolean(currentReverbProfile && currentReverbProfile.gain > 0);
+  connectSFX(panner, hasReverb);
   osc.connect(gain);
   gain.connect(panner);
 

@@ -16,7 +16,8 @@ export async function playRockingHorse(
   y: number = 0,
   z: number = 0
 ) {
-  const { ctx, createPanner, connectSFX } = context;
+  const { ctx, createPanner, connectSFX, currentReverbProfile } = context;
+  if (!ctx) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -31,7 +32,8 @@ export async function playRockingHorse(
   gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
   gain.gain.linearRampToValueAtTime(0, now + 0.4);
   const panner = createPanner(x, y, z);
-  connectSFX(panner, true);
+  const hasReverb = Boolean(currentReverbProfile && currentReverbProfile.gain > 0);
+  connectSFX(panner, hasReverb);
   osc.connect(filter);
   filter.connect(gain);
   gain.connect(panner);
@@ -45,7 +47,8 @@ export async function playRockingGoat(
   y: number = 0,
   z: number = 0
 ) {
-  const { ctx, createPanner, connectSFX } = context;
+  const { ctx, createPanner, connectSFX, currentReverbProfile } = context;
+  if (!ctx) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -60,7 +63,8 @@ export async function playRockingGoat(
   gain.gain.linearRampToValueAtTime(0.25, now + 0.1);
   gain.gain.linearRampToValueAtTime(0, now + 0.5);
   const panner = createPanner(x, y, z);
-  connectSFX(panner, true);
+  const hasReverb = Boolean(currentReverbProfile && currentReverbProfile.gain > 0);
+  connectSFX(panner, hasReverb);
   osc.connect(filter);
   filter.connect(gain);
   gain.connect(panner);

@@ -23,6 +23,7 @@ import {
   disambiguatePoodle,
   PoodleClass,
 } from '@/src/System/Registry/Characters/Poodles/Disambiguation';
+import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
 
 export async function playJumpSound(
   context: SoundContext,
@@ -33,7 +34,9 @@ export async function playJumpSound(
   animal: string = 'Abigay Rose Kone'
 ) {
   const { ctx, connectSFX, currentSynthMode } = context;
-  const hasReverb = area === 'Foyer' || area === 'Meditation Hall';
+  const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, x, y);
+  const hasReverb = Boolean(reverbSpec.reverbProfile && reverbSpec.reverbProfile.gain > 0);
+  context.setReverbProfile?.(hasReverb ? reverbSpec.reverbProfile : null);
   const normalizedAnimal =
     animal === 'Abigail Marigold_Kenyatta' ? 'Abigail Marigold Kenyatta' : animal;
 
@@ -82,7 +85,9 @@ export async function playRunningJumpSound(
   animal: string = 'Abigay Rose Kone'
 ) {
   const { ctx, connectSFX, currentSynthMode } = context;
-  const hasReverb = area === 'Foyer' || area === 'Meditation Hall';
+  const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, x, y);
+  const hasReverb = Boolean(reverbSpec.reverbProfile && reverbSpec.reverbProfile.gain > 0);
+  context.setReverbProfile?.(hasReverb ? reverbSpec.reverbProfile : null);
   const normalizedAnimal =
     animal === 'Abigail Marigold_Kenyatta' ? 'Abigail Marigold Kenyatta' : animal;
 
@@ -131,7 +136,9 @@ export async function playHopSound(
   animal: string = 'Abigay Rose Kone'
 ) {
   const { ctx, connectSFX, currentSynthMode } = context;
-  const hasReverb = area === 'Foyer' || area === 'Meditation Hall';
+  const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, x, y);
+  const hasReverb = Boolean(reverbSpec.reverbProfile && reverbSpec.reverbProfile.gain > 0);
+  context.setReverbProfile?.(hasReverb ? reverbSpec.reverbProfile : null);
   const normalizedAnimal =
     animal === 'Abigail Marigold_Kenyatta' ? 'Abigail Marigold Kenyatta' : animal;
 
@@ -186,8 +193,9 @@ export async function playStandardizedJump(
       }
     };
 
-    const profile = contextState.currentReverbProfile;
-    const hasReverb = !!profile;
+    const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, x, y);
+    const hasReverb = Boolean(reverbSpec.reverbProfile && reverbSpec.reverbProfile.gain > 0);
+    contextState.setReverbProfile?.(hasReverb ? reverbSpec.reverbProfile : null);
 
     if (isRunning) {
       playRunningJump(ctx, sfxConnector, hasReverb);

@@ -18,7 +18,7 @@ export function handleClassicWhitePoodleBark(
   count: number = 1,
   areaOverride?: string
 ) {
-  const { area, ridingAnimal } = stateRef.current;
+  const { area, gridX, gridY, ridingAnimal } = stateRef.current;
   const customMsg = getClassicWhitePoodleBarkMessage();
 
   if (isCore || stateRef.current.notifications.bark) {
@@ -26,9 +26,9 @@ export function handleClassicWhitePoodleBark(
     // Classic White Poodle is always Classic_A bark type (lower pitch)
     const barkType = 'Classic_A';
     if (count > 1) {
-      audio.playMultipleBarks(count, 0, 0, 0, targetArea, ridingAnimal, barkType);
+      audio.playMultipleBarks(count, gridX, gridY, 0, targetArea, ridingAnimal, barkType);
     } else {
-      audio.playPoodleBark(0, 0, 0, targetArea, ridingAnimal, barkType);
+      audio.playPoodleBark(gridX, gridY, 0, targetArea, ridingAnimal, barkType);
     }
   }
   if (stateRef.current.notifications.bark) {
@@ -43,10 +43,10 @@ export function handleClassicWhitePoodlePet(
   audio: SoundManager,
   speak: (t: string, l?: string) => void
 ) {
-  const { isSpanked } = stateRef.current;
+  const { isSpanked, gridX, gridY, ridingAnimal } = stateRef.current;
   
   // Amplify petting sound by 4% louder (Standardization "A")
-  audio.playPetSound(0, 0, 0, 1.040);
+  audio.playPetSound(gridX, gridY, 0, 1.040, ridingAnimal);
   
   const msg = isSpanked 
     ? getClassicWhitePoodleSpankedPettingMessage()
@@ -68,9 +68,10 @@ export function handleClassicWhitePoodleLean(
   speak: (t: string, l?: string) => void
 ) {
   const next = !stateRef.current.isLeaning;
+  const { gridX, gridY, ridingAnimal } = stateRef.current;
   // Amplify sound of leaning for 3.4% louder
-  if (next) audio.playLeanForwardSound(0, 0, 0, 1.034);
-  else audio.playReturnUprightSound(0, 0, 0, 1.034);
+  if (next) audio.playLeanForwardSound(gridX, gridY, 0, 1.034, ridingAnimal);
+  else audio.playReturnUprightSound(gridX, gridY, 0, 1.034, ridingAnimal);
   
   const msg = next 
     ? getClassicWhitePoodleLeanForwardMessage()
@@ -87,9 +88,10 @@ export function handleClassicWhitePoodleCollar(
   speak: (t: string, l?: string) => void
 ) {
   const next = !stateRef.current.isGraspingCollar;
+  const { gridX, gridY, ridingAnimal } = stateRef.current;
   // Amplify grasping her collar by an additional 3%
-  if (next) audio.playCollarGraspSound(0, 0, 0, 1.0661);
-  else audio.playDefaultGraspSound(0, 0, 0, 1.0661);
+  if (next) audio.playCollarGraspSound(gridX, gridY, 0, 1.0661, ridingAnimal);
+  else audio.playDefaultGraspSound(gridX, gridY, 0, 1.0661);
   
   const msg = next 
     ? getClassicWhitePoodleCollarGraspMessage()

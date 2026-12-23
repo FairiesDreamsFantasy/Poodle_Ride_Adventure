@@ -66,6 +66,8 @@ export interface MovementLoopContext {
   bark: (msg?: string, isCore?: boolean, count?: number, area?: string) => void;
 }
 
+const lastPreciseDoorwayStepMs = new WeakMap<object, number>();
+
 export function getMovementStepSize(mode: string, isShift: boolean, animalName?: string): number {
   return getCalibratedForwardStepFeet(mode, animalName, isShift);
 }
@@ -245,8 +247,35 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
     stateWithProposedS
   );
 
-  if (collision.shouldBark) {
-    bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
+  let effectiveDoorwayStep = collision.nextDoorwayStep;
+  let didFireCollisionBark = false;
+  let didAdvanceDoorwayStep = false;
+  const isDoorwayProgression =
+    !collision.isBlocked &&
+    (collision.nextDoorwayStep !== state.doorwayStep || collision.shouldBark);
+
+  if (isDoorwayProgression) {
+    const doorwayCadenceMs = getCalibratedMovementCooldownMs(
+      state.ridingAnimal,
+      state.movementMode,
+      state.targetSpeed,
+      MOVE_COOLDOWN
+    );
+    const prevDoorwayStepMs = lastPreciseDoorwayStepMs.get(gameStateRef) ?? 0;
+    const isThrottledDoorwayTick =
+      (state.doorwayStep > 0 || collision.shouldBark) &&
+      now - prevDoorwayStepMs < doorwayCadenceMs;
+
+    if (isThrottledDoorwayTick && collision.nextArea === state.area) {
+      effectiveDoorwayStep = state.doorwayStep;
+    } else {
+      lastPreciseDoorwayStepMs.set(gameStateRef, now);
+      didAdvanceDoorwayStep = true;
+      if (collision.shouldBark) {
+        bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
+        didFireCollisionBark = true;
+      }
+    }
   }
 
   const announcementUpdates = checkAnnouncementFlags(
@@ -287,7 +316,8 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
       const desc = mt(collision.wallDesc);
       speak(desc, 'EN_US');
       announceToScreenReader(desc);
-      audio.playWallHit(state.area);
+      audio.setListenerPose?.(state.gridX, state.gridY, newRotation);
+      audio.playWallHit(state.area, collision.nextX, collision.nextY);
     }
   } else {
     if (Math.abs(newSpeed) > 1) {
@@ -295,6 +325,7 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
     }
     const nextDir = (collision.nextDirection || currentDir) as Direction;
     const nextRot = collision.nextRotation ?? newRotation;
+    audio.setListenerPose?.(collision.nextX, collision.nextY, nextRot);
     newState = {
       ...newState,
       gridX: collision.nextX,
@@ -305,7 +336,7 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
       direction: nextDir,
       currentLane: collision.nextArea !== state.area ? 0 : (nextLane ?? state.currentLane ?? 0),
       laneVisualOffset: collision.nextArea !== state.area ? 0 : (nextLaneOffset ?? state.laneVisualOffset ?? 0),
-      doorwayStep: collision.nextDoorwayStep,
+      doorwayStep: effectiveDoorwayStep,
       isRampStep: collision.isRampStep || false,
       isDescending: collision.isDescending || false,
       area: collision.nextArea as any,
@@ -357,11 +388,23 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
         nextRampStepCount++;
         const beepStep = nextRampStepCount % 5 || 5;
         audio.playRampBeep(beepStep, collision.isDescending);
-        if (nextRampStepCount % 5 === 0) {
+        if (nextRampStepCount % 5 === 0 && !didFireCollisionBark) {
           bark('The Poodle Barks Elegantly (5-beep indicator)');
         }
       }
     }
+  } else if (didAdvanceDoorwayStep && stepsProcessedThisFrame === 0 && !collision.isBlocked) {
+    // Threshold doorway steps hold coordinates stationary while advancing doorwayStep;
+    // play the active gait footstep so step-with-elegant-bark stays audibly synchronized in Precise mode.
+    playActiveGaitAudio(
+      audio,
+      state.movementMode,
+      state.area,
+      collision.nextX,
+      collision.nextY,
+      state.ridingAnimal
+    );
+    stepsProcessedThisFrame = 1;
   }
 
   const isForwardIntent =

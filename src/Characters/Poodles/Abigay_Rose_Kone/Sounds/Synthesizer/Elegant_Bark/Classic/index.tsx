@@ -63,4 +63,10 @@ export function playElegantBark(
 
   createYip(0, 900, 0.5438, false, disableDescendingPitch);
   createYip(0.01, 850, 0.4352, false, disableDescendingPitch);
+
+  if (!disableInternalEcho) {
+    const echoVolume = isInternalReverbEnabled ? 0.3262 : 0.2176;
+    createYip(0.15, 900, echoVolume, true, disableDescendingPitch);
+    createYip(0.30, 900, echoVolume * 0.5, true, disableDescendingPitch);
+  }
 }
