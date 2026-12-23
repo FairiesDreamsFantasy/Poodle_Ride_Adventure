@@ -1,0 +1,48 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
+(module
+  (memory (export "mem") 1)
+
+  (func (export "fade") (param $t f64) (result f64)
+    (local $t3 f64)
+    (local.set $t3 (f64.mul (local.get $t) (f64.mul (local.get $t) (local.get $t))))
+    (f64.mul (local.get $t3)
+      (f64.add (f64.mul (local.get $t)
+                 (f64.sub (f64.mul (local.get $t) (f64.const 6.0)) (f64.const 15.0)))
+               (f64.const 10.0)))
+  )
+
+  ;; Wrapped diffuse reflectance term max(0, (ndotl + wrap) / (1 + wrap))
+  (func (export "wrapped_diffuse") (param $ndotl f64) (param $wrap f64) (result f64)
+    (local $w f64)
+    (local.set $w (f64.max (f64.const 0.0) (f64.min (f64.const 0.8) (local.get $wrap))))
+    (f64.max (f64.const 0.0)
+             (f64.div (f64.add (local.get $ndotl) (local.get $w))
+                      (f64.add (f64.const 1.0) (local.get $w))))
+  )
+
+  ;; Sin-theta term for Kajiya-Kay strand specular sqrt(max(0, 1 - (T.H)^2))
+  (func (export "kajiya_kay_sin_th")
+    (param $tx f64) (param $ty f64) (param $tz f64)
+    (param $hx f64) (param $hy f64) (param $hz f64) (result f64)
+    (local $dot f64)
+    (local.set $dot
+      (f64.add (f64.mul (local.get $tx) (local.get $hx))
+        (f64.add (f64.mul (local.get $ty) (local.get $hy))
+                 (f64.mul (local.get $tz) (local.get $hz)))))
+    (local.set $dot (f64.max (f64.const -1.0) (f64.min (f64.const 1.0) (local.get $dot))))
+    (f64.sqrt (f64.max (f64.const 0.0) (f64.sub (f64.const 1.0) (f64.mul (local.get $dot) (local.get $dot)))))
+  )
+
+  ;; 3D lattice hash returning normalized [0, 1)
+  (func (export "hash_lattice") (param $x i32) (param $y i32) (param $z i32) (result f64)
+    (local $h i32)
+    (local.set $h
+      (i32.add (i32.mul (local.get $x) (i32.const 374761393))
+        (i32.add (i32.mul (local.get $y) (i32.const 668265263))
+                 (i32.mul (local.get $z) (i32.const 2147483647)))))
+    (local.set $h (i32.mul (i32.xor (local.get $h) (i32.shr_u (local.get $h) (i32.const 13))) (i32.const 1274126177)))
+    (local.set $h (i32.xor (local.get $h) (i32.shr_u (local.get $h) (i32.const 16))))
+    (f64.div (f64.convert_i32_u (i32.and (local.get $h) (i32.const 0x00FFFFFF)))
+             (f64.const 16777216.0))
+  )
+)

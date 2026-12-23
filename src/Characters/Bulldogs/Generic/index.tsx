@@ -8,3 +8,5 @@
  */
 
 export * from '@/src/Characters/Bulldogs/Generic/General';
+export * as BrownBulldog from '@/src/Characters/Bulldogs/Generic/Brown_Bulldog';
+

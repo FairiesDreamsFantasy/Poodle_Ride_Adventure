@@ -22,12 +22,14 @@ export interface InterstitialAdProps {
   adContent?: React.ReactNode;
   levelTheme?: 'Level0' | 'Level1' | 'AIGeneratedDynamic' | 'Default';
   dynamicArenaTheme?: DynamicAIGeneratedAdTheme;
+  isTTSEnabled?: boolean;
 }
 
 export const InterstitialAd: React.FC<InterstitialAdProps> = ({
   onClose,
   levelTheme = 'Default',
   dynamicArenaTheme,
+  isTTSEnabled = true,
 }) => {
   const [timeLeft, setTimeLeft] = useState(120);
   const [canSkip, setCanSkip] = useState(false);
@@ -37,6 +39,8 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const isTTSEnabledRef = useRef(isTTSEnabled);
+  isTTSEnabledRef.current = isTTSEnabled;
   const hasClosedRef = useRef(false);
 
   const triggerSafeClose = useCallback(() => {
@@ -54,7 +58,9 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({
     script.onerror = () => {
       if (!isMounted) return;
       setIsAdBlocked(true);
-      speak("Ad blocker detected. Please consider whitelisting our site or making a donation to support independent development.");
+      if (isTTSEnabledRef.current) {
+        speak("Ad blocker detected. Please consider whitelisting our site or making a donation to support independent development.");
+      }
     };
     
     document.body.appendChild(script);

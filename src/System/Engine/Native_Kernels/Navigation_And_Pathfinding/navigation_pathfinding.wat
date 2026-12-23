@@ -1,0 +1,65 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
+;; navigation_pathfinding.wat — WebAssembly numeric heuristics & steering math
+(module
+  (memory (export "memory") 1)
+
+  ;; Octile distance heuristic: (max(|dx|,|dy|) - min(|dx|,|dy|)) + sqrt(2) * min(|dx|,|dy|)
+  (func (export "octile_heuristic")
+    (param $x0 i32) (param $y0 i32) (param $x1 i32) (param $y1 i32)
+    (result f64)
+    (local $dx i32)
+    (local $dy i32)
+    (local $mn i32)
+    (local $mx i32)
+    (local.set $dx (i32.sub (local.get $x1) (local.get $x0)))
+    (if (i32.lt_s (local.get $dx) (i32.const 0))
+      (then (local.set $dx (i32.sub (i32.const 0) (local.get $dx)))))
+    (local.set $dy (i32.sub (local.get $y1) (local.get $y0)))
+    (if (i32.lt_s (local.get $dy) (i32.const 0))
+      (then (local.set $dy (i32.sub (i32.const 0) (local.get $dy)))))
+    (if (i32.lt_s (local.get $dx) (local.get $dy))
+      (then
+        (local.set $mn (local.get $dx))
+        (local.set $mx (local.get $dy)))
+      (else
+        (local.set $mn (local.get $dy))
+        (local.set $mx (local.get $dx))))
+    (f64.add
+      (f64.convert_i32_s (i32.sub (local.get $mx) (local.get $mn)))
+      (f64.mul (f64.const 1.4142135623730951) (f64.convert_i32_s (local.get $mn)))))
+
+  ;; Arrive target speed envelope
+  (func (export "arrive_speed")
+    (param $dist f64) (param $max_speed f64) (param $arrive_rad f64) (param $stop_rad f64)
+    (result f64)
+    (if (f64.le (local.get $dist) (local.get $stop_rad))
+      (then (return (f64.const 0.0))))
+    (if (f64.ge (local.get $dist) (local.get $arrive_rad))
+      (then (return (local.get $max_speed))))
+    (f64.mul
+      (local.get $max_speed)
+      (f64.div
+        (f64.sub (local.get $dist) (local.get $stop_rad))
+        (f64.sub (local.get $arrive_rad) (local.get $stop_rad)))))
+
+  ;; Seek force X component (clamped to max_force)
+  (func (export "seek_accel_x")
+    (param $dx f64) (param $dy f64) (param $vx f64) (param $vy f64)
+    (param $max_speed f64) (param $max_force f64)
+    (result f64)
+    (local $dist f64)
+    (local $fx f64)
+    (local $fy f64)
+    (local $fmag f64)
+    (local.set $dist (f64.sqrt (f64.add (f64.mul (local.get $dx) (local.get $dx))
+                                        (f64.mul (local.get $dy) (local.get $dy)))))
+    (if (f64.le (local.get $dist) (f64.const 1e-9))
+      (then (return (f64.const 0.0))))
+    (local.set $fx (f64.sub (f64.mul (f64.div (local.get $dx) (local.get $dist)) (local.get $max_speed)) (local.get $vx)))
+    (local.set $fy (f64.sub (f64.mul (f64.div (local.get $dy) (local.get $dist)) (local.get $max_speed)) (local.get $vy)))
+    (local.set $fmag (f64.sqrt (f64.add (f64.mul (local.get $fx) (local.get $fx))
+                                        (f64.mul (local.get $fy) (local.get $fy)))))
+    (if (f64.gt (local.get $fmag) (local.get $max_force))
+      (then (local.set $fx (f64.mul (local.get $fx) (f64.div (local.get $max_force) (local.get $fmag))))))
+    (local.get $fx))
+)

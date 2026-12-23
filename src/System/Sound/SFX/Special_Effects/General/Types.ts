@@ -5,9 +5,11 @@
 /**
  * System/Sound/SFX/Special_Effects/General/Types.ts
  *
- * Scientific Bit-Depth & Surface Acoustic Types.
+ * Scientific Bit-Depth, Surface Acoustic, and Surface-Aware Quadruped Landing Types.
  * Preserves 8-bit, 16-bit, 32-bit, and 64-bit multi-system rendering contracts.
  */
+
+import type { SurfaceAwareLandingPlan } from '@/src/System/AI/In-Game/Category/Sound/Landing';
 
 export type BitDepthMode = 8 | 16 | 32 | 64;
 
@@ -32,4 +34,11 @@ export interface LayeredSurfaceFXOptions {
   bitDepth?: BitDepthMode;
   fiberTextureGain?: number;
   substrateThudGain?: number;
+}
+
+export interface SurfaceAwareLandingFXOptions {
+  plan: SurfaceAwareLandingPlan;
+  bitDepth?: BitDepthMode;
+  time?: number;
+  reverbTarget?: AudioNode | null;
 }

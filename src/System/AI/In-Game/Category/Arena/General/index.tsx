@@ -53,28 +53,24 @@ export const formulateAreaMetrics = (areaId: string): AreaMetrics => {
 export const getEnvironmentalAcoustics = (areaId: string): AcousticProfile => {
   const place = PlaceResolverGeneralEngine.resolve(areaId);
   const dynamicSpec = ReverbProfileAI.resolveAreaSpec(areaId, place.width * 0.5, place.height * 0.5);
+  const echoDelay = Math.round(
+    dynamicSpec.reverbProfile.delayTime > 0
+      ? dynamicSpec.reverbProfile.delayTime * 1000
+      : dynamicSpec.earlyDelayMs[0]
+  );
+  const reverbGain = Number(dynamicSpec.reverbProfile.gain.toFixed(3));
+  const spatialPresence: AcousticProfile['spatialPresence'] =
+    dynamicSpec.rt60Seconds >= 1.35 || reverbGain >= 0.40
+      ? 'High'
+      : dynamicSpec.rt60Seconds >= 0.55 || reverbGain >= 0.20
+      ? 'Medium'
+      : 'Low';
 
-  switch (place.material) {
-    case 'Stone':
-      return { echoDelay: Math.round(dynamicSpec.reverbProfile.delayTime * 1000) || 300, reverbGain: 0.5, spatialPresence: 'High' };
-    case 'Marble':
-    case 'CeramicTile':
-      return { echoDelay: Math.round(dynamicSpec.reverbProfile.delayTime * 1000) || 240, reverbGain: 0.45, spatialPresence: 'High' };
-    case 'Hardwood':
-      return { echoDelay: 150, reverbGain: 0.3, spatialPresence: 'Medium' };
-    case 'Carpet':
-    case 'Rug':
-      return { echoDelay: 75, reverbGain: 0.1, spatialPresence: 'Low' };
-    case 'Grass':
-    case 'Dirt':
-      return { echoDelay: 50, reverbGain: 0.05, spatialPresence: 'Low' };
-    case 'Concrete':
-      return { echoDelay: 200, reverbGain: 0.4, spatialPresence: 'High' };
-    case 'Brick':
-      return { echoDelay: 190, reverbGain: 0.36, spatialPresence: 'Medium' };
-    default:
-      return { echoDelay: 150, reverbGain: 0.2, spatialPresence: 'Medium' };
-  }
+  return {
+    echoDelay,
+    reverbGain,
+    spatialPresence,
+  };
 };
 
 export type ArenaDomainCategory =

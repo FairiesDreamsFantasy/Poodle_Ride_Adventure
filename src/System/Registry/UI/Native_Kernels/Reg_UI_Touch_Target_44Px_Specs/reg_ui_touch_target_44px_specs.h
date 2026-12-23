@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#ifndef PRA_REG_UI_TOUCH44_H
+#define PRA_REG_UI_TOUCH44_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define PRA_REG_UT_MIN (44.0)
+#define PRA_REG_UT_GAP (8.0)
+#define PRA_REG_UT_OK (1.0)
+
+typedef struct PraRegUiT44Metrics {
+    double primary_score;
+    double damped_response;
+    double normalized_margin;
+    uint32_t signature_hash;
+    bool compliant;
+} PraRegUiT44Metrics;
+
+PraRegUiT44Metrics pra_reg_ui_t44_evaluate(double alpha, double beta, double gamma);
+double pra_reg_ui_t44_accum_window(const double *samples, uint32_t count, double weight);
+bool pra_reg_ui_t44_verify_invariants(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PRA_REG_UI_TOUCH44_H */

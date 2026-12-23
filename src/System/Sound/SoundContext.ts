@@ -16,6 +16,8 @@ export interface SoundContext {
   reverbFeedback: GainNode;
   listener: AudioListener;
   currentSynthMode?: SynthMode;
+  currentReverbProfile?: any;
+  setReverbProfile?: (profile: any | null) => void;
   createPanner: (x: number, y: number, z: number) => PannerNode;
   connectSFX: (node: AudioNode, hasReverb?: boolean) => void;
   playWithSynth: (method: any, ...args: any[]) => Promise<void>;

@@ -21,13 +21,16 @@ export function setSynthMode(contextState: any, mode: any) {
 
 export function setReverbProfile(contextState: any, profile: any) {
   contextState.init();
+  const isDry = !profile || !Number.isFinite(profile.gain) || profile.gain <= 0;
+  contextState.currentReverbProfile = isDry ? null : profile;
+
   const { ctx, reverbGain, reverbDelay, reverbFeedback, reverbFilter } = contextState;
   if (!ctx || !reverbGain || !reverbDelay || !reverbFeedback || !reverbFilter) return;
 
   const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
-  if (!profile) {
-    reverbGain.gain.setTargetAtTime(0, now, 0.1);
-    reverbFeedback.gain.setTargetAtTime(0, now, 0.1);
+  if (isDry) {
+    reverbGain.gain.setTargetAtTime(0, now, 0.08);
+    reverbFeedback.gain.setTargetAtTime(0, now, 0.08);
     return;
   }
 

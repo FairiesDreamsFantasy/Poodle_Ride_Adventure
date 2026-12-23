@@ -9,14 +9,17 @@
  */
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
 
 export async function playCollisionSound(
   context: SoundContext,
   x: number = 0,
   y: number = 0,
-  z: number = 0
+  z: number = 0,
+  hasReverb?: boolean
 ) {
-  const { ctx, sfxGain, createPanner } = context;
+  const { ctx, sfxGain, createPanner, connectSFX, currentReverbProfile } = context;
+  if (!ctx) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -30,7 +33,15 @@ export async function playCollisionSound(
 
   osc.connect(gain);
   gain.connect(panner);
-  panner.connect(sfxGain);
+  const useReverb =
+    hasReverb !== undefined
+      ? hasReverb
+      : Boolean(currentReverbProfile && currentReverbProfile.gain > 0);
+  if (typeof connectSFX === 'function') {
+    connectSFX(panner, useReverb);
+  } else {
+    panner.connect(sfxGain);
+  }
 
   osc.start();
   osc.stop(now + 0.3);
@@ -38,16 +49,23 @@ export async function playCollisionSound(
 
 export async function playWallHit(
   contextState: any,
-  _area: string = 'Foyer',
+  area: string = contextState?.currentArea || '',
   x: number = 0,
   y: number = 0,
-  z: number = 0
+  z: number = 0,
+  panX?: number,
+  panY?: number,
+  panZ?: number
 ) {
-  if (typeof contextState.playCollisionSound === 'function') {
-    await contextState.playCollisionSound(x, y, z);
-  } else {
-    await playCollisionSound(contextState, x, y, z);
+  const spec = ReverbProfileAI.resolveAreaSpec(area, x, y);
+  const hasReverb = Boolean(spec.reverbProfile && spec.reverbProfile.gain > 0);
+  if (hasReverb && typeof contextState.setReverbProfile === 'function') {
+    contextState.setReverbProfile(spec.reverbProfile);
   }
+  const resolvedPanX = panX !== undefined ? panX : 0;
+  const resolvedPanY = panY !== undefined ? panY : 0;
+  const resolvedPanZ = panZ !== undefined ? panZ : -1;
+  await playCollisionSound(contextState, resolvedPanX, resolvedPanY, resolvedPanZ, hasReverb);
 }
 
 export async function playBushHit(

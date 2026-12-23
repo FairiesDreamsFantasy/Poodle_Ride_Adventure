@@ -24,6 +24,10 @@ import {
   isEastward,
   isWestward,
 } from '@/src/System/Engine/Core/Utils/Direction';
+import {
+  DoorwayCadenceId,
+  evaluateDoorwayCadenceStep,
+} from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/DoorwayCadenceAI';
 
 export type CardinalEdge = 'North' | 'South' | 'East' | 'West';
 
@@ -39,14 +43,6 @@ export type CoordinateProjection =
   | { kind: 'edge-inset'; insetFromMin: number }
   | { kind: 'edge-inset-from-max'; insetFromMax: number };
 
-export interface PortalStepSequence {
-  mode: 'count-up' | 'count-down';
-  /** Total threshold steps required before crossing (0 = immediate transition). */
-  stepsRequired: number;
-  barkMsg?: string;
-  barkArea?: string;
-}
-
 export interface SpatialPortalEdge {
   id: string;
   sourceArea: string;
@@ -56,7 +52,8 @@ export interface SpatialPortalEdge {
   targetX: CoordinateProjection;
   targetY: CoordinateProjection;
   targetLevel?: 'Floor' | 'Sky' | 'Cellar';
-  stepSequence?: PortalStepSequence;
+  /** Centralized DoorwayCadenceAI registry ID (single source of truth for step count & bark cadence). */
+  cadenceId?: DoorwayCadenceId;
   transitionMessage: (targetDims: { width: number; height: number }) => string;
   landmarkLabel: string;
 }
@@ -214,6 +211,8 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetArea: 'Sidewalk',
         targetX: { kind: 'proportional' },
         targetY: { kind: 'edge-inset', insetFromMin: 10 },
+        targetLevel: 'Floor',
+        cadenceId: 'front_porch_to_sidewalk',
         transitionMessage: (targetDims) =>
           `You step off the Rasta-Manor Front Porch onto the ${targetDims.width.toLocaleString()}-foot red brick sidewalk of Manorsville.`,
         landmarkLabel: 'open North porch steps to the Manorsville red brick sidewalk',
@@ -227,11 +226,7 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetX: { kind: 'target-center' },
         targetY: { kind: 'edge-inset-from-max', insetFromMax: 10 },
         targetLevel: 'Floor',
-        stepSequence: {
-          mode: 'count-down',
-          stepsRequired: 7,
-          barkMsg: 'The Poodle Barks Elegantly',
-        },
+        cadenceId: 'front_porch_to_foyer',
         transitionMessage: () => 'You pass through the grand blue front doors back into the Floor Foyer.',
         landmarkLabel: 'central blue double front doors to the Floor Foyer',
       },
@@ -244,11 +239,7 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetX: { kind: 'target-center' },
         targetY: { kind: 'edge-inset-from-max', insetFromMax: 10 },
         targetLevel: 'Floor',
-        stepSequence: {
-          mode: 'count-up',
-          stepsRequired: 6,
-          barkMsg: 'The Poodle Barks Elegantly',
-        },
+        cadenceId: 'front_porch_to_communal_store',
         transitionMessage: () => 'The automatic glass sliding doors part smoothly as you enter the Communal Store.',
         landmarkLabel: 'West Wing automatic glass sliding doors to the Communal Store',
       },
@@ -316,11 +307,7 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetX: { kind: 'target-center' },
         targetY: { kind: 'edge-inset', insetFromMin: 10 },
         targetLevel: 'Floor',
-        stepSequence: {
-          mode: 'count-up',
-          stepsRequired: 8,
-          barkMsg: 'The Poodle Barks Elegantly',
-        },
+        cadenceId: 'back_porch_to_meditation_hall',
         transitionMessage: () => 'You glide through the rainbow glass doors back into the Meditation Hall.',
         landmarkLabel: 'central rainbow glass doors to the Meditation Hall',
       },
@@ -333,12 +320,7 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetX: { kind: 'target-center' },
         targetY: { kind: 'edge-inset', insetFromMin: 10 },
         targetLevel: 'Floor',
-        stepSequence: {
-          mode: 'count-up',
-          stepsRequired: 8,
-          barkMsg: 'The Poodle Barks Elegantly',
-          barkArea: 'KitchenToBackPorchDoorway',
-        },
+        cadenceId: 'back_porch_to_kitchen',
         transitionMessage: () => 'You enter the 1st Floor Kitchen through the rear connecting service door.',
         landmarkLabel: 'rear connecting service door to the 1st Floor Kitchen',
       },
@@ -351,11 +333,7 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetX: { kind: 'target-center' },
         targetY: { kind: 'edge-inset-from-max', insetFromMax: 10 },
         targetLevel: 'Floor',
-        stepSequence: {
-          mode: 'count-up',
-          stepsRequired: 8,
-          barkMsg: 'The Poodle Barks Elegantly',
-        },
+        cadenceId: 'back_porch_to_garden',
         transitionMessage: () => 'You pass through the 20-foot brass railing opening into the tranquil Rasta-Manor Garden.',
         landmarkLabel: 'central 20-foot brass railing opening to the Garden',
       },
@@ -439,11 +417,7 @@ export const RASTA_MANOR_EXTERIOR_TOPOLOGIES: Record<string, ArenaPortalTopology
         targetX: { kind: 'proportional' },
         targetY: { kind: 'edge-inset-from-max', insetFromMax: 10 },
         targetLevel: 'Floor',
-        stepSequence: {
-          mode: 'count-up',
-          stepsRequired: 8,
-          barkMsg: 'The Poodle Barks Elegantly',
-        },
+        cadenceId: 'sidewalk_to_front_porch',
         transitionMessage: () => 'You step up from the red brick sidewalk back onto the Rasta-Manor Front Porch.',
         landmarkLabel: 'South porch steps leading onto the Rasta-Manor Front Porch',
       },
@@ -556,60 +530,29 @@ export function evaluatePortalGraphTransition(
 
     const targetMetrics = formulateAreaMetrics(portal.targetArea);
     const targetDims = { width: targetMetrics.width, height: targetMetrics.height };
+    const outX = projectAxisCoordinate(portal.targetX, nextX, currentDims.width, targetDims.width);
+    const outY = projectAxisCoordinate(portal.targetY, nextY, currentDims.height, targetDims.height);
 
-    // Handle multi-step threshold choreography if configured
-    if (portal.stepSequence && portal.stepSequence.stepsRequired > 0) {
-      const seq = portal.stepSequence;
+    // Delegate multi-step threshold choreography to the centralized DoorwayCadenceAI registry
+    if (portal.cadenceId) {
       const clampedX =
         portal.edge === 'West' ? 1 : portal.edge === 'East' ? currentDims.width - 1 : nextX;
       const clampedY =
         portal.edge === 'South' ? 1 : portal.edge === 'North' ? currentDims.height - 1 : nextY;
 
-      if (seq.mode === 'count-down') {
-        if (doorwayStep === 1) {
-          // Final step completes the crossing
-        } else {
-          const nextStep = doorwayStep >= 2 ? doorwayStep - 1 : seq.stepsRequired;
-          return {
-            nextArea: area,
-            nextX: clampedX,
-            nextY: clampedY,
-            nextLevel: level,
-            nextDoorwayStep: nextStep,
-            msg: '',
-            isBlocked: false,
-            shouldBark: true,
-            barkMsg: seq.barkMsg || 'The Poodle Barks Elegantly',
-            barkCount: 1,
-            barkArea: seq.barkArea,
-            isRampStep: false,
-            isDescending: false,
-          };
-        }
-      } else {
-        // count-up mode
-        if (doorwayStep < seq.stepsRequired) {
-          return {
-            nextArea: area,
-            nextX: clampedX,
-            nextY: clampedY,
-            nextLevel: level,
-            nextDoorwayStep: doorwayStep + 1,
-            msg: '',
-            isBlocked: false,
-            shouldBark: true,
-            barkMsg: seq.barkMsg || 'The Poodle Barks Elegantly',
-            barkCount: 1,
-            barkArea: seq.barkArea,
-            isRampStep: false,
-            isDescending: false,
-          };
-        }
-      }
+      return evaluateDoorwayCadenceStep({
+        cadenceId: portal.cadenceId,
+        currentArea: area,
+        currentDoorwayStep: doorwayStep,
+        level,
+        arrivalLevel: portal.targetLevel || level,
+        holdX: clampedX,
+        holdY: clampedY,
+        arrivalX: outX,
+        arrivalY: outY,
+        arrivalMessage: portal.transitionMessage(targetDims),
+      });
     }
-
-    const outX = projectAxisCoordinate(portal.targetX, nextX, currentDims.width, targetDims.width);
-    const outY = projectAxisCoordinate(portal.targetY, nextY, currentDims.height, targetDims.height);
 
     return {
       nextArea: portal.targetArea,

@@ -218,9 +218,8 @@ export function orchestrateAreaAmbience(gameState: GameState, audio: SoundManage
     return;
   }
 
-  // 3. Allison's Manor interior ambience fallback (non-porch rooms)
+  // 3. Allison's Manor interior rooms have no outdoor street ambience fallback.
   if (area.startsWith('Allisons') && area !== 'AllisonsPorch') {
-    audio.playAmbientStreet(0, 0, 0);
     return;
   }
 

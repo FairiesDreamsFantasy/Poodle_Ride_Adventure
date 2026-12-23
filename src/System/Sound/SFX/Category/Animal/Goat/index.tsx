@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { SurfaceResolverEngine } from '@/src/System/Engine/Resolver/Surface';
 
 export async function playGoatMunch(
   context: SoundContext,
@@ -45,16 +46,7 @@ export async function playGoatSound(
   z: number = 0
 ) {
   const { ctx, sfxGain, createPanner } = context;
-  const hardSurfaces = [
-    'Foyer',
-    'AdventureHouseFoyer',
-    'AdventureHouseHallway',
-    'AdventureHouseTeaRoom',
-    'AdventureHouseMusicRoom',
-    'AdventureHouseBridgeHallway',
-    'AdventureHouseTrenchHallway',
-  ];
-  const isOutdoor = !hardSurfaces.includes(area);
+  const isOutdoor = SurfaceResolverEngine.resolveBlueprint(area).isOutdoor;
   if (!isOutdoor) return;
 
   const now = ctx.currentTime;

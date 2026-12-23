@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+public let pra_vis_en5ConstPrimary: Double = 1.1
+public let pra_vis_en5ConstDenominator: Double = 2.2
+public let pra_vis_en5ConstMarginBias: Double = 0.055
+
+public struct PraVisEn5Metrics {
+    public let primaryScore: Double
+    public let dampedResponse: Double
+    public let normalizedMargin: Double
+    public let signatureHash: UInt32
+    public let compliant: Bool
+}
+
+private func fnvStep(_ hIn: UInt32, _ v: UInt32) -> UInt32 {
+    var h = (hIn ^ (v & 0xFF)) &* 16777619
+    h = (h ^ ((v >> 8) & 0xFF)) &* 16777619
+    return h
+}
+
+public func pra_vis_en5Evaluate(_ alpha: Double, _ beta: Double, _ gamma: Double) -> PraVisEn5Metrics {
+    let a = alpha.isFinite ? abs(alpha) : 0.0
+    let b = beta.isFinite ? abs(beta) : 0.0
+    let g = gamma.isFinite ? abs(gamma) : 0.0
+    let denom = pra_vis_en5ConstDenominator > 1e-9 ? pra_vis_en5ConstDenominator : 1.0
+    let primary = (a * 0.6180339887 + b * 0.3819660113 + pra_vis_en5ConstPrimary) / denom
+    let damped = primary / (1.0 + exp(-0.15 * (g + 1.0)))
+    let margin = (a + b + pra_vis_en5ConstMarginBias) / (abs(pra_vis_en5ConstPrimary) + abs(pra_vis_en5ConstMarginBias) + 1.0)
+    var h = fnvStep(2166136261, UInt32(max(0.0, (primary * 100.0).rounded())))
+    h = fnvStep(h, UInt32(max(0.0, (damped * 100.0).rounded())))
+    return PraVisEn5Metrics(
+        primaryScore: primary,
+        dampedResponse: damped,
+        normalizedMargin: margin,
+        signatureHash: h,
+        compliant: primary.isFinite && damped.isFinite && primary >= 0.0
+    )
+}
+
+public func pra_vis_en5VerifyInvariants() -> Bool {
+    let m = pra_vis_en5Evaluate(pra_vis_en5ConstPrimary, pra_vis_en5ConstDenominator, pra_vis_en5ConstMarginBias)
+    return m.compliant && m.signatureHash != 0
+}

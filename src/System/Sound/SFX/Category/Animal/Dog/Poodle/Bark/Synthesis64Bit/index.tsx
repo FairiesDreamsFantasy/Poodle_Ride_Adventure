@@ -186,14 +186,13 @@ export function createUnified64BitBarkBuffer(
   sampleRate: number,
   animal: string,
   barkType: string,
-  disableInternalEcho: boolean,
-  isInternalReverbEnabled: boolean,
+  _disableInternalEcho: boolean = true,
+  _isInternalReverbEnabled: boolean = false,
   disableDescendingPitch: boolean = false
 ): Float64Array {
-  let totalDuration = 0.5;
-  if (barkType === 'BOW') {
-    totalDuration = 0.6;
-  }
+  // Pure single vocal emission (no baked-in synthetic echo tail after the main elegant bark)
+  // so scientific room & environmental reverb profiles handle acoustic reflections cleanly.
+  const totalDuration = barkType === 'BOW' ? 0.22 : 0.16;
 
   const length = Math.ceil(totalDuration * sampleRate);
   const buffer = new Float64Array(length);
@@ -209,22 +208,17 @@ export function createUnified64BitBarkBuffer(
 
   if (barkType === 'BOW') {
     if (animal === 'Anninne-Amelia Rose Julisus') {
-      const bow = generate64BitBow(sampleRate, 650, 1200, 350, 1300, 1900, 480, 1400, 4, 0.55, true);
+      const volume = 0.55;
+      const bow = generate64BitBow(sampleRate, 650, 1200, 350, 1300, 1900, 480, 1400, 4, volume, true);
       mixIntoBuffer(bow, 0);
     } else if (animal === 'Abigail Marigold Kenyatta') {
-      const bow = generate64BitBow(sampleRate, 520, 960, 280, 1040, 1520, 384, 1120, 4, 0.55, true);
+      const volume = 0.55;
+      const bow = generate64BitBow(sampleRate, 520, 960, 280, 1040, 1520, 384, 1120, 4, volume, true);
       mixIntoBuffer(bow, 0);
     } else if (animal === 'Dymond Daisy Qin-Reynolds') {
       const volume = 0.55;
       const bow = generate64BitBow(sampleRate, 500, 900, 280, 0, 0, 0, 1000, 4, volume, false);
       mixIntoBuffer(bow, 0);
-      if (!disableInternalEcho) {
-        const echoVolume = isInternalReverbEnabled ? volume * 0.6 : volume * 0.4;
-        const echo1 = generate64BitBow(sampleRate, 500, 900, 280, 0, 0, 0, 1000, 4, echoVolume, false);
-        const echo2 = generate64BitBow(sampleRate, 500, 900, 280, 0, 0, 0, 1000, 4, echoVolume * 0.5, false);
-        mixIntoBuffer(echo1, 0.15);
-        mixIntoBuffer(echo2, 0.30);
-      }
     } else if (animal === 'Classic White Poodle') {
       const bowLength = Math.ceil(0.18 * sampleRate);
       const osc = new Float64Array(bowLength);
@@ -247,32 +241,27 @@ export function createUnified64BitBarkBuffer(
       const filtered = applyBiquadFilter64(osc, sampleRate, 550, 1.0, 'lowpass');
       mixIntoBuffer(filtered, 0);
     } else if (animal === 'Abigay Rose Kone') {
-      const bow = generate64BitBow(sampleRate, 585, 1080, 315, 1170, 1710, 432, 1260, 4, 0.55, true);
+      const volume = 0.55;
+      const bow = generate64BitBow(sampleRate, 585, 1080, 315, 1170, 1710, 432, 1260, 4, volume, true);
       mixIntoBuffer(bow, 0);
     } else {
       return buffer;
     }
   } else {
     let p1 = 0, p2 = 0, v1 = 0, v2 = 0;
-    let echoDelays: [number, number] = [0.15, 0.30];
     let isDymond = false;
 
     if (animal === 'Anninne-Amelia Rose Julisus') {
       p1 = 1000; p2 = 950; v1 = 0.5464; v2 = 0.4373;
-      echoDelays = [0.12, 0.25];
     } else if (animal === 'Abigail Marigold Kenyatta') {
       p1 = 800; p2 = 750; v1 = 0.5542; v2 = 0.4435;
-      echoDelays = [0.15, 0.30];
     } else if (animal === 'Dymond Daisy Qin-Reynolds') {
       p1 = 868.5; p2 = 820.25; v1 = 0.4846; v2 = 0.4307;
-      echoDelays = [0.15, 0.30];
       isDymond = true;
     } else if (animal === 'Classic White Poodle') {
       p1 = 700; p2 = 650; v1 = 0.5438; v2 = 0.4352;
-      echoDelays = [0.15, 0.30];
     } else if (animal === 'Abigay Rose Kone') {
       p1 = 900; p2 = 850; v1 = 0.5438; v2 = 0.4352;
-      echoDelays = [0.15, 0.30];
     } else {
       return buffer;
     }
@@ -292,37 +281,6 @@ export function createUnified64BitBarkBuffer(
 
     mixIntoBuffer(y1, 0);
     mixIntoBuffer(y2, 0.01);
-
-    if (!disableInternalEcho) {
-      let echoVolume = 0;
-      if (animal === 'Anninne-Amelia Rose Julisus') {
-        echoVolume = isInternalReverbEnabled ? 0.3278 : 0.2187;
-      } else if (animal === 'Abigail Marigold Kenyatta') {
-        echoVolume = isInternalReverbEnabled ? 0.3426 : 0.2286;
-      } else if (animal === 'Dymond Daisy Qin-Reynolds') {
-        echoVolume = isInternalReverbEnabled ? 0.3229 : 0.2152;
-      } else if (animal === 'Classic White Poodle') {
-        echoVolume = isInternalReverbEnabled ? 0.3262 : 0.2176;
-      } else if (animal === 'Abigay Rose Kone') {
-        echoVolume = isInternalReverbEnabled ? 0.3262 : 0.2176;
-      }
-
-      let e1: Float64Array;
-      let e2: Float64Array;
-
-      if (isDymond) {
-        const rawE1 = generate64BitYip(sampleRate, p1, echoVolume, disableDescendingPitch);
-        const rawE2 = generate64BitYip(sampleRate, p1, echoVolume * 0.5, disableDescendingPitch);
-        e1 = applyBiquadFilter64(rawE1, sampleRate, p1 * 1.5, 1.0, 'lowpass');
-        e2 = applyBiquadFilter64(rawE2, sampleRate, p1 * 1.5, 1.0, 'lowpass');
-      } else {
-        e1 = generate64BitYip(sampleRate, p1, echoVolume, disableDescendingPitch);
-        e2 = generate64BitYip(sampleRate, p1, echoVolume * 0.5, disableDescendingPitch);
-      }
-
-      mixIntoBuffer(e1, echoDelays[0]);
-      mixIntoBuffer(e2, echoDelays[1]);
-    }
   }
 
   return buffer;

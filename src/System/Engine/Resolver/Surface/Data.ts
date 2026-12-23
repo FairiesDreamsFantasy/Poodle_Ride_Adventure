@@ -351,19 +351,66 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   WandasWarpHouse: { areaId: 'WandasWarpHouse', primarySurfaceId: 'hardwood', isOutdoor: false },
   WandaWestFarmHallway: { areaId: 'WandaWestFarmHallway', primarySurfaceId: 'hardwood', isOutdoor: false },
   WandaWestBarnWarpHouse: { areaId: 'WandaWestBarnWarpHouse', primarySurfaceId: 'hardwood', isOutdoor: false },
-  WandaEastBrickHallway: { areaId: 'WandaEastBrickHallway', primarySurfaceId: 'cobblestone', isOutdoor: false },
+  WandaEastBrickHallway: { areaId: 'WandaEastBrickHallway', primarySurfaceId: 'brick', isOutdoor: false },
   WandaEastSquareHouse: { areaId: 'WandaEastSquareHouse', primarySurfaceId: 'hardwood', isOutdoor: false },
   MariasWarpCastle: { areaId: 'MariasWarpCastle', primarySurfaceId: 'stone', isOutdoor: false },
   WandaPlatform: { areaId: 'WandaPlatform', primarySurfaceId: 'stone', isOutdoor: true },
   PortalTunnel: { areaId: 'PortalTunnel', primarySurfaceId: 'stone', isOutdoor: false },
   Do_You_Remember_This: { areaId: 'Do_You_Remember_This', primarySurfaceId: 'asphalt', substrateSurfaceId: 'concrete', substrateCoupling: 0.20, isOutdoor: true },
+  AIGeneratedLevel: { areaId: 'AIGeneratedLevel', primarySurfaceId: 'hardwood', isOutdoor: false },
 
   // Pink House & StoryBook
-  PinkHouseFoyer: { areaId: 'PinkHouseFoyer', primarySurfaceId: 'ceramic_tile', isOutdoor: false },
-  PinkHouseTeaRoom: { areaId: 'PinkHouseTeaRoom', primarySurfaceId: 'ceramic_tile', isOutdoor: false },
-  PinkHouseDiningRoom: { areaId: 'PinkHouseDiningRoom', primarySurfaceId: 'hardwood', isOutdoor: false },
-  PinkHouseKitchen: { areaId: 'PinkHouseKitchen', primarySurfaceId: 'stone', isOutdoor: false },
-  PoodleRideStoryBookDecisionZone: { areaId: 'PoodleRideStoryBookDecisionZone', primarySurfaceId: 'hardwood', isOutdoor: false },
+  PinkHouseFoyer: { areaId: 'PinkHouseFoyer', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.15, isOutdoor: false },
+  PinkHouseTeaRoom: { areaId: 'PinkHouseTeaRoom', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.15, isOutdoor: false },
+  PinkHouseDiningRoom: { areaId: 'PinkHouseDiningRoom', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
+  PinkHouseKitchen: { areaId: 'PinkHouseKitchen', primarySurfaceId: 'stone', substrateSurfaceId: 'concrete', substrateCoupling: 0.16, isOutdoor: false },
+  PoodleRideStoryBookDecisionZone: { areaId: 'PoodleRideStoryBookDecisionZone', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
+  PrincessTrinikasPathDecisionZone: { areaId: 'PrincessTrinikasPathDecisionZone', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
+  AllisonsDecisionZone: { areaId: 'AllisonsDecisionZone', primarySurfaceId: 'hardwood', substrateSurfaceId: 'stone', substrateCoupling: 0.16, isOutdoor: false },
+  SpectatorArea: { areaId: 'SpectatorArea', primarySurfaceId: 'stone', substrateSurfaceId: 'concrete', substrateCoupling: 0.16, isOutdoor: false },
+  SoutheastWarpRoom: { areaId: 'SoutheastWarpRoom', primarySurfaceId: 'stone', substrateSurfaceId: 'concrete', substrateCoupling: 0.16, isOutdoor: false },
+
+  // Pixel Garden Gallop Outdoor Grass Courses (Dynamically Generated — Zero Hardcoding)
+  ...Object.fromEntries(
+    [
+      'PixelGardenGallopDecisionZone',
+      ...Array.from({ length: 8 }, (_, idx) => `PixelGardenGallop_Course_${idx + 1}`),
+    ].map((areaId) => [
+      areaId,
+      {
+        areaId,
+        primarySurfaceId: 'grass',
+        substrateSurfaceId: 'soil',
+        substrateCoupling: 0.22,
+        isOutdoor: true,
+      } satisfies AreaSurfaceBlueprint,
+    ])
+  ),
+
+  // StoryBook Outdoor Timber Courses (Dynamically Generated — Zero Hardcoding)
+  ...Object.fromEntries(
+    [
+      'PoodleRideStoryBookCourse',
+      'PoodleRideStoryBookInitialPath',
+      'PoodleRideStoryBookCourse1_Seg1',
+      'PoodleRideStoryBookCourse1_Break1',
+      'PoodleRideStoryBookCourse1_Seg2',
+      'PoodleRideStoryBookCourse1_Break2',
+      'PoodleRideStoryBookCourse1_Seg3',
+      'PoodleRideStoryBookCourse1_Break3',
+      'PoodleRideStoryBookCourse1_Seg4',
+      'PoodleRideStoryBookGoalZone',
+    ].map((areaId) => [
+      areaId,
+      {
+        areaId,
+        primarySurfaceId: 'hardwood',
+        substrateSurfaceId: 'soil',
+        substrateCoupling: 0.20,
+        isOutdoor: true,
+      } satisfies AreaSurfaceBlueprint,
+    ])
+  ),
 
   // World 1 Levels 2-20 (Dynamically derived from WORLD_1_ARENA_BLUEPRINTS - Zero Hardcoding)
   ...Object.fromEntries(

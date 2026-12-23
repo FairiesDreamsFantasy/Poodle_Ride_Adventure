@@ -5,11 +5,12 @@
 import { Direction } from '@/src/System/Engine/Core/Types';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
 import { isEastward } from '@/src/System/Engine/Core/Utils/Direction';
+import { evaluateDoorwayCadenceStep } from '@/src/System/AI/In-Game/Category/Arena/Manorsville/Rasta-Manor/Transitions/DoorwayCadenceAI';
 
 export const handleEastArchwayTransitions = (
   direction: Direction,
   level: string,
-  currentDims: { width: number, height: number },
+  currentDims: { width: number; height: number },
   nextX: number,
   nextY: number,
   nextDoorwayStep: number
@@ -20,37 +21,17 @@ export const handleEastArchwayTransitions = (
   const isAtBallroomSkySouth = nextX >= currentDims.width && nextY >= 1 && nextY <= 10;
 
   if (isAtBallroomSkyNorth || isAtBallroomSkySouth) {
-    if (nextDoorwayStep === 8) {
-      return {
-        nextArea: 'GrandBallroom' as any,
-        nextX: 10,
-        nextY: nextY,
-        nextLevel: 'Sky',
-        nextDoorwayStep: 0,
-        msg: "You transition through the East archway to the Ballroom's perimeter walkway.",
-        isBlocked: false,
-        shouldBark: false,
-        barkMsg: "",
-        barkCount: 1,
-        isRampStep: false,
-        isDescending: false
-      };
-    } else {
-      return {
-        nextArea: 'Foyer' as any,
-        nextX: currentDims.width - 1,
-        nextY,
-        nextLevel: 'Sky',
-        nextDoorwayStep: nextDoorwayStep + 1,
-        msg: "",
-        isBlocked: false,
-        shouldBark: true,
-        barkMsg: "The Poodle Barks Elegantly",
-        barkCount: 1,
-        isRampStep: false,
-        isDescending: false
-      };
-    }
+    return evaluateDoorwayCadenceStep({
+      cadenceId: 'foyer_east_archway',
+      currentArea: 'Foyer',
+      currentDoorwayStep: nextDoorwayStep,
+      level: 'Sky',
+      arrivalLevel: 'Sky',
+      holdX: currentDims.width - 1,
+      holdY: nextY,
+      arrivalX: 10,
+      arrivalY: nextY,
+    });
   }
 
   return null;

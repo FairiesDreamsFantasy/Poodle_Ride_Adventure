@@ -171,7 +171,10 @@ export const checkCollision = (
   if (transitionResult.isBlocked) {
     isBlocked = true;
     wallDesc = wallDesc || transitionResult.msg || "";
-  } else if (!hasTransitionChange && isBlocked) {
+  } else if (hasTransitionChange) {
+    isBlocked = false;
+    wallDesc = "";
+  } else if (isBlocked) {
     nextX = gridX;
     nextY = gridY;
   }
@@ -187,21 +190,24 @@ export const checkCollision = (
   isLevelComplete = transitionResult.isLevelComplete || false;
 
   // Elegant Bark Sequence Logic (Additional checks)
-  if (!isBlocked && nextArea === area && Math.abs(nextY - gridY) > 0.01) {
+  if (!isBlocked && nextArea === area && (Math.abs(nextX - gridX) > 0.01 || Math.abs(nextY - gridY) > 0.01)) {
     const roundedY = Math.round(nextY);
     if (nextArea === 'AdventureHouseFoyer' || nextArea === 'AdventureHouseHallway') {
       if (roundedY <= 20 || roundedY >= currentDims.height - 7) {
         shouldBark = true;
         barkMsg = "The Poodle Barks Elegantly";
+        barkCount = Math.max(1, barkCount);
       }
     } else if (nextArea === 'AdventureHouseTeaRoom') {
       if (roundedY === 31 || roundedY >= currentDims.height - 15) {
         shouldBark = true;
         barkMsg = "The Poodle Barks Elegantly";
+        barkCount = Math.max(1, barkCount);
       }
     } else if (nextArea === 'AdventureHouseNarrowHallway' || nextArea === 'AdventureHouseMusicRoom' || nextArea === 'AdventureHouseBridgeHallway') {
       shouldBark = true;
       barkMsg = "The Poodle Barks Elegantly";
+      barkCount = Math.max(1, barkCount);
     }
   }
 

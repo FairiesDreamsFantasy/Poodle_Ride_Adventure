@@ -234,8 +234,6 @@ export function handleMoveForward(
   };
   const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection, doorwayStep, stateWithProposedS);
 
-  if (collision.shouldBark) bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
-
   const obstacleResult = checkObstacleCollision(
     { ...state, gridX: nextX, gridY: nextY, pathDistanceFeet: nextPathDistanceFeet },
     state.obstacles
@@ -257,17 +255,17 @@ export function handleMoveForward(
     }
   }
 
-  if (collision.isRampStep) {
+  if (!collision.isBlocked && collision.isRampStep) {
     if (state.area === 'Soca_Path') {
       const freq = 660 + Math.cos(collision.nextY / 800) * 220;
       audio.playCustomBeep(freq);
     } else {
       const nextStepCount = state.rampStepCount + 1;
       audio.playRampBeep((nextStepCount % 5) || 5, (collision as any).isDescending);
-      if (nextStepCount % 5 === 0) bark("The Poodle Barks Elegantly (5-beep indicator)");
+      if (nextStepCount % 5 === 0 && !collision.shouldBark) bark("The Poodle Barks Elegantly (5-beep indicator)");
       setGameState(prev => ({ ...prev, rampStepCount: nextStepCount }));
     }
-  } else if (collision.nextLevel !== level) {
+  } else if (!collision.isBlocked && collision.nextLevel !== level) {
     setGameState(prev => ({ ...prev, rampStepCount: 0 }));
   }
 
@@ -316,9 +314,13 @@ export function handleMoveForward(
     setGameState(prev => ({ ...prev, ...clearedRunUp, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
-      audio.playWallHit(area);
+      audio.playWallHit(area, clampedX, clampedY);
     }
     return;
+  }
+
+  if (collision.shouldBark) {
+    bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
   }
 
   const nextAreaMetrics = formulateAreaMetrics(collision.nextArea);
@@ -535,8 +537,8 @@ export function handleMoveReverse(ctx: MovementContext) {
       case 'West': nextX += reverseStep; break;
       case 'Northeast': nextX -= reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
       case 'Southeast': nextX -= reverseStep * 0.707; nextY += reverseStep * 0.707; break;
-      case 'Southwest': nextX -= reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
-      case 'Northwest': nextX -= reverseStep * 0.707; nextY += reverseStep * 0.707; break;
+      case 'Southwest': nextX += reverseStep * 0.707; nextY += reverseStep * 0.707; break;
+      case 'Northwest': nextX += reverseStep * 0.707; nextY -= reverseStep * 0.707; break;
     }
   }
 
@@ -546,7 +548,6 @@ export function handleMoveReverse(ctx: MovementContext) {
     speed: -10,
   };
   const collision = checkCollision(gridX, gridY, nextX, nextY, level, area, moveDirection as Direction, doorwayStep, reverseProposedState);
-  if (collision.shouldBark) bark(collision.barkMsg, true, collision.barkCount);
 
   const obstacleResult = checkObstacleCollision(
     { ...state, gridX: nextX, gridY: nextY, pathDistanceFeet: reversePathDistanceFeet },
@@ -594,9 +595,13 @@ export function handleMoveReverse(ctx: MovementContext) {
     setGameState(prev => ({ ...prev, gridX: clampedX, gridY: clampedY, speed: 0 }));
     if (collision.wallDesc) {
       speak(mt(collision.wallDesc), 'EN_US');
-      audio.playWallHit(area);
+      audio.playWallHit(area, clampedX, clampedY);
     }
     return;
+  }
+
+  if (collision.shouldBark) {
+    bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
   }
 
   if (collision.msg) {
@@ -614,7 +619,7 @@ export function handleMoveReverse(ctx: MovementContext) {
     } else {
       const nextStepCount = state.rampStepCount + 1;
       audio.playRampBeep((nextStepCount % 5) || 5, collision.isDescending);
-      if (nextStepCount % 5 === 0) bark("The Poodle Barks Elegantly (5-beep indicator)");
+      if (nextStepCount % 5 === 0 && !collision.shouldBark) bark("The Poodle Barks Elegantly (5-beep indicator)");
       setGameState(prev => ({ ...prev, rampStepCount: nextStepCount }));
     }
   } else if (collision.nextLevel !== level) {
@@ -661,10 +666,12 @@ export function handleMoveReverse(ctx: MovementContext) {
     return;
   }
 
-  setGameState(prev => ({
-    ...prev,
+  const committedReverseState: GameState = {
+    ...state,
     ...reverseNextState,
     ...resetGallopRunUpState(),
-    speed: prev.targetSpeed !== 0 ? prev.targetSpeed : -10,
-  }));
+    speed: state.targetSpeed !== 0 ? state.targetSpeed : -10,
+  };
+  gameStateRef.current = committedReverseState;
+  setGameState(committedReverseState);
 }

@@ -1,0 +1,70 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
+;; Poodle Ride Adventure — Quadruped Animation Kinematics Kernel (WebAssembly Text)
+;; Standardization "A" (400ms), Standardization "AA" (300ms), 45-deg tail stance,
+;; and ballistic jump height/touchdown phase evaluation.
+
+(module
+  (memory (export "memory") 1)
+
+  ;; profile: 0=Abigay, 1=Anninne-Amelia, 2=Dymond, 3=Abigail, 4=BabylonianIsolated
+  (func $gallop_period_ms (export "gallop_period_ms") (param $profile i32) (result f64)
+    (if (i32.eq (local.get $profile) (i32.const 3))
+      (then (return (f64.const 300.0)))
+    )
+    (if (i32.lt_u (local.get $profile) (i32.const 3))
+      (then (return (f64.const 400.0)))
+    )
+    (f64.const 0.0)
+  )
+
+  ;; Returns active iconic 1-2-3 gallop beat (1, 2, or 3), or 0 for non-crafted isolated characters
+  (func (export "gallop_beat_index") (param $profile i32) (param $elapsed_ms f64) (result i32)
+    (local $period f64)
+    (local $q f64)
+    (local $rem f64)
+    (local $norm f64)
+    (local.set $period (call $gallop_period_ms (local.get $profile)))
+    (if (f64.le (local.get $period) (f64.const 0.0))
+      (then (return (i32.const 0)))
+    )
+    (local.set $q (f64.floor (f64.div (local.get $elapsed_ms) (local.get $period))))
+    (local.set $rem (f64.sub (local.get $elapsed_ms) (f64.mul (local.get $q) (local.get $period))))
+    (local.set $norm (f64.div (local.get $rem) (local.get $period)))
+    (if (f64.lt (local.get $norm) (f64.const 0.30))
+      (then (return (i32.const 1)))
+    )
+    (if (f64.lt (local.get $norm) (f64.const 0.60))
+      (then (return (i32.const 2)))
+    )
+    (i32.const 3)
+  )
+
+  ;; Tail stance elevation angle (Anninne-Amelia strictly 45.0 deg)
+  (func (export "tail_stance_deg") (param $profile i32) (result f64)
+    (if (i32.eq (local.get $profile) (i32.const 1))
+      (then (return (f64.const 45.0)))
+    )
+    (if (i32.eq (local.get $profile) (i32.const 4))
+      (then (return (f64.const 12.0)))
+    )
+    (f64.const 38.0)
+  )
+
+  ;; Ballistic jump height: y(t) = v0*t - 0.5*32.174*t^2 (0.0 for Babylonian isolated)
+  (func (export "jump_height_ft") (param $profile i32) (param $v0_fps f64) (param $t_sec f64) (result f64)
+    (local $h f64)
+    (if (i32.eq (local.get $profile) (i32.const 4))
+      (then (return (f64.const 0.0)))
+    )
+    (if (f64.le (local.get $t_sec) (f64.const 0.0))
+      (then (return (f64.const 0.0)))
+    )
+    (local.set $h
+      (f64.sub
+        (f64.mul (local.get $v0_fps) (local.get $t_sec))
+        (f64.mul (f64.const 16.087) (f64.mul (local.get $t_sec) (local.get $t_sec)))
+      )
+    )
+    (f64.max (f64.const 0.0) (local.get $h))
+  )
+)

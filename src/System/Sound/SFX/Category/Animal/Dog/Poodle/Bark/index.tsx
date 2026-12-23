@@ -12,17 +12,19 @@
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
 import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
-import { playModularElegantEcho } from '@/src/System/Engine/Audio/General';
 import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
 import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
 import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Sounds/Synthesizer';
 import * as DymondSynth from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer';
 import * as ClassicWhitePoodleSynth from '@/src/Characters/Poodles/Classic/White_Poodle/Sounds/Synthesizer';
 import { disambiguatePoodle } from '@/src/System/Registry/Characters/Poodles/Disambiguation';
+import { SPATIAL_LISTENER_CENTER } from '@/src/System/Sound/Panner/General';
 import { createUnified64BitBarkBuffer } from './Synthesis64Bit';
 
 export { createUnified64BitBarkBuffer } from './Synthesis64Bit';
 export * from './Synthesis64Bit';
+
+const SYNTH_BARK_CLEANUP_MS = 1400;
 
 const MAX_BARK_BUFFER_CACHE = 16;
 const barkBufferCacheByCtx = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
@@ -35,7 +37,10 @@ function getOrCreateCached64BitBarkBuffer(
   isInternalReverbEnabled: boolean,
   disableDescendingPitch: boolean
 ): AudioBuffer {
-  const sampleRate = Number.isFinite(ctx.sampleRate) && ctx.sampleRate > 0 ? Math.round(ctx.sampleRate) : 44100;
+  if (!Number.isFinite(ctx.sampleRate) || ctx.sampleRate <= 0) {
+    throw new Error('[Zero-Fallback Alert] Invalid AudioContext.sampleRate for 64-bit bark synthesis.');
+  }
+  const sampleRate = Math.round(ctx.sampleRate);
   const cacheKey = `${sampleRate}|${animal}|${type}|${disableInternalEcho ? 1 : 0}|${isInternalReverbEnabled ? 1 : 0}|${disableDescendingPitch ? 1 : 0}`;
 
   let ctxCache = barkBufferCacheByCtx.get(ctx);
@@ -83,16 +88,21 @@ export function play64BitElegantBark(
   ctx: AudioContext,
   sfxGain: GainNode,
   createPanner: (x: number, y: number, z: number) => PannerNode,
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
-  animal: string = 'Abigay Rose Kone',
-  disableInternalEcho: boolean = false,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0,
+  animal: string = '',
+  disableInternalEcho: boolean = true,
   isInternalReverbEnabled: boolean = false,
-  type: 'Generic' | 'BOW' | 'Classic_A' | 'Classic_AA' = 'Generic',
+  type: 'Generic' | 'BOW' | 'Classic_A' | 'Classic_AA' = 'BOW',
   disableDescendingPitch: boolean = false,
   onFinished?: () => void
 ) {
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] play64BitElegantBark invoked without explicit animal.');
+    return null;
+  }
+
   const buffer = getOrCreateCached64BitBarkBuffer(
     ctx,
     animal,
@@ -104,7 +114,8 @@ export function play64BitElegantBark(
 
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  const panner = createPanner(x, y, z);
+  const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+  const panner = createPanner(centerX, centerY, centerZ);
 
   source.connect(panner);
   panner.connect(sfxGain);
@@ -134,15 +145,20 @@ export async function playPoodleBark(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-  area: string = 'Foyer',
-  animal: string = 'Abigay Rose Kone',
-  barkType: string = 'Generic'
+  area: string = '',
+  animal: string = '',
+  barkType: string = ''
 ) {
   try {
     contextState.init();
     const { ctx, sfxGain, reverbDelay } = contextState;
     if (!ctx || !sfxGain) return;
+    if (!animal) {
+      console.warn('[Zero-Fallback Alert] playPoodleBark invoked without explicit animal identifier.');
+      return;
+    }
 
+    const resolvedArea = area || contextState.currentArea || '';
     const normalizedAnimal = animal === 'White Poodle' ? 'Classic White Poodle' : animal;
     const isClassic = normalizedAnimal === 'Classic White Poodle' || animal.includes('Classic');
 
@@ -160,15 +176,19 @@ export async function playPoodleBark(
     }
 
     // Dynamic acoustic & reverb profile resolution via System/AI/In-Game/Category/Sound for ANY place
-    const acoustics = ReverbProfileAI.resolveBarkAcoustics(area, normalizedAnimal, x, y);
+    // World coordinates (x, y) are used STRICTLY for acoustic room/coordinate lookup;
+    // stereo panning for the mounted poodle stays mathematically centered L+R at SPATIAL_LISTENER_CENTER.
+    const acoustics = ReverbProfileAI.resolveBarkAcoustics(resolvedArea, normalizedAnimal, x, y);
     const {
       reverbProfile,
       hasReverb,
-      disableInternalEcho: effectiveDisableInternalEcho,
       internalReverbEnabled,
     } = acoustics;
 
-    contextState.setReverbProfile(hasReverb ? reverbProfile : null);
+    // Only update the global reverb bus when this bark requests an active room reverb profile.
+    if (hasReverb) {
+      contextState.setReverbProfile(reverbProfile);
+    }
 
     const barkGain = ctx.createGain();
     barkGain.connect(sfxGain);
@@ -184,18 +204,26 @@ export async function playPoodleBark(
     };
 
     const disableDescendingPitch = false;
+    // Remove built-in synthetic echo after the main elegant bark so scientific environmental
+    // reverb profiles govern acoustic reflections cleanly with zero double-echo overlap.
+    const disablePostBarkEcho = true;
 
-    // Classic white poodle resolves to authentic classic elegant bark ('Classic_A' / 'Classic_AA'), never modern 'BOW'.
-    const effectiveBarkType = isClassic && (barkType === 'Generic' || barkType === 'BOW') ? 'Classic_A' : barkType;
+    // Classic white poodle ALWAYS resolves to authentic classic elegant bark ('Classic_A' / 'Classic_AA'), never modern 'BOW'.
+    const effectiveBarkType = isClassic
+      ? (barkType === 'Classic_AA' ? 'Classic_AA' : 'Classic_A')
+      : (barkType && barkType !== 'Generic' ? barkType : 'BOW');
+
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+    const centeredPannerFactory = () => contextState.createPanner(centerX, centerY, centerZ);
 
     if (contextState.currentBitMode === '64-bit' || contextState.currentBitMode === '64BIT') {
       play64BitElegantBark(
         ctx,
         barkGain,
-        (pX, pY, pZ) => contextState.createPanner(pX, pY, pZ),
-        x, y, z,
+        centeredPannerFactory,
+        centerX, centerY, centerZ,
         normalizedAnimal,
-        true,
+        disablePostBarkEcho,
         internalReverbEnabled,
         effectiveBarkType as any,
         disableDescendingPitch,
@@ -221,21 +249,17 @@ export async function playPoodleBark(
       synthFn(
         ctx,
         barkGain,
-        (pX: number, pY: number, pZ: number) => contextState.createPanner(pX, pY, pZ),
-        x, y, z,
-        true,
+        centeredPannerFactory,
+        centerX, centerY, centerZ,
+        disablePostBarkEcho,
         internalReverbEnabled,
         effectiveBarkType as any,
         disableDescendingPitch
       );
 
       if (typeof setTimeout !== 'undefined') {
-        setTimeout(cleanupBarkGain, 1400);
+        setTimeout(cleanupBarkGain, SYNTH_BARK_CLEANUP_MS);
       }
-    }
-
-    if (!effectiveDisableInternalEcho) {
-      playModularElegantEcho(() => {}, internalReverbEnabled);
     }
   } catch (e) {
     console.error('playPoodleBark failed:', e);
@@ -247,10 +271,14 @@ export async function playStandardizedElegantBark(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-  area: string = 'Foyer',
-  animal: string = 'Abigay Rose Kone',
-  barkType: string = 'Generic'
+  area: string = '',
+  animal: string = '',
+  barkType: string = ''
 ) {
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] playStandardizedElegantBark invoked without explicit animal.');
+    return;
+  }
   const pData = disambiguatePoodle(animal);
   if (!pData || !pData.isElegant) {
     return;
@@ -264,10 +292,14 @@ export async function playMultipleBarks(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-  area: string = 'Foyer',
-  animal: string = 'Abigay Rose Kone',
-  barkType: string = 'Generic'
+  area: string = '',
+  animal: string = '',
+  barkType: string = ''
 ) {
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] playMultipleBarks invoked without explicit animal.');
+    return;
+  }
   for (let i = 0; i < count; i++) {
     const delay = i * 0.4;
     setTimeout(() => {
@@ -278,8 +310,13 @@ export async function playMultipleBarks(
 
 export async function playDymondElegantBark(context: any) {
   const { playElegantBark } = await import('@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds');
-  const { ctx, connectSFX } = context;
-  playElegantBark(ctx, connectSFX);
+  const { ctx, connectSFX, createPanner } = context;
+  const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+  const centeredPannerFactory =
+    typeof createPanner === 'function'
+      ? () => createPanner(centerX, centerY, centerZ)
+      : undefined;
+  playElegantBark(ctx, connectSFX, centeredPannerFactory, centerX, centerY, centerZ, true);
 }
 
 export async function playYellowPoodleBark(
@@ -288,7 +325,7 @@ export async function playYellowPoodleBark(
   y: number = 0,
   z: number = 0
 ) {
-  const { ctx, createPanner, connectSFX } = context;
+  const { ctx, createPanner, connectSFX, currentReverbProfile } = context;
   if (!ctx) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
@@ -303,7 +340,8 @@ export async function playYellowPoodleBark(
   gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
 
   const panner = createPanner(x, y, z);
-  connectSFX(panner, true);
+  const hasReverb = Boolean(currentReverbProfile && currentReverbProfile.gain > 0);
+  connectSFX(panner, hasReverb);
   osc.connect(gain);
   gain.connect(panner);
 

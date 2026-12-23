@@ -360,6 +360,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       selectedRidingAnimal: ridingAnimal || selectedMountName,
       selectedBarkType: barkType,
       currentState: gameStateRef.current,
+      gameStateRef,
       setGameState,
       setShowLanding,
       audio,
@@ -721,6 +722,12 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     syncCoinsForArea(gameState.area, gameState.coins, setGameState);
   }, [gameState.area]);
 
+  // Scientific Environmental Reverb Synchronization on Area Entry/Transition
+  useEffect(() => {
+    if (!gameState.isPlaying) return;
+    audio.syncAreaReverb?.(gameState.area, gameStateRef.current.gridX, gameStateRef.current.gridY);
+  }, [gameState.isPlaying, gameState.area]);
+
   // Unified Graph-Based Automated Compass Steering & 3-Lane Orientation Predictor
   useEffect(() => {
     evaluateOrientationAndStrafing({
@@ -887,6 +894,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         <InterstitialAd
           levelTheme={adLevel}
           dynamicArenaTheme={pendingState?.dynamicArenaTheme}
+          isTTSEnabled={gameState.isTTSEnabled && !isMuted}
           onClose={() => {
             audio.unlock?.();
             if (pendingState) {
@@ -933,7 +941,11 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           score={gameState.score}
           onRestart={() => {
             audio.unlock?.();
-            setGameState(INITIAL_STATE);
+            const isClassicMount =
+              selectedMountCategory === 'Classic' ||
+              selectedMountName === 'Classic White Poodle' ||
+              selectedMountName === 'White Poodle';
+            const initialBarkType: 'Generic' | 'BOW' = isClassicMount ? 'Generic' : 'BOW';
             const adDecision = InterstitialAdPolicyEngine.evaluatePreGameplay('RESTART');
             if (adDecision.shouldShowAd) {
               setPendingState({
@@ -942,12 +954,13 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
                 viewMode: pendingViewMode,
                 characterName: selectedRiderName,
                 ridingAnimal: selectedMountName,
+                poodleBarkType: initialBarkType,
                 adLevelTheme: adDecision.levelTheme,
                 currentAdLevel: adDecision.targetAdLevel
               });
               setShowAd(true);
             } else {
-              startGame(false, pendingViewMode, selectedRiderName, selectedMountName);
+              startGame(false, pendingViewMode, selectedRiderName, selectedMountName, initialBarkType);
             }
           }}
           onHome={() => {

@@ -1,0 +1,48 @@
+;; SPDX-License-Identifier: GPL-3.0-or-later
+;; Arena BSP, Voronoi & Bridge/Tunnel Topology Validator (WebAssembly Text)
+
+(module
+  ;; Deterministic XorShift64* step
+  (func (export "xorshift64_step") (param $s i64) (result i64)
+    (local $x i64)
+    (local.set $x (local.get $s))
+    (if (i64.eq (local.get $x) (i64.const 0))
+      (then (local.set $x (i64.const 2685821657736338717))))
+    (local.set $x (i64.xor (local.get $x) (i64.shr_u (local.get $x) (i64.const 12))))
+    (local.set $x (i64.xor (local.get $x) (i64.shl (local.get $x) (i64.const 25))))
+    (local.set $x (i64.xor (local.get $x) (i64.shr_u (local.get $x) (i64.const 27))))
+    (local.get $x))
+
+  ;; Squared Euclidean distance for Voronoi nearest-seed lookup
+  (func (export "dist_sq_2d") (param $ax f64) (param $ay f64) (param $bx f64) (param $by f64) (result f64)
+    (local $dx f64)
+    (local $dy f64)
+    (local.set $dx (f64.sub (local.get $ax) (local.get $bx)))
+    (local.set $dy (f64.sub (local.get $ay) (local.get $by)))
+    (f64.add (f64.mul (local.get $dx) (local.get $dx))
+             (f64.mul (local.get $dy) (local.get $dy))))
+
+  ;; Audit arena topology: corridor >= 12 ft, tunnel arch >= 14 ft (mode=3), bridge spans river (mode=2 or 4)
+  (func (export "audit_topology")
+    (param $mode i32)
+    (param $corridor_w f64)
+    (param $ceiling_h f64)
+    (param $river_y0 f64)
+    (param $river_y1 f64)
+    (param $bridge_y0 f64)
+    (param $bridge_y1 f64)
+    (result i32)
+    (if (f64.lt (local.get $corridor_w) (f64.const 12.0))
+      (then (return (i32.const 0))))
+    (if (i32.and (i32.eq (local.get $mode) (i32.const 3))
+                 (f64.lt (local.get $ceiling_h) (f64.const 14.0)))
+      (then (return (i32.const 0))))
+    (if (i32.or (i32.eq (local.get $mode) (i32.const 2))
+                (i32.eq (local.get $mode) (i32.const 4)))
+      (then
+        (if (i32.or (f64.le (local.get $river_y1) (local.get $river_y0))
+                    (i32.or (f64.gt (local.get $bridge_y0) (local.get $river_y0))
+                            (f64.lt (local.get $bridge_y1) (local.get $river_y1))))
+          (then (return (i32.const 0))))))
+    (i32.const 1))
+)
