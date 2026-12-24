@@ -13,6 +13,7 @@
     "clean": "rm -rf Poodle_Ride_Adventure Poodle_Ride_Adventure_Build",
     "lint": "tsc --noEmit",
     "verify:config": "node scripts/verify_build_config.mjs",
+    "verify:polyglot": "node scripts/verify_polyglot_sustainability.mjs",
     "hydrate": "node scripts/ensure_workspace_integrity.mjs"
   },
   "dependencies": {
