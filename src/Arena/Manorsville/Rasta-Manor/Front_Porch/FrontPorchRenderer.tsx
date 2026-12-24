@@ -7,6 +7,7 @@ import {
   renderManor3DScene,
   type Manor3DSpec,
 } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export const FRONT_PORCH_3D_SPEC: Manor3DSpec = {
   id: 'FrontPorch',
@@ -143,23 +144,20 @@ export function drawFrontPorch(
 export function playPorchAmbient(ctx: AudioContext) {
   try {
     const duration = 0.6;
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (Math.random() * 2 - 1) * 0.04;
-    }
+    const { buffer, offset } = getPooledNoiseSlice(ctx, duration);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 320;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.015, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    // Preserves identical 0.04 * 0.015 amplitude envelope without allocating a fresh PCM buffer
+    gain.gain.setValueAtTime(0.015 * 0.04, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001 * 0.04, ctx.currentTime + duration);
     source.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
-    source.start();
+    source.start(ctx.currentTime, offset, duration);
   } catch {
     // AudioContext may be suspended prior to user gesture
   }

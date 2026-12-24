@@ -8,6 +8,7 @@
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export function playDymondGallop(
   ctx: AudioContext,
@@ -41,17 +42,14 @@ export function playDymondGallop(
     playCarpetStep(ctx, sfxConnector, now + 0.08, 0.26, 45, hasReverb, 0.09);
     playCarpetStep(ctx, sfxConnector, now + 0.2, 0.42, 42, hasReverb, 0.10);
   } else {
-    const bufferSize = ctx.sampleRate * 0.2;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noiseSlice = getPooledNoiseSlice(ctx, 0.2);
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = noiseSlice.buffer;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.6, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     noise.connect(gain);
     sfxConnector(gain, hasReverb);
-    noise.start(now);
+    noise.start(now, noiseSlice.offset, noiseSlice.duration);
   }
 }

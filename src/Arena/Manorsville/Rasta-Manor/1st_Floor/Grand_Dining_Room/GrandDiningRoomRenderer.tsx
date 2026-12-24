@@ -4,6 +4,13 @@
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawDiningRampEffect } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';
+import { createSeededPRNG, drawSoftGlowCircle } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
+const DINING_TREE_PRNG = createSeededPRNG(0x4d494e47);
+const DINING_TREE_SILHOUETTES = Array.from({ length: 15 }, () => ({
+  tWidth: 40 + DINING_TREE_PRNG() * 60,
+  tHeight: 100 + DINING_TREE_PRNG() * 150,
+}));
 
 /**
  * GRAND DINING ROOM RENDERER
@@ -50,41 +57,41 @@ export function drawGrandDiningRoom(ctx: CanvasRenderingContext2D, width: number
   ctx.fillStyle = forestGradient;
   ctx.fillRect(0, 0, width, horizon);
 
-  // Tree silhouettes on walls
+  // Tree silhouettes on walls (deterministic precomputed geometry — zero Math.random jitter)
   ctx.fillStyle = 'rgba(0, 20, 0, 0.5)';
-  for (let i = 0; i < 15; i++) {
-    const tx = (i * width) / 15;
-    const tWidth = 40 + Math.random() * 60;
-    const tHeight = 100 + Math.random() * 150;
-    ctx.beginPath();
+  ctx.beginPath();
+  for (let i = 0; i < DINING_TREE_SILHOUETTES.length; i++) {
+    const tx = (i * width) / DINING_TREE_SILHOUETTES.length;
+    const { tWidth, tHeight } = DINING_TREE_SILHOUETTES[i];
     ctx.moveTo(tx, horizon);
     ctx.lineTo(tx + tWidth / 2, horizon - tHeight);
     ctx.lineTo(tx + tWidth, horizon);
-    ctx.fill();
   }
+  ctx.fill();
 
   // Pillars (5ft thick, 40ft apart, triangular brown tree trunk design)
   const pillarWidth = (5 / currentDims.width) * width;
   const pillarSpacing = (40 / currentDims.width) * width;
   ctx.fillStyle = '#5D4037'; // Brown
+  ctx.beginPath();
   for (let x = 0; x < width; x += pillarSpacing) {
-    // Triangular trunk
-    ctx.beginPath();
     ctx.moveTo(x, height);
     ctx.lineTo(x + pillarWidth / 2, 0);
     ctx.lineTo(x + pillarWidth, height);
-    ctx.fill();
-    
-    // Bark texture
-    ctx.strokeStyle = '#3E2723';
-    ctx.lineWidth = 1;
+  }
+  ctx.fill();
+
+  // Batched bark texture across all pillars
+  ctx.strokeStyle = '#3E2723';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x < width; x += pillarSpacing) {
     for (let y = 0; y < height; y += 40) {
-      ctx.beginPath();
       ctx.moveTo(x + 5, y);
       ctx.lineTo(x + pillarWidth - 5, y + 20);
-      ctx.stroke();
     }
   }
+  ctx.stroke();
 
   // Tables (Specially arranged for navigation)
   ctx.fillStyle = '#8D6E63'; // Table wood
@@ -100,16 +107,18 @@ export function drawGrandDiningRoom(ctx: CanvasRenderingContext2D, width: number
     }
   }
 
-  // Lights (Bright with gentle glow)
-  ctx.shadowBlur = 20;
-  ctx.shadowColor = 'rgba(255, 255, 200, 0.8)';
-  ctx.fillStyle = '#ffffcc';
+  // Lights (Bright with gentle zero-blur radial glow)
   for (let x = 150; x < width; x += 300) {
-    ctx.beginPath();
-    ctx.arc(x, 50, 15, 0, Math.PI * 2);
-    ctx.fill();
+    drawSoftGlowCircle(
+      ctx,
+      x,
+      50,
+      15,
+      36,
+      '#ffffcc',
+      'rgba(255, 255, 200, 0.48)'
+    );
   }
-  ctx.shadowBlur = 0;
 
   // Tarsis Sky Ramp (West Wall)
   drawDiningRampEffect(ctx, width, height, horizon, state, isSky);

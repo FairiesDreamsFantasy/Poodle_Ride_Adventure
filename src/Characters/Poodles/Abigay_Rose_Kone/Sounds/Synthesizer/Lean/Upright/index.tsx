@@ -6,6 +6,8 @@
  * Abigay Rose Kone: Lean Upright Synthesizer
  */
 
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
+
 export function playReturnUprightSound(
   ctx: AudioContext,
   sfxGain: GainNode,
@@ -17,11 +19,9 @@ export function playReturnUprightSound(
 ) {
   const now = ctx.currentTime;
   const duration = 0.2;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const noiseSlice = getPooledNoiseSlice(ctx, duration);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = noiseSlice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.setValueAtTime(400, now);
@@ -32,5 +32,5 @@ export function playReturnUprightSound(
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(createPanner(x, y, z)).connect(sfxGain);
-  noise.start();
+  noise.start(ctx.currentTime, noiseSlice.offset, noiseSlice.duration);
 }

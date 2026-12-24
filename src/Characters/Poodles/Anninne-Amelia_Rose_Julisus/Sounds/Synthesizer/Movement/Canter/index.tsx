@@ -9,6 +9,7 @@
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export function playAnninneAmeliaCanter(
   ctx: AudioContext,
@@ -41,12 +42,9 @@ export function playAnninneAmeliaCanter(
     playCarpetStep(ctx, sfxConnector, now + 0.45, 0.38 * 0.78, 63, hasReverb, 0.09);
   } else {
     const playSwish = (time: number, volume: number) => {
-      const bufferSize = ctx.sampleRate * 0.15;
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noiseSlice = getPooledNoiseSlice(ctx, 0.15);
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = noiseSlice.buffer;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(1500, time);
@@ -56,7 +54,7 @@ export function playAnninneAmeliaCanter(
       noise.connect(filter);
       filter.connect(gain);
       sfxConnector(gain, hasReverb);
-      noise.start(time);
+      noise.start(time, noiseSlice.offset, noiseSlice.duration);
     };
     playSwish(now, 0.45);
     playSwish(now + 0.2, 0.35);

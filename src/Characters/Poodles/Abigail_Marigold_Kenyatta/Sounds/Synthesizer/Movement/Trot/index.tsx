@@ -9,6 +9,7 @@
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export function playTrot(
   ctx: AudioContext,
@@ -40,12 +41,9 @@ export function playTrot(
     playCarpetStep(ctx, sfxConnector, now + 0.28, 0.21, 64, hasReverb, 0.08);
   } else {
     const playSwish = (time: number, volume: number) => {
-      const bufferSize = Math.floor(ctx.sampleRate * 0.13);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noiseSlice = getPooledNoiseSlice(ctx, 0.13);
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = noiseSlice.buffer;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(1500, time);
@@ -55,7 +53,7 @@ export function playTrot(
       noise.connect(filter);
       filter.connect(gain);
       sfxConnector(gain, hasReverb);
-      noise.start(time);
+      noise.start(time, noiseSlice.offset, noiseSlice.duration);
     };
     playSwish(now, 0.34);
     playSwish(now + 0.28, 0.28);

@@ -102,6 +102,54 @@ export function applyEnvironmentVisualPass(
   }
 }
 
+const hybridInsetCacheByCtx = new WeakMap<
+  CanvasRenderingContext2D,
+  { canvas: HTMLCanvasElement; key: string }
+>();
+
+function drawCachedHybridInset(
+  ctx: CanvasRenderingContext2D,
+  insetW: number,
+  insetH: number,
+  state: GameState,
+  nowSeconds: number,
+  isNight: boolean,
+  suite: ReturnType<typeof resolveManorVisualSuite>
+): void {
+  if (typeof document === 'undefined' || typeof ctx.drawImage !== 'function') {
+    suite.twoD.render(ctx, insetW, insetH, state, nowSeconds);
+    return;
+  }
+
+  const key = `${suite.spec.name}|${insetW}x${insetH}|${state.area}|${state.level}|${state.direction}|${Math.round(state.gridX)}|${Math.round(state.gridY)}|${Math.round(state.rotation)}|${isNight ? 1 : 0}`;
+  let entry = hybridInsetCacheByCtx.get(ctx);
+  if (!entry) {
+    const off = document.createElement('canvas');
+    off.width = insetW;
+    off.height = insetH;
+    entry = { canvas: off, key: '' };
+    hybridInsetCacheByCtx.set(ctx, entry);
+  }
+
+  if (entry.key !== key) {
+    if (entry.canvas.width !== insetW || entry.canvas.height !== insetH) {
+      entry.canvas.width = insetW;
+      entry.canvas.height = insetH;
+    }
+    const oCtx = entry.canvas.getContext('2d');
+    if (oCtx) {
+      oCtx.clearRect(0, 0, insetW, insetH);
+      suite.twoD.render(oCtx, insetW, insetH, state, nowSeconds);
+      entry.key = key;
+    } else {
+      suite.twoD.render(ctx, insetW, insetH, state, nowSeconds);
+      return;
+    }
+  }
+
+  ctx.drawImage(entry.canvas, 0, 0, insetW, insetH);
+}
+
 /**
  * Stage 3 (Post-Character Foreground Overlays):
  * Renders non-dimming foreground HUD widgets such as the Game-Wide Hybrid
@@ -132,7 +180,7 @@ export function applyForegroundHudOverlays(
 
   ctx.translate(ix, iy);
   ctx.globalAlpha = 0.92;
-  suite.twoD.render(ctx, insetW, insetH, state, nowSeconds);
+  drawCachedHybridInset(ctx, insetW, insetH, state, nowSeconds, isNight, suite);
   ctx.globalAlpha = 1;
 
   // Gold/emerald Hybrid precision border

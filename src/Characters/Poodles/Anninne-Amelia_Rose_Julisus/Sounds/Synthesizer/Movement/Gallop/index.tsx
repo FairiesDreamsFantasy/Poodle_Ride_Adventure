@@ -15,6 +15,7 @@ export const ANNINNE_AMELIA_GALLOP = {
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export function playAnninneAmeliasGallop(
   ctx: AudioContext,
@@ -40,10 +41,8 @@ export function playAnninneAmeliasGallop(
   };
 
   const playGrassSwish = (time: number, volume: number) => {
-    const bufferSize = ctx.sampleRate * 0.2;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const swishDur = 0.2;
+    const { buffer, offset } = getPooledNoiseSlice(ctx, swishDur);
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
     const hpFilter = ctx.createBiquadFilter();
@@ -62,7 +61,7 @@ export function playAnninneAmeliasGallop(
     hpFilter.connect(filter);
     filter.connect(gain);
     sfxConnector(gain, hasReverb);
-    noise.start(time);
+    noise.start(time, offset, swishDur);
   };
 
   if (surfaceType === 'hard') {
