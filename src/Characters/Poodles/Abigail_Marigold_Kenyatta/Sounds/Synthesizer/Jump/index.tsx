@@ -2,6 +2,8 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
+
 export function playJumpSound(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
@@ -46,15 +48,9 @@ export function playRunningJumpSound(
   osc.stop(now + 0.4);
 
   // 2. Air / Wind Noise Sweep
-  const bufferSize = Math.floor(ctx.sampleRate * 0.4);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-
+  const noiseSlice = getPooledNoiseSlice(ctx, 0.4);
   const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
+  noise.buffer = noiseSlice.buffer;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
@@ -68,7 +64,7 @@ export function playRunningJumpSound(
   noise.connect(filter);
   filter.connect(noiseGain);
   sfxConnector(noiseGain, hasReverb);
-  noise.start(now);
+  noise.start(now, noiseSlice.offset, noiseSlice.duration);
   noise.stop(now + 0.4);
 }
 

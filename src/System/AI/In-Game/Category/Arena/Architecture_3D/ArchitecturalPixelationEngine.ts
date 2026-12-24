@@ -18,6 +18,7 @@ import {
 } from '@/src/System/AI/In-Game/Category/Visuals/Animations/Pixelations/General/index.tsx';
 import type { PixelBlockConfig } from '@/src/System/Registry/AI/Visuals/Animations/Pixelations/General/index.tsx';
 import { Manor3DSpec } from './PerspectiveEngine';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export interface ScientificManorPixelationModule {
   readonly name: string;
@@ -177,17 +178,21 @@ export function renderManorPixelationPass(
 
     fillHorizontalScanlines(ctx, width, height, step, 'rgba(0, 0, 0, 0.14)');
 
-    // Subtle quantized corner vignette
-    const grad = ctx.createRadialGradient(
+    // Subtle quantized corner vignette (WeakMap-cached per context & dimensions)
+    const grad = getCachedLocalRadialGradient(
+      ctx,
+      `vintage_vignette|${width}x${height}`,
       width * 0.5,
       height * 0.5,
       Math.min(width, height) * 0.35,
       width * 0.5,
       height * 0.5,
-      Math.max(width, height) * 0.72
+      Math.max(width, height) * 0.72,
+      [
+        [0, 'rgba(0, 0, 0, 0)'],
+        [1, 'rgba(0, 0, 0, 0.28)'],
+      ]
     );
-    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
   } else if (mode === 'Simulated3D') {

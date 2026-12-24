@@ -7,6 +7,7 @@ import { renderRainbowSlidingDoors } from '@/src/System/Building_Blocks/Doors/Cr
 import { TILES } from '@/src/System/Building_Blocks/BlocksConstants';
 import { drawSkyFoyerMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer/SkyFoyerRenderer';
 import { drawTarcistRamp } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';
+import { drawSoftGlowCircle } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 const RAINBOW_COLORS = ['#ff0000', '#ff7f00', '#ffff00', '#00ff00', '#0000ff', '#4b0082', '#8b00ff'];
 
@@ -118,24 +119,23 @@ export function drawFoyer(ctx: CanvasRenderingContext2D, width: number, height: 
   }
   ctx.restore();
 
-  // Southwest Rectangle Area LED Lights
+  // Southwest Rectangle Area LED Lights (zero-blur cached radial glow)
   if (state.gridX <= 8 && state.gridY <= 828) {
-    ctx.save();
     for (let y = 0; y <= 828; y += 30) {
       const z = (GRID_SIZE - y) / 40;
       const screenY = horizon - (1 / z) * 200;
       if (screenY > 0 && screenY < horizon) {
-        ctx.save();
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = "#ffffff";
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(width * 0.05, screenY, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawSoftGlowCircle(
+          ctx,
+          width * 0.05,
+          screenY,
+          3,
+          12,
+          '#ffffff',
+          'rgba(255, 255, 255, 0.45)'
+        );
       }
     }
-    ctx.restore();
   }
 
   // Wall, Doors and Windows at y760 (North) and y36 (South)

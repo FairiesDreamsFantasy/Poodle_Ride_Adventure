@@ -8,6 +8,7 @@
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 function playDymondStepPair(
   ctx: AudioContext,
@@ -42,12 +43,9 @@ function playDymondStepPair(
     playCarpetStep(ctx, sfxConnector, now + offsetSec, volB * 0.88, freqB, hasReverb);
   } else {
     const swish = (time: number, volume: number) => {
-      const bufferSize = Math.floor(ctx.sampleRate * 0.15);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noiseSlice = getPooledNoiseSlice(ctx, 0.15);
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = noiseSlice.buffer;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(1120, time);
@@ -57,7 +55,7 @@ function playDymondStepPair(
       noise.connect(filter);
       filter.connect(gain);
       sfxConnector(gain, hasReverb);
-      noise.start(time);
+      noise.start(time, noiseSlice.offset, noiseSlice.duration);
     };
     swish(now, volA * 1.25);
     swish(now + offsetSec, volB * 1.15);

@@ -10,6 +10,7 @@
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 function playClassicThump(
   ctx: AudioContext,
@@ -41,12 +42,9 @@ function playClassicGrassSwish(
   duration: number,
   hasReverb: boolean
 ) {
-  const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const noiseSlice = getPooledNoiseSlice(ctx, duration);
   const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
+  noise.buffer = noiseSlice.buffer;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
@@ -62,7 +60,7 @@ function playClassicGrassSwish(
   noise.connect(filter);
   filter.connect(gain);
   sfxConnector(gain, hasReverb);
-  noise.start(time);
+  noise.start(time, noiseSlice.offset, noiseSlice.duration);
 }
 
 export function playClassicWhitePoodleGallop(

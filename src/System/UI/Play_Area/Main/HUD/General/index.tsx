@@ -10,7 +10,7 @@ export interface HUDStats {
   coins: number;
 }
 
-export function GeneralHUDStats({ score, level, coins }: HUDStats) {
+export const GeneralHUDStats = React.memo(function GeneralHUDStats({ score, level, coins }: HUDStats) {
   return (
     <div id="general-hud-stats" className="flex items-center gap-6 text-zinc-300 font-mono text-xs">
       <div id="hud-level-indicator">LEVEL: <span className="text-white font-bold">{level}</span></div>
@@ -18,4 +18,4 @@ export function GeneralHUDStats({ score, level, coins }: HUDStats) {
       <div id="hud-coins-indicator">COINS: <span className="text-amber-400 font-bold">{coins}</span></div>
     </div>
   );
-}
+});

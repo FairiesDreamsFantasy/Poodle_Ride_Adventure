@@ -12,7 +12,7 @@ interface ClassicCraftedHUDProps {
   gameState: GameState;
 }
 
-export const ClassicCraftedHUD: React.FC<ClassicCraftedHUDProps> = ({ gameState }) => {
+export const ClassicCraftedHUD: React.FC<ClassicCraftedHUDProps> = React.memo(({ gameState }) => {
   const m = (val: number, type: 'distance' | 'longDistance' | 'smallDistance' | 'height') => 
     getMeasurementDescription(val, gameState.measurementSystem, type);
 
@@ -67,4 +67,21 @@ export const ClassicCraftedHUD: React.FC<ClassicCraftedHUDProps> = ({ gameState 
       )}
     </div>
   );
-};
+}, (prevProps, nextProps) => {
+  const a = prevProps.gameState;
+  const b = nextProps.gameState;
+  return (
+    a.area === b.area &&
+    Math.round(a.gridX) === Math.round(b.gridX) &&
+    Math.round(a.gridY) === Math.round(b.gridY) &&
+    Math.round(a.pathDistanceFeet ?? 0) === Math.round(b.pathDistanceFeet ?? 0) &&
+    Math.round(a.speed) === Math.round(b.speed) &&
+    Math.round(a.rotation / 45) === Math.round(b.rotation / 45) &&
+    (a.currentLane ?? 0) === (b.currentLane ?? 0) &&
+    a.isStrafingEnabled === b.isStrafingEnabled &&
+    a.measurementSystem === b.measurementSystem &&
+    a.showDiagnostics === b.showDiagnostics &&
+    a.isPaused === b.isPaused &&
+    a.keyboardLayout === b.keyboardLayout
+  );
+});

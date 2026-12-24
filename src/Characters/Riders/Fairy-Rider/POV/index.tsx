@@ -9,23 +9,36 @@
  */
 import { ABIGAY_FUR_RANDOM as FUR_RANDOM_VALUES } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Animations/2-D';
 import { findRiderByNameOrId } from '@/src/Characters/Riders';
+import {
+  getCachedLocalLinearGradient,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 import { RiderPOVSpec } from '@/src/types';
 
+const DEFAULT_POV_SPEC: RiderPOVSpec = {
+  cameraHeightOffset: 64,
+  eyeLevelOffset: 3.5,
+  fieldOfView: 95,
+  handsSkinColor: '#3b2219',
+  handsShadowColor: '#2a1811',
+  sleevesColor: '#00008b',
+  sleevesHighlightColor: '#0000ff',
+  sleevePattern: 'solid',
+};
+
+const povSpecCache = new Map<string, RiderPOVSpec>();
+
 function resolveRiderPOVSpec(characterName: string = 'Fairy-Rider'): RiderPOVSpec {
+  const cached = povSpecCache.get(characterName);
+  if (cached) return cached;
   const matched = findRiderByNameOrId(characterName);
-  if (matched?.povSpec) {
-    return matched.povSpec;
+  const spec = matched?.povSpec ?? DEFAULT_POV_SPEC;
+  if (povSpecCache.size > 64) {
+    const oldest = povSpecCache.keys().next().value;
+    if (oldest !== undefined) povSpecCache.delete(oldest);
   }
-  return {
-    cameraHeightOffset: 64,
-    eyeLevelOffset: 3.5,
-    fieldOfView: 95,
-    handsSkinColor: '#3b2219',
-    handsShadowColor: '#2a1811',
-    sleevesColor: '#00008b',
-    sleevesHighlightColor: '#0000ff',
-    sleevePattern: 'solid',
-  };
+  povSpecCache.set(characterName, spec);
+  return spec;
 }
 
 /**
@@ -70,74 +83,69 @@ export function drawRiderPOV(
     }
   }
 
-  // Calibrated Hands (3D Radial Shading)
-  const leftHandGrad = ctx.createRadialGradient(
-    centerX - 90,
-    leftHandY + 20,
-    5,
-    centerX - 87,
-    leftHandY + 25,
-    30
+  // Calibrated Hands (3D Radial Shading, cached in local coordinates)
+  const handGradKey = `pov|hand|${povSpec.handsSkinColor}|${povSpec.handsShadowColor}`;
+  const handGrad = getCachedLocalRadialGradient(
+    ctx,
+    handGradKey,
+    20, 20, 5,
+    23, 25, 30,
+    [[0, povSpec.handsSkinColor], [1, povSpec.handsShadowColor]]
   );
-  leftHandGrad.addColorStop(0, povSpec.handsSkinColor);
-  leftHandGrad.addColorStop(1, povSpec.handsShadowColor);
-
-  const rightHandGrad = ctx.createRadialGradient(
-    centerX + 85,
-    rightHandY + 20,
-    5,
-    centerX + 88,
-    rightHandY + 25,
-    30
-  );
-  rightHandGrad.addColorStop(0, povSpec.handsSkinColor);
-  rightHandGrad.addColorStop(1, povSpec.handsShadowColor);
 
   // Left Forearm & Hand
-  ctx.fillStyle = leftHandGrad;
-  ctx.fillRect(centerX - 110, leftHandY, 45, 110);
+  ctx.save();
+  ctx.translate(centerX - 110, leftHandY);
+  ctx.fillStyle = handGrad;
+  ctx.fillRect(0, 0, 45, 110);
+  ctx.restore();
 
   // Right Forearm & Hand
-  ctx.fillStyle = rightHandGrad;
-  ctx.fillRect(centerX + 65, rightHandY, 45, 110);
+  ctx.save();
+  ctx.translate(centerX + 65, rightHandY);
+  ctx.fillStyle = handGrad;
+  ctx.fillRect(0, 0, 45, 110);
+  ctx.restore();
 
-  // Calibrated Sleeves (3D Shaded)
-  const leftSleeveGrad = ctx.createLinearGradient(
-    centerX - 120,
-    leftHandY + 50,
-    centerX - 55,
-    leftHandY + 50
+  // Calibrated Sleeves (3D Shaded, cached in local coordinates)
+  const sleeveGradKey = `pov|sleeve|${povSpec.sleevesColor}|${povSpec.sleevesHighlightColor}`;
+  const sleeveGrad = getCachedLocalLinearGradient(
+    ctx,
+    sleeveGradKey,
+    0, 0,
+    65, 0,
+    [
+      [0, povSpec.sleevesColor],
+      [0.5, povSpec.sleevesHighlightColor],
+      [1, povSpec.sleevesColor],
+    ]
   );
-  leftSleeveGrad.addColorStop(0, povSpec.sleevesColor);
-  leftSleeveGrad.addColorStop(0.5, povSpec.sleevesHighlightColor);
-  leftSleeveGrad.addColorStop(1, povSpec.sleevesColor);
 
-  const rightSleeveGrad = ctx.createLinearGradient(
-    centerX + 55,
-    rightHandY + 50,
-    centerX + 120,
-    rightHandY + 50
-  );
-  rightSleeveGrad.addColorStop(0, povSpec.sleevesColor);
-  rightSleeveGrad.addColorStop(0.5, povSpec.sleevesHighlightColor);
-  rightSleeveGrad.addColorStop(1, povSpec.sleevesColor);
+  ctx.save();
+  ctx.translate(centerX - 120, leftHandY + 50);
+  ctx.fillStyle = sleeveGrad;
+  ctx.fillRect(0, 0, 65, 160);
+  ctx.restore();
 
-  ctx.fillStyle = leftSleeveGrad;
-  ctx.fillRect(centerX - 120, leftHandY + 50, 65, 160);
-
-  ctx.fillStyle = rightSleeveGrad;
-  ctx.fillRect(centerX + 55, rightHandY + 50, 65, 160);
+  ctx.save();
+  ctx.translate(centerX + 55, rightHandY + 50);
+  ctx.fillStyle = sleeveGrad;
+  ctx.fillRect(0, 0, 65, 160);
+  ctx.restore();
 
   // Sleeve pattern / trim motifs calibrated per rider
   const drawSleeveMotifs = (sleeveX: number, sleeveY: number) => {
     const pattern = povSpec.sleevePattern || 'solid';
     if (pattern === 'flower_accents') {
       ctx.fillStyle = povSpec.sleeveAccentColor || '#FFD700';
+      ctx.beginPath();
       for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
-        ctx.arc(sleeveX + 18 + (i % 2) * 26, sleeveY + 25 + i * 38, 6, 0, Math.PI * 2);
-        ctx.fill();
+        const cx = sleeveX + 18 + (i % 2) * 26;
+        const cy = sleeveY + 25 + i * 38;
+        ctx.moveTo(cx + 6, cy);
+        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
       }
+      ctx.fill();
     } else if (pattern === 'yellow_stripes') {
       ctx.fillStyle = povSpec.sleeveAccentColor || '#FACC15';
       for (let i = 0; i < 3; i++) {
@@ -183,12 +191,13 @@ export function drawRiderPOV(
     } else {
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
       ctx.lineWidth = 1;
+      ctx.beginPath();
       for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
-        ctx.moveTo(sleeveX + 5 + i * 10, sleeveY + 10);
-        ctx.lineTo(sleeveX + 5 + i * 10, sleeveY + 150);
-        ctx.stroke();
+        const lx = sleeveX + 5 + i * 10;
+        ctx.moveTo(lx, sleeveY + 10);
+        ctx.lineTo(lx, sleeveY + 150);
       }
+      ctx.stroke();
     }
   };
 
@@ -262,101 +271,132 @@ export function drawPoodlePOV(
     ? '#b76e79'
     : '#c71585';
 
+  const variantKey = isAnninneAmelia
+    ? 'aa'
+    : isAbigail
+    ? 'abg'
+    : isDymond
+    ? 'dym'
+    : isClassic
+    ? 'cls'
+    : 'aby';
+  const scaleKey = isLeaning ? 'L' : 'N';
+
   const gallopCycle = isAbigail || isDymond ? 300 : 400;
   const gallopTime = (time * 1000) % gallopCycle;
   const gallopBounce = Math.sin((gallopTime / gallopCycle) * Math.PI) * 3;
   const poodleYOffset = (isJumping ? -50 : 0) + gallopBounce;
 
   const breathing = Math.sin(time * 3) * 2;
-  const bodyGrad = ctx.createRadialGradient(
-    centerX - 30,
-    centerY + 30 + poodleYOffset,
-    10,
-    centerX,
-    centerY + 50 + poodleYOffset,
-    120 + breathing
+  const bodyEndColor = isAnninneAmelia ? '#cc4400' : isAbigail ? '#f5deb3' : '#e0e0e0';
+  const bodyGrad = getCachedLocalRadialGradient(
+    ctx,
+    `pov|body|${variantKey}`,
+    -30, -20, 10,
+    0, 0, 120,
+    [[0, headColor], [1, bodyEndColor]]
   );
-  bodyGrad.addColorStop(0, headColor);
-  bodyGrad.addColorStop(1, isAnninneAmelia ? '#cc4400' : isAbigail ? '#f5deb3' : '#e0e0e0');
+  ctx.save();
+  ctx.translate(centerX, centerY + 50 + poodleYOffset);
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
-  ctx.ellipse(centerX, centerY + 50 + poodleYOffset, 100 + breathing * 0.5, 80 + breathing * 0.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 100 + breathing * 0.5, 80 + breathing * 0.5, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   const shimmer = Math.sin(time * 2) * 0.1 + 0.5;
   ctx.strokeStyle = `rgba(255, 255, 255, ${shimmer})`;
   ctx.lineWidth = 1.5;
+  ctx.beginPath();
   for (let i = 0; i < 40; i++) {
     const { angle, r2 } = FUR_RANDOM_VALUES[i % 100];
-    ctx.beginPath();
-    ctx.moveTo(centerX + Math.cos(angle) * r2, centerY + 50 + poodleYOffset + Math.sin(angle) * r2);
-    ctx.lineTo(centerX + Math.cos(angle) * (r2 + 12), centerY + 50 + poodleYOffset + Math.sin(angle) * (r2 + 12));
-    ctx.stroke();
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const baseY = centerY + 50 + poodleYOffset;
+    ctx.moveTo(centerX + cos * r2, baseY + sin * r2);
+    ctx.lineTo(centerX + cos * (r2 + 12), baseY + sin * (r2 + 12));
   }
+  ctx.stroke();
 
   const neckWidth = 80 * headScale;
-  const neckGrad = ctx.createLinearGradient(
-    centerX - neckWidth / 2,
-    centerY - 160 + headOffset + poodleYOffset,
-    centerX + neckWidth / 2,
-    centerY - 160 + headOffset + poodleYOffset
+  const neckSideColor = isAnninneAmelia ? '#e65100' : '#e0e0e0';
+  const neckGrad = getCachedLocalLinearGradient(
+    ctx,
+    `pov|neck|${variantKey}|${scaleKey}`,
+    -neckWidth / 2, 0,
+    neckWidth / 2, 0,
+    [[0, neckSideColor], [0.5, headColor], [1, neckSideColor]]
   );
-  neckGrad.addColorStop(0, isAnninneAmelia ? '#e65100' : '#e0e0e0');
-  neckGrad.addColorStop(0.5, headColor);
-  neckGrad.addColorStop(1, isAnninneAmelia ? '#e65100' : '#e0e0e0');
+  ctx.save();
+  ctx.translate(centerX, centerY - 160 + headOffset + poodleYOffset);
   ctx.fillStyle = neckGrad;
-  ctx.fillRect(centerX - neckWidth / 2, centerY - 160 + headOffset + poodleYOffset, neckWidth, 110 * headScale);
+  ctx.fillRect(-neckWidth / 2, 0, neckWidth, 110 * headScale);
+  ctx.restore();
 
   const headRadius = 85 * headScale;
   const headY = centerY - 210 + headOffset + poodleYOffset;
-  const headGrad = ctx.createRadialGradient(
-    centerX - 20 * headScale,
-    headY - 15 * headScale,
-    5 * headScale,
-    centerX,
-    headY,
-    headRadius
+  const headEndColor = isAnninneAmelia ? '#e65100' : isAbigail ? '#f5deb3' : '#f0f0f0';
+  const headGrad = getCachedLocalRadialGradient(
+    ctx,
+    `pov|head|${variantKey}|${scaleKey}`,
+    -20 * headScale, -15 * headScale, 5 * headScale,
+    0, 0, headRadius,
+    [[0, headColor], [1, headEndColor]]
   );
-  headGrad.addColorStop(0, headColor);
-  headGrad.addColorStop(1, isAnninneAmelia ? '#e65100' : isAbigail ? '#f5deb3' : '#f0f0f0');
+  ctx.save();
+  ctx.translate(centerX, headY);
   ctx.fillStyle = headGrad;
   ctx.beginPath();
-  ctx.arc(centerX, headY, headRadius, 0, Math.PI * 2);
+  ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   const earSway = Math.sin(time * 2) * 0.05 + (isJumping ? Math.sin(time * 10) * 0.1 : 0);
+  const earEndColor = isAnninneAmelia ? '#e67e22' : '#f5f5f5';
+  const earGrad = getCachedLocalRadialGradient(
+    ctx,
+    `pov|ear|${variantKey}|${scaleKey}`,
+    0, 0, 5 * headScale,
+    0, 0, 95 * headScale,
+    [[0, earColor], [1, earEndColor]]
+  );
 
   const leftEarX = centerX - 85 * headScale;
-  const leftEarY = centerY - 190 + headOffset + poodleYOffset;
-  const leftEarGrad = ctx.createRadialGradient(leftEarX, leftEarY, 5 * headScale, leftEarX, leftEarY, 95 * headScale);
-  leftEarGrad.addColorStop(0, earColor);
-  leftEarGrad.addColorStop(1, isAnninneAmelia ? '#e67e22' : '#f5f5f5');
-  ctx.fillStyle = leftEarGrad;
+  const earY = centerY - 190 + headOffset + poodleYOffset;
+  ctx.save();
+  ctx.translate(leftEarX, earY);
+  ctx.fillStyle = earGrad;
   ctx.beginPath();
-  ctx.ellipse(leftEarX, leftEarY, 40 * headScale, 90 * headScale, Math.PI / 12 + earSway, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 40 * headScale, 90 * headScale, Math.PI / 12 + earSway, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   const rightEarX = centerX + 85 * headScale;
-  const rightEarY = centerY - 190 + headOffset + poodleYOffset;
-  const rightEarGrad = ctx.createRadialGradient(rightEarX, rightEarY, 5 * headScale, rightEarX, rightEarY, 95 * headScale);
-  rightEarGrad.addColorStop(0, earColor);
-  rightEarGrad.addColorStop(1, isAnninneAmelia ? '#e67e22' : '#f5f5f5');
-  ctx.fillStyle = rightEarGrad;
+  ctx.save();
+  ctx.translate(rightEarX, earY);
+  ctx.fillStyle = earGrad;
   ctx.beginPath();
-  ctx.ellipse(rightEarX, rightEarY, 40 * headScale, 90 * headScale, -Math.PI / 12 - earSway, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 40 * headScale, 90 * headScale, -Math.PI / 12 - earSway, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   const tiaraWidth = 55 * headScale;
   const tiaraY = centerY - 270 + headOffset + poodleYOffset;
-  const tiaraGrad = ctx.createLinearGradient(centerX - tiaraWidth, tiaraY - 50 * headScale, centerX + tiaraWidth, tiaraY);
-  tiaraGrad.addColorStop(0, tiaraColor);
-  tiaraGrad.addColorStop(0.5, isAnninneAmelia ? '#fffacd' : '#ff69b4');
-  tiaraGrad.addColorStop(1, tiaraColor);
+  const tiaraMidColor = isAnninneAmelia ? '#fffacd' : '#ff69b4';
+  const tiaraGrad = getCachedLocalLinearGradient(
+    ctx,
+    `pov|tiara|${variantKey}|${scaleKey}`,
+    -tiaraWidth, -50 * headScale,
+    tiaraWidth, 0,
+    [[0, tiaraColor], [0.5, tiaraMidColor], [1, tiaraColor]]
+  );
+  ctx.save();
+  ctx.translate(centerX, tiaraY);
   ctx.fillStyle = tiaraGrad;
   ctx.beginPath();
-  ctx.moveTo(centerX - tiaraWidth, tiaraY);
-  ctx.lineTo(centerX, tiaraY - 50 * headScale);
-  ctx.lineTo(centerX + tiaraWidth, tiaraY);
+  ctx.moveTo(-tiaraWidth, 0);
+  ctx.lineTo(0, -50 * headScale);
+  ctx.lineTo(tiaraWidth, 0);
   ctx.fill();
 
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
@@ -364,34 +404,32 @@ export function drawPoodlePOV(
   ctx.stroke();
 
   const gemPulse = Math.sin(time * 4) * 0.5;
-  const gemY = tiaraY - 30 * headScale;
+  const gemLocalY = -30 * headScale;
   const gemRadius = 3.2 * headScale;
 
   if (isAnninneAmelia) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.moveTo(centerX, gemY - 20 * headScale - gemPulse);
-    ctx.lineTo(centerX + 12 * headScale, gemY);
-    ctx.lineTo(centerX, gemY + 20 * headScale + gemPulse);
-    ctx.lineTo(centerX - 12 * headScale, gemY);
+    ctx.moveTo(0, gemLocalY - 20 * headScale - gemPulse);
+    ctx.lineTo(12 * headScale, gemLocalY);
+    ctx.lineTo(0, gemLocalY + 20 * headScale + gemPulse);
+    ctx.lineTo(-12 * headScale, gemLocalY);
     ctx.closePath();
     ctx.fill();
   } else {
-    const gemGrad = ctx.createRadialGradient(
-      centerX - 1 * headScale,
-      gemY - 1 * headScale,
-      0.5 * headScale,
-      centerX,
-      gemY,
-      gemRadius + gemPulse
+    const gemGrad = getCachedLocalRadialGradient(
+      ctx,
+      `pov|gem|${scaleKey}`,
+      -1 * headScale, gemLocalY - 1 * headScale, 0.5 * headScale,
+      0, gemLocalY, gemRadius,
+      [[0, '#ff69b4'], [1, '#ff1493']]
     );
-    gemGrad.addColorStop(0, '#ff69b4');
-    gemGrad.addColorStop(1, '#ff1493');
     ctx.fillStyle = gemGrad;
     ctx.beginPath();
-    ctx.arc(centerX, gemY, gemRadius, 0, Math.PI * 2);
+    ctx.arc(0, gemLocalY, gemRadius, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.restore();
 
   const blink = Math.sin(time * 0.5) > 0.98 ? 0.1 : 1.0;
   ctx.fillStyle = isDymond ? '#22c55e' : '#0000ff';
@@ -411,14 +449,24 @@ export function drawPoodlePOV(
   const noseY = centerY - 200 + headOffset + poodleYOffset;
   const noseWidth = 12 * headScale;
   const noseHeight = 8 * headScale;
-  const noseGrad = ctx.createRadialGradient(centerX - 3 * headScale, noseY - 2 * headScale, 2 * headScale, centerX, noseY, noseWidth);
-  noseGrad.addColorStop(0, noseColor);
-  noseGrad.addColorStop(0.7, isAnninneAmelia ? '#ff7f50' : '#ffb6c1');
-  noseGrad.addColorStop(1, isAnninneAmelia ? '#ff4500' : '#ff69b4');
+  const noseGrad = getCachedLocalRadialGradient(
+    ctx,
+    `pov|nose|${variantKey}|${scaleKey}`,
+    -3 * headScale, -2 * headScale, 2 * headScale,
+    0, 0, noseWidth,
+    [
+      [0, noseColor],
+      [0.7, isAnninneAmelia ? '#ff7f50' : '#ffb6c1'],
+      [1, isAnninneAmelia ? '#ff4500' : '#ff69b4'],
+    ]
+  );
+  ctx.save();
+  ctx.translate(centerX, noseY);
   ctx.fillStyle = noseGrad;
   ctx.beginPath();
-  ctx.ellipse(centerX, noseY, noseWidth, noseHeight, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, noseWidth, noseHeight, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.beginPath();
@@ -426,53 +474,66 @@ export function drawPoodlePOV(
   ctx.fill();
 
   const collarY = centerY - 110 + headOffset * 0.5 + poodleYOffset;
-  const collarGrad = ctx.createLinearGradient(centerX - 45 * headScale, collarY, centerX - 45 * headScale, collarY + 25 * headScale);
-  collarGrad.addColorStop(0, collarColor);
-  collarGrad.addColorStop(0.5, isAnninneAmelia ? '#fffacd' : '#ff69b4');
-  collarGrad.addColorStop(1, collarColor);
+  const collarMidColor = isAnninneAmelia ? '#fffacd' : '#ff69b4';
+  const collarGrad = getCachedLocalLinearGradient(
+    ctx,
+    `pov|collar|${variantKey}|${scaleKey}`,
+    -45 * headScale, 0,
+    -45 * headScale, 25 * headScale,
+    [[0, collarColor], [0.5, collarMidColor], [1, collarColor]]
+  );
+  ctx.save();
+  ctx.translate(centerX, collarY);
   ctx.fillStyle = collarGrad;
-  ctx.fillRect(centerX - 45 * headScale, collarY, 90 * headScale, 25 * headScale);
+  ctx.fillRect(-45 * headScale, 0, 90 * headScale, 25 * headScale);
 
   const sparkle = Math.sin(time * 5) * 0.2 + 0.8;
   ctx.fillStyle = `rgba(255, 255, 255, ${sparkle})`;
+  ctx.beginPath();
   for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.moveTo(centerX - (30 - i * 30) * headScale, collarY + 12 * headScale);
-    ctx.lineTo(centerX - (25 - i * 30) * headScale, collarY + 6 * headScale);
-    ctx.lineTo(centerX - (20 - i * 30) * headScale, collarY + 12 * headScale);
-    ctx.lineTo(centerX - (25 - i * 30) * headScale, collarY + 18 * headScale);
+    ctx.moveTo(-(30 - i * 30) * headScale, 12 * headScale);
+    ctx.lineTo(-(25 - i * 30) * headScale, 6 * headScale);
+    ctx.lineTo(-(20 - i * 30) * headScale, 12 * headScale);
+    ctx.lineTo(-(25 - i * 30) * headScale, 18 * headScale);
     ctx.closePath();
-    ctx.fill();
   }
+  ctx.fill();
 
-  const charmY = collarY + 35 * headScale;
+  const charmLocalY = 35 * headScale;
   const charmSparkle = Math.cos(time * 4) * 0.3 + 0.7;
-  const charmGrad = ctx.createRadialGradient(centerX - 5 * headScale, charmY - 5 * headScale, 2 * headScale, centerX, charmY, 15 * headScale);
-  charmGrad.addColorStop(0, `rgba(255, 255, 255, ${charmSparkle})`);
-  charmGrad.addColorStop(0.5, '#e0ffff');
-  charmGrad.addColorStop(1, '#afeeee');
+  const charmGrad = getCachedLocalRadialGradient(
+    ctx,
+    `pov|charm|${scaleKey}`,
+    -5 * headScale, -5 * headScale, 2 * headScale,
+    0, 0, 15 * headScale,
+    [[0, 'rgba(255, 255, 255, 0.9)'], [0.5, '#e0ffff'], [1, '#afeeee']]
+  );
+  ctx.translate(0, charmLocalY);
+  ctx.save();
+  ctx.globalAlpha = charmSparkle;
   ctx.fillStyle = charmGrad;
-
   if (isAnninneAmelia || isDymond) {
     ctx.beginPath();
-    ctx.moveTo(centerX - 25 * headScale, charmY);
-    ctx.lineTo(centerX, charmY - 15 * headScale);
-    ctx.lineTo(centerX + 25 * headScale, charmY);
-    ctx.lineTo(centerX, charmY + 15 * headScale);
+    ctx.moveTo(-25 * headScale, 0);
+    ctx.lineTo(0, -15 * headScale);
+    ctx.lineTo(25 * headScale, 0);
+    ctx.lineTo(0, 15 * headScale);
     ctx.closePath();
     ctx.fill();
   } else {
     ctx.beginPath();
-    ctx.moveTo(centerX, charmY - 10 * headScale);
-    ctx.lineTo(centerX - 15 * headScale, charmY + 5 * headScale);
-    ctx.lineTo(centerX, charmY + 20 * headScale);
-    ctx.lineTo(centerX + 15 * headScale, charmY + 5 * headScale);
+    ctx.moveTo(0, -10 * headScale);
+    ctx.lineTo(-15 * headScale, 5 * headScale);
+    ctx.lineTo(0, 20 * headScale);
+    ctx.lineTo(15 * headScale, 5 * headScale);
     ctx.closePath();
     ctx.fill();
   }
+  ctx.restore();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.restore();
 
   // Calibrated Rider Hands & Sleeves in POV
   drawRiderPOV(ctx, centerX, centerY, isGraspingCollar, isPetting, lastPetTime, time, ridingAnimal, characterName);

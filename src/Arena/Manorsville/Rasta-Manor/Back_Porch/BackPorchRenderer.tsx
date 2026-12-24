@@ -5,6 +5,7 @@
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { TILES } from '@/src/System/Building_Blocks/BlocksConstants';
 import { drawFloorTiling } from '@/src/System/Engine/Science/Graphical_Renderer/General';
+import { drawSoftGlowCircle } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * BACK PORCH RENDERER
@@ -80,18 +81,19 @@ export function drawBackPorch(ctx: CanvasRenderingContext2D, width: number, heig
     ctx.strokeRect(x, 40, skylightW, skylightH);
   }
 
-  // Large Lamps (10)
+  // Large Lamps (10) — zero-blur cached radial glow
   const numLamps = 10;
   for (let i = 0; i < numLamps; i++) {
     const x = (i + 0.5) * (width / numLamps);
-    ctx.save();
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = "#ffffaa";
-    ctx.fillStyle = "#ffffcc";
-    ctx.beginPath();
-    ctx.arc(x, overhangHeight - 10, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    drawSoftGlowCircle(
+      ctx,
+      x,
+      overhangHeight - 10,
+      15,
+      36,
+      '#ffffcc',
+      'rgba(255, 255, 170, 0.5)'
+    );
   }
 
   // Pillars (200 supporting the overhang, adjusted for 8000 width)
