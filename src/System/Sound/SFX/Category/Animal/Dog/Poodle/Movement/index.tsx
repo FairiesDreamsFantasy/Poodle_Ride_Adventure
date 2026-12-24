@@ -68,6 +68,14 @@ export async function playForwardSound(
   gain.connect(panner);
   panner.connect(sfxGain);
 
-  osc.start();
+  osc.onended = () => {
+    try {
+      osc.disconnect();
+      gain.disconnect();
+      panner.disconnect();
+    } catch {}
+  };
+
+  osc.start(now);
   osc.stop(now + 0.1);
 }

@@ -55,6 +55,13 @@ import {
   applyForegroundHudOverlays,
 } from '@/src/System/AI/In-Game/Category/Visuals/Hybrid/index.tsx';
 import { renderSelfLitCharacterPass } from '@/src/System/AI/In-Game/Category/Visuals/Lighting/index.tsx';
+import { ram } from '@/src/System/Hardware_Virtualization/RAM';
+import { gpu } from '@/src/System/Hardware_Virtualization/GPU';
+import { videoCard } from '@/src/System/Hardware_Virtualization/Video_Card';
+import { hdmiCard } from '@/src/System/Hardware_Virtualization/HDMI_Card';
+
+let lastCanvasRenderedArea: string | null = null;
+let canvasFramesSinceRamTrim: number = 0;
 
 export interface CanvasRenderParams {
   canvas: HTMLCanvasElement;
@@ -228,13 +235,19 @@ function resetCanvasFrameState(
   if (typeof ctx.setTransform === 'function') {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-  if ('filter' in ctx) {
+  if (ctx.globalAlpha !== 1) {
+    ctx.globalAlpha = 1;
+  }
+  if (ctx.globalCompositeOperation !== 'source-over') {
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if ('filter' in ctx && ctx.filter && ctx.filter !== 'none') {
     ctx.filter = 'none';
   }
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+  if (ctx.shadowBlur !== 0) {
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+  }
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 }
 
@@ -257,8 +270,23 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     requestNextFrame(time);
     return;
   }
-  VisualEngine.computeSmoothDelta(time);
+  const smoothedDeltaMs = VisualEngine.computeSmoothDelta(time);
   lastRenderTime.current = VisualEngine.advancePhaseTimestamp(time, lastRenderTime.current, fpsLimit);
+
+  // Live Hardware Virtualization & WASM telemetry/memory governance (zero-allocation)
+  gpu.processVectors(state.gridX, state.gridY, state.rotation);
+  videoCard.renderFrame(smoothedDeltaMs, canvas.width, canvas.height, fpsLimit);
+  hdmiCard.transmitSignal('Video', canvas.width, canvas.height, fpsLimit);
+
+  canvasFramesSinceRamTrim++;
+  if (lastCanvasRenderedArea !== null && lastCanvasRenderedArea !== state.area) {
+    ram.optimize(false);
+    canvasFramesSinceRamTrim = 0;
+  } else if (canvasFramesSinceRamTrim >= 1800) {
+    ram.optimize(false);
+    canvasFramesSinceRamTrim = 0;
+  }
+  lastCanvasRenderedArea = state.area;
 
   const cstDate = getCSTTime();
   const currentHour = cstDate.getHours();

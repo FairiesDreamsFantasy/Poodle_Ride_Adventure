@@ -12,6 +12,7 @@
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
 import { SPATIAL_LISTENER_CENTER } from '@/src/System/Sound/Panner/General';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
 import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
 import * as DymondSynth from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer';
@@ -92,21 +93,29 @@ export async function playDefaultGraspSound(
   const { ctx, sfxGain, createPanner } = context;
   const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
   const now = ctx.currentTime;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const slice = getPooledNoiseSlice(ctx, 0.1);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = slice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(500, now);
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.03 * volumeMultiplier, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+  const panner = createPanner(centerX, centerY, centerZ);
   noise.connect(filter);
   filter.connect(gain);
-  gain.connect(createPanner(centerX, centerY, centerZ)).connect(sfxGain);
-  noise.start();
+  gain.connect(panner);
+  panner.connect(sfxGain);
+  noise.onended = () => {
+    try {
+      noise.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+      panner.disconnect();
+    } catch {}
+  };
+  noise.start(now, slice.offset, slice.duration);
 }
 
 export async function playLeanForwardSound(

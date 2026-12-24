@@ -49,6 +49,9 @@ import * as ArchwaysSFX from './SFX/Category/Building_Blocks/Archways';
 import { AmbienceRegistry } from './BGM/Ambience';
 import { InstrumentSampleRegistry } from './BGM/Instrument_Sample';
 import { CaribbeanRegistry } from './BGM/Caribbean';
+import { soundCard } from '../Hardware_Virtualization/Sound_Card';
+import { hdmiCard } from '../Hardware_Virtualization/HDMI_Card';
+import { warmAllCanonicalKernels } from '../Polyglot/CanonicalKernelHub';
 
 export class SoundManager {
   private ctx!: AudioContext;
@@ -274,6 +277,10 @@ export class SoundManager {
 
       // Synchronize the reverb bus immediately to the active area's scientific acoustic profile
       this.syncAreaReverb(this.currentArea, 0, 0);
+
+      // Synchronize virtualized Sound Card & warm canonical WASM kernels
+      soundCard.syncAudioContext(this.ctx);
+      void warmAllCanonicalKernels();
     }
 
     const state = this.ctx.state as string;
@@ -386,7 +393,9 @@ export class SoundManager {
   }
 
   setVolume(volume: number) {
-    UISystemSFX.setVolume(this as any, volume);
+    const calibratedVolume = soundCard.processAudioStream(volume, 1.0);
+    hdmiCard.transmitSignal('Audio');
+    UISystemSFX.setVolume(this as any, calibratedVolume);
   }
 
   private duckMusic(duration: number) {

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 /**
  * Rainbow Glass Sliding Door
@@ -18,17 +19,11 @@ export const playRainbowGlassSlidingDoorOpenAction = async (
   const now = ctx.currentTime;
   const panner = createPanner(x, y, z);
 
+  const slice = getPooledNoiseSlice(ctx, 1.5);
   const noise = ctx.createBufferSource();
   const gain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
-
-  const bufferSize = ctx.sampleRate * 1.5;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  noise.buffer = buffer;
+  noise.buffer = slice.buffer;
 
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(800, now);
@@ -42,9 +37,11 @@ export const playRainbowGlassSlidingDoorOpenAction = async (
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
 
-  noise.start(now);
-  noise.stop(now + 1.5);
+  noise.start(now, slice.offset, slice.duration);
 };
 
 export const playRainbowGlassSlidingDoorCloseAction = async (
@@ -57,17 +54,11 @@ export const playRainbowGlassSlidingDoorCloseAction = async (
   const now = ctx.currentTime;
   const panner = createPanner(x, y, z);
 
+  const slice = getPooledNoiseSlice(ctx, 0.8);
   const noise = ctx.createBufferSource();
   const gain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
-
-  const bufferSize = ctx.sampleRate * 0.8;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  noise.buffer = buffer;
+  noise.buffer = slice.buffer;
 
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(1500, now);
@@ -80,9 +71,11 @@ export const playRainbowGlassSlidingDoorCloseAction = async (
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(panner);
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+  };
 
-  noise.start(now);
-  noise.stop(now + 0.8);
+  noise.start(now, slice.offset, slice.duration);
 
   const impact = ctx.createOscillator();
   const impactGain = ctx.createGain();
@@ -98,6 +91,9 @@ export const playRainbowGlassSlidingDoorCloseAction = async (
   impactGain.connect(panner);
 
   panner.connect(sfxGain);
+  impact.onended = () => {
+    try { impact.disconnect(); impactGain.disconnect(); panner.disconnect(); } catch {}
+  };
 
   impact.start(now + 0.7);
   impact.stop(now + 0.9);

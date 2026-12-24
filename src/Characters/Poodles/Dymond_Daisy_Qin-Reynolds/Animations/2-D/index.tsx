@@ -8,6 +8,12 @@
  */
 
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
+const DYMOND_NOSE_SHINE_STOPS: readonly [readonly [number, string], readonly [number, string]] = [
+  [0, 'rgba(255,255,255,0.8)'],
+  [1, 'rgba(255,255,255,0)'],
+];
 
 export function drawDymondRiderView(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const scale = Math.min(width, height) / 100;
@@ -100,11 +106,22 @@ export function drawDymondRiderView(ctx: CanvasRenderingContext2D, width: number
   ctx.beginPath();
   ctx.ellipse(0, 3 * scale, 3 * scale, 2 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
-  const gradient = ctx.createRadialGradient(-1*scale, 2*scale, 0.5*scale, 0, 3*scale, 2*scale);
-  gradient.addColorStop(0, 'rgba(255,255,255,0.8)');
-  gradient.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = gradient;
+
+  const noseShineGrad = getCachedLocalRadialGradient(
+    ctx,
+    'dymond2d|nose_shine',
+    -1, -1, 0.5,
+    0, 0, 2,
+    DYMOND_NOSE_SHINE_STOPS
+  );
+  ctx.save();
+  ctx.translate(0, 3 * scale);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = noseShineGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 3, 2, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   ctx.fillStyle = '#fffff0';
   ctx.beginPath();

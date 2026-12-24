@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playOpossumVocal(
   context: SoundContext,
@@ -27,6 +28,9 @@ export async function playOpossumVocal(
     osc.connect(gain);
     gain.connect(panner);
     panner.connect(sfxGain);
+    osc.onended = () => {
+      try { osc.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+    };
 
     osc.start(time);
     osc.stop(time + 0.1);
@@ -41,12 +45,10 @@ export async function playOpossumHiss(
 ) {
   const { ctx, sfxGain, createPanner } = context;
   const now = ctx.currentTime;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const slice = getPooledNoiseSlice(ctx, 0.5);
 
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = slice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'highpass';
   filter.frequency.setValueAtTime(2000, now);
@@ -60,9 +62,11 @@ export async function playOpossumHiss(
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
 
-  noise.start();
-  noise.stop(now + 0.5);
+  noise.start(now, slice.offset, slice.duration);
 }
 
 export async function playOpossumHunt(
@@ -74,15 +78,10 @@ export async function playOpossumHunt(
   const { ctx, sfxGain, createPanner } = context;
   const now = ctx.currentTime;
   const duration = 2.0;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) {
-    const rustle = Math.sin(i * 0.01) * 0.5 + 0.5;
-    output[i] = (Math.random() * 2 - 1) * rustle * (1 - i / noiseBuffer.length);
-  }
+  const slice = getPooledNoiseSlice(ctx, duration);
 
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = slice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.setValueAtTime(3000, now);
@@ -97,7 +96,10 @@ export async function playOpossumHunt(
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
-  noise.start();
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
+  noise.start(now, slice.offset, slice.duration);
 
   const hissOsc = ctx.createOscillator();
   const hissGain = ctx.createGain();
@@ -107,7 +109,10 @@ export async function playOpossumHunt(
   hissGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
   hissOsc.connect(hissGain);
   hissGain.connect(panner);
-  hissOsc.start();
+  hissOsc.onended = () => {
+    try { hissOsc.disconnect(); hissGain.disconnect(); } catch {}
+  };
+  hissOsc.start(now);
   hissOsc.stop(now + 0.3);
 }
 

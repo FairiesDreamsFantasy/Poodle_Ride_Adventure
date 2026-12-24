@@ -18,6 +18,28 @@ import {
   laneToNumber,
 } from '@/src/System/Engine/Computer_Science/Course_Graph';
 import { CERAMIC_TILE_COLORS_28 } from '@/src/Arena/Do_You_Remember_This/Segment_1/Path/General';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
+const W1_PATH_SKY_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#64B5F6'],
+  [1, '#E1F5FE'],
+];
+const W1_PATH_FIELD_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#33691E'],
+  [1, '#1B5E20'],
+];
+const W1_ATRIUM_SKY_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#263238'],
+  [1, '#546E7A'],
+];
+const W1_FINALE_SKY_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#311B92'],
+  [1, '#7E57C2'],
+];
+const W1_OUTDOOR_SKY_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#4FC3F7'],
+  [1, '#E0F7FA'],
+];
 
 function drawWorld1PathArena(
   ctx: CanvasRenderingContext2D,
@@ -30,17 +52,13 @@ function drawWorld1PathArena(
   const scaleX = width / 1000;
   const scaleY = height / 400;
 
-  // Dynamic sky & sunlit horizon
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, 145 * scaleY);
-  skyGrad.addColorStop(0, '#64B5F6');
-  skyGrad.addColorStop(1, '#E1F5FE');
+  // Dynamic sky & sunlit horizon (cached gradient)
+  const skyGrad = getCachedLocalLinearGradient(ctx, `w1p_sky|${height}`, 0, 0, 0, 145 * scaleY, W1_PATH_SKY_STOPS);
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, 145 * scaleY);
 
-  // Rolling wild meadow backdrop
-  const fieldGrad = ctx.createLinearGradient(0, 145 * scaleY, 0, height);
-  fieldGrad.addColorStop(0, '#33691E');
-  fieldGrad.addColorStop(1, '#1B5E20');
+  // Rolling wild meadow backdrop (cached gradient)
+  const fieldGrad = getCachedLocalLinearGradient(ctx, `w1p_fld|${height}`, 0, 145 * scaleY, 0, height, W1_PATH_FIELD_STOPS);
   ctx.fillStyle = fieldGrad;
   ctx.fillRect(0, 145 * scaleY, width, height - 145 * scaleY);
 
@@ -53,26 +71,31 @@ function drawWorld1PathArena(
   const pose = CourseGraphEngine.evaluatePointAtArcLength(bp.areaId, s, clampedLane);
   const progressRatio = totalLen > 0 ? Math.max(0, Math.min(1, s / totalLen)) : 0;
 
-  // Wind-swaying treeline & bushes scrolling with scalar arc-distance s
+  // Wind-swaying treeline & bushes scrolling with scalar arc-distance s (2 batched fills instead of 34)
   const scrollPx = (s * 4) % 80;
+  ctx.fillStyle = '#1B5E20';
+  ctx.beginPath();
   for (let i = -1; i < 16; i++) {
     const baseX = (i * 80 - scrollPx) * scaleX;
     const sway = Math.sin(time * 0.0025 + i * 0.9) * 3 * scaleX;
-    // Pine tree
-    ctx.fillStyle = '#1B5E20';
-    ctx.beginPath();
     ctx.moveTo(baseX + sway, 98 * scaleY);
     ctx.lineTo(baseX - 16 * scaleX, 152 * scaleY);
     ctx.lineTo(baseX + 16 * scaleX, 152 * scaleY);
     ctx.closePath();
-    ctx.fill();
-
-    // Wind-rustled bush along track shoulder
-    ctx.fillStyle = '#388E3C';
-    ctx.beginPath();
-    ctx.ellipse(baseX + 34 * scaleX + sway * 0.6, 198 * scaleY, 18 * scaleX, 11 * scaleY, 0, 0, Math.PI * 2);
-    ctx.fill();
   }
+  ctx.fill();
+
+  ctx.fillStyle = '#388E3C';
+  ctx.beginPath();
+  for (let i = -1; i < 16; i++) {
+    const baseX = (i * 80 - scrollPx) * scaleX;
+    const sway = Math.sin(time * 0.0025 + i * 0.9) * 3 * scaleX;
+    const bx = baseX + 34 * scaleX + sway * 0.6;
+    const by = 198 * scaleY;
+    ctx.moveTo(bx + 18 * scaleX, by);
+    ctx.ellipse(bx, by, 18 * scaleX, 11 * scaleY, 0, 0, Math.PI * 2);
+  }
+  ctx.fill();
 
   // Scientific 3-Lane Calibrated Path (5 ft / lane = 15 ft total width)
   const pathTopY = 220 * scaleY;
@@ -93,19 +116,20 @@ function drawWorld1PathArena(
     ctx.fillRect(i * tileWidth, pathBottomY, tileWidth, borderHeight);
   }
 
-  // 3-Lane Divider Dashes moving smoothly with scalar arc-distance
+  // 3-Lane Divider Dashes moving smoothly with scalar arc-distance (single batched stroke)
   const laneCount = 3;
   const laneHeight = pathHeight / laneCount;
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
   ctx.lineWidth = 1.5;
   ctx.setLineDash([16 * scaleX, 14 * scaleX]);
   ctx.lineDashOffset = -(s * 3) % 30;
+  ctx.beginPath();
   for (let i = 1; i < laneCount; i++) {
-    ctx.beginPath();
-    ctx.moveTo(0, pathTopY + i * laneHeight);
-    ctx.lineTo(width, pathTopY + i * laneHeight);
-    ctx.stroke();
+    const ly = pathTopY + i * laneHeight;
+    ctx.moveTo(0, ly);
+    ctx.lineTo(width, ly);
   }
+  ctx.stroke();
   ctx.setLineDash([]);
 
   // Goal Gate Approach Visual when inside Goal Zone
@@ -164,18 +188,20 @@ function drawWorld1ExploratoryArena(
   const scaleY = height / 400;
   const horizonY = 165 * scaleY;
 
-  // Sky or Indoor Atrium Ceiling calibrated to ambienceTheme
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-  if (!bp.isOutdoor || bp.ambienceTheme === 'glass_chimes') {
-    skyGrad.addColorStop(0, '#263238');
-    skyGrad.addColorStop(1, '#546E7A');
-  } else if (bp.ambienceTheme === 'grand_finale' || bp.ambienceTheme === 'mirror_courtyard') {
-    skyGrad.addColorStop(0, '#311B92');
-    skyGrad.addColorStop(1, '#7E57C2');
-  } else {
-    skyGrad.addColorStop(0, '#4FC3F7');
-    skyGrad.addColorStop(1, '#E0F7FA');
-  }
+  // Sky or Indoor Atrium Ceiling calibrated to ambienceTheme (cached gradient)
+  const skyKind =
+    !bp.isOutdoor || bp.ambienceTheme === 'glass_chimes'
+      ? 'atrium'
+      : bp.ambienceTheme === 'grand_finale' || bp.ambienceTheme === 'mirror_courtyard'
+      ? 'finale'
+      : 'outdoor';
+  const skyStops =
+    skyKind === 'atrium'
+      ? W1_ATRIUM_SKY_STOPS
+      : skyKind === 'finale'
+      ? W1_FINALE_SKY_STOPS
+      : W1_OUTDOOR_SKY_STOPS;
+  const skyGrad = getCachedLocalLinearGradient(ctx, `w1e_sky|${skyKind}|${height}`, 0, 0, 0, horizonY, skyStops);
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, horizonY);
 
@@ -183,25 +209,23 @@ function drawWorld1ExploratoryArena(
   ctx.fillStyle = bp.primaryColor;
   ctx.fillRect(0, horizonY, width, height - horizonY);
 
-  // Perspective surface grid lines (tile / stone / meadow furrows)
+  // Perspective surface grid lines (single batched path instead of 19 separate stroke calls)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.lineWidth = 1;
   const rotOffset = (((state.rotation ?? 0) % 360) / 360) * 120 * scaleX;
+  ctx.beginPath();
   for (let i = -2; i <= 10; i++) {
     const topX = width * 0.5 + (i - 4) * 55 * scaleX - rotOffset * 0.3;
     const botX = width * 0.5 + (i - 4) * 165 * scaleX - rotOffset;
-    ctx.beginPath();
     ctx.moveTo(topX, horizonY);
     ctx.lineTo(botX, height);
-    ctx.stroke();
   }
   for (let r = 1; r <= 6; r++) {
     const y = horizonY + ((height - horizonY) * (r * r)) / 36;
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // Theme Landmarks (Bushes, Fountains, Chime Pillars, or Finale Colonnade)
   const sway = Math.sin(time * 0.0022) * 4 * scaleX;

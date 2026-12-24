@@ -56,12 +56,8 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onClose, levelTh
         }
         return prev - 1;
       });
-    }, 1000);
-
-    const skipInterval = setInterval(() => {
       setSkipTimer((prev) => {
         if (prev <= 1) {
-          clearInterval(skipInterval);
           setCanSkip(true);
           return 0;
         }
@@ -71,7 +67,6 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onClose, levelTh
 
     return () => {
       clearInterval(timer);
-      clearInterval(skipInterval);
       clearTimeout(checkBlocked);
       if (document.body.contains(script)) {
         document.body.removeChild(script);

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
-import { drawFloorTiling, drawBuildingBlock } from '@/src/System/Engine/Science/Graphical_Renderer/General';
+import { getCachedTilePattern } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * WANDA'S WARP HOUSE RENDERER
@@ -11,12 +11,25 @@ import { drawFloorTiling, drawBuildingBlock } from '@/src/System/Engine/Science/
  */
 export function drawWandaWarpHouse(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const scale = width / 500;
-  
-  // 1. Floor (Purple and Blue checkering)
-  for (let x = 0; x < 500; x += 50) {
-    for (let y = 0; y < 500; y += 50) {
-      ctx.fillStyle = (x + y) % 100 === 0 ? '#4b0082' : '#000080';
-      ctx.fillRect(x * scale, y * scale, 50 * scale, 50 * scale);
+
+  // 1. Floor (Purple and Blue checkering via cached 2x2 repeating CanvasPattern)
+  const tilePx = Math.max(4, Math.round(50 * scale));
+  const checkerPattern = getCachedTilePattern(ctx, `wanda_checker|${tilePx}`, tilePx * 2, tilePx * 2, (tCtx) => {
+    tCtx.fillStyle = '#4b0082';
+    tCtx.fillRect(0, 0, tilePx * 2, tilePx * 2);
+    tCtx.fillStyle = '#000080';
+    tCtx.fillRect(tilePx, 0, tilePx, tilePx);
+    tCtx.fillRect(0, tilePx, tilePx, tilePx);
+  });
+  if (checkerPattern) {
+    ctx.fillStyle = checkerPattern;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    for (let x = 0; x < 500; x += 50) {
+      for (let y = 0; y < 500; y += 50) {
+        ctx.fillStyle = (x + y) % 100 === 0 ? '#4b0082' : '#000080';
+        ctx.fillRect(x * scale, y * scale, 50 * scale, 50 * scale);
+      }
     }
   }
 

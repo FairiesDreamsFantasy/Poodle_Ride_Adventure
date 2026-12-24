@@ -187,10 +187,18 @@ export async function playStandardizedJump(
     }
 
     const sfxConnector = (node: AudioNode, hasReverb: boolean) => {
-      node.connect(contextState.createPanner(x, y, z)).connect(sfxGain);
+      const panner = contextState.createPanner(x, y, z);
+      node.connect(panner);
+      panner.connect(sfxGain);
       if (hasReverb && contextState.reverbDelay) {
         node.connect(contextState.reverbDelay);
       }
+      setTimeout(() => {
+        try {
+          node.disconnect();
+          panner.disconnect();
+        } catch {}
+      }, 1500);
     };
 
     const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, x, y);

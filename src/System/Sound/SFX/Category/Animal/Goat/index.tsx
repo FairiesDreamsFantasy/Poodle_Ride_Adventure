@@ -4,6 +4,7 @@
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
 import { SurfaceResolverEngine } from '@/src/System/Engine/Resolver/Surface';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playGoatMunch(
   context: SoundContext,
@@ -15,12 +16,10 @@ export async function playGoatMunch(
   const now = ctx.currentTime;
   for (let i = 0; i < 4; i++) {
     const time = now + i * 0.3;
-    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    for (let j = 0; j < noiseBuffer.length; j++) output[j] = Math.random() * 2 - 1;
+    const slice = getPooledNoiseSlice(ctx, 0.08);
 
     const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
+    noise.buffer = slice.buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.setValueAtTime(1200, time);
@@ -29,11 +28,16 @@ export async function playGoatMunch(
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.04, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+    const panner = createPanner(x, y, z);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(createPanner(x, y, z)).connect(sfxGain);
-    noise.start(time);
+    gain.connect(panner);
+    panner.connect(sfxGain);
+    noise.onended = () => {
+      try { noise.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+    };
+    noise.start(time, slice.offset, slice.duration);
   }
 }
 
@@ -72,7 +76,10 @@ export async function playGoatSound(
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  osc.onended = () => {
+    try { osc.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
 
-  osc.start();
+  osc.start(now);
   osc.stop(now + duration);
 }

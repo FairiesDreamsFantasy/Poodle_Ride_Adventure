@@ -5,6 +5,10 @@
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { drawAfricanLionDecor } from '@/src/Warp_Houses/Selector_House/Decor';
 import { drawPinkBrickRoadArt } from '@/src/System/Items/Art/Pink_Brick_Road';
+import {
+  getCachedLocalLinearGradient,
+  getCachedTilePattern,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export interface SelectorHouseProps {
   ctx: CanvasRenderingContext2D;
@@ -14,60 +18,107 @@ export interface SelectorHouseProps {
   time: number;
 }
 
+const WALL_GRAD_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#1A237E'], // Indigo sky
+  [1, '#2E7D32'], // Green horizon bottom
+];
+
+// Cached AI key probe: avoids synchronous localStorage IPC 60-120x/sec inside RAF
+let cachedHasAIKey: boolean | null = null;
+let lastAIKeyProbeTimeMs = -10000;
+let storageListenerAttached = false;
+
+function hasCachedAIKey(nowMs: number): boolean {
+  if (typeof window !== 'undefined') {
+    const winKey = (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY;
+    if (winKey && winKey.trim().length > 0) {
+      cachedHasAIKey = true;
+      return true;
+    }
+    if (!storageListenerAttached && typeof window.addEventListener === 'function') {
+      storageListenerAttached = true;
+      window.addEventListener('storage', () => {
+        cachedHasAIKey = null;
+      });
+    }
+  }
+  if (cachedHasAIKey !== null && nowMs - lastAIKeyProbeTimeMs < 1500) {
+    return cachedHasAIKey;
+  }
+  lastAIKeyProbeTimeMs = nowMs;
+  try {
+    cachedHasAIKey = !!(
+      typeof localStorage !== 'undefined' &&
+      (localStorage.getItem('GEMINI_API_KEY') || localStorage.getItem('GEMINI_API_KEY_OVERRIDE'))
+    );
+  } catch {
+    cachedHasAIKey = false;
+  }
+  return cachedHasAIKey;
+}
+
 export function drawSelectorHouse(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number): void {
   const scaleX = width / 2000;
   const scaleY = height / 2000;
 
   // 1. Floor: 4-ft x 4-ft Green & Black Checked Tiles with Glass Finish and 1cm White Grid Lines
-  ctx.fillStyle = '#050D08'; // Deep glass dark background
-  ctx.fillRect(0, 0, width, height);
+  // Rendered via a cached 2x2 repeating CanvasPattern (1 draw call instead of 18,000 fillRect/strokeRect calls)
+  const tileSize = Math.max(4, Math.round(20 * scaleX));
+  const pattern = getCachedTilePattern(
+    ctx,
+    `selector_floor|${tileSize}`,
+    tileSize * 2,
+    tileSize * 2,
+    (tileCtx) => {
+      tileCtx.fillStyle = '#050D08';
+      tileCtx.fillRect(0, 0, tileSize * 2, tileSize * 2);
 
-  const tileSize = 20 * scaleX; // 4ft scale representation
-  for (let y = 0; y < height; y += tileSize) {
-    for (let x = 0; x < width; x += tileSize) {
-      const isGreen = ((Math.floor(x / tileSize) + Math.floor(y / tileSize)) % 2 === 0);
-      ctx.fillStyle = isGreen ? '#1B5E20' : '#111111'; // Glass green or dark black tile
-      ctx.fillRect(x, y, tileSize - 1, tileSize - 1);
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 2; col++) {
+          const tx = col * tileSize;
+          const ty = row * tileSize;
+          const isGreen = (row + col) % 2 === 0;
+          tileCtx.fillStyle = isGreen ? '#1B5E20' : '#111111';
+          tileCtx.fillRect(tx, ty, tileSize - 1, tileSize - 1);
 
-      // Glass sheen / shine reflection
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.fillRect(x, y, tileSize - 1, (tileSize - 1) * 0.3);
+          // Glass sheen / shine reflection
+          tileCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+          tileCtx.fillRect(tx, ty, tileSize - 1, (tileSize - 1) * 0.3);
 
-      // 1cm White Grid Lines around tiles
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y, tileSize, tileSize);
+          // 1cm White Grid Lines around tiles
+          tileCtx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+          tileCtx.lineWidth = 1;
+          tileCtx.strokeRect(tx + 0.5, ty + 0.5, tileSize - 1, tileSize - 1);
+        }
+      }
     }
+  );
+
+  if (pattern) {
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    ctx.fillStyle = '#050D08';
+    ctx.fillRect(0, 0, width, height);
   }
 
-  // 2. Wall Borders with Horizontal Green Horizon at bottom & Indigo Sky top
+  // 2. Wall Borders with Horizontal Green Horizon at bottom & Indigo Sky top (cached gradients)
   ctx.lineWidth = 12 * scaleX;
+  const dimKey = `${width}x${height}`;
 
-  // North Wall
-  const northGrad = ctx.createLinearGradient(0, 0, 0, 60 * scaleY);
-  northGrad.addColorStop(0, '#1A237E'); // Indigo sky
-  northGrad.addColorStop(1, '#2E7D32'); // Green horizon bottom
+  const northGrad = getCachedLocalLinearGradient(ctx, `sh_n|${dimKey}`, 0, 0, 0, 60 * scaleY, WALL_GRAD_STOPS);
   ctx.strokeStyle = northGrad;
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(width, 0); ctx.stroke();
 
-  // South Wall
-  const southGrad = ctx.createLinearGradient(0, height, 0, height - 60 * scaleY);
-  southGrad.addColorStop(0, '#1A237E');
-  southGrad.addColorStop(1, '#2E7D32');
+  const southGrad = getCachedLocalLinearGradient(ctx, `sh_s|${dimKey}`, 0, height, 0, height - 60 * scaleY, WALL_GRAD_STOPS);
   ctx.strokeStyle = southGrad;
   ctx.beginPath(); ctx.moveTo(0, height); ctx.lineTo(width, height); ctx.stroke();
 
-  // East Wall
-  const eastGrad = ctx.createLinearGradient(width, 0, width - 60 * scaleX, 0);
-  eastGrad.addColorStop(0, '#1A237E');
-  eastGrad.addColorStop(1, '#2E7D32');
+  const eastGrad = getCachedLocalLinearGradient(ctx, `sh_e|${dimKey}`, width, 0, width - 60 * scaleX, 0, WALL_GRAD_STOPS);
   ctx.strokeStyle = eastGrad;
   ctx.beginPath(); ctx.moveTo(width, 0); ctx.lineTo(width, height); ctx.stroke();
 
-  // West Wall
-  const westGrad = ctx.createLinearGradient(0, 0, 60 * scaleX, 0);
-  westGrad.addColorStop(0, '#1A237E');
-  westGrad.addColorStop(1, '#2E7D32');
+  const westGrad = getCachedLocalLinearGradient(ctx, `sh_w|${dimKey}`, 0, 0, 60 * scaleX, 0, WALL_GRAD_STOPS);
   ctx.strokeStyle = westGrad;
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, height); ctx.stroke();
 
@@ -122,11 +173,7 @@ export function drawSelectorHouse(ctx: CanvasRenderingContext2D, width: number, 
   ctx.fillRect(0, 1470 * scaleY, 15 * scaleX, 60 * scaleY);
 
   // West Gate 2 (AI-Generated Level at 500ft from North wall -> Y = 500)
-  const hasAIKey = !!(
-    localStorage.getItem('GEMINI_API_KEY') ||
-    localStorage.getItem('GEMINI_API_KEY_OVERRIDE') ||
-    (window as unknown as { GEMINI_API_KEY?: string }).GEMINI_API_KEY
-  );
+  const hasAIKey = hasCachedAIKey(time);
   ctx.fillStyle = hasAIKey ? '#00E676' : '#FF1744'; // Green if unlocked, Red if locked
   ctx.fillRect(0, 470 * scaleY, 15 * scaleX, 60 * scaleY);
 

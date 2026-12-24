@@ -10,6 +10,7 @@
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
 import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playCollisionSound(
   context: SoundContext,
@@ -42,8 +43,11 @@ export async function playCollisionSound(
   } else {
     panner.connect(sfxGain);
   }
+  osc.onended = () => {
+    try { osc.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
 
-  osc.start();
+  osc.start(now);
   osc.stop(now + 0.3);
 }
 
@@ -76,14 +80,9 @@ export async function playBushHit(
 ) {
   const { ctx, sfxGain } = context;
   const now = ctx.currentTime;
+  const slice = getPooledNoiseSlice(ctx, 0.2);
   const noise = ctx.createBufferSource();
-  const bufferSize = ctx.sampleRate * 0.2;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  noise.buffer = buffer;
+  noise.buffer = slice.buffer;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
@@ -97,7 +96,9 @@ export async function playBushHit(
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(sfxGain);
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+  };
 
-  noise.start(now);
-  noise.stop(now + 0.2);
+  noise.start(now, slice.offset, slice.duration);
 }

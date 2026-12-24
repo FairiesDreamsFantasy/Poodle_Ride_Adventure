@@ -15,6 +15,19 @@
 
 import type { GameState } from '@/src/System/Engine/Core/Types';
 import { computeOlgaNonElegantMotion } from '../OlgaAnimationSystem';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
+const OLGA3D_REAR_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#535353'], [1, '#262626']];
+const OLGA3D_CHEST_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#5a5a5a'], [1, '#2e2e2e']];
+const OLGA3D_HEAD_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#5e5e5e'], [1, '#363636']];
+
+const OLGA3D_SPIKE_COS: number[] = [];
+const OLGA3D_SPIKE_SIN: number[] = [];
+for (let deg = 0; deg < 360; deg += 24) {
+  const rad = (deg * Math.PI) / 180;
+  OLGA3D_SPIKE_COS.push(Math.cos(rad));
+  OLGA3D_SPIKE_SIN.push(Math.sin(rad));
+}
 
 export function drawOlgaOlivia3D(
   ctx: CanvasRenderingContext2D,
@@ -53,17 +66,13 @@ export function drawOlgaOlivia3D(
   ctx.fill();
 
   // 1. Stocky 3-D Shaded Mottled Dark Grey Torso (4.0ft proportions)
-  const rearGrad = ctx.createRadialGradient(-24, -52, 12, 0, -45, 95);
-  rearGrad.addColorStop(0, '#535353');
-  rearGrad.addColorStop(1, '#262626');
+  const rearGrad = getCachedLocalRadialGradient(ctx, 'olga3d|rear', -24, -52, 12, 0, -45, 95, OLGA3D_REAR_STOPS);
   ctx.fillStyle = rearGrad;
   ctx.beginPath();
   ctx.ellipse(0, -45, 84, 68, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const chestGrad = ctx.createRadialGradient(-18, -108, 10, 0, -96, 88);
-  chestGrad.addColorStop(0, '#5a5a5a');
-  chestGrad.addColorStop(1, '#2e2e2e');
+  const chestGrad = getCachedLocalRadialGradient(ctx, 'olga3d|chest', -18, -108, 10, 0, -96, 88, OLGA3D_CHEST_STOPS);
   ctx.fillStyle = chestGrad;
   ctx.beginPath();
   ctx.ellipse(0, -96, 76, 66, 0, 0, Math.PI * 2);
@@ -89,24 +98,26 @@ export function drawOlgaOlivia3D(
   // 4. Head (Non-standardized coupling — dips with rider lean/hop)
   const headY = -205 + motion.headDipOffsetY;
   const headRadius = 54;
-  const headGrad = ctx.createRadialGradient(-12, headY - 10, 6, 0, headY, headRadius);
-  headGrad.addColorStop(0, '#5e5e5e');
-  headGrad.addColorStop(1, '#363636');
+  const headGrad = getCachedLocalRadialGradient(ctx, 'olga3d|head', -12, -10, 6, 0, 0, headRadius, OLGA3D_HEAD_STOPS);
+  ctx.save();
+  ctx.translate(0, headY);
   ctx.fillStyle = headGrad;
   ctx.beginPath();
-  ctx.arc(0, headY, headRadius, 0, Math.PI * 2);
+  ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
-  // Short Babylonian static hair spikes
+  // Short Babylonian static hair spikes (batched into 1 stroke)
   ctx.strokeStyle = '#292929';
   ctx.lineWidth = 2.5;
-  for (let i = 0; i < 360; i += 24) {
-    const angle = (i * Math.PI) / 180;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(angle) * headRadius, headY + Math.sin(angle) * headRadius);
-    ctx.lineTo(Math.cos(angle) * (headRadius + 11), headY + Math.sin(angle) * (headRadius + 11));
-    ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < OLGA3D_SPIKE_COS.length; i++) {
+    const cx = OLGA3D_SPIKE_COS[i];
+    const sy = OLGA3D_SPIKE_SIN[i];
+    ctx.moveTo(cx * headRadius, headY + sy * headRadius);
+    ctx.lineTo(cx * (headRadius + 11), headY + sy * (headRadius + 11));
   }
+  ctx.stroke();
 
   // Thick dark eyebrows
   ctx.strokeStyle = '#000000';

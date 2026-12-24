@@ -24,6 +24,7 @@ interface RamDiskBlock {
   bytes: Uint8Array;
   byteLength: number;
   lastAccessAt: number;
+  decodedCache: SmartArenaConfig | null;
 }
 
 export class VolatileArenaRamDisk {
@@ -35,6 +36,11 @@ export class VolatileArenaRamDisk {
   private hits: number = 0;
   private misses: number = 0;
   private activeArenaId: number | null = null;
+  private revision: number = 0;
+
+  public getRevision(): number {
+    return this.revision;
+  }
 
   public put(arena: SmartArenaConfig): { stored: boolean; predictableName: string; bytes: number } {
     const { envelope, bytes } = encodeArenaToEnvelopeBytes(arena);
@@ -60,6 +66,7 @@ export class VolatileArenaRamDisk {
       this.evictions += 1;
     }
 
+    const decodedInitial = decodeArenaFromEnvelope(bytes, 'ram_disk');
     const block: RamDiskBlock = {
       arenaId,
       predictableName,
@@ -71,11 +78,13 @@ export class VolatileArenaRamDisk {
       bytes,
       byteLength: bytes.byteLength,
       lastAccessAt: Date.now(),
+      decodedCache: decodedInitial,
     };
 
     this.slots.set(arenaId, block);
     this.totalBytes += bytes.byteLength;
     this.activeArenaId = arenaId;
+    this.revision += 1;
     return { stored: true, predictableName, bytes: bytes.byteLength };
   }
 
@@ -87,7 +96,10 @@ export class VolatileArenaRamDisk {
     }
     block.lastAccessAt = Date.now();
     this.hits += 1;
-    return decodeArenaFromEnvelope(block.bytes, 'ram_disk');
+    if (!block.decodedCache) {
+      block.decodedCache = decodeArenaFromEnvelope(block.bytes, 'ram_disk');
+    }
+    return block.decodedCache;
   }
 
   public getActiveArena(): SmartArenaConfig | null {
@@ -95,8 +107,14 @@ export class VolatileArenaRamDisk {
       const found = this.get(this.activeArenaId);
       if (found) return found;
     }
-    const latest = this.listSummaries()[0];
-    return latest ? this.get(latest.arenaId) : null;
+    // Avoid allocating a sorted summary array on hot paths
+    let latestBlock: RamDiskBlock | null = null;
+    for (const block of this.slots.values()) {
+      if (!latestBlock || block.lastAccessAt > latestBlock.lastAccessAt) {
+        latestBlock = block;
+      }
+    }
+    return latestBlock ? this.get(latestBlock.arenaId) : null;
   }
 
   public getActiveSector(): SmartArenaSector | null {
@@ -105,7 +123,10 @@ export class VolatileArenaRamDisk {
   }
 
   public setActiveArenaId(arenaId: number | null): void {
-    this.activeArenaId = arenaId;
+    if (this.activeArenaId !== arenaId) {
+      this.activeArenaId = arenaId;
+      this.revision += 1;
+    }
   }
 
   public getByPredictableName(predictableName: string): SmartArenaConfig | null {
@@ -127,17 +148,38 @@ export class VolatileArenaRamDisk {
     const existing = this.slots.get(arenaId);
     if (!existing) return false;
     this.totalBytes = Math.max(0, this.totalBytes - existing.byteLength);
+    existing.decodedCache = null;
     this.slots.delete(arenaId);
     if (this.activeArenaId === arenaId) {
       this.activeArenaId = null;
     }
+    this.revision += 1;
     return true;
   }
 
   public purgeAll(): void {
+    for (const block of this.slots.values()) {
+      block.decodedCache = null;
+    }
     this.slots.clear();
     this.totalBytes = 0;
     this.activeArenaId = null;
+    this.revision += 1;
+  }
+
+  /**
+   * Releases decoded JS object caches for non-active slots under RAM pressure
+   * while keeping their compact UTF-8 Uint8Array bytes intact.
+   */
+  public trimDecodedCache(): number {
+    let trimmed = 0;
+    for (const [id, block] of this.slots.entries()) {
+      if (id !== this.activeArenaId && block.decodedCache !== null) {
+        block.decodedCache = null;
+        trimmed++;
+      }
+    }
+    return trimmed;
   }
 
   public listSummaries(): StoredArenaSummary[] {
@@ -165,6 +207,7 @@ export class VolatileArenaRamDisk {
       hits: this.hits,
       misses: this.misses,
       evictions: this.evictions,
+      revision: this.revision,
     };
   }
 
