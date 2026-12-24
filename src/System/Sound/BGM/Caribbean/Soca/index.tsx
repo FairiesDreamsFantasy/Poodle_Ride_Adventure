@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '../../../SoundContext';
+import { getPooledNoiseSlice } from '../../../Synths/NoiseBufferPool';
 
 export const SocaLogic = {
   startSocaMusic(contextState: any) {
@@ -22,16 +23,17 @@ export const SocaLogic = {
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
       osc.connect(gain);
       gain.connect(musicGain);
+      osc.onended = () => {
+        try { osc.disconnect(); gain.disconnect(); } catch {}
+      };
       osc.start(time);
       osc.stop(time + 0.1);
     };
 
     const playSnare = (time: number) => {
       const noise = ctx.createBufferSource();
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for(let i=0; i<buffer.length; i++) data[i] = Math.random() * 2 - 1;
-      noise.buffer = buffer;
+      const slice = getPooledNoiseSlice(ctx, 0.1);
+      noise.buffer = slice.buffer;
       const filter = ctx.createBiquadFilter();
       filter.type = 'highpass';
       filter.frequency.setValueAtTime(1000, time);
@@ -41,8 +43,10 @@ export const SocaLogic = {
       noise.connect(filter);
       filter.connect(gain);
       gain.connect(musicGain);
-      noise.start(time);
-      noise.stop(time + 0.1);
+      noise.onended = () => {
+        try { noise.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+      };
+      noise.start(time, slice.offset, slice.duration);
     };
 
     const schedule = () => {

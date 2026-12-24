@@ -5,6 +5,8 @@
 // Reggae & Nyabinghi Drum Kit Synthesizer with Anti-Spike Gain Protection (400% Spike Suppression)
 // Supports 8-bit, 16-bit, 32-bit, and 64-bit multi-system rendering for Reggae "One Drop" & Nyabinghi rhythms.
 
+import { getPooledNoiseSlice } from '../../../../../../Synths/NoiseBufferPool';
+
 export interface DrumHitOptions {
   volume?: number;
   pitchScale?: number;
@@ -51,6 +53,9 @@ export class ReggaeDrumKit {
 
     osc.connect(gain);
     gain.connect(dest);
+    osc.onended = () => {
+      try { osc.disconnect(); gain.disconnect(); } catch {}
+    };
 
     osc.start(time);
     osc.stop(time + 0.23);
@@ -74,18 +79,16 @@ export class ReggaeDrumKit {
 
     osc.connect(oscGain);
     oscGain.connect(dest);
+    osc.onended = () => {
+      try { osc.disconnect(); oscGain.disconnect(); } catch {}
+    };
     osc.start(time);
     osc.stop(time + 0.1);
 
-    // Snare Noise Crack
-    const bufferSize = Math.floor(ctx.sampleRate * 0.12);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
-    }
+    // Snare Noise Crack (pooled noise buffer, crisp exponential gain envelope)
+    const slice = getPooledNoiseSlice(ctx, 0.12);
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = slice.buffer;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'highpass';
@@ -94,14 +97,16 @@ export class ReggaeDrumKit {
     const noiseGain = ctx.createGain();
     noiseGain.gain.setValueAtTime(0.001, time);
     noiseGain.gain.linearRampToValueAtTime(vol * 0.8, time + 0.003);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.10);
 
     noise.connect(filter);
     filter.connect(noiseGain);
     noiseGain.connect(dest);
+    noise.onended = () => {
+      try { noise.disconnect(); filter.disconnect(); noiseGain.disconnect(); } catch {}
+    };
 
-    noise.start(time);
-    noise.stop(time + 0.13);
+    noise.start(time, slice.offset, slice.duration);
   }
 
   // 3. Reggae Closed / Open Hi-Hat
@@ -110,14 +115,9 @@ export class ReggaeDrumKit {
     const duration = open ? 0.25 : 0.05;
     const vol = (opts.volume ?? 0.5) * 0.25;
 
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1);
-    }
+    const slice = getPooledNoiseSlice(ctx, duration);
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = slice.buffer;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'highpass';
@@ -131,9 +131,11 @@ export class ReggaeDrumKit {
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(dest);
+    noise.onended = () => {
+      try { noise.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+    };
 
-    noise.start(time);
-    noise.stop(time + duration + 0.01);
+    noise.start(time, slice.offset, slice.duration);
   }
 
   // 4. Nyabinghi Kette / Funde Drum (Heartbeat Rhythm)

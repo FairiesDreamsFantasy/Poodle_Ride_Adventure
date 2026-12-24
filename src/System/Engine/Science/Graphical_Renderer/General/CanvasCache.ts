@@ -10,14 +10,34 @@
  */
 
 const MAX_CACHE_ENTRIES_PER_CTX = 64;
+const MAX_PATTERN_ENTRIES_PER_CTX = 32;
 
 const gradientCacheByCtx = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
+const patternCacheByCtx = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern>>();
+const activeCacheRefs = new Set<WeakRef<Map<string, any>>>();
+
+function trackCacheMap(map: Map<string, any>): void {
+  if (typeof WeakRef !== 'undefined') {
+    activeCacheRefs.add(new WeakRef(map));
+  }
+}
 
 function getContextGradientMap(ctx: CanvasRenderingContext2D): Map<string, CanvasGradient> {
   let map = gradientCacheByCtx.get(ctx);
   if (!map) {
     map = new Map<string, CanvasGradient>();
     gradientCacheByCtx.set(ctx, map);
+    trackCacheMap(map);
+  }
+  return map;
+}
+
+function getContextPatternMap(ctx: CanvasRenderingContext2D): Map<string, CanvasPattern> {
+  let map = patternCacheByCtx.get(ctx);
+  if (!map) {
+    map = new Map<string, CanvasPattern>();
+    patternCacheByCtx.set(ctx, map);
+    trackCacheMap(map);
   }
   return map;
 }
@@ -29,6 +49,81 @@ function storeGradient(map: Map<string, CanvasGradient>, key: string, grad: Canv
   }
   map.set(key, grad);
   return grad;
+}
+
+/**
+ * Returns a cached CanvasPattern built from an offscreen tile canvas.
+ * Turns thousands of repeating fillRect/strokeRect calls into 1 single GPU/Skia fillRect.
+ */
+export function getCachedTilePattern(
+  ctx: CanvasRenderingContext2D,
+  key: string,
+  tileWidth: number,
+  tileHeight: number,
+  drawTile: (tileCtx: CanvasRenderingContext2D, w: number, h: number) => void
+): CanvasPattern | null {
+  const map = getContextPatternMap(ctx);
+  const existing = map.get(key);
+  if (existing) return existing;
+
+  if (typeof document === 'undefined' || typeof ctx.createPattern !== 'function') {
+    return null;
+  }
+  const w = Math.max(2, Math.round(tileWidth));
+  const h = Math.max(2, Math.round(tileHeight));
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const offCtx = off.getContext('2d');
+  if (!offCtx) return null;
+
+  drawTile(offCtx, w, h);
+  const pattern = ctx.createPattern(off, 'repeat');
+  if (!pattern) return null;
+
+  if (map.size >= MAX_PATTERN_ENTRIES_PER_CTX) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, pattern);
+  return pattern;
+}
+
+/**
+ * Trims live CanvasGradient / CanvasPattern caches under RAM pressure.
+ * Called by Hardware Virtualization RAM.optimize() for real memory reclamation.
+ */
+export function trimCanvasCaches(maxRetainedPerMap: number = 16): number {
+  let evicted = 0;
+  for (const ref of activeCacheRefs) {
+    const map = ref.deref();
+    if (!map) {
+      activeCacheRefs.delete(ref);
+      continue;
+    }
+    while (map.size > maxRetainedPerMap) {
+      const oldest = map.keys().next().value;
+      if (oldest === undefined) break;
+      map.delete(oldest);
+      evicted++;
+    }
+  }
+  return evicted;
+}
+
+export function getCanvasCacheStats(): { activeMaps: number; totalEntries: number } {
+  let activeMaps = 0;
+  let totalEntries = 0;
+  for (const ref of activeCacheRefs) {
+    const map = ref.deref();
+    if (!map) {
+      activeCacheRefs.delete(ref);
+      continue;
+    }
+    activeMaps++;
+    totalEntries += map.size;
+  }
+  return { activeMaps, totalEntries };
 }
 
 /**

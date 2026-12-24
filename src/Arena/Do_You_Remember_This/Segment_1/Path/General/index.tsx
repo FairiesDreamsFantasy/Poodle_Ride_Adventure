@@ -4,6 +4,7 @@
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { CourseGraphEngine, clampLaneIndex, laneToNumber } from '@/src/System/Engine/Computer_Science/Course_Graph';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export interface ArenaPathProps {
   ctx: CanvasRenderingContext2D;
@@ -12,6 +13,11 @@ export interface ArenaPathProps {
   state: GameState;
   time: number;
 }
+
+const DYRT_SKY_STOPS: ReadonlyArray<readonly [number, string]> = [
+  [0, '#87CEEB'],
+  [1, '#E0F7FA'],
+];
 
 export const CERAMIC_TILE_COLORS_28 = [
   '#FFFFFF', // 1. White
@@ -48,10 +54,8 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
   const scaleX = width / 1000;
   const scaleY = height / 400;
 
-  // Background: Sky and open wild green fields
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, 140 * scaleY);
-  skyGrad.addColorStop(0, '#87CEEB');
-  skyGrad.addColorStop(1, '#E0F7FA');
+  // Background: Sky and open wild green fields (cached sky gradient)
+  const skyGrad = getCachedLocalLinearGradient(ctx, `dyrt_sky|${height}`, 0, 0, 0, 140 * scaleY, DYRT_SKY_STOPS);
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, 140 * scaleY);
 
@@ -59,16 +63,16 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
   ctx.fillStyle = '#2E7D32';
   ctx.fillRect(0, 140 * scaleY, width, 260 * scaleY);
 
-  // Background Conical Pine Trees
+  // Background Conical Pine Trees (single batched path)
   ctx.fillStyle = '#1B5E20';
+  ctx.beginPath();
   for (let x = 15; x < width; x += 50 * scaleX) {
-    ctx.beginPath();
     ctx.moveTo(x, 140 * scaleY);
     ctx.lineTo(x - 12 * scaleX, 168 * scaleY);
     ctx.lineTo(x + 12 * scaleX, 168 * scaleY);
     ctx.closePath();
-    ctx.fill();
   }
+  ctx.fill();
 
   // SCIENTIFIC CALIBRATED 3-LANE PATH (5 FT / LANE = 15 FT TOTAL WIDTH):
   // Engineered to grant every crafted poodle (max width 56" = 4.67ft for Anninne-Amelia) full lateral clearance.
@@ -80,17 +84,18 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
   ctx.fillStyle = '#6D4C41'; // Smooth brown dirt/clay track
   ctx.fillRect(0, pathTopY, width, pathHeight);
 
-  // 3 Calibrated Lanes Divider Lines
+  // 3 Calibrated Lanes Divider Lines (batched single stroke)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.lineWidth = 1.5;
   const laneCount = 3;
   const laneHeight = pathHeight / laneCount;
+  ctx.beginPath();
   for (let i = 1; i < laneCount; i++) {
-    ctx.beginPath();
-    ctx.moveTo(0, pathTopY + i * laneHeight);
-    ctx.lineTo(width, pathTopY + i * laneHeight);
-    ctx.stroke();
+    const ly = pathTopY + i * laneHeight;
+    ctx.moveTo(0, ly);
+    ctx.lineTo(width, ly);
   }
+  ctx.stroke();
 
   // 12-inch Ceramic Border Tiles in 28 Distinct Colors along path edges
   const tileCount = 28;
@@ -99,9 +104,7 @@ export function drawArenaPath(ctx: CanvasRenderingContext2D, width: number, heig
 
   for (let i = 0; i < tileCount; i++) {
     ctx.fillStyle = CERAMIC_TILE_COLORS_28[i % CERAMIC_TILE_COLORS_28.length];
-    // Top border ceramic tiles
     ctx.fillRect(i * tileWidth, pathTopY - borderHeight, tileWidth, borderHeight);
-    // Bottom border ceramic tiles
     ctx.fillRect(i * tileWidth, pathBottomY, tileWidth, borderHeight);
   }
 

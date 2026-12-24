@@ -6,6 +6,7 @@
 // Calibrated precisely 25% higher than elegant bark baseline (0.5125 * 1.25 = ~0.6406)
 
 import { SlidingDoorSoundOptions } from '../Open';
+import { getPooledPinkNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export const playSlidingDoorCloseSound = (
   audioCtx?: AudioContext | null,
@@ -27,31 +28,10 @@ export const playSlidingDoorCloseSound = (
   const duration = options.duration || 0.9;
   const baseVolume = 0.5125 * 1.25 * (options.volumeMultiplier ?? 1.0);
 
-  // 1. Friction / Glide Pink-Noise (reverse envelope glide as doors meet)
-  const bufferSize = audioCtx.sampleRate * duration;
-  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  let b0 = 0,
-    b1 = 0,
-    b2 = 0,
-    b3 = 0,
-    b4 = 0,
-    b5 = 0,
-    b6 = 0;
-  for (let i = 0; i < bufferSize; i++) {
-    const white = Math.random() * 2 - 1;
-    b0 = 0.99886 * b0 + white * 0.0555179;
-    b1 = 0.99332 * b1 + white * 0.0750759;
-    b2 = 0.96900 * b2 + white * 0.1538520;
-    b3 = 0.86650 * b3 + white * 0.3104856;
-    b4 = 0.55000 * b4 + white * 0.5329522;
-    b5 = -0.7616 * b5 - white * 0.0168980;
-    output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-    b6 = white * 0.115926;
-  }
-
+  // 1. Friction / Glide Pink-Noise (Pooled Paul Kellet pink noise)
+  const slice = getPooledPinkNoiseSlice(audioCtx, duration);
   const noiseSource = audioCtx.createBufferSource();
-  noiseSource.buffer = noiseBuffer;
+  noiseSource.buffer = slice.buffer;
 
   const bandpass = audioCtx.createBiquadFilter();
   bandpass.type = 'bandpass';
@@ -105,6 +85,9 @@ export const playSlidingDoorCloseSound = (
   noiseSource.connect(bandpass);
   bandpass.connect(noiseGain);
   noiseGain.connect(audioCtx.destination);
+  noiseSource.onended = () => {
+    try { noiseSource.disconnect(); bandpass.disconnect(); noiseGain.disconnect(); } catch {}
+  };
 
   // 2. Gentle bumper contact / frame settle sound at end of slide
   const impactOsc = audioCtx.createOscillator();
@@ -120,9 +103,11 @@ export const playSlidingDoorCloseSound = (
 
   impactOsc.connect(impactGain);
   impactGain.connect(audioCtx.destination);
+  impactOsc.onended = () => {
+    try { impactOsc.disconnect(); impactGain.disconnect(); } catch {}
+  };
 
-  noiseSource.start(now);
-  noiseSource.stop(now + duration);
+  noiseSource.start(now, slice.offset, slice.duration);
   impactOsc.start(now + duration - 0.12);
   impactOsc.stop(now + duration + 0.08);
 };

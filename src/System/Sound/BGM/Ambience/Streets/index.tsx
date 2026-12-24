@@ -3,19 +3,16 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '../../../SoundContext';
+import { getPooledNoiseSlice } from '../../../Synths/NoiseBufferPool';
 
 export const StreetsAmbience = {
   async playAmbientStreet(context: SoundContext, x: number = 0, y: number = 0, z: number = 0, volume: number = 0.055, filterFreq: number = 400) {
     const { ctx, sfxGain, createPanner } = context;
     const now = ctx.currentTime;
-    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseBuffer.length; i++) {
-      output[i] = Math.random() * 2 - 1;
-    }
+    const slice = getPooledNoiseSlice(ctx, 2.0);
     
     const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
+    noise.buffer = slice.buffer;
     
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -31,8 +28,16 @@ export const StreetsAmbience = {
     filter.connect(gain);
     gain.connect(panner);
     panner.connect(sfxGain);
+
+    noise.onended = () => {
+      try {
+        noise.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+        panner.disconnect();
+      } catch {}
+    };
     
-    noise.start();
-    noise.stop(now + 2);
+    noise.start(now, slice.offset, slice.duration);
   }
 };

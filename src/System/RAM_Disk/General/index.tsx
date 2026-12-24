@@ -46,10 +46,34 @@ export class HardwareRAMDiskEngine {
   }
 
   public writeBlock(address: number, data: Uint8Array): boolean {
-    if (this.allocatedBytes + data.byteLength > this.config.capacityBytes) {
-      console.warn('RAM Disk capacity limit reached');
+    if (data.byteLength > this.config.capacityBytes) {
       return false;
     }
+
+    const existing = this.memoryBlocks.get(address);
+    const prevSize = existing ? existing.size : 0;
+
+    // Automatically evict oldest blocks (LRU) if needed to satisfy strict capacity bounds
+    let projectedBytes = this.allocatedBytes - prevSize + data.byteLength;
+    if (projectedBytes > this.config.capacityBytes) {
+      for (const [evictAddress, evictBlock] of this.memoryBlocks.entries()) {
+        if (evictAddress === address) continue;
+        this.memoryBlocks.delete(evictAddress);
+        this.allocatedBytes = Math.max(0, this.allocatedBytes - evictBlock.size);
+        projectedBytes = this.allocatedBytes - prevSize + data.byteLength;
+        if (projectedBytes <= this.config.capacityBytes) break;
+      }
+      if (projectedBytes > this.config.capacityBytes) {
+        return false;
+      }
+    }
+
+    if (existing) {
+      // Refresh LRU insertion position
+      this.memoryBlocks.delete(address);
+      this.allocatedBytes = Math.max(0, this.allocatedBytes - prevSize);
+    }
+
     const block: RAMDiskBlock = {
       address,
       size: data.byteLength,
@@ -63,7 +87,40 @@ export class HardwareRAMDiskEngine {
 
   public readBlock(address: number): Uint8Array | null {
     const block = this.memoryBlocks.get(address);
-    return block ? block.data : null;
+    if (!block) return null;
+    block.timestamp = Date.now();
+    // Move to most-recently-used position
+    this.memoryBlocks.delete(address);
+    this.memoryBlocks.set(address, block);
+    return block.data;
+  }
+
+  public deleteBlock(address: number): boolean {
+    const existing = this.memoryBlocks.get(address);
+    if (!existing) return false;
+    this.memoryBlocks.delete(address);
+    this.allocatedBytes = Math.max(0, this.allocatedBytes - existing.size);
+    return true;
+  }
+
+  /**
+   * Reclaims stale or excess RAM Disk blocks down to targetMaxBytes (default: 50% capacity)
+   * and/or evicts blocks older than maxAgeMs. Returns total bytes reclaimed.
+   */
+  public trim(targetMaxBytes: number = Math.floor(this.config.capacityBytes * 0.5), maxAgeMs: number = 120_000): number {
+    const now = Date.now();
+    let reclaimed = 0;
+
+    for (const [address, block] of this.memoryBlocks.entries()) {
+      const expired = maxAgeMs > 0 && now - block.timestamp > maxAgeMs;
+      const overTarget = this.allocatedBytes > targetMaxBytes;
+      if (!expired && !overTarget) break;
+      this.memoryBlocks.delete(address);
+      this.allocatedBytes = Math.max(0, this.allocatedBytes - block.size);
+      reclaimed += block.size;
+    }
+
+    return reclaimed;
   }
 
   public clear(): void {
@@ -71,12 +128,16 @@ export class HardwareRAMDiskEngine {
     this.allocatedBytes = 0;
   }
 
+  public getBlockCount(): number {
+    return this.memoryBlocks.size;
+  }
+
   public getAllocatedBytes(): number {
     return this.allocatedBytes;
   }
 
   public getFreeBytes(): number {
-    return this.config.capacityBytes - this.allocatedBytes;
+    return Math.max(0, this.config.capacityBytes - this.allocatedBytes);
   }
 }
 

@@ -7,6 +7,15 @@
  * Zero-spike frame scheduling, double-buffered rendering mathematical helpers, exponential frame rate stabilization, and golden ratio aesthetics.
  */
 
+import {
+  CANONICAL_KERNELS,
+  warmAllCanonicalKernels,
+  warmCanonicalKernel,
+  computeWasmFrameLoadPermille,
+  isKernelInstantiated,
+} from '../../../Polyglot/CanonicalKernelHub';
+import { cpu } from '../../../Hardware_Virtualization/CPU';
+
 export interface VisualEngineMetrics {
   targetFPS: number;
   measuredFPS: number;
@@ -18,14 +27,7 @@ export interface VisualEngineMetrics {
 }
 
 /** Valid WASM module exporting `op(dtMicros: i32, budgetMicros: i32) -> i32` returning normalized milli-frames */
-export const SIXTY_FPS_WASM_BINARY = new Uint8Array([
-  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-  0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f,
-  0x03, 0x02, 0x01, 0x00,
-  0x07, 0x06, 0x01, 0x02, 0x6f, 0x70, 0x00, 0x00,
-  0x0a, 0x0d, 0x01, 0x0b, 0x00,
-  0x20, 0x00, 0x41, 0xe8, 0x07, 0x6c, 0x20, 0x01, 0x6d, 0x0b,
-]);
+export const SIXTY_FPS_WASM_BINARY = CANONICAL_KERNELS.pra_60fps_pacer.wasmBinary;
 
 export class VisualEngineCore {
   private targetFPS: number = 60;
@@ -35,7 +37,6 @@ export class VisualEngineCore {
   private deltaRingCount: number = 0;
   private deltaRingSum: number = 0;
   private emaDelta: number = 1000 / 60;
-  private wasmStepOp: ((dtMicros: number, budgetMicros: number) => number) | null = null;
   public static readonly GOLDEN_RATIO: number = 1.618033988749895;
   public static readonly TARGET_60_FPS: number = 60;
   public static readonly FRAME_BUDGET_60_MS: number = 1000 / 60;
@@ -45,23 +46,11 @@ export class VisualEngineCore {
     this.targetFPS = Math.max(30, targetFPS);
     this.emaDelta = 1000 / this.targetFPS;
     this.lastFrameTime = typeof performance !== 'undefined' ? performance.now() : 0;
-    void this.warmWasm60FpsKernel();
+    void warmAllCanonicalKernels();
   }
 
   public async warmWasm60FpsKernel(): Promise<boolean> {
-    if (this.wasmStepOp) return true;
-    if (typeof WebAssembly === 'undefined') return false;
-    try {
-      const { instance } = await WebAssembly.instantiate(SIXTY_FPS_WASM_BINARY);
-      const fn = instance.exports.op;
-      if (typeof fn === 'function') {
-        this.wasmStepOp = fn as (dtMicros: number, budgetMicros: number) => number;
-        return true;
-      }
-    } catch {
-      return false;
-    }
-    return false;
+    return warmCanonicalKernel('pra_60fps_pacer');
   }
 
   public getTargetFPS(): number {
@@ -95,21 +84,17 @@ export class VisualEngineCore {
   }
 
   /**
-   * Computes normalized frame step ratio at 60 FPS via compiled WASM kernel when ready.
+   * Computes normalized frame step ratio at 60 FPS via compiled canonical WASM kernel when ready.
    */
   public computeWasmNormalizedFrameRatio(deltaMs: number, targetFPS: number = this.targetFPS): number {
-    const clampedMs = Math.min(Math.max(deltaMs, 1.0), 50.0);
-    const budgetMicros = Math.max(1000, Math.round((1000 / Math.max(1, targetFPS)) * 1000));
-    const dtMicros = Math.round(clampedMs * 1000);
-    if (this.wasmStepOp) {
-      return this.wasmStepOp(dtMicros, budgetMicros) / 1000;
-    }
-    return dtMicros / budgetMicros;
+    const budgetMs = 1000 / Math.max(1, targetFPS);
+    return computeWasmFrameLoadPermille(deltaMs, budgetMs) / 1000;
   }
 
   /**
    * Computes a smoothed frame delta using an Exponential Moving Average (EMA) filter
-   * combined with a 10-sample moving average window for jitter-free 60 FPS animation stepping.
+   * combined with a 10-sample moving average window for jitter-free 60 FPS animation stepping,
+   * and feeds real timing into the virtualized CPU WASM pacer & dispatch scheduler.
    */
   public computeSmoothDelta(currentTime: number, alpha: number = 0.25): number {
     const rawDelta = currentTime - this.lastFrameTime;
@@ -129,7 +114,9 @@ export class VisualEngineCore {
     this.deltaRingIndex = (this.deltaRingIndex + 1) % len;
 
     const windowAvg = this.deltaRingSum / this.deltaRingCount;
-    return 0.5 * windowAvg + 0.5 * this.emaDelta;
+    const smoothed = 0.5 * windowAvg + 0.5 * this.emaDelta;
+    cpu.recordFrameDeltaMs(smoothed, this.getFrameBudgetMs());
+    return smoothed;
   }
 
   public getTelemetry(renderScale: number = 1.0): VisualEngineMetrics {
@@ -141,7 +128,7 @@ export class VisualEngineCore {
       frameBudgetMs: Number(this.getFrameBudgetMs().toFixed(3)),
       renderScale,
       zeroSpikeSmoothing: true,
-      wasmAccelerated: this.wasmStepOp !== null,
+      wasmAccelerated: isKernelInstantiated('pra_60fps_pacer'),
     };
   }
 
