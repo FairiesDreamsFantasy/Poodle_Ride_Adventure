@@ -30,7 +30,10 @@ export const SIXTY_FPS_WASM_BINARY = new Uint8Array([
 export class VisualEngineCore {
   private targetFPS: number = 60;
   private lastFrameTime: number = 0;
-  private deltaHistory: number[] = [];
+  private readonly deltaRing = new Float64Array(10);
+  private deltaRingIndex: number = 0;
+  private deltaRingCount: number = 0;
+  private deltaRingSum: number = 0;
   private emaDelta: number = 1000 / 60;
   private wasmStepOp: ((dtMicros: number, budgetMicros: number) => number) | null = null;
   public static readonly GOLDEN_RATIO: number = 1.618033988749895;
@@ -115,14 +118,17 @@ export class VisualEngineCore {
     const clampedDelta = Math.min(Math.max(rawDelta, 1.0), 50.0);
     this.emaDelta = alpha * clampedDelta + (1.0 - alpha) * this.emaDelta;
 
-    this.deltaHistory.push(clampedDelta);
-    if (this.deltaHistory.length > 10) {
-      this.deltaHistory.shift();
+    const len = this.deltaRing.length;
+    if (this.deltaRingCount === len) {
+      this.deltaRingSum -= this.deltaRing[this.deltaRingIndex];
+    } else {
+      this.deltaRingCount++;
     }
+    this.deltaRing[this.deltaRingIndex] = clampedDelta;
+    this.deltaRingSum += clampedDelta;
+    this.deltaRingIndex = (this.deltaRingIndex + 1) % len;
 
-    const sum = this.deltaHistory.reduce((a, b) => a + b, 0);
-    const windowAvg = sum / this.deltaHistory.length;
-
+    const windowAvg = this.deltaRingSum / this.deltaRingCount;
     return 0.5 * windowAvg + 0.5 * this.emaDelta;
   }
 

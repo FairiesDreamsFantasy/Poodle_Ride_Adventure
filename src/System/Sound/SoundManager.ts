@@ -473,7 +473,7 @@ export class SoundManager {
     await OpossumSFX.playOpossumHiss(this as any, x, y, z);
   }
 
-  public async playWithSynth(method: keyof ISynth, ...args: any[]) {
+  public playWithSynth(method: keyof ISynth, ...args: any[]) {
     this.init();
     const [
       area = this.currentArea,
@@ -589,47 +589,47 @@ export class SoundManager {
     UISystemSFX.playSynthVoice(this as any, id, freq, duration, volume);
   }
 
-  async playPoodleGallop(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleGallop(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleGallop(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleGallop(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleWalk(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleWalk(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleSlowWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleSlowWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleSlowWalk(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleSlowWalk(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleVerySlowWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleVerySlowWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleCanter(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleCanter(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleCanter(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleCanter(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleTrot(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleTrot(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleTrot(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleTrot(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleScoot(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playPoodleScoot(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleScoot(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleScoot(this as any, area, x, y, z, animal);
   }
 
-  async playRunningJumpSound(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
+  playRunningJumpSound(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
+    PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleThump(
+  playPoodleThump(
     area: string = this.currentArea,
     x: number = 0,
     y: number = 0,
@@ -638,7 +638,7 @@ export class SoundManager {
     landingKinematics?: LandingKinematicsMetadata
   ) {
     this.init();
-    await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal, landingKinematics);
+    PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal, landingKinematics);
   }
 
   /**
@@ -799,17 +799,24 @@ export class SoundManager {
     await GoatSFX.playGoatSound(this as any, isLong, area, x, y, z);
   }
 
-  async playPoodleBark(x: number = 0, y: number = 0, z: number = 0, area: string = this.currentArea, animal: string = '', barkType: string = '') {
+  prewarmActiveBark(animal: string, barkType: string = '') {
+    if (!animal || animal === 'Olga-Olivia') return;
     this.init();
-    await PoodleSFX.playPoodleBark(this as any, x, y, z, area, animal, barkType);
+    PoodleSFX.prewarm64BitBarkBuffer(this as any, animal, barkType);
+  }
+
+  playPoodleBark(x: number = 0, y: number = 0, z: number = 0, area: string = this.currentArea, animal: string = '', barkType: string = '') {
+    this.init();
+    PoodleSFX.playPoodleBark(this as any, x, y, z, area, animal, barkType);
   }
 
   async playMagicWand() {
     await ObjectsItemsSFX.playMagicWand(this as any);
   }
 
-  async playMultipleBarks(count: number, x: number = 0, y: number = 0, z: number = 0, area: string = this.currentArea, animal: string = '', barkType: string = '') {
-    await PoodleSFX.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
+  playMultipleBarks(count: number, x: number = 0, y: number = 0, z: number = 0, area: string = this.currentArea, animal: string = '', barkType: string = '') {
+    this.init();
+    PoodleSFX.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
   }
 
   async playAscendingBeep(step: number, x: number = 0, y: number = 0, z: number = 0) {

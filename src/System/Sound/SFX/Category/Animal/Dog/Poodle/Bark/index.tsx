@@ -84,6 +84,44 @@ function getOrCreateCached64BitBarkBuffer(
   return buffer;
 }
 
+export function prewarm64BitBarkBuffer(
+  contextState: any,
+  animal: string,
+  barkType: string = ''
+): void {
+  try {
+    if (!contextState || !animal) return;
+    contextState.init?.();
+    const ctx: AudioContext | undefined = contextState.ctx;
+    if (!ctx || !Number.isFinite(ctx.sampleRate) || ctx.sampleRate <= 0) return;
+
+    const normalizedAnimal = animal === 'White Poodle' ? 'Classic White Poodle' : animal;
+    const isClassic = normalizedAnimal === 'Classic White Poodle' || animal.includes('Classic');
+    const isAllowed =
+      normalizedAnimal === 'Abigay Rose Kone' ||
+      normalizedAnimal === 'Anninne-Amelia Rose Julisus' ||
+      normalizedAnimal === 'Dymond Daisy Qin-Reynolds' ||
+      normalizedAnimal === 'Abigail Marigold Kenyatta' ||
+      normalizedAnimal === 'Classic White Poodle';
+    if (!isAllowed) return;
+
+    const effectiveBarkType = isClassic
+      ? (barkType === 'Classic_AA' ? 'Classic_AA' : 'Classic_A')
+      : (barkType && barkType !== 'Generic' ? barkType : 'BOW');
+
+    getOrCreateCached64BitBarkBuffer(
+      ctx,
+      normalizedAnimal,
+      effectiveBarkType as any,
+      true,
+      false,
+      false
+    );
+  } catch {
+    // Non-fatal prewarm
+  }
+}
+
 export function play64BitElegantBark(
   ctx: AudioContext,
   sfxGain: GainNode,
@@ -96,7 +134,8 @@ export function play64BitElegantBark(
   isInternalReverbEnabled: boolean = false,
   type: 'Generic' | 'BOW' | 'Classic_A' | 'Classic_AA' = 'BOW',
   disableDescendingPitch: boolean = false,
-  onFinished?: () => void
+  onFinished?: () => void,
+  scheduledStartTime?: number
 ) {
   if (!animal) {
     console.warn('[Zero-Fallback Alert] play64BitElegantBark invoked without explicit animal.');
@@ -130,24 +169,31 @@ export function play64BitElegantBark(
     try { onFinished?.(); } catch {}
   };
 
+  const nowCtx = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+  const startAt = Number.isFinite(scheduledStartTime)
+    ? Math.max(nowCtx, scheduledStartTime as number)
+    : nowCtx;
+  const delayAheadMs = Math.max(0, (startAt - nowCtx) * 1000);
+
   source.onended = cleanup;
-  const safetyMs = Math.max(500, Math.ceil((buffer.duration || 0.6) * 1000) + 450);
+  const safetyMs = Math.max(500, Math.ceil(delayAheadMs + (buffer.duration || 0.6) * 1000) + 450);
   if (typeof setTimeout !== 'undefined') {
     setTimeout(cleanup, safetyMs);
   }
 
-  source.start();
+  source.start(startAt);
   return source;
 }
 
-export async function playPoodleBark(
+export function playPoodleBark(
   contextState: any,
   x: number = 0,
   y: number = 0,
   z: number = 0,
   area: string = '',
   animal: string = '',
-  barkType: string = ''
+  barkType: string = '',
+  scheduledStartTime?: number
 ) {
   try {
     contextState.init();
@@ -227,7 +273,8 @@ export async function playPoodleBark(
         internalReverbEnabled,
         effectiveBarkType as any,
         disableDescendingPitch,
-        cleanupBarkGain
+        cleanupBarkGain,
+        scheduledStartTime
       );
     } else {
       const synthMap: Record<string, any> = {
@@ -286,7 +333,7 @@ export async function playStandardizedElegantBark(
   return playPoodleBark(contextState, x, y, z, area, animal, barkType);
 }
 
-export async function playMultipleBarks(
+export function playMultipleBarks(
   contextState: any,
   count: number,
   x: number = 0,
@@ -300,11 +347,31 @@ export async function playMultipleBarks(
     console.warn('[Zero-Fallback Alert] playMultipleBarks invoked without explicit animal.');
     return;
   }
-  for (let i = 0; i < count; i++) {
-    const delay = i * 0.4;
-    setTimeout(() => {
+  const safeCount = Math.max(0, Math.floor(count));
+  if (safeCount <= 0) return;
+
+  const is64Bit = contextState?.currentBitMode === '64-bit' || contextState?.currentBitMode === '64BIT';
+  if (is64Bit) {
+    contextState.init?.();
+    const ctx: AudioContext | undefined = contextState.ctx;
+    if (ctx && Number.isFinite(ctx.currentTime)) {
+      const baseTime = ctx.currentTime;
+      for (let i = 0; i < safeCount; i++) {
+        playPoodleBark(contextState, x, y, z, area, animal, barkType, baseTime + i * 0.4);
+      }
+      return;
+    }
+  }
+
+  for (let i = 0; i < safeCount; i++) {
+    const delayMs = i * 400;
+    if (delayMs === 0) {
       contextState.playPoodleBark(x, y, z, area, animal, barkType);
-    }, delay * 1000);
+    } else {
+      setTimeout(() => {
+        contextState.playPoodleBark(x, y, z, area, animal, barkType);
+      }, delayMs);
+    }
   }
 }
 

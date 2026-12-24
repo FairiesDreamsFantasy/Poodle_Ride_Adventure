@@ -815,7 +815,9 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     if (showLanding || showAd || gameState.isGameOver || gameState.isLevelComplete) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx =
+      canvas.getContext('2d', { alpha: false, desynchronized: true }) ||
+      canvas.getContext('2d');
     if (!ctx) return;
 
     let cancelled = false;

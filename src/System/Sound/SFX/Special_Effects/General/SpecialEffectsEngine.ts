@@ -14,15 +14,64 @@ import { AcousticStabilizer, SurfaceImpactResonance } from '@/src/System/Engine/
 import { BitDepthMode, SurfaceAcousticProfile, LayeredSurfaceFXOptions } from './Types';
 import { PHYSICAL_SURFACE_PROFILES } from './SurfaceProfiles';
 
+const SORTED_SURFACE_PROFILES = Object.entries(PHYSICAL_SURFACE_PROFILES).sort(
+  ([a], [b]) => b.length - a.length
+);
+
+const NOISE_POOL_DURATION_SEC = 0.5;
+const noisePoolByCtx = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
+let noiseOffsetCounter = 0;
+
+function getPooledNoiseBuffer(
+  ctx: AudioContext,
+  bitDepth: BitDepthMode
+): { buffer: AudioBuffer; offset: number } {
+  const sampleRate = Math.max(8000, Math.round(ctx.sampleRate || 44100));
+  const quantizedKey = bitDepth < 32 ? `${sampleRate}|${bitDepth}` : `${sampleRate}|f64`;
+
+  let ctxPool = noisePoolByCtx.get(ctx);
+  if (!ctxPool) {
+    ctxPool = new Map<string, AudioBuffer>();
+    noisePoolByCtx.set(ctx, ctxPool);
+  }
+
+  let buffer = ctxPool.get(quantizedKey);
+  if (!buffer) {
+    const samples = Math.max(1024, Math.floor(sampleRate * NOISE_POOL_DURATION_SEC));
+    buffer = ctx.createBuffer(1, samples, sampleRate);
+    const data = buffer.getChannelData(0);
+    const quantSteps = Math.pow(2, bitDepth > 16 ? 16 : bitDepth) - 1;
+    // Deterministic Xorshift32 PRNG for reproducible, zero-bias broadband texture
+    let seed = (0x9e3779b9 ^ (bitDepth * 2654435761)) >>> 0;
+    for (let i = 0; i < samples; i++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      let sample = (seed >>> 0) / 2147483648.0 - 1.0;
+      if (bitDepth < 32) {
+        sample = Math.round(sample * quantSteps) / quantSteps;
+      }
+      data[i] = AcousticStabilizer.flushDenormal(sample);
+    }
+    ctxPool.set(quantizedKey, buffer);
+  }
+
+  // Golden-ratio phase advance avoids audible looping correlation across consecutive steps
+  noiseOffsetCounter = (noiseOffsetCounter + 1) & 0xffff;
+  const maxSafeOffset = Math.max(0, NOISE_POOL_DURATION_SEC - 0.22);
+  const offset = maxSafeOffset > 0
+    ? ((noiseOffsetCounter * 0.618033988749895) % 1) * maxSafeOffset
+    : 0;
+
+  return { buffer, offset };
+}
+
 export class SpecialEffectsEngine {
   // Resolves the precise acoustic profile for any given location and surface
   public resolveSurfaceProfile(surfaceName: string): SurfaceAcousticProfile {
     const key = (surfaceName || 'soil').toLowerCase().replace(/[\s-]/g, '_');
     if (PHYSICAL_SURFACE_PROFILES[key]) return PHYSICAL_SURFACE_PROFILES[key];
-    const sortedProfiles = Object.entries(PHYSICAL_SURFACE_PROFILES).sort(
-      ([a], [b]) => b.length - a.length
-    );
-    for (const [id, profile] of sortedProfiles) {
+    for (const [id, profile] of SORTED_SURFACE_PROFILES) {
       if (key.includes(id)) return profile;
     }
     if (key.includes('cowhide')) return PHYSICAL_SURFACE_PROFILES.cowhide_rug;
@@ -80,21 +129,9 @@ export class SpecialEffectsEngine {
     thudOsc.start(now);
     thudOsc.stop(now + 0.15);
 
-    // High Frequency Friction Texture (Filtered Noise)
+    // High Frequency Friction Texture (Pooled Filtered Noise — zero per-step allocation)
     const noiseLength = 0.08;
-    const bufferSize = Math.max(128, Math.floor(ctx.sampleRate * noiseLength));
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    const quantSteps = Math.pow(2, bitDepth > 16 ? 16 : bitDepth) - 1;
-    for (let i = 0; i < bufferSize; i++) {
-      let sample = Math.random() * 2 - 1;
-      if (bitDepth < 32) {
-        sample = Math.round(sample * quantSteps) / quantSteps;
-      }
-      data[i] = AcousticStabilizer.flushDenormal(sample);
-    }
-
+    const { buffer, offset: noiseOffset } = getPooledNoiseBuffer(ctx, bitDepth);
     const noiseSource = ctx.createBufferSource();
     noiseSource.buffer = buffer;
 
@@ -124,7 +161,7 @@ export class SpecialEffectsEngine {
     filter.connect(noiseGain);
     noiseGain.connect(target);
 
-    noiseSource.start(now);
+    noiseSource.start(now, noiseOffset, noiseLength + 0.01);
     noiseSource.stop(now + noiseLength + 0.01);
   }
 
@@ -194,21 +231,9 @@ export class SpecialEffectsEngine {
       }
     }
 
-    // 2. Top Surface Micro-Friction Brush (woven rug fibers, grass blades, or tile transient)
+    // 2. Top Surface Micro-Friction Brush (pooled buffer — zero per-step allocation)
     const texDuration = Math.max(0.025, Math.min(0.065, coupled.decayTimeSeconds * 1.4));
-    const texSamples = Math.max(96, Math.floor(ctx.sampleRate * texDuration));
-    const texBuffer = ctx.createBuffer(1, texSamples, ctx.sampleRate);
-    const texData = texBuffer.getChannelData(0);
-    const quantSteps = Math.pow(2, bitDepth > 16 ? 16 : bitDepth) - 1;
-
-    for (let i = 0; i < texSamples; i++) {
-      let s = Math.random() * 2 - 1;
-      if (bitDepth < 32) {
-        s = Math.round(s * quantSteps) / quantSteps;
-      }
-      texData[i] = AcousticStabilizer.flushDenormal(s);
-    }
-
+    const { buffer: texBuffer, offset: texOffset } = getPooledNoiseBuffer(ctx, bitDepth);
     const src = ctx.createBufferSource();
     src.buffer = texBuffer;
 
@@ -236,7 +261,7 @@ export class SpecialEffectsEngine {
     src.connect(filter);
     filter.connect(texGain);
     texGain.connect(target);
-    src.start(now);
+    src.start(now, texOffset, texDuration + 0.01);
     src.stop(now + texDuration + 0.01);
   }
 
@@ -276,19 +301,8 @@ export class SpecialEffectsEngine {
       sendGain.connect(reverbTarget);
     }
 
-    // Single compact quantized noise buffer reused across all landing transients (iPadOS RAM-friendly)
-    const noiseBufDuration = Math.max(0.16, plan.shearDurationSec + 0.04);
-    const noiseSamples = Math.max(256, Math.floor(sampleRate * noiseBufDuration));
-    const sharedNoiseBuffer = ctx.createBuffer(1, noiseSamples, sampleRate);
-    const noiseData = sharedNoiseBuffer.getChannelData(0);
-    const quantSteps = Math.pow(2, bitDepth > 16 ? 16 : bitDepth) - 1;
-    for (let i = 0; i < noiseSamples; i++) {
-      let s = Math.random() * 2 - 1;
-      if (bitDepth < 32) {
-        s = Math.round(s * quantSteps) / quantSteps;
-      }
-      noiseData[i] = AcousticStabilizer.flushDenormal(s);
-    }
+    // Reuse pooled quantized noise buffer across all landing transients (zero per-landing allocation)
+    const { buffer: sharedNoiseBuffer } = getPooledNoiseBuffer(ctx, bitDepth);
 
     const triggerModalBody = (
       startTime: number,
@@ -374,7 +388,7 @@ export class SpecialEffectsEngine {
       const safeGain = AcousticStabilizer.applySoftKneeLimiter(gainAmt, 0.24, 0.30);
       if (safeGain <= 0.002) return;
 
-      const dur = AcousticStabilizer.clampFinite(durationSec, 0.018, noiseBufDuration - 0.01, 0.045);
+      const dur = AcousticStabilizer.clampFinite(durationSec, 0.018, NOISE_POOL_DURATION_SEC - 0.01, 0.045);
       const src = ctx.createBufferSource();
       src.buffer = sharedNoiseBuffer;
 

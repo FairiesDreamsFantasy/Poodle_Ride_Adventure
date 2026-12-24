@@ -182,9 +182,8 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
     lastFrameTime.current = time;
     return;
   }
-  const normalizedFrames = VisualEngine.computeWasmNormalizedFrameRatio(rawDeltaMs, 60);
-  let dt = (normalizedFrames * VisualEngine.getFrameBudgetMs(60)) / 1000;
-  if (dt > 0.1) dt = 0.1;
+  const clampedDeltaMs = Math.min(Math.max(rawDeltaMs, 1.0), 100.0);
+  const dt = clampedDeltaMs / 1000;
   lastFrameTime.current = time;
 
   const update = calculateMovement(
