@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
-import { drawAlvita } from '@/src/Characters/Alvita/AlvitaRenderer';
+import { drawAlvita } from '@/src/Characters/Horses/Alvita/AlvitaRenderer';
 
 /**
  * Renders Pablo's Pony Ride Field course.

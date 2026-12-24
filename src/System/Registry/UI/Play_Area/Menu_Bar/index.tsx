@@ -32,6 +32,8 @@ interface PlayAreaMenuBarProps {
   isHeaderVisible?: boolean;
   onToggleGrid: () => void;
   onOpenKeyboardModal: () => void;
+  onOpenTouchModal?: () => void;
+  isPhoneOrTablet?: boolean;
   onToggleSurroundSound: () => void;
 }
 
@@ -48,6 +50,8 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
   showGrid,
   onToggleGrid,
   onOpenKeyboardModal,
+  onOpenTouchModal,
+  isPhoneOrTablet,
   onToggleSurroundSound,
   setGameState,
   onGoToLanding,
@@ -144,6 +148,8 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
           onToggleGrid={onToggleGrid}
           onToggleCoordinates={onToggleCoordinates}
           onOpenKeyboardModal={onOpenKeyboardModal}
+          onOpenTouchModal={onOpenTouchModal}
+          isPhoneOrTablet={isPhoneOrTablet}
           onUpdateGameState={setGameState}
           isOpen={openMenu === 'view'}
           onToggleOpen={() => toggleMenu('view')}

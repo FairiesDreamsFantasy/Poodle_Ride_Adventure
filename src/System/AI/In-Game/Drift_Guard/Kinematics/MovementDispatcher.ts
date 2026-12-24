@@ -57,6 +57,8 @@ export interface MovementDispatcherContext {
   mt: (text: string) => string;
 }
 
+const lastDispatcherDoorwayStepMs = new WeakMap<object, number>();
+
 export function handleStandardKinematics(
   time: number,
   ctx: MovementDispatcherContext
@@ -219,6 +221,35 @@ export function handlePreciseKinematics(
     stateWithProposedS
   );
 
+  let effectiveDoorwayStep = collision.nextDoorwayStep;
+  let didFireCollisionBark = false;
+  const isDoorwayProgression =
+    !collision.isBlocked &&
+    (collision.nextDoorwayStep !== state.doorwayStep || collision.shouldBark);
+
+  if (isDoorwayProgression) {
+    const doorwayCadenceMs = getCalibratedMovementCooldownMs(
+      state.ridingAnimal,
+      state.movementMode,
+      state.targetSpeed,
+      MOVE_COOLDOWN
+    );
+    const prevDoorwayStepMs = lastDispatcherDoorwayStepMs.get(gameStateRef) ?? 0;
+    const isThrottledDoorwayTick =
+      (state.doorwayStep > 0 || collision.shouldBark) &&
+      now - prevDoorwayStepMs < doorwayCadenceMs;
+
+    if (isThrottledDoorwayTick && collision.nextArea === state.area) {
+      effectiveDoorwayStep = state.doorwayStep;
+    } else {
+      lastDispatcherDoorwayStepMs.set(gameStateRef, now);
+      if (collision.shouldBark) {
+        bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
+        didFireCollisionBark = true;
+      }
+    }
+  }
+
   const announcementUpdates = checkAnnouncementFlags(
     state,
     collision.nextArea,
@@ -280,7 +311,7 @@ export function handlePreciseKinematics(
       direction: nextDir,
       currentLane: collision.nextArea !== state.area ? 0 : (nextLane ?? state.currentLane ?? 0),
       laneVisualOffset: collision.nextArea !== state.area ? 0 : (nextLaneOffset ?? state.laneVisualOffset ?? 0),
-      doorwayStep: collision.nextDoorwayStep,
+      doorwayStep: effectiveDoorwayStep,
       isRampStep: collision.isRampStep || false,
       isDescending: collision.isDescending || false,
       area: collision.nextArea as any,
@@ -336,7 +367,7 @@ export function handlePreciseKinematics(
         nextRampStepCount++;
         const beepStep = nextRampStepCount % 5 || 5;
         audio.playRampBeep(beepStep, collision.isDescending);
-        if (nextRampStepCount % 5 === 0) {
+        if (nextRampStepCount % 5 === 0 && !didFireCollisionBark) {
           bark('The Poodle Barks Elegantly (5-beep indicator)');
         }
       }

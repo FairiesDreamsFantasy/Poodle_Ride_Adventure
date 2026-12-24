@@ -48,6 +48,14 @@ export interface SkyTemplateProfile {
   celestialBodies: string[];
 }
 
+export type ArenaConfigurationProfile =
+  | 'Path'
+  | 'Exploratory'
+  | 'Dual-Hybrid'
+  | 'Tunnel-Path'
+  | 'Bridge-Connector'
+  | 'Terraced-Sanctuary';
+
 export interface ArenaTemplateArchetype {
   id: string;
   name: string;
@@ -55,6 +63,14 @@ export interface ArenaTemplateArchetype {
   subcategory: string;
   renderStyle: TemplateRenderStyle;
   movementMode: TemplateMovementMode;
+  configurationProfile?: ArenaConfigurationProfile;
+  realWorldInspiration?: string;
+  gentleGlowColor?: string;
+  hasSeriesOfPlants?: boolean;
+  hasFlowingRiverBelowPath?: boolean;
+  hasLargeFlowers?: boolean;
+  hasMeaningfulCarvings?: boolean;
+  isTunnelLike?: boolean;
   dimensions: ArenaDimensionsSpec;
   isOutdoor: boolean;
   material: AreaRegistryDefinition['material'];

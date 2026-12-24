@@ -11,6 +11,7 @@
  */
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { SPATIAL_LISTENER_CENTER } from '@/src/System/Sound/Panner/General';
 import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
 import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
 import * as DymondSynth from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer';
@@ -18,28 +19,42 @@ import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatt
 import * as ChloeSynth from '@/src/Characters/Poodles/Chloe_Joseph_Gray-Michaels/Sounds/Synthesizer';
 import * as OlgaSynth from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Synthesizer';
 
+const POODLE_INTERACTION_SYNTH_MAP: Record<string, any> = {
+  'Abigay Rose Kone': AbigaySynth,
+  'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,
+  'Dymond Daisy Qin-Reynolds': DymondSynth,
+  'Abigail Marigold Kenyatta': AbigailSynth,
+  // Classic White Poodle retains her canonical interaction synthesis verbatim (never diluted or defaulted).
+  'Classic White Poodle': AbigaySynth,
+  'White Poodle': AbigaySynth,
+  'Chloe Joseph Gray-Michaels': ChloeSynth,
+  'Olga-Olivia': OlgaSynth,
+};
+
+function makeCenteredPannerFactory(
+  createPanner: (x: number, y: number, z: number) => PannerNode
+): () => PannerNode {
+  const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+  return () => createPanner(centerX, centerY, centerZ);
+}
+
 export async function playPetSound(
   context: SoundContext,
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0,
   volumeMultiplier: number = 1.0,
-  animal: string = 'Abigay Rose Kone'
+  animal: string = ''
 ) {
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] playPetSound invoked without explicit animal identifier.');
+    return;
+  }
   const { ctx, sfxGain, createPanner } = context;
-
-  const synthMap: Record<string, any> = {
-    'Abigay Rose Kone': AbigaySynth,
-    'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,
-    'Dymond Daisy Qin-Reynolds': DymondSynth,
-    'Abigail Marigold Kenyatta': AbigailSynth,
-    'Chloe Joseph Gray-Michaels': ChloeSynth,
-    'Olga-Olivia': OlgaSynth,
-  };
-
-  const synth = synthMap[animal];
+  const synth = POODLE_INTERACTION_SYNTH_MAP[animal];
   if (synth) {
-    synth.playPetSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+    synth.playPetSound(ctx, sfxGain, makeCenteredPannerFactory(createPanner), centerX, centerY, centerZ, volumeMultiplier);
   } else {
     console.warn(`[Zero-Fallback Alert] No pet sound synthesis found for animal: ${animal}`);
   }
@@ -47,26 +62,21 @@ export async function playPetSound(
 
 export async function playCollarGraspSound(
   context: SoundContext,
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0,
   volumeMultiplier: number = 1.0,
-  animal: string = 'Abigay Rose Kone'
+  animal: string = ''
 ) {
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] playCollarGraspSound invoked without explicit animal identifier.');
+    return;
+  }
   const { ctx, sfxGain, createPanner } = context;
-
-  const synthMap: Record<string, any> = {
-    'Abigay Rose Kone': AbigaySynth,
-    'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,
-    'Dymond Daisy Qin-Reynolds': DymondSynth,
-    'Abigail Marigold Kenyatta': AbigailSynth,
-    'Chloe Joseph Gray-Michaels': ChloeSynth,
-    'Olga-Olivia': OlgaSynth,
-  };
-
-  const synth = synthMap[animal];
+  const synth = POODLE_INTERACTION_SYNTH_MAP[animal];
   if (synth) {
-    synth.playCollarGraspSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+    synth.playCollarGraspSound(ctx, sfxGain, makeCenteredPannerFactory(createPanner), centerX, centerY, centerZ, volumeMultiplier);
   } else {
     console.warn(`[Zero-Fallback Alert] No collar grasp synthesis found for animal: ${animal}`);
   }
@@ -74,12 +84,13 @@ export async function playCollarGraspSound(
 
 export async function playDefaultGraspSound(
   context: SoundContext,
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0,
   volumeMultiplier: number = 1.0
 ) {
   const { ctx, sfxGain, createPanner } = context;
+  const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
   const now = ctx.currentTime;
   const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
   const output = noiseBuffer.getChannelData(0);
@@ -94,58 +105,68 @@ export async function playDefaultGraspSound(
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
   noise.connect(filter);
   filter.connect(gain);
-  gain.connect(createPanner(x, y, z)).connect(sfxGain);
+  gain.connect(createPanner(centerX, centerY, centerZ)).connect(sfxGain);
   noise.start();
 }
 
 export async function playLeanForwardSound(
   context: SoundContext,
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0,
   volumeMultiplier: number = 1.0,
-  animal: string = 'Abigay Rose Kone'
+  animal: string = ''
 ) {
-  const { ctx, sfxGain, createPanner } = context;
-  if (animal === 'Olga-Olivia') {
-    OlgaSynth.playOrdinaryLeanSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] playLeanForwardSound invoked without explicit animal identifier.');
     return;
   }
-  const synthMap: Record<string, any> = {
-    'Abigay Rose Kone': AbigaySynth,
-    'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,
-    'Dymond Daisy Qin-Reynolds': DymondSynth,
-    'Abigail Marigold Kenyatta': AbigailSynth,
-  };
-
-  const synth = synthMap[animal];
+  const { ctx, sfxGain, createPanner } = context;
+  const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+  const centeredPanner = makeCenteredPannerFactory(createPanner);
+  if (animal === 'Olga-Olivia') {
+    OlgaSynth.playOrdinaryLeanSound(ctx, sfxGain, centeredPanner, centerX, centerY, centerZ, volumeMultiplier);
+    return;
+  }
+  if (animal === 'Chloe Joseph Gray-Michaels') {
+    console.warn(`[Zero-Fallback Alert] No lean-forward synthesis assigned for Babylonian animal: ${animal}`);
+    return;
+  }
+  const synth = POODLE_INTERACTION_SYNTH_MAP[animal];
   if (synth) {
-    synth.playLeanForwardSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+    synth.playLeanForwardSound(ctx, sfxGain, centeredPanner, centerX, centerY, centerZ, volumeMultiplier);
+  } else {
+    console.warn(`[Zero-Fallback Alert] No lean-forward synthesis found for animal: ${animal}`);
   }
 }
 
 export async function playReturnUprightSound(
   context: SoundContext,
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
+  _x: number = 0,
+  _y: number = 0,
+  _z: number = 0,
   volumeMultiplier: number = 1.0,
-  animal: string = 'Abigay Rose Kone'
+  animal: string = ''
 ) {
-  const { ctx, sfxGain, createPanner } = context;
-  if (animal === 'Olga-Olivia') {
-    OlgaSynth.playOrdinaryReturnUprightSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+  if (!animal) {
+    console.warn('[Zero-Fallback Alert] playReturnUprightSound invoked without explicit animal identifier.');
     return;
   }
-  const synthMap: Record<string, any> = {
-    'Abigay Rose Kone': AbigaySynth,
-    'Anninne-Amelia Rose Julisus': AnninneAmeliaSynth,
-    'Dymond Daisy Qin-Reynolds': DymondSynth,
-    'Abigail Marigold Kenyatta': AbigailSynth,
-  };
-
-  const synth = synthMap[animal];
+  const { ctx, sfxGain, createPanner } = context;
+  const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
+  const centeredPanner = makeCenteredPannerFactory(createPanner);
+  if (animal === 'Olga-Olivia') {
+    OlgaSynth.playOrdinaryReturnUprightSound(ctx, sfxGain, centeredPanner, centerX, centerY, centerZ, volumeMultiplier);
+    return;
+  }
+  if (animal === 'Chloe Joseph Gray-Michaels') {
+    console.warn(`[Zero-Fallback Alert] No return-upright synthesis assigned for Babylonian animal: ${animal}`);
+    return;
+  }
+  const synth = POODLE_INTERACTION_SYNTH_MAP[animal];
   if (synth) {
-    synth.playReturnUprightSound(ctx, sfxGain, createPanner, x, y, z, volumeMultiplier);
+    synth.playReturnUprightSound(ctx, sfxGain, centeredPanner, centerX, centerY, centerZ, volumeMultiplier);
+  } else {
+    console.warn(`[Zero-Fallback Alert] No return-upright synthesis found for animal: ${animal}`);
   }
 }

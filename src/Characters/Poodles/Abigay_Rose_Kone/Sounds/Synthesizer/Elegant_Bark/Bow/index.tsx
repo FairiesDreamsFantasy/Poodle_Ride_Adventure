@@ -66,4 +66,10 @@ export function playAbigayBow(
   };
 
   playSingleBow(0, volume);
+
+  if (!disableInternalEcho) {
+    const echoVolume = isInternalReverbEnabled ? volume * 0.6 : volume * 0.4;
+    playSingleBow(0.15, echoVolume);
+    playSingleBow(0.30, echoVolume * 0.5);
+  }
 }

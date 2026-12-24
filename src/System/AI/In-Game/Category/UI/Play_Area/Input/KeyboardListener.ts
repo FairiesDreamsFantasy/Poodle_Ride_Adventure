@@ -81,7 +81,11 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
 
     const now = Date.now();
     const isShift = e.shiftKey;
-    const { isNearToy } = evaluateStoryBookProximity(state);
+
+    // Lightweight AudioContext resume guard if browser/iPadOS suspended audio mid-session
+    if (audio?.ctx && (audio.ctx.state === 'suspended' || audio.ctx.state === 'interrupted')) {
+      audio.unlock?.();
+    }
 
     // Register key press immediately for the kinematic movement loop
     keysPressed.current.add(e.code);
@@ -170,7 +174,9 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
     // 4. Barking Interval Trigger (If layout didn't swallow it)
     const isBarkKey =
       (e.code === 'KeyS' && !isShift && state.keyboardLayout !== 'Arden Denis') ||
-      (e.code === 'KeyO' && state.keyboardLayout === 'Arden Denis' && !isNearToy);
+      (e.code === 'KeyO' &&
+        state.keyboardLayout === 'Arden Denis' &&
+        !evaluateStoryBookProximity(state).isNearToy);
 
     if (isBarkKey) {
       if (!barkIntervalRef.current) {

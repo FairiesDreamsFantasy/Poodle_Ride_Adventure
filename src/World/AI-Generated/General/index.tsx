@@ -171,20 +171,145 @@ export function drawAIGeneratedLevel(
       ctx.stroke();
     }
 
-    // Sector-to-Sector Portal Gates (North, South, East, West)
+    // Sector-to-Sector Portal Gates (North, South, East, West) & Next-Level Progression Gateway
     for (const portal of geom.portals) {
       if (portal.direction === 'North' || portal.direction === 'South') {
-        ctx.fillStyle = portal.direction === 'North' ? '#00E5FF' : '#FFB74D';
+        ctx.fillStyle = portal.isNextLevelGateway
+          ? '#FDE047'
+          : portal.direction === 'North'
+          ? '#00E5FF'
+          : '#FFB74D';
         const px = portal.x1 * scaleX;
         const pw = Math.max(24, (portal.x2 - portal.x1) * scaleX);
-        const py = portal.direction === 'North' ? height - 10 : 0;
-        ctx.fillRect(px, py, pw, 10);
+        const py = portal.direction === 'North' ? height - 12 : 0;
+        ctx.fillRect(px, py, pw, portal.isNextLevelGateway ? 12 : 10);
       } else {
         ctx.fillStyle = portal.direction === 'East' ? '#69F0AE' : '#FF80AB';
         const py = portal.y1 * scaleY;
         const ph = Math.max(24, (portal.y2 - portal.y1) * scaleY);
         const px = portal.direction === 'East' ? width - 10 : 0;
         ctx.fillRect(px, py, 10, ph);
+      }
+    }
+  }
+
+  const glowHex =
+    activeSector?.gentleGlowColor ||
+    activeSector?.visuals?.gentleGlowColor ||
+    activeArena?.gentleGlowColor ||
+    '#A7F3D0';
+
+  // Flowing Constructed River beneath the connecting garden bridge path (The Great Garden & Bridge-Connectors)
+  if (activeSector?.hasFlowingRiverBelowPath) {
+    const riverGrad = ctx.createLinearGradient(0, height * 0.25, width, height * 0.75);
+    riverGrad.addColorStop(0, 'rgba(2, 132, 199, 0.42)');
+    riverGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.55)');
+    riverGrad.addColorStop(1, 'rgba(14, 165, 233, 0.42)');
+    ctx.fillStyle = riverGrad;
+    ctx.fillRect(0, height * 0.32, width, height * 0.36);
+
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.6)';
+    ctx.lineWidth = 2;
+    const flowPhase = time * 0.004;
+    for (let r = 0; r < 6; r++) {
+      const ry = height * 0.36 + r * (height * 0.055);
+      ctx.beginPath();
+      for (let x = 0; x <= width; x += 28) {
+        const wy = ry + Math.sin(x * 0.04 + flowPhase + r) * 3.5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+
+    // Elevated connecting bridge deck spanning above the flowing constructed river
+    const deckW = Math.max(width * 0.36, 90);
+    const deckX = (width - deckW) * 0.5;
+    ctx.fillStyle = 'rgba(214, 211, 209, 0.32)';
+    ctx.fillRect(deckX, 0, deckW, height);
+    ctx.strokeStyle = `${glowHex}AA`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(deckX, 0, deckW, height);
+  }
+
+  // Ordered Series of Plants along Exploratory Garden Paths
+  if (activeSector?.hasSeriesOfPlants) {
+    for (let i = 0; i < 10; i++) {
+      const py = ((i + 0.5) / 10) * height;
+      for (const px of [width * 0.14, width * 0.86]) {
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.48)';
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `${glowHex}AA`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Large Softly Glowing Flowers (The Great Garden connected flower sector)
+  if (activeSector?.hasLargeFlowers) {
+    const glowPulse = 0.85 + Math.sin(time * 0.0025) * 0.15;
+    const flowerPositions = [
+      { x: width * 0.24, y: height * 0.26, r: 28 },
+      { x: width * 0.76, y: height * 0.28, r: 30 },
+      { x: width * 0.22, y: height * 0.74, r: 32 },
+      { x: width * 0.78, y: height * 0.72, r: 28 },
+    ];
+    for (const fl of flowerPositions) {
+      const halo = ctx.createRadialGradient(fl.x, fl.y, 4, fl.x, fl.y, fl.r * 1.9 * glowPulse);
+      halo.addColorStop(0, `${glowHex}88`);
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, fl.r * 1.9 * glowPulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(249, 168, 212, 0.65)';
+      for (let p = 0; p < 6; p++) {
+        const ang = (p * Math.PI * 2) / 6 + time * 0.0002;
+        ctx.beginPath();
+        ctx.arc(fl.x + Math.cos(ang) * (fl.r * 0.45), fl.y + Math.sin(ang) * (fl.r * 0.45), fl.r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, fl.r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Rasta-Cave Tunnel Framing, Meaningful Carvings & Gentle Glow Lights
+  if (activeSector?.isTunnelLike || activeSector?.hasMeaningfulCarvings) {
+    const flankW = Math.max(22, width * 0.12);
+    ctx.fillStyle = 'rgba(12, 10, 9, 0.62)';
+    ctx.fillRect(0, 0, flankW, height);
+    ctx.fillRect(width - flankW, 0, flankW, height);
+
+    const lampPulse = 0.8 + Math.sin(time * 0.003) * 0.2;
+    for (let i = 0; i < 6; i++) {
+      const cy = ((i + 0.5) / 6) * height;
+      for (const cx of [flankW * 0.55, width - flankW * 0.55]) {
+        // Gentle glow cave light
+        const lamp = ctx.createRadialGradient(cx, cy, 2, cx, cy, 34 * lampPulse);
+        lamp.addColorStop(0, `${glowHex}BB`);
+        lamp.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lamp;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34 * lampPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Meaningful geometric wall carving relief
+        ctx.strokeStyle = `${glowHex}AA`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx + 9, cy);
+        ctx.lineTo(cx, cy + 10);
+        ctx.lineTo(cx - 9, cy);
+        ctx.closePath();
+        ctx.stroke();
       }
     }
   }
@@ -219,9 +344,9 @@ export function drawAIGeneratedLevel(
     ctx.stroke();
   }
 
-  // Pulsing Sanctuary Core Emblem
+  // Pulsing Sanctuary Core Emblem with Gentle Glow
   const pulse = Math.sin(time * 0.003) * 8;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillStyle = `${glowHex}36`;
   ctx.beginPath();
   ctx.arc(width / 2, height / 2, Math.max(16, (72 + pulse) * Math.min(scaleX, scaleY)), 0, Math.PI * 2);
   ctx.fill();
@@ -235,8 +360,10 @@ export function drawAIGeneratedLevel(
     ctx.fill();
   }
 
+  const levelNum = activeArena?.id ?? 1;
+  const configLabel = activeSector?.configurationProfile || activeSector?.movementMode || 'Hybrid';
   const titleLabel = activeSector
-    ? `${activeSector.name} (${activeSector.movementMode})`
+    ? `${activeSector.name} (${configLabel})`
     : 'SMART ARENA SANCTUARY';
   const dimLabel = `${worldWidth}ft × ${worldHeight}ft • ${activeSector?.surfaceType || 'Dynamic Floor'} • ${renderStyle}`;
   const gridCoordLabel = geom ? ` • Cell (${geom.gridCol},${geom.gridRow}) • ${geom.portals.length} Portals` : '';
@@ -249,7 +376,7 @@ export function drawAIGeneratedLevel(
   ctx.font = `${Math.max(11, Math.floor(14 * Math.min(scaleX, 1.1)))}px sans-serif`;
   ctx.fillText(dimLabel, width / 2, height / 2 + 18);
   ctx.fillText(
-    `World 1, Level 1 • Sector ${sectorIndex + 1} of ${totalSectors}${gridCoordLabel} • ${bsp.rooms.length} BSP Chambers`,
+    `AI-Generated Level ${levelNum} • Sector ${sectorIndex + 1} of ${totalSectors}${gridCoordLabel} • ${bsp.rooms.length} BSP Chambers`,
     width / 2,
     height / 2 + 38
   );

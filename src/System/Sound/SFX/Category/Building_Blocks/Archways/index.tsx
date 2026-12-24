@@ -17,7 +17,8 @@ export async function playArchwayReverb(
   z: number = 0,
   volume: number = 0.4
 ) {
-  const { ctx, sfxGain, reverbDelay, createPanner } = context;
+  const { ctx, sfxGain, reverbDelay, createPanner, currentReverbProfile } = context;
+  if (!ctx) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -32,7 +33,10 @@ export async function playArchwayReverb(
 
   osc.connect(gain);
   gain.connect(panner);
-  panner.connect(reverbDelay);
+  const hasReverb = Boolean(currentReverbProfile && currentReverbProfile.gain > 0);
+  if (hasReverb && reverbDelay) {
+    panner.connect(reverbDelay);
+  }
   panner.connect(sfxGain);
 
   osc.start(now);

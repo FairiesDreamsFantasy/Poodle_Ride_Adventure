@@ -16,9 +16,17 @@ import {
   LayeredSurfaceAI,
   MovementAcousticsAI,
   ReverbProfileAI,
+  SurfaceLandingAcousticsAI,
+  LandingKinematicsMetadata,
 } from '@/src/System/AI/In-Game/Category/Sound';
 import { specialEffectsEngine, BitDepthMode } from './SFX/Special_Effects/General';
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
+import {
+  CANONICAL_PANNER_CONFIG,
+  SPATIAL_LISTENER_CENTER,
+  sanitizePanCoordinates,
+  calculateWorldToListenerPan,
+} from './Panner/General';
 
 import * as VehiclesSFX from './SFX/Category/Vehicles';
 import * as ObjectsItemsSFX from './SFX/Category/Objects_Items';
@@ -56,6 +64,11 @@ export class SoundManager {
   private musicInterval: any = null;
   private currentBitMode: BitMode = '64-bit';
   private currentSynthMode: SynthMode = 'Classic';
+  private currentReverbProfile: any = null;
+  private currentArea: string = 'Foyer';
+  private listenerX: number = 0;
+  private listenerY: number = 0;
+  private listenerRotationDeg: number = 180;
   private ttsManager!: TTSManager;
   private lastScheduledTime: number = 0;
 
@@ -66,12 +79,16 @@ export class SoundManager {
   constructor() {
     // Bind all public methods to 'this' to prevent context loss in callbacks
     this.init = this.init.bind(this);
+    this.unlock = this.unlock.bind(this);
     this.createPanner = this.createPanner.bind(this);
     this.connectSFX = this.connectSFX.bind(this);
     this.setBitMode = this.setBitMode.bind(this);
     this.setSynthMode = this.setSynthMode.bind(this);
     this.playWithSynth = this.playWithSynth.bind(this);
     this.setReverbProfile = this.setReverbProfile.bind(this);
+    this.syncAreaReverb = this.syncAreaReverb.bind(this);
+    this.setListenerPose = this.setListenerPose.bind(this);
+    this.resolveWorldPan = this.resolveWorldPan.bind(this);
     this.setMuted = this.setMuted.bind(this);
     this.setVolume = this.setVolume.bind(this);
     this.playPoodleBark = this.playPoodleBark.bind(this);
@@ -127,9 +144,64 @@ export class SoundManager {
     this.playDymondElegantBark = this.playDymondElegantBark.bind(this);
   }
 
+  private isUnlockedForWebKit: boolean = false;
+
+  private isIOSWebKit(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  /**
+   * Safely unlocks/resumes WebKit AudioContext inside a user gesture (tap/click/keydown)
+   * without throwing or stalling on iPadOS / iOS Safari, Chrome (CriOS), and Firefox (FxiOS).
+   */
+  unlock() {
+    this.init();
+    if (!this.ctx) return;
+
+    const state = this.ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      try {
+        const resumeResult = this.ctx.resume();
+        if (resumeResult && typeof resumeResult.catch === 'function') {
+          resumeResult.catch((e) => console.warn('AudioContext resume deferred:', e));
+        }
+      } catch (e) {
+        console.warn('AudioContext resume failed:', e);
+      }
+    }
+
+    if (!this.isUnlockedForWebKit && this.isIOSWebKit()) {
+      try {
+        const silentBuf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate || 44100);
+        const silentSrc = this.ctx.createBufferSource();
+        silentSrc.buffer = silentBuf;
+        silentSrc.connect(this.masterGain || this.ctx.destination);
+        silentSrc.onended = () => {
+          try {
+            silentSrc.disconnect();
+          } catch {
+            // Already disconnected
+          }
+        };
+        silentSrc.start(0);
+        this.isUnlockedForWebKit = true;
+      } catch {
+        // Ignore if context is not yet ready
+      }
+    }
+  }
+
   init() {
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtxCtor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtxCtor) return;
+      try {
+        this.ctx = new AudioCtxCtor({ latencyHint: 'interactive' });
+      } catch {
+        this.ctx = new AudioCtxCtor();
+      }
       this.masterGain = this.ctx.createGain();
       
       this.musicGain = this.ctx.createGain();
@@ -145,10 +217,10 @@ export class SoundManager {
       this.ttsGain.connect(this.masterGain);
       
       // Reverb Chain: SFX -> Reverb Delay -> Reverb Filter -> Reverb Gain -> Master
-      // Feedback loop: Filter -> Feedback Gain -> Delay
+      // Feedback loop: Filter -> Feedback Gain -> Delay (strictly BIBO-stable < 0.8)
       this.reverbDelay.delayTime.value = 0.1; 
       this.reverbFilter.type = 'lowpass';
-      this.reverbFilter.frequency.value = 2000;
+      this.reverbFilter.frequency.value = Math.min(2000, (this.ctx.sampleRate || 44100) * 0.45);
       this.reverbFeedback.gain.value = 0.2;
       this.reverbGain.gain.value = 0.33; // Amplified 10% for ambient depth
 
@@ -162,22 +234,26 @@ export class SoundManager {
       
       this.masterGain.connect(this.ctx.destination);
 
-      // Spatial Audio: Listener
+      // Spatial Audio: Listener (guarded for strict WebKit/iPadOS AudioParam compliance)
       this.listener = this.ctx.listener;
-      if (this.listener.positionX) {
-        this.listener.positionX.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.positionY.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.positionZ.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.forwardX.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.forwardY.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.forwardZ.setValueAtTime(-1, this.ctx.currentTime);
-        this.listener.upX.setValueAtTime(0, this.ctx.currentTime);
-        this.listener.upY.setValueAtTime(1, this.ctx.currentTime);
-        this.listener.upZ.setValueAtTime(0, this.ctx.currentTime);
-      } else {
-        // Fallback for older browsers
-        this.listener.setPosition(0, 0, 0);
-        this.listener.setOrientation(0, 0, -1, 0, 1, 0);
+      try {
+        const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+        if (this.listener.positionX && typeof this.listener.positionX.setValueAtTime === 'function') {
+          this.listener.positionX.setValueAtTime(0, now);
+          this.listener.positionY.setValueAtTime(0, now);
+          this.listener.positionZ.setValueAtTime(0, now);
+          this.listener.forwardX.setValueAtTime(0, now);
+          this.listener.forwardY.setValueAtTime(0, now);
+          this.listener.forwardZ.setValueAtTime(-1, now);
+          this.listener.upX.setValueAtTime(0, now);
+          this.listener.upY.setValueAtTime(1, now);
+          this.listener.upZ.setValueAtTime(0, now);
+        } else if (typeof this.listener.setPosition === 'function') {
+          this.listener.setPosition(0, 0, 0);
+          this.listener.setOrientation(0, 0, -1, 0, 1, 0);
+        }
+      } catch {
+        // Fallback for older iPadOS WebKit AudioListener implementations
       }
 
       // Set initial volumes (BGM -25%, SFX +12.5%, Ambience +10%)
@@ -188,37 +264,81 @@ export class SoundManager {
       this.ttsManager = new TTSManager(this.ctx, this.ttsGain);
       this.ttsManager.setEngine('native');
 
-      // Initialize Synths
+      // Initialize Synths (VoiceManager allocates PCM/noise AudioBuffers lazily to avoid iPadOS cold-start RAM spikes)
       const pannerFactory = (x: number, y: number, z: number) => this.createPanner(x, y, z);
       const sfxConnector = (node: AudioNode, hasReverb: boolean) => this.connectSFX(node, hasReverb);
       
       this.classicSynth = new ClassicSynth(pannerFactory, sfxConnector);
       this.advancedSynth = new AdvancedSynth(pannerFactory, sfxConnector);
       this.voiceManager = new VoiceManager(this.ctx, this.sfxGain);
-    } else if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(e => console.error("Failed to resume AudioContext:", e));
+
+      // Synchronize the reverb bus immediately to the active area's scientific acoustic profile
+      this.syncAreaReverb(this.currentArea, 0, 0);
     }
+
+    const state = this.ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      try {
+        const resumeResult = this.ctx.resume();
+        if (resumeResult && typeof resumeResult.catch === 'function') {
+          resumeResult.catch((e) => console.error('Failed to resume AudioContext:', e));
+        }
+      } catch (e) {
+        console.error('Failed to resume AudioContext:', e);
+      }
+    }
+  }
+
+  /**
+   * Updates the active world-space listener pose used to project world-space emitters
+   * (e.g., wall impacts, distant objects) into listener-relative left/right stereo coordinates.
+   * Web Audio's AudioListener remains anchored at (0,0,0) facing (0,0,-1) so mounted sources
+   * and relative ambient emitters stay mathematically consistent.
+   */
+  setListenerPose(x: number, y: number, rotationDeg: number) {
+    if (Number.isFinite(x)) this.listenerX = x;
+    if (Number.isFinite(y)) this.listenerY = y;
+    if (Number.isFinite(rotationDeg)) this.listenerRotationDeg = rotationDeg;
+  }
+
+  /**
+   * Projects a 2D game-world position into listener-relative stereo pan coordinates.
+   */
+  resolveWorldPan(worldX: number, worldY: number, worldZ: number = 0): { panX: number; panY: number; panZ: number; distance: number } {
+    return calculateWorldToListenerPan(
+      worldX,
+      worldY,
+      worldZ,
+      this.listenerX,
+      this.listenerY,
+      this.listenerRotationDeg
+    );
   }
 
   private createPanner(x: number, y: number, z: number): PannerNode {
     const panner = this.ctx.createPanner();
-    panner.panningModel = 'equalpower';
-    panner.distanceModel = 'linear';
-    panner.refDistance = 10000; // Effectively no attenuation for most distances
-    panner.maxDistance = 10000;
-    panner.rolloffFactor = 0; // No attenuation
-    panner.coneInnerAngle = 360;
-    panner.coneOuterAngle = 0;
-    panner.coneOuterGain = 0;
+    panner.panningModel = CANONICAL_PANNER_CONFIG.panningModel;
+    panner.distanceModel = CANONICAL_PANNER_CONFIG.distanceModel;
+    panner.refDistance = CANONICAL_PANNER_CONFIG.refDistance;
+    panner.maxDistance = CANONICAL_PANNER_CONFIG.maxDistance;
+    panner.rolloffFactor = CANONICAL_PANNER_CONFIG.rolloffFactor;
+    panner.coneInnerAngle = CANONICAL_PANNER_CONFIG.coneInnerAngle;
+    panner.coneOuterAngle = CANONICAL_PANNER_CONFIG.coneOuterAngle;
+    panner.coneOuterGain = CANONICAL_PANNER_CONFIG.coneOuterGain;
 
-    // We still set position for simple stereo panning if needed, 
-    // but with rolloffFactor 0 it won't affect volume.
-    if (panner.positionX) {
-      panner.positionX.setValueAtTime(x, this.ctx.currentTime);
-      panner.positionY.setValueAtTime(y, this.ctx.currentTime);
-      panner.positionZ.setValueAtTime(z, this.ctx.currentTime);
-    } else {
-      panner.setPosition(x, y, z);
+    const { panX, panY, panZ } = sanitizePanCoordinates(x, y, z);
+
+    try {
+      const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+      if (panner.positionX && typeof panner.positionX.setValueAtTime === 'function') {
+        panner.positionX.setValueAtTime(panX, now);
+        panner.positionY.setValueAtTime(panY, now);
+        panner.positionZ.setValueAtTime(panZ, now);
+      } else if (typeof panner.setPosition === 'function') {
+        panner.setPosition(panX, panY, panZ);
+      }
+    } catch (err) {
+      console.warn('PannerNode position update deferred:', err);
     }
     return panner;
   }
@@ -240,6 +360,25 @@ export class SoundManager {
 
   setReverbProfile(profile: any | null) {
     UISystemSFX.setReverbProfile(this as any, profile);
+  }
+
+  /**
+   * Synchronizes the global environmental reverb bus to the active area's scientific
+   * Eyring-Norris-Knudsen acoustic profile (or cleanly dries it on porches/meditation halls).
+   */
+  syncAreaReverb(area: string, x: number = 0, y: number = 0) {
+    this.currentArea = area || 'Foyer';
+    if (!this.ctx) return;
+    const spec = ReverbProfileAI.resolveAreaSpec(this.currentArea, x, y);
+    const hasReverb = Boolean(spec.reverbProfile && spec.reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? spec.reverbProfile : null);
+  }
+
+  private ensureAreaReverb(area?: string, x: number = 0, y: number = 0) {
+    const targetArea = area || this.currentArea || 'Foyer';
+    const spec = ReverbProfileAI.resolveAreaSpec(targetArea, x, y);
+    const hasReverb = Boolean(spec.reverbProfile && spec.reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? spec.reverbProfile : null);
   }
 
   setMuted(muted: boolean) {
@@ -334,27 +473,35 @@ export class SoundManager {
     await OpossumSFX.playOpossumHiss(this as any, x, y, z);
   }
 
-  public async playWithSynth(method: keyof ISynth, ...args: any[]) {
+  public playWithSynth(method: keyof ISynth, ...args: any[]) {
     this.init();
     const [
-      area = 'Foyer',
+      area = this.currentArea,
       x = 0,
       y = 0,
       _z = 0,
-      animal = 'Abigay Rose Kone'
+      animal = '',
+      landingKinematics,
     ] = args;
+
+    if (!animal) {
+      console.warn(`[Zero-Fallback Alert] playWithSynth(${String(method)}) invoked without explicit animal identifier.`);
+      return;
+    }
 
     const coordX = typeof x === 'number' && Number.isFinite(x) ? x : 0;
     const coordY = typeof y === 'number' && Number.isFinite(y) ? y : 0;
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
 
     // Resolve authentic dynamic surface & coordinate-based rug/subfloor layers in O(1)
     const surfaceDecision = SurfaceProfilesAI.resolveAt(area, coordX, coordY);
     const surfaceType: SynthSurfaceType = surfaceDecision.synthSurfaceType;
 
-    // Resolve area reverberation via Eyring-Norris RT60 physics
-    const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, coordX, coordY);
-    this.setReverbProfile(reverbProfile);
+    // Resolve area reverberation via geometry-driven Eyring-Norris-Knudsen physics
+    const reverbSpec = ReverbProfileAI.resolveAreaSpec(area, coordX, coordY);
+    const reverbProfile = reverbSpec.reverbProfile;
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? reverbProfile : null);
 
     // SCIENTIFIC MANDATE: Olga-Olivia is Babylonian / uncrafted and MUST NEVER enter
     // ClassicSynth, AdvancedSynth, or any crafted/classic poodle gait/jump audio pipeline.
@@ -363,13 +510,13 @@ export class SoundManager {
         String(method),
         this.ctx,
         this.sfxGain,
-        (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+        () => this.createPanner(centerX, centerY, centerZ),
         surfaceType,
         hasReverb,
         this.reverbDelay || null,
-        coordX,
-        coordY,
-        typeof _z === 'number' ? _z : 0
+        centerX,
+        centerY,
+        centerZ
       );
       return;
     }
@@ -388,8 +535,8 @@ export class SoundManager {
       }
     }
 
-    // Add subtle 64-bit layered surface coupling (rug/carpet fibers over tile/wood/stone/grass)
-    // ONLY for movement steps of non-Babylonian characters so barks and Babylonian voices stay isolated.
+    // Add subtle 64-bit additive surface physics layer ONLY for non-Babylonian movement/landing
+    // so crafted jump, running-jump, Advanced Yamaha synth, barks, and Babylonian voices stay intact.
     const movementDecision = MovementAcousticsAI.evaluateStep(String(method), String(animal));
     if (movementDecision.allowLayeredSurfaceFX && this.ctx && this.sfxGain) {
       const bitStr = String(this.currentBitMode);
@@ -402,20 +549,39 @@ export class SoundManager {
           ? 32
           : 64;
 
-      const layeredParams = LayeredSurfaceAI.computeLayerParameters(
-        surfaceDecision.surfaceContext,
-        movementDecision.gaitIntensity
-      );
+      if (method === 'playPoodleThump') {
+        const landingPlan = SurfaceLandingAcousticsAI.computeLandingPlan({
+          animal: String(animal),
+          surface: surfaceDecision.surfaceContext,
+          reverbSpec,
+          kinematics:
+            landingKinematics && typeof landingKinematics === 'object'
+              ? (landingKinematics as LandingKinematicsMetadata)
+              : undefined,
+        });
+        if (landingPlan) {
+          specialEffectsEngine.playSurfaceAwareLanding(this.ctx, this.sfxGain, {
+            plan: landingPlan,
+            bitDepth,
+            reverbTarget: hasReverb ? this.reverbDelay || null : null,
+          });
+        }
+      } else {
+        const layeredParams = LayeredSurfaceAI.computeLayerParameters(
+          surfaceDecision.surfaceContext,
+          movementDecision.gaitIntensity
+        );
 
-      specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
-        topSurface: layeredParams.topSurfaceId,
-        substrateSurface: layeredParams.substrateSurfaceId,
-        substrateCoupling: layeredParams.substrateCoupling,
-        substrateResonanceFreq: layeredParams.substrateResonanceFreq,
-        bitDepth,
-        fiberTextureGain: layeredParams.fiberTextureGain,
-        substrateThudGain: layeredParams.substrateThudGain,
-      });
+        specialEffectsEngine.playLayeredSurfaceInteraction(this.ctx, this.sfxGain, {
+          topSurface: layeredParams.topSurfaceId,
+          substrateSurface: layeredParams.substrateSurfaceId,
+          substrateCoupling: layeredParams.substrateCoupling,
+          substrateResonanceFreq: layeredParams.substrateResonanceFreq,
+          bitDepth,
+          fiberTextureGain: layeredParams.fiberTextureGain,
+          substrateThudGain: layeredParams.substrateThudGain,
+        });
+      }
     }
   }
 
@@ -423,120 +589,132 @@ export class SoundManager {
     UISystemSFX.playSynthVoice(this as any, id, freq, duration, volume);
   }
 
-  async playPoodleGallop(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleGallop(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleGallop(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleGallop(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleWalk(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleWalk(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleSlowWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleSlowWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleSlowWalk(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleSlowWalk(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleVerySlowWalk(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleVerySlowWalk(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleVerySlowWalk(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleCanter(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleCanter(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleCanter(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleCanter(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleTrot(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleTrot(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleTrot(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleTrot(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleScoot(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleScoot(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playPoodleScoot(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleScoot(this as any, area, x, y, z, animal);
   }
 
-  async playRunningJumpSound(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playRunningJumpSound(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
-    await PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
+    PoodleSFX.playRunningJumpSound(this as any, area, x, y, z, animal);
   }
 
-  async playPoodleThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  playPoodleThump(
+    area: string = this.currentArea,
+    x: number = 0,
+    y: number = 0,
+    z: number = 0,
+    animal: string = '',
+    landingKinematics?: LandingKinematicsMetadata
+  ) {
     this.init();
-    await PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal);
+    PoodleSFX.playPoodleThump(this as any, area, x, y, z, animal, landingKinematics);
   }
 
   /**
    * Dedicated ordinary real-world sound methods for Olga-Olivia Jospehs.
    * Completely isolated from crafted and classic poodle sound pipelines.
+   * World coordinates (x, y) drive surface/reverb lookups while stereo panning stays centered L+R.
    */
-  async playOlgaOrdinaryBark(x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', volumeMultiplier: number = 1.0) {
+  async playOlgaOrdinaryBark(x: number = 0, y: number = 0, _z: number = 0, area: string = this.currentArea, volumeMultiplier: number = 1.0) {
     this.init();
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
     const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
-    this.setReverbProfile(reverbProfile);
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? reverbProfile : null);
     OlgaSynth.playOlgaOrdinaryBark(
       this.ctx,
       this.sfxGain,
-      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
-      { x, y, z, volumeMultiplier, hasReverb, reverbDelay: this.reverbDelay || null }
+      () => this.createPanner(centerX, centerY, centerZ),
+      { x: centerX, y: centerY, z: centerZ, volumeMultiplier, hasReverb, reverbDelay: this.reverbDelay || null }
     );
   }
 
-  async playOlgaOrdinaryJump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+  async playOlgaOrdinaryJump(area: string = this.currentArea, x: number = 0, y: number = 0, _z: number = 0) {
     this.init();
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
     const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
     const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
-    this.setReverbProfile(reverbProfile);
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? reverbProfile : null);
     OlgaSynth.playOlgaOrdinaryJumpSound(
       this.ctx,
       this.sfxGain,
-      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      () => this.createPanner(centerX, centerY, centerZ),
       surfaceDecision.synthSurfaceType,
-      x,
-      y,
-      z,
+      centerX,
+      centerY,
+      centerZ,
       hasReverb,
       this.reverbDelay || null
     );
   }
 
-  async playOlgaOrdinaryRunningJump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+  async playOlgaOrdinaryRunningJump(area: string = this.currentArea, x: number = 0, y: number = 0, _z: number = 0) {
     this.init();
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
     const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
     const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
-    this.setReverbProfile(reverbProfile);
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? reverbProfile : null);
     OlgaSynth.playOlgaOrdinaryRunningJumpSound(
       this.ctx,
       this.sfxGain,
-      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      () => this.createPanner(centerX, centerY, centerZ),
       surfaceDecision.synthSurfaceType,
-      x,
-      y,
-      z,
+      centerX,
+      centerY,
+      centerZ,
       hasReverb,
       this.reverbDelay || null
     );
   }
 
-  async playOlgaOrdinaryLandingThump(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
+  async playOlgaOrdinaryLandingThump(area: string = this.currentArea, x: number = 0, y: number = 0, _z: number = 0) {
     this.init();
+    const [centerX, centerY, centerZ] = SPATIAL_LISTENER_CENTER;
     const surfaceDecision = SurfaceProfilesAI.resolveAt(area, x, y);
     const reverbProfile = ReverbProfileAI.resolveAreaReverbProfile(area, x, y);
-    this.setReverbProfile(reverbProfile);
     const hasReverb = Boolean(reverbProfile && reverbProfile.gain > 0);
+    this.setReverbProfile(hasReverb ? reverbProfile : null);
     OlgaSynth.playOlgaOrdinaryLandingThump(
       this.ctx,
       this.sfxGain,
-      (pX, pY, pZ) => this.createPanner(pX, pY, pZ),
+      () => this.createPanner(centerX, centerY, centerZ),
       surfaceDecision.synthSurfaceType,
-      x,
-      y,
-      z,
+      centerX,
+      centerY,
+      centerZ,
       hasReverb,
       this.reverbDelay || null
     );
@@ -554,28 +732,37 @@ export class SoundManager {
 
   async playArchwayReverb(x: number = 0, y: number = 0, z: number = 0, volume: number = 0.4) {
     this.init();
+    this.ensureAreaReverb(this.currentArea, x, y);
     await ArchwaysSFX.playArchwayReverb(this as any, x, y, z, volume);
   }
 
   async playRockingHorse(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    this.ensureAreaReverb(this.currentArea, x, y);
     await ObjectsItemsSFX.playRockingHorse(this as any, x, y, z);
   }
 
   async playRockingGoat(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    this.ensureAreaReverb(this.currentArea, x, y);
     await ObjectsItemsSFX.playRockingGoat(this as any, x, y, z);
   }
 
   async playPianoMusic(x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    this.ensureAreaReverb(this.currentArea, x, y);
     await InstrumentSampleRegistry.Piano.Short.Generic.playPianoMusic(this as any, x, y, z);
   }
 
   async playBulldogBark(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
+    this.ensureAreaReverb(this.currentArea, x, y);
     await BulldogSFX.playBulldogBark(this as any, x, y, z);
   }
 
   async playYellowPoodleBark(x: number = 0, y: number = 0, z: number = 0) {
     this.init();
+    this.ensureAreaReverb(this.currentArea, x, y);
     await PoodleSFX.playYellowPoodleBark(this as any, x, y, z);
   }
 
@@ -612,17 +799,24 @@ export class SoundManager {
     await GoatSFX.playGoatSound(this as any, isLong, area, x, y, z);
   }
 
-  async playPoodleBark(x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
+  prewarmActiveBark(animal: string, barkType: string = '') {
+    if (!animal || animal === 'Olga-Olivia') return;
     this.init();
-    await PoodleSFX.playPoodleBark(this as any, x, y, z, area, animal, barkType);
+    PoodleSFX.prewarm64BitBarkBuffer(this as any, animal, barkType);
+  }
+
+  playPoodleBark(x: number = 0, y: number = 0, z: number = 0, area: string = this.currentArea, animal: string = '', barkType: string = '') {
+    this.init();
+    PoodleSFX.playPoodleBark(this as any, x, y, z, area, animal, barkType);
   }
 
   async playMagicWand() {
     await ObjectsItemsSFX.playMagicWand(this as any);
   }
 
-  async playMultipleBarks(count: number, x: number = 0, y: number = 0, z: number = 0, area: string = 'Foyer', animal: string = 'Abigay Rose Kone', barkType: string = 'Generic') {
-    await PoodleSFX.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
+  playMultipleBarks(count: number, x: number = 0, y: number = 0, z: number = 0, area: string = this.currentArea, animal: string = '', barkType: string = '') {
+    this.init();
+    PoodleSFX.playMultipleBarks(this as any, count, x, y, z, area, animal, barkType);
   }
 
   async playAscendingBeep(step: number, x: number = 0, y: number = 0, z: number = 0) {
@@ -645,15 +839,15 @@ export class SoundManager {
     await UISystemSFX.playStartSound(this as any, x, y, z);
   }
 
-  async playJumpSound(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  async playJumpSound(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0, animal: string = '') {
     this.init();
     await PoodleSFX.playJumpSound(this as any, area, x, y, z, animal);
   }
 
-  async playForwardSound(areaOrX: string | number = 'Foyer', yOrX: number = 0, zOrY: number = 0, z: number = 0, animal: string = 'Abigay Rose Kone') {
+  async playForwardSound(areaOrX: string | number = this.currentArea, yOrX: number = 0, zOrY: number = 0, z: number = 0, animal: string = '') {
     this.init();
     if (typeof areaOrX === 'number') {
-      await PoodleSFX.playForwardSound(this as any, 'Foyer', areaOrX, yOrX, zOrY, animal);
+      await PoodleSFX.playForwardSound(this as any, this.currentArea, areaOrX, yOrX, zOrY, animal);
     } else {
       await PoodleSFX.playForwardSound(this as any, areaOrX, yOrX, zOrY, z, animal);
     }
@@ -663,7 +857,7 @@ export class SoundManager {
     await RampsSFX.playRampBeep(this as any, step, isDescending, x, y, z);
   }
 
-  async playPetSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+  async playPetSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = '') {
     await PoodleSFX.playPetSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
@@ -671,7 +865,7 @@ export class SoundManager {
     await VehiclesSFX.playRailwayRumble(this as any, x, y, z);
   }
 
-  async playCollarGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+  async playCollarGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = '') {
     await PoodleSFX.playCollarGraspSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
@@ -683,11 +877,11 @@ export class SoundManager {
     await ObjectsItemsSFX.playRibbonGraspSound(this as any, x, y, z);
   }
 
-  async playLeanForwardSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+  async playLeanForwardSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = '') {
     await PoodleSFX.playLeanForwardSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
-  async playReturnUprightSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = 'Abigay Rose Kone') {
+  async playReturnUprightSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = '') {
     await PoodleSFX.playReturnUprightSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
@@ -747,8 +941,11 @@ export class SoundManager {
     await ObstaclesSFX.playCollisionSound(this as any, x, y, z);
   }
 
-  async playWallHit(area: string = 'Foyer', x: number = 0, y: number = 0, z: number = 0) {
-    await ObstaclesSFX.playWallHit(this as any, area, x, y, z);
+  async playWallHit(area: string = this.currentArea, x: number = 0, y: number = 0, z: number = 0) {
+    this.init();
+    this.ensureAreaReverb(area, x, y);
+    const pan = this.resolveWorldPan(x, y, z);
+    await ObstaclesSFX.playWallHit(this as any, area, x, y, z, pan.panX, pan.panY, pan.panZ);
   }
 
   async playPassSound(x: number = 0, y: number = 0, z: number = 0) {

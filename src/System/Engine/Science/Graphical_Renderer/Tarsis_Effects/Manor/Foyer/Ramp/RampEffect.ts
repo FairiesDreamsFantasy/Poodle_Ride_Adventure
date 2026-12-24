@@ -30,10 +30,10 @@ export function drawTarcistRamp(
   const rampX = width * 0.05;
 
   ctx.save();
-  
-  // Tarcist Shadow Effect (slight darkness on the barrier)
-  ctx.shadowBlur = 20;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+  try {
+    // Tarcist Shadow Effect (applied strictly to main ramp silhouette, cleared before grids/gradients)
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
 
   if (isFloorSkyWarp || isSkyFloorWarp || isCellarFloorWarp) {
     // 45-degree angle ramp slope visually
@@ -98,7 +98,8 @@ export function drawTarcistRamp(
     }
     ctx.fill();
     
-    // Honey comb pattern
+    // Honey comb pattern (shadow cleared to avoid 25x per-frame Gaussian blur spikes)
+    ctx.shadowBlur = 0;
     ctx.strokeStyle = "#8b4513";
     ctx.lineWidth = 1;
     for (let i = 0; i < 5; i++) {
@@ -129,12 +130,14 @@ export function drawTarcistRamp(
 
   // Rainbow colors visible via south wall (if Floor and looking south)
   if (isFloorSkyWarp && state.direction === 'South') {
+      ctx.shadowBlur = 0;
       const rainbowGrad = ctx.createLinearGradient(0, height - 100, width, height);
       RAINBOW_COLORS.forEach((c, i) => rainbowGrad.addColorStop(i / (RAINBOW_COLORS.length - 1), c));
       ctx.fillStyle = rainbowGrad;
       ctx.globalAlpha = 0.3;
       ctx.fillRect(0, height - 50, width, 50);
   }
-
-  ctx.restore();
+  } finally {
+    ctx.restore();
+  }
 }

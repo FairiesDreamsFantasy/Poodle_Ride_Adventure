@@ -12,6 +12,32 @@
  *  - Preserves each poodle's authentic cadence & indoor room reverb coupling
  */
 
+const CARPET_NOISE_POOL_SEC = 0.4;
+const carpetNoisePoolByCtx = new WeakMap<AudioContext, AudioBuffer>();
+let carpetNoisePhase = 0;
+
+function getCarpetNoiseSlice(ctx: AudioContext, duration: number): { buffer: AudioBuffer; offset: number } {
+  let buffer = carpetNoisePoolByCtx.get(ctx);
+  if (!buffer) {
+    const sampleRate = Math.max(8000, Math.round(ctx.sampleRate || 44100));
+    const samples = Math.max(1024, Math.floor(sampleRate * CARPET_NOISE_POOL_SEC));
+    buffer = ctx.createBuffer(1, samples, sampleRate);
+    const data = buffer.getChannelData(0);
+    let seed = 0x517cc1b7;
+    for (let i = 0; i < samples; i++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      data[i] = (seed >>> 0) / 2147483648.0 - 1.0;
+    }
+    carpetNoisePoolByCtx.set(ctx, buffer);
+  }
+  carpetNoisePhase = (carpetNoisePhase + 1) & 0xffff;
+  const maxOffset = Math.max(0, CARPET_NOISE_POOL_SEC - Math.max(0.05, duration) - 0.02);
+  const offset = maxOffset > 0 ? ((carpetNoisePhase * 0.618033988749895) % 1) * maxOffset : 0;
+  return { buffer, offset };
+}
+
 export function playCarpetStep(
   ctx: AudioContext,
   sfxConnector: (node: AudioNode, hasReverb: boolean) => void,
@@ -43,13 +69,7 @@ export function playCarpetStep(
 
   // 2. Matte low-pass textile pile contact (zero highpass/bandpass grass swish)
   const noiseDur = Math.min(0.085, safeDur * 0.85);
-  const bufferSize = Math.max(128, Math.floor(ctx.sampleRate * noiseDur));
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-
+  const { buffer, offset: noiseOffset } = getCarpetNoiseSlice(ctx, noiseDur);
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
 
@@ -67,7 +87,7 @@ export function playCarpetStep(
   noise.connect(lpFilter);
   lpFilter.connect(pileGain);
   sfxConnector(pileGain, hasReverb);
-  noise.start(safeStart);
+  noise.start(safeStart, noiseOffset, noiseDur + 0.005);
   noise.stop(safeStart + noiseDur + 0.005);
 }
 
@@ -84,13 +104,7 @@ export function playCarpetSlide(
   // Gentle low-pass brushed pile slide + damped paw pad weight shift
   playCarpetStep(ctx, sfxConnector, safeStart, volume * 0.72, 48, hasReverb, 0.09);
 
-  const bufferSize = Math.max(128, Math.floor(ctx.sampleRate * dur));
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-
+  const { buffer, offset: slideOffset } = getCarpetNoiseSlice(ctx, dur);
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
 
@@ -108,6 +122,6 @@ export function playCarpetSlide(
   noise.connect(lpFilter);
   lpFilter.connect(gain);
   sfxConnector(gain, hasReverb);
-  noise.start(safeStart);
+  noise.start(safeStart, slideOffset, dur + 0.005);
   noise.stop(safeStart + dur + 0.005);
 }

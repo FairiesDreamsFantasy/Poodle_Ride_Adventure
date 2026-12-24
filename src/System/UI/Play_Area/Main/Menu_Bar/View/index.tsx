@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import React from 'react';
-import { Eye, Keyboard } from 'lucide-react';
+import { Eye, Keyboard, Hand } from 'lucide-react';
 import { GameState } from '../../../../../../System/AI/In-Game/Logic/GameLogic';
 import { VIEW_OPTIONS } from './General';
 
@@ -13,6 +13,8 @@ interface ViewMenuProps {
   onToggleGrid: () => void;
   onToggleCoordinates: () => void;
   onOpenKeyboardModal: () => void;
+  onOpenTouchModal?: () => void;
+  isPhoneOrTablet?: boolean;
   isOpen: boolean;
   onToggleOpen: () => void;
   onUpdateGameState?: (updater: (prev: GameState) => GameState) => void;
@@ -24,6 +26,8 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
   onToggleGrid,
   onToggleCoordinates,
   onOpenKeyboardModal,
+  onOpenTouchModal,
+  isPhoneOrTablet = false,
   isOpen,
   onToggleOpen,
   onUpdateGameState
@@ -54,6 +58,17 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
             <Keyboard size={12} className="text-zinc-500" />
             <span>Keyboard Commands</span>
           </button>
+
+          {isPhoneOrTablet && onOpenTouchModal && (
+            <button
+              id="menu-view-opt-touch"
+              onClick={() => { onOpenTouchModal(); onToggleOpen(); }}
+              className="w-full text-left px-3 py-2 hover:bg-zinc-900 text-xs font-mono text-pink-300 flex items-center gap-2 uppercase tracking-wide"
+            >
+              <Hand size={12} className="text-pink-400" />
+              <span>Touch Commands</span>
+            </button>
+          )}
 
           <div id="menu-view-sep" className="border-t border-zinc-800 my-1" />
           <button

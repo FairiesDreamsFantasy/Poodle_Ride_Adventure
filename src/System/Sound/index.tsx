@@ -20,6 +20,7 @@ export * from './SoundSystem';
 export * from './SFX';
 export * from './BGM';
 export * from './Ultra-Synthesizer';
+export * as TTS from './TTS';
 
 export const SOUND_SYSTEM_CONFIG = {
   name: 'Rasta-Manor Sound System',

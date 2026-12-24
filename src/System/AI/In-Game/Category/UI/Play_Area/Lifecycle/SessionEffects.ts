@@ -32,6 +32,7 @@ export interface StartSessionParams {
   selectedRidingAnimal?: string;
   selectedBarkType?: 'Generic' | 'BOW';
   currentState: GameState;
+  gameStateRef?: MutableRefObject<GameState>;
   setGameState: Dispatch<SetStateAction<GameState>>;
   setShowLanding: Dispatch<SetStateAction<boolean>>;
   audio: any;
@@ -48,6 +49,7 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     selectedRidingAnimal,
     selectedBarkType,
     currentState,
+    gameStateRef,
     setGameState,
     setShowLanding,
     audio,
@@ -55,9 +57,12 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     announceToScreenReader
   } = params;
 
+  audio.unlock?.();
   audio.init();
   const foyerMetrics = formulateAreaMetrics('Foyer');
   const foyerDims = { width: foyerMetrics.width, height: foyerMetrics.height };
+  const spawnX = foyerDims.width / 2;
+  const spawnY = foyerDims.height;
   const initialObstacles = generateObstacles('Foyer', foyerDims.height);
 
   const activeRider = selectedCharacterName || currentState.characterName || 'Fairy-Rider';
@@ -67,13 +72,22 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     selectedBarkType ||
     (isClassicWhite ? 'Generic' : (currentState.poodleBarkType || 'BOW'));
 
-  setGameState({
+  const nextState: GameState = {
     ...INITIAL_STATE,
+    keyboardLayout: currentState.keyboardLayout ?? INITIAL_STATE.keyboardLayout,
+    measurementSystem: currentState.measurementSystem ?? INITIAL_STATE.measurementSystem,
+    isTTSEnabled: currentState.isTTSEnabled ?? INITIAL_STATE.isTTSEnabled,
+    ttsLanguage: currentState.ttsLanguage ?? INITIAL_STATE.ttsLanguage,
+    notifications: currentState.notifications ?? INITIAL_STATE.notifications,
+    visualPrefs: currentState.visualPrefs ?? INITIAL_STATE.visualPrefs,
+    isVisualDescriptionEnabled: currentState.isVisualDescriptionEnabled ?? INITIAL_STATE.isVisualDescriptionEnabled,
+    isMuted: currentState.isMuted ?? INITIAL_STATE.isMuted,
+    isSurroundSoundEnabled: currentState.isSurroundSoundEnabled ?? INITIAL_STATE.isSurroundSoundEnabled,
     isPlaying: true,
     isGameOver: false,
     isPositioningEnabled: isPositioning,
-    gridX: foyerDims.width / 2,
-    gridY: foyerDims.height,
+    gridX: spawnX,
+    gridY: spawnY,
     direction: 'South',
     hasAnnouncedWelcome: true,
     obstacles: initialObstacles,
@@ -84,24 +98,47 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     ridingAnimal: activeMount,
     poodleBarkType: activeBarkType,
     movementMode: isClassicWhite ? 'Gallop' : INITIAL_STATE.movementMode
-  });
+  };
 
+  if (gameStateRef) {
+    gameStateRef.current = nextState;
+  }
+  setGameState(nextState);
+
+  const activeArea = nextState.area;
   audio.setSynthMode(selectedSynth);
+  audio.setListenerPose?.(spawnX, spawnY, 180);
+  audio.syncAreaReverb?.(activeArea, spawnX, spawnY);
   setShowLanding(false);
 
   const riderProfile = findRiderByNameOrId(activeRider);
   const welcomeMsg = getDynamicWelcomeMessage(activeRider, activeMount, {
     riderProfile,
-    area: 'Foyer',
-    keyboardLayout: currentState.keyboardLayout
+    area: activeArea,
+    keyboardLayout: nextState.keyboardLayout
   });
-  speak(welcomeMsg, 'EN_US');
   announceToScreenReader(welcomeMsg);
+
+  const isIOSWebKit =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/i.test(navigator.userAgent || '') ||
+      (/Macintosh/i.test(navigator.userAgent || '') && (navigator.maxTouchPoints || 0) > 1));
+
   if (activeMount === 'Olga-Olivia') {
-    audio.playOlgaOrdinaryBark?.(0, 0, 0, 'Foyer');
+    audio.playOlgaOrdinaryBark?.(spawnX, spawnY, 0, activeArea);
   } else {
     const startBarkArg = isClassicWhite ? 'Classic_A' : activeBarkType;
-    audio.playPoodleBark(0, 0, 0, 'Foyer', activeMount, startBarkArg);
+    audio.prewarmActiveBark?.(activeMount, startBarkArg);
+    audio.playPoodleBark(spawnX, spawnY, 0, activeArea, activeMount, startBarkArg);
+  }
+
+  if (isIOSWebKit) {
+    // Stagger AVSpeechSynthesizer start slightly so iPadOS CoreAudio AVAudioSession does not collide with the opening bark
+    setTimeout(() => {
+      speak(welcomeMsg, 'EN_US');
+    }, 180);
+  } else {
+    speak(welcomeMsg, 'EN_US');
   }
 }
 

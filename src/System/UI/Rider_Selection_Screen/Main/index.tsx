@@ -63,8 +63,8 @@ export const RiderSelectionMain: React.FC<RiderSelectionMainProps> = ({
   };
 
   return (
-    <main id="Main" className="w-full max-w-6xl mx-auto flex-1 space-y-6">
-      <h2 className="text-3xl font-black text-center uppercase tracking-tight text-pink-300">
+    <main id="Main" className="w-full max-w-6xl mx-auto flex-1 space-y-4 md:space-y-6 pb-4">
+      <h2 className="text-2xl sm:text-3xl font-black text-center uppercase tracking-tight text-pink-300">
         Choose Your Rider
       </h2>
 
@@ -98,11 +98,11 @@ export const RiderSelectionMain: React.FC<RiderSelectionMainProps> = ({
 
       <RiderDescriptionPanel rider={selectedRider} />
 
-      <div className="flex justify-end pt-4">
+      <div className="sticky bottom-0 z-20 -mx-4 px-4 py-3 bg-black/95 backdrop-blur-md border-t border-pink-900/40 flex justify-end md:static md:mx-0 md:px-0 md:py-0 md:pt-4 md:bg-transparent md:border-0">
         <button
           type="button"
           onClick={onNext}
-          className="px-8 py-3.5 bg-pink-600 hover:bg-pink-500 text-white font-black uppercase tracking-wider rounded-full text-lg shadow-lg shadow-pink-600/25 transition-all active:scale-95 cursor-pointer"
+          className="w-full sm:w-auto min-h-[48px] px-8 py-3.5 bg-pink-600 hover:bg-pink-500 text-white font-black uppercase tracking-wider rounded-full text-lg shadow-lg shadow-pink-600/25 transition-all active:scale-95 cursor-pointer"
         >
           Next&gt;
         </button>

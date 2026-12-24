@@ -23,6 +23,33 @@ import {
   UltraSFXEnhancer,
   UltraSFXEnhancerInstance,
 } from '../../Ultra-Synthesizer/SFX/General';
+import { SPATIAL_LISTENER_CENTER } from '../../Panner/General';
+
+const ADV_NOISE_POOL_SEC = 0.5;
+const advNoisePoolByCtx = new WeakMap<AudioContext, AudioBuffer>();
+let advNoisePhase = 0;
+
+function getAdvNoiseSlice(ctx: AudioContext, duration: number): { buffer: AudioBuffer; offset: number } {
+  let buffer = advNoisePoolByCtx.get(ctx);
+  if (!buffer) {
+    const sampleRate = Math.max(8000, Math.round(ctx.sampleRate || 44100));
+    const bufferSize = Math.max(1024, Math.floor(sampleRate * ADV_NOISE_POOL_SEC));
+    buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+    let seed = 0x85ebca6b;
+    for (let i = 0; i < bufferSize; i++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      data[i] = (seed >>> 0) / 2147483648.0 - 1.0;
+    }
+    advNoisePoolByCtx.set(ctx, buffer);
+  }
+  advNoisePhase = (advNoisePhase + 1) & 0xffff;
+  const maxOffset = Math.max(0, ADV_NOISE_POOL_SEC - Math.max(0.05, duration) - 0.02);
+  const offset = maxOffset > 0 ? ((advNoisePhase * 0.618033988749895) % 1) * maxOffset : 0;
+  return { buffer, offset };
+}
 
 export { UltraSFXEnhancer, UltraSFXEnhancerInstance };
 
@@ -62,12 +89,7 @@ export function playGrassSwish(
   vol: number,
   hasReverb: boolean = false
 ): void {
-  const bufferSize = ctx.sampleRate * 0.15;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
+  const { buffer, offset: noiseOffset } = getAdvNoiseSlice(ctx, 0.15);
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
 
@@ -80,13 +102,15 @@ export function playGrassSwish(
   gain.gain.setValueAtTime(vol * 0.5, time);
   gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
 
-  const panner = pannerFactory(0, 0, 0);
+  const [cx, cy, cz] = SPATIAL_LISTENER_CENTER;
+  const panner = pannerFactory(cx, cy, cz);
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(panner);
   sfxConnector(panner, hasReverb);
 
-  noise.start(time);
+  noise.start(time, noiseOffset, 0.16);
+  noise.stop(time + 0.16);
 }
 
 export function playPoodleGallopSFX(
@@ -280,12 +304,8 @@ export function playPoodleScootSFX(
   // Quick FM slidey scoot
   playFMSoundNode(ctx, pannerFactory, sfxConnector, now, 150, 0.15, 0.8, 400 * volScale, hasReverb);
 
-  // Filtered noise slide component
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) {
-    output[i] = Math.random() * 2 - 1;
-  }
+  // Filtered noise slide component (pooled buffer — zero per-scoot allocation)
+  const { buffer: noiseBuffer, offset: slideOffset } = getAdvNoiseSlice(ctx, 0.15);
   const noise = ctx.createBufferSource();
   noise.buffer = noiseBuffer;
 
@@ -300,10 +320,12 @@ export function playPoodleScootSFX(
 
   noise.connect(filter);
   filter.connect(gain);
-  const panner = pannerFactory(0, 0, 0);
+  const [cx, cy, cz] = SPATIAL_LISTENER_CENTER;
+  const panner = pannerFactory(cx, cy, cz);
   gain.connect(panner);
   sfxConnector(panner, hasReverb);
-  noise.start();
+  noise.start(now, slideOffset, 0.16);
+  noise.stop(now + 0.16);
 }
 
 export function playRunningJumpSFX(
@@ -390,15 +412,8 @@ export function playElegantBarkSFX(
   const resolved = resolveBarkCallParameters(area, hasReverb, disableInternalEcho, animal);
   const basePitch = resolvePoodleFMProfile(resolved.animal).barkBasePitch;
 
-  // Authentic Yamaha FM Elegant Bark: resonant bell-yip with frequency modulation
+  // Authentic Yamaha FM Elegant Bark: resonant bell-yip with frequency modulation.
+  // Post-bark synthetic echoes are omitted so scientific room reverb profiles govern reflections cleanly.
   playFMSoundNode(ctx, pannerFactory, sfxConnector, now, basePitch, 0.12, 1.5, 600, resolved.hasReverb);
   playFMSoundNode(ctx, pannerFactory, sfxConnector, now + 0.015, basePitch * 0.94, 0.10, 1.5, 450, resolved.hasReverb);
-
-  if (!resolved.disableInternalEcho) {
-    const [d1, d2] = resolved.echoDelays;
-    const t1 = (d1 || 150) / 1000;
-    const t2 = (d2 || 300) / 1000;
-    playFMSoundNode(ctx, pannerFactory, sfxConnector, now + t1, basePitch, 0.10, 1.5, 200, resolved.hasReverb);
-    playFMSoundNode(ctx, pannerFactory, sfxConnector, now + t2, basePitch, 0.08, 1.5, 100, resolved.hasReverb);
-  }
 }

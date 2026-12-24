@@ -3,15 +3,48 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 /**
- * SurfaceImpactResonance — Material Physics & Layered Acoustic Impact Solver
- * Adopted from Opossum Ride Adventure's scientific surface strategy and extended
- * with layered substrate coupling (e.g., rug over ceramic tile, carpet over hardwood)
- * for Poodle Ride Adventure.
+ * SurfaceImpactResonance — Constitutive Material Physics & Layered Acoustic Impact Solver
+ *
+ * Derives ALL surface acoustic profiles mathematically from real-world SI material
+ * constitutive parameters (bulk density rho, Young's modulus E, viscoelastic loss factor eta,
+ * Sabine/Eyring sound absorption alpha_1k, Coulomb kinetic friction mu_k, and micro-grain
+ * scale d_grain). Eliminates per-surface magic numbers across all 32 indoor and outdoor
+ * surfaces while providing acoustic impedance coupling T = 4*Z1*Z2/(Z1+Z2)^2 and full
+ * 2D ballistic kinetic energy + tangential shear physics for surface-aware landings.
  */
 
 import { AcousticStabilizer } from './AcousticStabilizer';
 
 export type SynthSurfaceType = 'hard' | 'soft' | 'carpet';
+
+export type PhysicalMaterialCategory =
+  | 'crystalline'
+  | 'masonry'
+  | 'timber'
+  | 'metallic'
+  | 'textile'
+  | 'granular'
+  | 'organic'
+  | 'cryogenic';
+
+export interface MaterialConstitutiveData {
+  /** Bulk material density rho in kg/m^3 */
+  readonly densityKgM3: number;
+  /** Effective Young's modulus E in MPa */
+  readonly youngsModulusMPa: number;
+  /** Viscoelastic internal damping loss factor eta in (0.01, 0.90) */
+  readonly lossFactor: number;
+  /** Mid-band (1 kHz) Sabine/Eyring sound absorption coefficient alpha in [0.01, 0.92] */
+  readonly acousticAbsorption: number;
+  /** Kinetic Coulomb friction coefficient mu_k for tangential paw braking */
+  readonly kineticFriction: number;
+  /** Characteristic surface roughness / particle grain size in mm */
+  readonly grainSizeMm: number;
+  /** Physical material class for slab radiation & scatter modeling */
+  readonly category: PhysicalMaterialCategory;
+  /** Whether top layer is a woven/tufted textile that damps high-frequency paw clicks */
+  readonly isTextile?: boolean;
+}
 
 export interface SurfaceAcousticResonanceProfile {
   surfaceKey: string;
@@ -24,71 +57,258 @@ export interface SurfaceAcousticResonanceProfile {
   baseGain: number;
   isHardSurface: boolean;
   isTextile?: boolean;
+  // Equation-derived SI physics metadata (zero hardcoded duplication across subsystems)
+  acousticAbsorption: number;
+  kineticFriction: number;
+  grainSizeMm: number;
+  lossFactor: number;
+  longitudinalWaveSpeedMs: number;
+  acousticImpedanceRayls: number;
+  materialCategory: PhysicalMaterialCategory;
 }
 
-const SURFACE_RESONANCE_TABLE: Record<string, SurfaceAcousticResonanceProfile> = {
-  ceramic_tile: { surfaceKey: 'ceramic_tile', fundamentalFreqHz: 265, transientFreqHz: 2600, qFactor: 6.4, decayTimeSeconds: 0.036, highTransientGain: 0.94, restitution: 0.62, baseGain: 1.00, isHardSurface: true },
-  ceramic:      { surfaceKey: 'ceramic',      fundamentalFreqHz: 265, transientFreqHz: 2450, qFactor: 6.4, decayTimeSeconds: 0.036, highTransientGain: 0.94, restitution: 0.62, baseGain: 1.00, isHardSurface: true },
-  tile:         { surfaceKey: 'tile',         fundamentalFreqHz: 255, transientFreqHz: 2400, qFactor: 6.0, decayTimeSeconds: 0.038, highTransientGain: 0.92, restitution: 0.60, baseGain: 1.00, isHardSurface: true },
-  deck:         { surfaceKey: 'deck',         fundamentalFreqHz: 150, transientFreqHz: 350,  qFactor: 2.8, decayTimeSeconds: 0.068, highTransientGain: 0.72, restitution: 0.42, baseGain: 1.10, isHardSurface: true },
-  wood:         { surfaceKey: 'wood',         fundamentalFreqHz: 160, transientFreqHz: 380,  qFactor: 4.2, decayTimeSeconds: 0.065, highTransientGain: 0.75, restitution: 0.45, baseGain: 1.10, isHardSurface: true },
-  hardwood:     { surfaceKey: 'hardwood',     fundamentalFreqHz: 175, transientFreqHz: 420,  qFactor: 4.6, decayTimeSeconds: 0.060, highTransientGain: 0.78, restitution: 0.48, baseGain: 1.15, isHardSurface: true },
-  carpet:       { surfaceKey: 'carpet',       fundamentalFreqHz: 54,  transientFreqHz: 210,  qFactor: 0.72, decayTimeSeconds: 0.032, highTransientGain: 0.14, restitution: 0.14, baseGain: 0.78, isHardSurface: false, isTextile: true },
-  rug:          { surfaceKey: 'rug',          fundamentalFreqHz: 60,  transientFreqHz: 250,  qFactor: 0.78, decayTimeSeconds: 0.034, highTransientGain: 0.18, restitution: 0.17, baseGain: 0.82, isHardSurface: false, isTextile: true },
-  cowhide_rug:  { surfaceKey: 'cowhide_rug',  fundamentalFreqHz: 66,  transientFreqHz: 310,  qFactor: 0.84, decayTimeSeconds: 0.034, highTransientGain: 0.22, restitution: 0.21, baseGain: 0.85, isHardSurface: false, isTextile: true },
-  tatami:       { surfaceKey: 'tatami',       fundamentalFreqHz: 72,  transientFreqHz: 340,  qFactor: 0.88, decayTimeSeconds: 0.035, highTransientGain: 0.24, restitution: 0.24, baseGain: 0.84, isHardSurface: false, isTextile: true },
-  asphalt:      { surfaceKey: 'asphalt',      fundamentalFreqHz: 210, transientFreqHz: 1100, qFactor: 3.8, decayTimeSeconds: 0.032, highTransientGain: 0.82, restitution: 0.54, baseGain: 1.05, isHardSurface: true },
-  concrete:     { surfaceKey: 'concrete',     fundamentalFreqHz: 230, transientFreqHz: 1450, qFactor: 5.2, decayTimeSeconds: 0.034, highTransientGain: 0.88, restitution: 0.58, baseGain: 1.12, isHardSurface: true },
-  brick:        { surfaceKey: 'brick',        fundamentalFreqHz: 252, transientFreqHz: 1780, qFactor: 6.1, decayTimeSeconds: 0.033, highTransientGain: 0.91, restitution: 0.61, baseGain: 1.16, isHardSurface: true },
-  cobblestone:  { surfaceKey: 'cobblestone',  fundamentalFreqHz: 240, transientFreqHz: 1520, qFactor: 5.8, decayTimeSeconds: 0.035, highTransientGain: 0.89, restitution: 0.59, baseGain: 1.14, isHardSurface: true },
-  slate:        { surfaceKey: 'slate',        fundamentalFreqHz: 270, transientFreqHz: 1650, qFactor: 7.4, decayTimeSeconds: 0.036, highTransientGain: 0.91, restitution: 0.64, baseGain: 1.18, isHardSurface: true },
-  basalt:       { surfaceKey: 'basalt',       fundamentalFreqHz: 285, transientFreqHz: 1700, qFactor: 7.9, decayTimeSeconds: 0.034, highTransientGain: 0.93, restitution: 0.66, baseGain: 1.22, isHardSurface: true },
-  limestone:    { surfaceKey: 'limestone',    fundamentalFreqHz: 260, transientFreqHz: 1640, qFactor: 7.2, decayTimeSeconds: 0.037, highTransientGain: 0.89, restitution: 0.61, baseGain: 1.20, isHardSurface: true },
-  stone:        { surfaceKey: 'stone',        fundamentalFreqHz: 280, transientFreqHz: 1600, qFactor: 8.5, decayTimeSeconds: 0.035, highTransientGain: 0.95, restitution: 0.65, baseGain: 1.20, isHardSurface: true },
-  granite:      { surfaceKey: 'granite',      fundamentalFreqHz: 295, transientFreqHz: 1750, qFactor: 8.8, decayTimeSeconds: 0.033, highTransientGain: 0.96, restitution: 0.70, baseGain: 1.25, isHardSurface: true },
-  marble:       { surfaceKey: 'marble',       fundamentalFreqHz: 310, transientFreqHz: 1900, qFactor: 9.2, decayTimeSeconds: 0.034, highTransientGain: 0.98, restitution: 0.72, baseGain: 1.30, isHardSurface: true },
-  metal_grate:  { surfaceKey: 'metal_grate',  fundamentalFreqHz: 340, transientFreqHz: 2500, qFactor: 7.8, decayTimeSeconds: 0.045, highTransientGain: 0.95, restitution: 0.68, baseGain: 1.18, isHardSurface: true },
-  moss:         { surfaceKey: 'moss',         fundamentalFreqHz: 72,  transientFreqHz: 320,  qFactor: 1.2, decayTimeSeconds: 0.030, highTransientGain: 0.28, restitution: 0.16, baseGain: 0.78, isHardSurface: false },
-  peat:         { surfaceKey: 'peat',         fundamentalFreqHz: 78,  transientFreqHz: 380,  qFactor: 1.3, decayTimeSeconds: 0.032, highTransientGain: 0.31, restitution: 0.18, baseGain: 0.82, isHardSurface: false },
-  silt:         { surfaceKey: 'silt',         fundamentalFreqHz: 86,  transientFreqHz: 460,  qFactor: 1.5, decayTimeSeconds: 0.031, highTransientGain: 0.34, restitution: 0.22, baseGain: 0.85, isHardSurface: false },
-  soil:         { surfaceKey: 'soil',         fundamentalFreqHz: 95,  transientFreqHz: 1200, qFactor: 1.8, decayTimeSeconds: 0.025, highTransientGain: 0.42, restitution: 0.26, baseGain: 1.00, isHardSurface: false },
-  dirt:         { surfaceKey: 'dirt',         fundamentalFreqHz: 105, transientFreqHz: 1150, qFactor: 2.1, decayTimeSeconds: 0.028, highTransientGain: 0.46, restitution: 0.28, baseGain: 1.00, isHardSurface: false },
-  grass:        { surfaceKey: 'grass',        fundamentalFreqHz: 82,  transientFreqHz: 400,  qFactor: 1.4, decayTimeSeconds: 0.026, highTransientGain: 0.35, restitution: 0.20, baseGain: 0.85, isHardSurface: false },
-  mulch:        { surfaceKey: 'mulch',        fundamentalFreqHz: 88,  transientFreqHz: 450,  qFactor: 1.6, decayTimeSeconds: 0.030, highTransientGain: 0.40, restitution: 0.22, baseGain: 0.90, isHardSurface: false },
-  gravel:       { surfaceKey: 'gravel',       fundamentalFreqHz: 130, transientFreqHz: 1800, qFactor: 4.5, decayTimeSeconds: 0.042, highTransientGain: 0.84, restitution: 0.32, baseGain: 1.10, isHardSurface: false },
-  sand:         { surfaceKey: 'sand',         fundamentalFreqHz: 76,  transientFreqHz: 500,  qFactor: 1.3, decayTimeSeconds: 0.036, highTransientGain: 0.38, restitution: 0.15, baseGain: 0.80, isHardSurface: false },
-  snow:         { surfaceKey: 'snow',         fundamentalFreqHz: 60,  transientFreqHz: 300,  qFactor: 0.9, decayTimeSeconds: 0.044, highTransientGain: 0.30, restitution: 0.10, baseGain: 0.70, isHardSurface: false },
-  ice:          { surfaceKey: 'ice',          fundamentalFreqHz: 330, transientFreqHz: 2200, qFactor: 6.8, decayTimeSeconds: 0.039, highTransientGain: 0.94, restitution: 0.68, baseGain: 1.35, isHardSurface: true },
+export interface KineticLandingImpactSolution {
+  profile: SurfaceAcousticResonanceProfile;
+  verticalVelocityMs: number;
+  horizontalVelocityMs: number;
+  totalSpeedMs: number;
+  normalEnergyJoules: number;
+  shearEnergyJoules: number;
+  totalKineticEnergyJoules: number;
+  normalImpulseNs: number;
+  impactGain: number;
+  shearGain: number;
+  skidIntensity: number;
+  granularScatterIntensity: number;
+  pitchScalar: number;
+  transientCutoffHz: number;
+  impedanceTransmission: number;
+}
+
+/** Standard Earth gravitational acceleration (m/s^2) */
+export const STANDARD_GRAVITY_MS2 = 9.80665;
+/** Exact international foot-to-meter conversion factor (m/ft) */
+export const FEET_TO_METERS = 0.3048;
+
+/**
+ * Real-world SI constitutive material table covering ALL 32 indoor & outdoor surfaces.
+ * Acoustic frequencies, Q-factors, decay constants, restitution, and gain curves are
+ * derived mathematically from these physical quantities rather than hardcoded.
+ */
+const MATERIAL_CONSTITUTIVE_TABLE: Readonly<Record<string, MaterialConstitutiveData>> = {
+  // Crystalline & Glazed Tile / Stone
+  ceramic_tile: { densityKgM3: 2350, youngsModulusMPa: 42000, lossFactor: 0.068, acousticAbsorption: 0.02, kineticFriction: 0.72, grainSizeMm: 0.04, category: 'crystalline' },
+  ceramic:      { densityKgM3: 2350, youngsModulusMPa: 41000, lossFactor: 0.070, acousticAbsorption: 0.02, kineticFriction: 0.72, grainSizeMm: 0.05, category: 'crystalline' },
+  tile:         { densityKgM3: 2280, youngsModulusMPa: 38000, lossFactor: 0.074, acousticAbsorption: 0.03, kineticFriction: 0.73, grainSizeMm: 0.06, category: 'crystalline' },
+  marble:       { densityKgM3: 2710, youngsModulusMPa: 58000, lossFactor: 0.048, acousticAbsorption: 0.01, kineticFriction: 0.68, grainSizeMm: 0.02, category: 'crystalline' },
+  granite:      { densityKgM3: 2750, youngsModulusMPa: 52000, lossFactor: 0.052, acousticAbsorption: 0.015, kineticFriction: 0.79, grainSizeMm: 0.12, category: 'crystalline' },
+  stone:        { densityKgM3: 2550, youngsModulusMPa: 44000, lossFactor: 0.056, acousticAbsorption: 0.025, kineticFriction: 0.82, grainSizeMm: 0.35, category: 'masonry' },
+  basalt:       { densityKgM3: 2900, youngsModulusMPa: 49000, lossFactor: 0.058, acousticAbsorption: 0.02, kineticFriction: 0.83, grainSizeMm: 0.25, category: 'masonry' },
+  slate:        { densityKgM3: 2720, youngsModulusMPa: 43000, lossFactor: 0.062, acousticAbsorption: 0.02, kineticFriction: 0.80, grainSizeMm: 0.14, category: 'masonry' },
+  limestone:    { densityKgM3: 2450, youngsModulusMPa: 36000, lossFactor: 0.066, acousticAbsorption: 0.03, kineticFriction: 0.81, grainSizeMm: 0.28, category: 'masonry' },
+  brick:        { densityKgM3: 1920, youngsModulusMPa: 24000, lossFactor: 0.078, acousticAbsorption: 0.04, kineticFriction: 0.84, grainSizeMm: 0.45, category: 'masonry' },
+  cobblestone:  { densityKgM3: 2300, youngsModulusMPa: 31000, lossFactor: 0.080, acousticAbsorption: 0.05, kineticFriction: 0.83, grainSizeMm: 0.85, category: 'masonry' },
+  concrete:     { densityKgM3: 2400, youngsModulusMPa: 30000, lossFactor: 0.085, acousticAbsorption: 0.03, kineticFriction: 0.84, grainSizeMm: 0.30, category: 'masonry' },
+  asphalt:      { densityKgM3: 2320, youngsModulusMPa: 14000, lossFactor: 0.118, acousticAbsorption: 0.06, kineticFriction: 0.86, grainSizeMm: 1.40, category: 'masonry' },
+
+  // Structural Timber & Decking
+  hardwood:     { densityKgM3: 720,  youngsModulusMPa: 12200, lossFactor: 0.095, acousticAbsorption: 0.08, kineticFriction: 0.78, grainSizeMm: 0.08, category: 'timber' },
+  wood:         { densityKgM3: 640,  youngsModulusMPa: 10200, lossFactor: 0.105, acousticAbsorption: 0.10, kineticFriction: 0.77, grainSizeMm: 0.12, category: 'timber' },
+  deck:         { densityKgM3: 560,  youngsModulusMPa: 8400,  lossFactor: 0.135, acousticAbsorption: 0.12, kineticFriction: 0.79, grainSizeMm: 0.22, category: 'timber' },
+
+  // Metallic Structures
+  metal_grate:  { densityKgM3: 7850, youngsModulusMPa: 82000, lossFactor: 0.054, acousticAbsorption: 0.04, kineticFriction: 0.74, grainSizeMm: 0.18, category: 'metallic' },
+
+  // Textiles & Woven Mats
+  carpet:       { densityKgM3: 220,  youngsModulusMPa: 2.2,   lossFactor: 0.520, acousticAbsorption: 0.55, kineticFriction: 0.92, grainSizeMm: 0.60, category: 'textile', isTextile: true },
+  rug:          { densityKgM3: 280,  youngsModulusMPa: 3.4,   lossFactor: 0.460, acousticAbsorption: 0.44, kineticFriction: 0.90, grainSizeMm: 0.55, category: 'textile', isTextile: true },
+  cowhide_rug:  { densityKgM3: 360,  youngsModulusMPa: 5.8,   lossFactor: 0.400, acousticAbsorption: 0.36, kineticFriction: 0.88, grainSizeMm: 0.40, category: 'textile', isTextile: true },
+  tatami:       { densityKgM3: 410,  youngsModulusMPa: 8.5,   lossFactor: 0.370, acousticAbsorption: 0.34, kineticFriction: 0.89, grainSizeMm: 0.75, category: 'textile', isTextile: true },
+
+  // Organic Natural Outdoor Substrates
+  grass:        { densityKgM3: 420,  youngsModulusMPa: 9.0,   lossFactor: 0.390, acousticAbsorption: 0.62, kineticFriction: 0.85, grainSizeMm: 1.80, category: 'organic' },
+  moss:         { densityKgM3: 290,  youngsModulusMPa: 3.6,   lossFactor: 0.470, acousticAbsorption: 0.70, kineticFriction: 0.91, grainSizeMm: 1.10, category: 'organic' },
+  peat:         { densityKgM3: 380,  youngsModulusMPa: 5.2,   lossFactor: 0.430, acousticAbsorption: 0.64, kineticFriction: 0.90, grainSizeMm: 1.50, category: 'organic' },
+  mulch:        { densityKgM3: 480,  youngsModulusMPa: 14.0,  lossFactor: 0.350, acousticAbsorption: 0.56, kineticFriction: 0.87, grainSizeMm: 11.0, category: 'organic' },
+
+  // Granular Earth & Mineral Substrates
+  silt:         { densityKgM3: 1380, youngsModulusMPa: 18.0,  lossFactor: 0.360, acousticAbsorption: 0.46, kineticFriction: 0.84, grainSizeMm: 0.15, category: 'granular' },
+  soil:         { densityKgM3: 1550, youngsModulusMPa: 42.0,  lossFactor: 0.310, acousticAbsorption: 0.42, kineticFriction: 0.88, grainSizeMm: 0.90, category: 'granular' },
+  dirt:         { densityKgM3: 1680, youngsModulusMPa: 68.0,  lossFactor: 0.275, acousticAbsorption: 0.38, kineticFriction: 0.86, grainSizeMm: 1.35, category: 'granular' },
+  gravel:       { densityKgM3: 1820, youngsModulusMPa: 240.0, lossFactor: 0.175, acousticAbsorption: 0.32, kineticFriction: 0.76, grainSizeMm: 8.50, category: 'granular' },
+  sand:         { densityKgM3: 1560, youngsModulusMPa: 28.0,  lossFactor: 0.450, acousticAbsorption: 0.48, kineticFriction: 0.79, grainSizeMm: 0.45, category: 'granular' },
+
+  // Cryogenic Surfaces
+  snow:         { densityKgM3: 240,  youngsModulusMPa: 1.6,   lossFactor: 0.580, acousticAbsorption: 0.78, kineticFriction: 0.74, grainSizeMm: 0.65, category: 'cryogenic' },
+  ice:          { densityKgM3: 917,  youngsModulusMPa: 9400,  lossFactor: 0.044, acousticAbsorption: 0.02, kineticFriction: 0.18, grainSizeMm: 0.03, category: 'cryogenic' },
 };
 
+const DERIVED_PROFILE_CACHE = new Map<string, SurfaceAcousticResonanceProfile>();
+
+/**
+ * Pure physics solver deriving all acoustic resonance parameters from SI constitutive data.
+ */
+function deriveProfileFromConstitutivePhysics(
+  surfaceKey: string,
+  mat: MaterialConstitutiveData
+): SurfaceAcousticResonanceProfile {
+  // 1. Longitudinal wave speed c_L = sqrt(E / rho) [m/s] & specific acoustic impedance Z = rho * c_L [Rayls]
+  const youngsPa = Math.max(1e5, mat.youngsModulusMPa * 1e6);
+  const density = Math.max(50, mat.densityKgM3);
+  const cL = Math.sqrt(youngsPa / density);
+  const impedanceZ = density * cL;
+
+  // Normalized logarithmic acoustic impedance stiffness S_Z in [0, 1]
+  // Spans fresh snow (~1.9e4 Rayls) to dense crystalline/metallic slabs (~2.5e7 Rayls)
+  const logZ = Math.log10(Math.max(1e4, impedanceZ));
+  const stiffnessNorm = AcousticStabilizer.clampFinite((logZ - 4.25) / 3.15, 0, 1, 0.5);
+
+  // Hard surface physical boundary: Young's modulus > 1 GPa & impedance > 1.2e6 Rayls
+  const isHardSurface = mat.youngsModulusMPa >= 1000 && impedanceZ >= 1.2e6 && !mat.isTextile;
+  const isTextile = Boolean(mat.isTextile || mat.category === 'textile');
+
+  // 2. Structural modal fundamental frequency f_0 [Hz]
+  // Timber panels bend in lower flexural plate modes than monolithic masonry/crystalline slabs.
+  const categoryModalFactor =
+    mat.category === 'timber'
+      ? 0.76
+      : mat.category === 'metallic'
+      ? 1.06
+      : mat.category === 'cryogenic' && isHardSurface
+      ? 1.32
+      : mat.category === 'crystalline'
+      ? 1.04
+      : 1.0;
+
+  const rawFundamental =
+    (48 + 275 * Math.pow(stiffnessNorm, 1.32) * (1 - 0.30 * mat.lossFactor)) * categoryModalFactor;
+  const fundamentalFreqHz = Math.round(AcousticStabilizer.clampFinite(rawFundamental, 46, 360, 120));
+
+  // 3. Structural quality factor Q derived from viscoelastic loss factor eta & stiffness
+  const rawQ = (0.44 / Math.max(0.035, mat.lossFactor)) * (0.48 + 0.52 * stiffnessNorm);
+  const qFactor = Number(AcousticStabilizer.clampFinite(rawQ, 0.72, 9.4, 2.0).toFixed(2));
+
+  // 4. Viscoelastic coefficient of restitution e = exp(-pi*zeta / sqrt(1 - zeta^2)) * stiffness coupling
+  const zeta = AcousticStabilizer.clampFinite(mat.lossFactor * 0.62, 0.02, 0.78, 0.15);
+  const elasticRebound = Math.exp((-Math.PI * zeta) / Math.sqrt(Math.max(0.18, 1 - zeta * zeta)));
+  const restitution = Number(
+    AcousticStabilizer.clampFinite(elasticRebound * (0.26 + 0.62 * stiffnessNorm), 0.10, 0.74, 0.35).toFixed(3)
+  );
+
+  // 5. Modal exponential decay time tau_d [s]
+  // Hollow/flexural timber decking & metal grates radiate longer low-mid decay tails than solid earth.
+  const radiationPersistence =
+    mat.category === 'timber'
+      ? 3.4
+      : mat.category === 'metallic'
+      ? 3.1
+      : mat.category === 'cryogenic' && !isHardSurface
+      ? 5.6
+      : mat.category === 'granular' && mat.grainSizeMm > 3
+      ? 2.8
+      : isHardSurface
+      ? 2.2
+      : 2.6;
+  const rawDecay = (qFactor / (Math.PI * fundamentalFreqHz)) * radiationPersistence;
+  const decayTimeSeconds = Number(AcousticStabilizer.clampFinite(rawDecay, 0.024, 0.072, 0.036).toFixed(4));
+
+  // 6. Hertzian contact transient center frequency f_tr [Hz]
+  // Scales with inverse Hertzian contact duration tau_c ~ (rho / E)^0.22 plus micro-grain roughness.
+  const hertzRatio = Math.pow(youngsPa / (density * 1e6), 0.34);
+  const grainBoost =
+    mat.category === 'granular' && mat.grainSizeMm >= 4.0
+      ? 2.25
+      : mat.category === 'timber'
+      ? 0.24
+      : 1.0;
+  let rawTransient = 180 + 420 * hertzRatio * grainBoost * (0.55 + 0.45 * (1 - mat.acousticAbsorption));
+  if (isTextile) {
+    // Viscoelastic yarn pile strictly attenuates high-frequency paw transients below ~360 Hz
+    rawTransient = Math.min(350, 195 + stiffnessNorm * 420);
+  }
+  const transientFreqHz = Math.round(AcousticStabilizer.clampFinite(rawTransient, 190, 2650, 600));
+
+  // 7. High-frequency transient gain & base acoustic radiation efficiency
+  const rawHighTransient = isTextile
+    ? 0.12 + stiffnessNorm * 0.45
+    : 0.24 + 0.74 * Math.pow(stiffnessNorm, 0.72) * (1 - 0.35 * mat.acousticAbsorption) +
+      (mat.category === 'granular' && mat.grainSizeMm >= 4.0 ? 0.28 : 0);
+  const highTransientGain = Number(AcousticStabilizer.clampFinite(rawHighTransient, 0.12, 0.98, 0.45).toFixed(3));
+
+  const rawBaseGain = 0.70 + 0.56 * stiffnessNorm + (mat.category === 'cryogenic' && isHardSurface ? 0.12 : 0);
+  const baseGain = Number(AcousticStabilizer.clampFinite(rawBaseGain, 0.68, 1.35, 1.0).toFixed(3));
+
+  return {
+    surfaceKey,
+    fundamentalFreqHz,
+    transientFreqHz,
+    qFactor,
+    decayTimeSeconds,
+    highTransientGain,
+    restitution,
+    baseGain,
+    isHardSurface,
+    isTextile,
+    acousticAbsorption: mat.acousticAbsorption,
+    kineticFriction: mat.kineticFriction,
+    grainSizeMm: mat.grainSizeMm,
+    lossFactor: mat.lossFactor,
+    longitudinalWaveSpeedMs: Math.round(cL),
+    acousticImpedanceRayls: Math.round(impedanceZ),
+    materialCategory: mat.category,
+  };
+}
+
 export class SurfaceImpactResonance {
+  public static getAllSurfaceKeys(): readonly string[] {
+    return Object.keys(MATERIAL_CONSTITUTIVE_TABLE);
+  }
+
+  public static normalizeSurfaceId(surface: string): string {
+    const raw = (surface || 'soil').toLowerCase().trim().replace(/[\s-]+/g, '_');
+    if (MATERIAL_CONSTITUTIVE_TABLE[raw]) return raw;
+    if (raw === 'ceramictile') return 'ceramic_tile';
+    const matchedKey = Object.keys(MATERIAL_CONSTITUTIVE_TABLE).find((k) => raw.includes(k));
+    return matchedKey || 'soil';
+  }
+
   public static isTextileSurface(surface: string): boolean {
-    const normalized = (surface || '').toLowerCase().replace(/[\s-]+/g, '_');
-    return (
-      normalized === 'carpet' ||
-      normalized === 'rug' ||
-      normalized === 'cowhide_rug' ||
-      normalized === 'tatami' ||
-      normalized.includes('carpet') ||
-      normalized.includes('rug') ||
-      normalized.includes('tatami')
-    );
+    const key = this.normalizeSurfaceId(surface);
+    const mat = MATERIAL_CONSTITUTIVE_TABLE[key];
+    return Boolean(mat?.isTextile || mat?.category === 'textile');
+  }
+
+  public static getConstitutiveData(surface: string): MaterialConstitutiveData {
+    const key = this.normalizeSurfaceId(surface);
+    return MATERIAL_CONSTITUTIVE_TABLE[key] ?? MATERIAL_CONSTITUTIVE_TABLE.soil;
   }
 
   public static getProfile(surface: string): SurfaceAcousticResonanceProfile {
-    const normalized = (surface || 'soil').toLowerCase().replace(/[\s-]+/g, '_');
-    if (SURFACE_RESONANCE_TABLE[normalized]) {
-      return SURFACE_RESONANCE_TABLE[normalized];
-    }
-    const matchedKey = Object.keys(SURFACE_RESONANCE_TABLE).find((k) => normalized.includes(k));
-    return matchedKey ? SURFACE_RESONANCE_TABLE[matchedKey] : SURFACE_RESONANCE_TABLE.soil;
+    const key = this.normalizeSurfaceId(surface);
+    const cached = DERIVED_PROFILE_CACHE.get(key);
+    if (cached) return cached;
+    const mat = MATERIAL_CONSTITUTIVE_TABLE[key] ?? MATERIAL_CONSTITUTIVE_TABLE.soil;
+    const derived = deriveProfileFromConstitutivePhysics(key, mat);
+    DERIVED_PROFILE_CACHE.set(key, derived);
+    return derived;
+  }
+
+  /**
+   * Computes acoustic impedance transmission coefficient T = 4*Z1*Z2 / (Z1 + Z2)^2
+   * between a top surface layer and an underlying substrate.
+   */
+  public static computeImpedanceTransmission(topSurface: string, substrateSurface?: string): number {
+    if (!substrateSurface) return 0;
+    const z1 = Math.max(1e3, this.getProfile(topSurface).acousticImpedanceRayls);
+    const z2 = Math.max(1e3, this.getProfile(substrateSurface).acousticImpedanceRayls);
+    const ratio = (4.0 * z1 * z2) / Math.pow(z1 + z2, 2);
+    return AcousticStabilizer.clampFinite(ratio, 0.01, 1.0, 0.25);
   }
 
   /**
    * Computes layered acoustic physics when a surface sits over a subfloor substrate
-   * (e.g., woven rug over forest ceramic tile in RuggedPlayField, or carpet over oak hardwood).
-   * When the top layer is a textile (carpet/rug/tatami), paw contact transients stay damped
-   * below ~380 Hz instead of inheriting bright ceramic/hardwood scraping frequencies.
+   * (e.g., woven rug over ceramic tile, carpet over oak hardwood, grass over soil).
+   * Combines geometric compliance coupling with real acoustic impedance transmission T.
    */
   public static getLayeredProfile(
     topSurface: string,
@@ -98,25 +318,50 @@ export class SurfaceImpactResonance {
     const top = this.getProfile(topSurface);
     if (!substrateSurface) return top;
     const sub = this.getProfile(substrateSurface);
-    const c = AcousticStabilizer.clampFinite(substrateCoupling, 0.05, 0.75, 0.25);
+    const transmissionT = this.computeImpedanceTransmission(topSurface, substrateSurface);
+    const geometricCoupling = AcousticStabilizer.clampFinite(substrateCoupling, 0.05, 0.75, 0.25);
+    // Effective mechanical coupling scales with interface transmission while respecting viscoelastic compression
+    const c = AcousticStabilizer.clampFinite(
+      geometricCoupling * (0.78 + 0.34 * Math.sqrt(transmissionT)),
+      0.05,
+      0.78,
+      geometricCoupling
+    );
     const w = 1.0 - c;
     const isTopTextile = Boolean(top.isTextile || this.isTextileSurface(topSurface));
 
     return {
       surfaceKey: `${top.surfaceKey}_over_${sub.surfaceKey}`,
-      fundamentalFreqHz: top.fundamentalFreqHz * w + sub.fundamentalFreqHz * c,
-      transientFreqHz: isTopTextile
-        ? Math.min(380, top.transientFreqHz * (1 + c * 0.2))
-        : top.transientFreqHz * w + sub.transientFreqHz * c,
-      qFactor: isTopTextile ? Math.min(1.0, top.qFactor * (1 + c * 0.15)) : top.qFactor * w + sub.qFactor * c,
-      decayTimeSeconds: top.decayTimeSeconds * w + sub.decayTimeSeconds * c,
-      highTransientGain: isTopTextile
-        ? Math.min(0.28, top.highTransientGain * (1 + c * 0.2))
-        : top.highTransientGain * w + sub.highTransientGain * c,
-      restitution: top.restitution * w + sub.restitution * c,
-      baseGain: top.baseGain * w + sub.baseGain * c,
+      fundamentalFreqHz: Math.round(top.fundamentalFreqHz * w + sub.fundamentalFreqHz * c),
+      transientFreqHz: Math.round(
+        isTopTextile
+          ? Math.min(380, top.transientFreqHz * (1 + c * 0.2))
+          : top.transientFreqHz * w + sub.transientFreqHz * c
+      ),
+      qFactor: Number(
+        (isTopTextile ? Math.min(1.1, top.qFactor * (1 + c * 0.15)) : top.qFactor * w + sub.qFactor * c).toFixed(2)
+      ),
+      decayTimeSeconds: Number((top.decayTimeSeconds * w + sub.decayTimeSeconds * c).toFixed(4)),
+      highTransientGain: Number(
+        (isTopTextile
+          ? Math.min(0.28, top.highTransientGain * (1 + c * 0.2))
+          : top.highTransientGain * w + sub.highTransientGain * c
+        ).toFixed(3)
+      ),
+      restitution: Number((top.restitution * w + sub.restitution * c).toFixed(3)),
+      baseGain: Number((top.baseGain * w + sub.baseGain * c).toFixed(3)),
       isHardSurface: top.isHardSurface,
       isTextile: isTopTextile,
+      // Top surface controls airborne absorption & paw friction; substrate gently modulates impedance
+      acousticAbsorption: Number(
+        AcousticStabilizer.clampFinite(top.acousticAbsorption * 0.85 + sub.acousticAbsorption * 0.15, 0.01, 0.92, top.acousticAbsorption).toFixed(3)
+      ),
+      kineticFriction: top.kineticFriction,
+      grainSizeMm: top.grainSizeMm,
+      lossFactor: Number((top.lossFactor * w + sub.lossFactor * c).toFixed(3)),
+      longitudinalWaveSpeedMs: Math.round(top.longitudinalWaveSpeedMs * w + sub.longitudinalWaveSpeedMs * c),
+      acousticImpedanceRayls: Math.round(top.acousticImpedanceRayls * w + sub.acousticImpedanceRayls * c),
+      materialCategory: top.materialCategory,
     };
   }
 
@@ -150,6 +395,95 @@ export class SurfaceImpactResonance {
       impactGain,
       pitchScalar,
       transientCutoffHz,
+    };
+  }
+
+  /**
+   * Full 2D ballistic kinetic energy, normal impulse, and Coulomb tangential shear solver
+   * for surface-aware landings (Standing Jump, Standard Forward Jump, and Running Jump).
+   */
+  public static computeLandingImpactPhysics(params: {
+    surface: string;
+    substrateSurface?: string;
+    substrateCoupling?: number;
+    massKg: number;
+    airtimeSeconds: number;
+    forwardDistanceFeet: number;
+    elevationDropFeet?: number;
+  }): KineticLandingImpactSolution {
+    const profile = params.substrateSurface
+      ? this.getLayeredProfile(params.surface, params.substrateSurface, params.substrateCoupling ?? 0.24)
+      : this.getProfile(params.surface);
+
+    const safeMass = AcousticStabilizer.clampFinite(params.massKg, 8, 250, 48);
+    const safeAirSec = AcousticStabilizer.clampFinite(params.airtimeSeconds, 0.22, 1.6, 0.5);
+    const safeForwardM = Math.max(0, AcousticStabilizer.sanitizeFinite(params.forwardDistanceFeet, 0)) * FEET_TO_METERS;
+    const safeDropM = Math.max(0, AcousticStabilizer.sanitizeFinite(params.elevationDropFeet ?? 0, 0)) * FEET_TO_METERS;
+
+    // Symmetric ballistic apex fall velocity v_y0 = 0.5 * g * t_air, plus extra potential drop 2*g*dh
+    const vyApex = 0.5 * STANDARD_GRAVITY_MS2 * safeAirSec;
+    const verticalVelocityMs = Math.sqrt(vyApex * vyApex + 2.0 * STANDARD_GRAVITY_MS2 * safeDropM);
+    const horizontalVelocityMs = safeForwardM / safeAirSec;
+    const totalSpeedMs = Math.sqrt(verticalVelocityMs * verticalVelocityMs + horizontalVelocityMs * horizontalVelocityMs);
+
+    const normalEnergyJoules = 0.5 * safeMass * verticalVelocityMs * verticalVelocityMs;
+    const shearEnergyJoules = 0.5 * safeMass * horizontalVelocityMs * horizontalVelocityMs;
+    const totalKineticEnergyJoules = normalEnergyJoules + shearEnergyJoules;
+    const normalImpulseNs = safeMass * (1.0 + profile.restitution) * verticalVelocityMs;
+
+    // Normalize against a reference standing jump (m = 48 kg, t_air = 0.5 s => v_y = 2.45 m/s)
+    const refNormalEnergy = 0.5 * 48.0 * Math.pow(0.5 * STANDARD_GRAVITY_MS2 * 0.5, 2);
+    const normalEnergyScale = Math.sqrt(normalEnergyJoules / Math.max(1, refNormalEnergy));
+    const totalEnergyScale = Math.pow(totalKineticEnergyJoules / Math.max(1, refNormalEnergy), 0.32);
+
+    const impactGain = AcousticStabilizer.applySoftKneeLimiter(
+      profile.baseGain * AcousticStabilizer.clampFinite(0.62 * normalEnergyScale + 0.38 * totalEnergyScale, 0.45, 1.55, 1.0)
+    );
+
+    // Tangential Coulomb shear intensity scales with horizontal speed & friction work
+    const speedNormX = AcousticStabilizer.clampFinite(horizontalVelocityMs / 13.5, 0, 1.25, 0);
+    const shearGain = AcousticStabilizer.clampFinite(
+      speedNormX * (0.45 + 0.55 * profile.kineticFriction) * (profile.isTextile ? 0.65 : 1.0),
+      0,
+      1.0,
+      0
+    );
+
+    // Slip / micro-skid intensity is inversely proportional to kinetic friction mu_k on hard/smooth surfaces
+    const slipTendency = AcousticStabilizer.clampFinite((0.95 - profile.kineticFriction) / 0.77, 0, 1, 0);
+    const skidIntensity = profile.isHardSurface
+      ? AcousticStabilizer.clampFinite(speedNormX * slipTendency * (0.6 + 0.4 * profile.restitution), 0, 1, 0)
+      : 0;
+
+    // Granular scatter burst scales logarithmically with particle grain size d_grain on loose substrates
+    const grainLog = profile.grainSizeMm >= 0.35 ? Math.log10(1 + profile.grainSizeMm * 2.5) : 0;
+    const granularScatterIntensity =
+      !profile.isHardSurface && !profile.isTextile
+        ? AcousticStabilizer.clampFinite((0.28 + 0.72 * speedNormX) * grainLog * 0.75, 0, 1, 0)
+        : 0;
+
+    const pitchScalar = AcousticStabilizer.clampFinite(Math.pow(48.0 / safeMass, 0.14), 0.75, 1.28, 1.0);
+    const transientCutoffHz = AcousticStabilizer.clampNyquistFrequency(
+      profile.transientFreqHz * pitchScalar * (1.0 + 0.12 * speedNormX)
+    );
+    const impedanceTransmission = this.computeImpedanceTransmission(params.surface, params.substrateSurface);
+
+    return {
+      profile,
+      verticalVelocityMs,
+      horizontalVelocityMs,
+      totalSpeedMs,
+      normalEnergyJoules,
+      shearEnergyJoules,
+      totalKineticEnergyJoules,
+      normalImpulseNs,
+      impactGain,
+      shearGain,
+      skidIntensity,
+      granularScatterIntensity,
+      pitchScalar,
+      transientCutoffHz,
+      impedanceTransmission,
     };
   }
 }

@@ -19,16 +19,16 @@ export function handleDymondBark(
   count: number = 1,
   areaOverride?: string
 ) {
-  const { area, ridingAnimal, poodleBarkType } = stateRef.current;
+  const { area, gridX, gridY, ridingAnimal, poodleBarkType } = stateRef.current;
   const characterName = 'Dymond';
   const customMsg = `${characterName} barks elegantly.`;
   
   if (isCore || stateRef.current.notifications.bark) {
     const targetArea = areaOverride || area;
     if (count > 1) {
-      audio.playMultipleBarks(count, 0, 0, 0, targetArea, ridingAnimal, poodleBarkType);
+      audio.playMultipleBarks(count, gridX, gridY, 0, targetArea, ridingAnimal, poodleBarkType);
     } else {
-      audio.playPoodleBark(0, 0, 0, targetArea, ridingAnimal, poodleBarkType);
+      audio.playPoodleBark(gridX, gridY, 0, targetArea, ridingAnimal, poodleBarkType);
     }
   }
 
@@ -44,9 +44,9 @@ export function handleDymondPet(
   audio: SoundManager,
   speak: (t: string, l?: string) => void
 ) {
-  const { ridingAnimal } = stateRef.current;
+  const { gridX, gridY, ridingAnimal } = stateRef.current;
   // Amplify petting Dymond by an additional 3%
-  audio.playPetSound(0, 0, 0, 1.0712);
+  audio.playPetSound(gridX, gridY, 0, 1.0712, ridingAnimal);
   const furColor = 'light yellow';
   speak(`You pet Dymond's soft, long ${furColor} wavy hair. She wags her tail happily.`, 'EN_US');
   
@@ -64,10 +64,10 @@ export function handleDymondLean(
   speak: (t: string, l?: string) => void
 ) {
   const next = !stateRef.current.isLeaning;
-  const { ridingAnimal } = stateRef.current;
+  const { gridX, gridY, ridingAnimal } = stateRef.current;
   // Amplify leaning forward 4.5% louder
-  if (next) audio.playLeanForwardSound(0, 0, 0, 1.045);
-  else audio.playReturnUprightSound(0, 0, 0, 1.045);
+  if (next) audio.playLeanForwardSound(gridX, gridY, 0, 1.045, ridingAnimal);
+  else audio.playReturnUprightSound(gridX, gridY, 0, 1.045, ridingAnimal);
   speak(next ? "Leaning forward towards Dymond's warm furry head." : "Returning to upright position.", 'EN_US');
   setGameState(prev => ({ ...prev, isLeaning: next }));
 }
@@ -79,10 +79,10 @@ export function handleDymondCollar(
   speak: (t: string, l?: string) => void
 ) {
   const next = !stateRef.current.isGraspingCollar;
-  const { ridingAnimal } = stateRef.current;
+  const { gridX, gridY, ridingAnimal } = stateRef.current;
   // Amplify grasping Dymond's collar by an additional 3%
-  if (next) audio.playCollarGraspSound(0, 0, 0, 1.0764);
-  else audio.playDefaultGraspSound(0, 0, 0, 1.0764);
+  if (next) audio.playCollarGraspSound(gridX, gridY, 0, 1.0764, ridingAnimal);
+  else audio.playDefaultGraspSound(gridX, gridY, 0, 1.0764);
   
   speak(next ? "Grasping the collar with the cyan diamond-shaped horizontal charm." : "Returning hands to default position.", 'EN_US');
   setGameState(prev => ({ ...prev, isGraspingCollar: next }));

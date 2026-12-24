@@ -91,7 +91,7 @@ export const UncategorizedMountGrid: React.FC<UncategorizedMountGridProps> = ({
           <div
             key={`uncategorized-quilt-tile-${index}`}
             aria-hidden="true"
-            className={`border p-4 rounded-lg flex items-center justify-center min-h-[104px] ${
+            className={`hidden lg:flex border p-4 rounded-lg items-center justify-center min-h-[104px] ${
               isEvenCheck
                 ? 'bg-zinc-950/40 border-zinc-800/40 text-zinc-800/50'
                 : 'bg-neutral-950/20 border-neutral-900/30 text-neutral-800/40'

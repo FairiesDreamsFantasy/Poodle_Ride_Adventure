@@ -42,6 +42,9 @@ export interface TransitionResult {
   nextPathDistanceFeet?: number;
   nextRotation?: number;
   isLevelComplete?: boolean;
+  isAIGeneratedLevelAdvance?: boolean;
+  aiGeneratedCompletedLevels?: number;
+  aiGeneratedNextLevelNumber?: number;
 }
 
 export const handleTransitions = (
@@ -358,16 +361,18 @@ export const handleTransitions = (
       );
       if (hasAIKey) {
         const route = resolveSelectorHouseExit('West_2');
+        useLevelLogic.getState().resetAIGeneratedProgress();
         useLevelLogic.getState().setWorldAndLevel(route.worldNumber ?? 1, route.levelNumber ?? 1, route.gameMode);
         const preloadStatus = SmartArenaPreloader.getStatus();
         if (!preloadStatus.hasLiveArena) {
           void SmartArenaPreloader.triggerAheadOfTimePreGeneration(1, 'west_gate_2_enter');
         }
         const activeArena = SmartArenas.ensureActiveArena(1);
+        void SmartArenaPreloader.triggerAheadOfTimePreGeneration(2, 'ahead_of_time_next_level');
         const primarySector = activeArena.sectors[0];
         const spawnWidth = primarySector?.widthFeet || 1600;
         const sectorCount = activeArena.sectors.length;
-        msg = `West Gate 2 unlocks and slides open. You enter World 1, Level 1: ${activeArena.name} (${spawnWidth}ft by ${primarySector?.lengthFeet || 1200}ft, Sector 1 of ${sectorCount})!`;
+        msg = `West Gate 2 unlocks and slides open. You enter AI-Generated Level 1: ${activeArena.name} (${spawnWidth}ft by ${primarySector?.lengthFeet || 1200}ft, Sector 1 of ${sectorCount})!`;
         nextArea = route.entryArea;
         nextX_out = Math.round(spawnWidth / 2);
         nextY_out = 24;
@@ -381,7 +386,7 @@ export const handleTransitions = (
     }
   }
 
-  // AI-Generated multi-sector 2D planar transitions (Sector 0 has NO South exit back to Selector House)
+  // AI-Generated multi-sector 2D planar transitions & forward Next-Level Progression Gateway
   if (area === 'AIGeneratedLevel' || area.startsWith('ai_gen_')) {
     const geom = SmartArenaSectorGeometryEngine.buildSectorGeometry(area);
     if (geom) {
@@ -389,7 +394,38 @@ export const handleTransitions = (
         const inHorizontalBand = nextX >= portal.x1 - 12 && nextX <= portal.x2 + 12;
         const inVerticalBand = nextY >= portal.y1 - 12 && nextY <= portal.y2 + 12;
         if (portal.direction === 'North' && isNorthward(direction) && nextY >= currentDims.height - 20 && inHorizontalBand) {
-          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          if (portal.isNextLevelGateway || portal.targetAreaId === 'AI_GEN_NEXT_LEVEL') {
+            const { nextArenaNumber, completedLevels } = useLevelLogic.getState().advanceAIGeneratedLevel();
+            const nextArena = SmartArenas.ensureActiveArena(nextArenaNumber, { forceLevelSwitch: true });
+            void SmartArenaPreloader.triggerAheadOfTimePreGeneration(nextArenaNumber + 1, 'ai_level_advance');
+            const nextPrimary = nextArena.sectors[0];
+            const spawnW = nextPrimary?.widthFeet || 1600;
+            const sectorTotal = nextArena.sectors.length;
+            msg = `Level ${completedLevels} complete! You step through the North Progression Gateway into AI-Generated Level ${nextArenaNumber}: ${nextArena.name} (${spawnW}ft by ${nextPrimary?.lengthFeet || 1200}ft, Sector 1 of ${sectorTotal})!`;
+            nextArea = 'AIGeneratedLevel';
+            nextX_out = Math.round(spawnW / 2);
+            nextY_out = 24;
+            isBlocked = false;
+            return {
+              nextArea,
+              nextX: nextX_out,
+              nextY: nextY_out,
+              nextLevel,
+              nextDoorwayStep,
+              msg,
+              isBlocked,
+              shouldBark,
+              barkMsg,
+              isRampStep,
+              isDescending,
+              nextDirection: 'North',
+              isLevelComplete: true,
+              isAIGeneratedLevelAdvance: true,
+              aiGeneratedCompletedLevels: completedLevels,
+              aiGeneratedNextLevelNumber: nextArenaNumber,
+            };
+          }
+          useLevelLogic.getState().setWorldAndLevel(1, useLevelLogic.getState().aiGeneratedArenaNumber || 1, 'ai-generated');
           msg = `You cross through the North Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}!`;
           nextArea = portal.targetAreaId;
           nextX_out = portal.spawnX;
@@ -398,7 +434,7 @@ export const handleTransitions = (
           return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'North' };
         }
         if (portal.direction === 'South' && isSouthward(direction) && nextY <= 20 && inHorizontalBand) {
-          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          useLevelLogic.getState().setWorldAndLevel(1, useLevelLogic.getState().aiGeneratedArenaNumber || 1, 'ai-generated');
           msg = `You cross through the South Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}.`;
           nextArea = portal.targetAreaId;
           nextX_out = portal.spawnX;
@@ -407,7 +443,7 @@ export const handleTransitions = (
           return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'South' };
         }
         if (portal.direction === 'East' && isEastward(direction) && nextX >= currentDims.width - 20 && inVerticalBand) {
-          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          useLevelLogic.getState().setWorldAndLevel(1, useLevelLogic.getState().aiGeneratedArenaNumber || 1, 'ai-generated');
           msg = `You cross through the East Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}!`;
           nextArea = portal.targetAreaId;
           nextX_out = portal.spawnX;
@@ -416,7 +452,7 @@ export const handleTransitions = (
           return { nextArea, nextX: nextX_out, nextY: nextY_out, nextLevel, nextDoorwayStep, msg, isBlocked, shouldBark, barkMsg, isRampStep, isDescending, nextDirection: 'East' };
         }
         if (portal.direction === 'West' && isWestward(direction) && nextX <= 20 && inVerticalBand) {
-          useLevelLogic.getState().setWorldAndLevel(1, portal.targetSectorIndex + 1, 'ai-generated');
+          useLevelLogic.getState().setWorldAndLevel(1, useLevelLogic.getState().aiGeneratedArenaNumber || 1, 'ai-generated');
           msg = `You cross through the West Sector Gateway into Sector ${portal.targetSectorIndex + 1} of ${geom.totalSectors}: ${portal.targetSectorName}.`;
           nextArea = portal.targetAreaId;
           nextX_out = portal.spawnX;

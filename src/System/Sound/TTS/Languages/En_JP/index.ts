@@ -7,6 +7,8 @@ import { config as ukConfig } from './UK';
 import { config as usConfig } from './US';
 
 export { ukConfig, usConfig };
+export * as UK from './UK';
+export * as US from './US';
 export const config: TTSModule = ukConfig;
 
 export const En_JP_Variant: LanguageVariant = {
