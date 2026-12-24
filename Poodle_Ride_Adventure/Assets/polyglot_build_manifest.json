@@ -1,7 +1,7 @@
 {
   "strictMode": true,
   "targetRoot": "Poodle_Ride_Adventure/Assets",
-  "compiledAt": "2026-12-24T00:33:39.275Z",
+  "compiledAt": "2026-12-24T06:22:58.078Z",
   "languages": {
     "WebAssembly": {
       "compiler": "wat2wasm+WebAssembly.validate",
