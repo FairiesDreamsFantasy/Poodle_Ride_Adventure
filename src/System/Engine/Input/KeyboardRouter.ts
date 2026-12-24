@@ -15,6 +15,8 @@ import { InputContext } from '@/src/System/InputTypes';
  * Keyboard layout routing logic (Engine/Input/KeyboardRouter).
  */
 
+const EMPTY_KEYS_SET: Set<string> = new Set<string>();
+
 export function routeKeyboardEvent(
   e: KeyboardEvent,
   state: GameState,
@@ -41,7 +43,7 @@ export function routeKeyboardEvent(
 ): boolean {
   const ctx: InputContext = {
     gameState: state,
-    keysPressed: new Set(),
+    keysPressed: EMPTY_KEYS_SET,
     time: Date.now(),
     audio,
     speak,

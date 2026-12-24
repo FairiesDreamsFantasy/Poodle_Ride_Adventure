@@ -128,6 +128,7 @@ export function startPlayAreaSession(params: StartSessionParams): void {
     audio.playOlgaOrdinaryBark?.(spawnX, spawnY, 0, activeArea);
   } else {
     const startBarkArg = isClassicWhite ? 'Classic_A' : activeBarkType;
+    audio.prewarmActiveBark?.(activeMount, startBarkArg);
     audio.playPoodleBark(spawnX, spawnY, 0, activeArea, activeMount, startBarkArg);
   }
 

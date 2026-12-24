@@ -18,6 +18,33 @@ import { GameState } from '@/src/System/Engine/Core/Types/GameState';
 import { resolveManorVisualSuite } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ManorVisualSuiteRegistry';
 import { ResolvedVisualPipelineConfig } from './VisualSettingsAI';
 
+const bloomGradCache = new WeakMap<CanvasRenderingContext2D, { key: string; grad: CanvasGradient }>();
+
+function getCachedBloomGradient(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  isNight: boolean
+): CanvasGradient {
+  const key = `${width}x${height}|${isNight ? 1 : 0}`;
+  const cached = bloomGradCache.get(ctx);
+  if (cached && cached.key === key) {
+    return cached.grad;
+  }
+  const grad = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.5,
+    50,
+    width * 0.5,
+    height * 0.5,
+    width
+  );
+  grad.addColorStop(0, isNight ? 'rgba(147, 197, 253, 0.06)' : 'rgba(255, 192, 203, 0.055)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  bloomGradCache.set(ctx, { key, grad });
+  return grad;
+}
+
 /**
  * Stage 1 (Pre-Character Scene Pass):
  * Applies architectural Polygon overlays, Pixelation/Retro/Vintage3D/Simulated3D passes,
@@ -50,20 +77,10 @@ export function applyEnvironmentVisualPass(
     suite.pixelations.applyRetroPass(ctx, width, height, pipeline.pixelationMode, isNight);
   }
 
-  // 3. 3DPlus / Super3D Radial Atmospheric Bloom (environment only)
+  // 3. 3DPlus / Super3D Radial Atmospheric Bloom (environment only — cached gradient)
   if (pipeline.enableBloom) {
     ctx.save();
-    const bloomGrad = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.5,
-      50,
-      width * 0.5,
-      height * 0.5,
-      width
-    );
-    bloomGrad.addColorStop(0, isNight ? 'rgba(147, 197, 253, 0.06)' : 'rgba(255, 192, 203, 0.055)');
-    bloomGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = bloomGrad;
+    ctx.fillStyle = getCachedBloomGradient(ctx, width, height, isNight);
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillRect(0, 0, width, height);
     ctx.restore();

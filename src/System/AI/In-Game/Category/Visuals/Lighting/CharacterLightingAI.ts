@@ -17,6 +17,30 @@
 
 export type AmbientLightingMode = 'Day' | 'Evening' | 'Night';
 
+const nightHaloCache = new WeakMap<CanvasRenderingContext2D, { key: string; grad: CanvasGradient }>();
+
+function getCachedNightHalo(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  alpha: number
+): CanvasGradient {
+  const key = `${width}x${height}|${alpha}`;
+  const cached = nightHaloCache.get(ctx);
+  if (cached && cached.key === key) {
+    return cached.grad;
+  }
+  const cx = width * 0.5;
+  const cy = height * 0.68;
+  const radius = Math.min(width, height) * 0.44;
+  const halo = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius);
+  halo.addColorStop(0, `rgba(255, 250, 240, ${alpha})`);
+  halo.addColorStop(0.65, `rgba(255, 250, 240, ${alpha * 0.35})`);
+  halo.addColorStop(1, 'rgba(255, 250, 240, 0)');
+  nightHaloCache.set(ctx, { key, grad: halo });
+  return halo;
+}
+
 export interface CharacterLightingProfile {
   /** Invariant 1.0 brightness factor — characters are never dimmed by environment lighting. */
   readonly selfLitBrightness: 1.0;
@@ -86,16 +110,9 @@ export function renderSelfLitCharacterPass(
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'rgba(0, 0, 0, 0)';
 
-    // Subtle behind-character radial separation strictly during Night mode
+    // Subtle behind-character radial separation strictly during Night mode (cached gradient)
     if (profile.nightSeparationHaloAlpha > 0 && typeof ctx.createRadialGradient === 'function') {
-      const cx = width * 0.5;
-      const cy = height * 0.68;
-      const radius = Math.min(width, height) * 0.44;
-      const halo = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius);
-      halo.addColorStop(0, `rgba(255, 250, 240, ${profile.nightSeparationHaloAlpha})`);
-      halo.addColorStop(0.65, `rgba(255, 250, 240, ${profile.nightSeparationHaloAlpha * 0.35})`);
-      halo.addColorStop(1, 'rgba(255, 250, 240, 0)');
-      ctx.fillStyle = halo;
+      ctx.fillStyle = getCachedNightHalo(ctx, width, height, profile.nightSeparationHaloAlpha);
       ctx.fillRect(0, 0, width, height);
     }
 

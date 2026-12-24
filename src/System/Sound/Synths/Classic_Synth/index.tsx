@@ -218,11 +218,30 @@ export class ClassicSynth implements ISynth {
     }
   }
 
+  private static grassNoisePool = new WeakMap<AudioContext, AudioBuffer>();
+  private static grassNoisePhase = 0;
+
   private playGrassSwish(ctx: AudioContext, startTime: number, volume: number, hasReverb: boolean) {
-    const bufferSize = ctx.sampleRate * 0.2;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    let buffer = ClassicSynth.grassNoisePool.get(ctx);
+    const poolSec = 0.5;
+    if (!buffer) {
+      const sampleRate = Math.max(8000, Math.round(ctx.sampleRate || 44100));
+      const bufferSize = Math.max(1024, Math.floor(sampleRate * poolSec));
+      buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+      const data = buffer.getChannelData(0);
+      let seed = 0x27d4eb2f;
+      for (let i = 0; i < bufferSize; i++) {
+        seed ^= seed << 13;
+        seed ^= seed >>> 17;
+        seed ^= seed << 5;
+        data[i] = (seed >>> 0) / 2147483648.0 - 1.0;
+      }
+      ClassicSynth.grassNoisePool.set(ctx, buffer);
+    }
+    ClassicSynth.grassNoisePhase = (ClassicSynth.grassNoisePhase + 1) & 0xffff;
+    const dur = 0.2;
+    const offset = ((ClassicSynth.grassNoisePhase * 0.618033988749895) % 1) * Math.max(0, poolSec - dur - 0.02);
+
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
     const hpFilter = ctx.createBiquadFilter();
@@ -241,6 +260,7 @@ export class ClassicSynth implements ISynth {
     hpFilter.connect(filter);
     filter.connect(gain);
     this.sfxConnector(gain, hasReverb);
-    noise.start(startTime);
+    noise.start(startTime, offset, dur);
+    noise.stop(startTime + dur);
   }
 }

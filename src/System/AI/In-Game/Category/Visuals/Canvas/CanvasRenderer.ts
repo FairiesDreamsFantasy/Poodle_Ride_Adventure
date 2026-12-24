@@ -197,6 +197,47 @@ function drawActiveCharacterLayer(
   }
 }
 
+// Monotonic epoch-anchored clock: eliminates wall-clock NTP backward jumps while preserving
+// exact compatibility with Date.now()-based timestamps (e.g., state.lastPetTime).
+let monotonicEpochOriginMs: number | null = null;
+let monotonicRafOriginMs: number = 0;
+
+function getMonotonicEpochSeconds(rafTimeMs: number): number {
+  if (monotonicEpochOriginMs === null || !Number.isFinite(rafTimeMs)) {
+    monotonicEpochOriginMs = Date.now();
+    monotonicRafOriginMs = Number.isFinite(rafTimeMs) ? rafTimeMs : 0;
+  }
+  const elapsedMs = rafTimeMs - monotonicRafOriginMs;
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
+    monotonicEpochOriginMs = Date.now();
+    monotonicRafOriginMs = Number.isFinite(rafTimeMs) ? rafTimeMs : 0;
+    return monotonicEpochOriginMs / 1000;
+  }
+  return (monotonicEpochOriginMs + elapsedMs) / 1000;
+}
+
+// Per-second cached CST clock string (eliminates 60x/sec ICU Date formatting allocations)
+let cachedCstSecond = -1;
+let cachedCstTimeStr = '';
+
+function resetCanvasFrameState(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number
+): void {
+  if (typeof ctx.setTransform === 'function') {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  if ('filter' in ctx) {
+    ctx.filter = 'none';
+  }
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+}
+
 export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: (time: number) => void): void {
   const {
     canvas,
@@ -226,8 +267,7 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
   applyLegacyConstraints(ctx);
 
-  // Cache exact simulation epoch seconds to protect the browser heap from redundant float object allocations
-  const nowSeconds = Date.now() / 1000;
+  const nowSeconds = getMonotonicEpochSeconds(time);
 
   // Determine native device pixel density (DPR), restricted by mathematically-backed hardware capability caps
   const dpr = Math.min(hw.maxDPR, window.devicePixelRatio || 1);
@@ -242,17 +282,22 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
   // Visual Preference: 2D Mode
   if (pipeline.effectivePipeline === '2D') {
-    const physicalWidth = Math.round(GAME_WIDTH * dpr);
-    const physicalHeight = Math.round(GAME_HEIGHT * dpr);
+    const physicalWidth = Math.max(1, Math.round(GAME_WIDTH * dpr));
+    const physicalHeight = Math.max(1, Math.round(GAME_HEIGHT * dpr));
     if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
       canvas.width = physicalWidth;
       canvas.height = physicalHeight;
     }
 
+    resetCanvasFrameState(ctx, canvas.width, canvas.height);
+    applyLegacyConstraints(ctx);
     ctx.save();
-    ctx.scale(dpr, dpr);
-    draw2DView(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
-    ctx.restore();
+    try {
+      ctx.scale(dpr, dpr);
+      draw2DView(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
+    } finally {
+      ctx.restore();
+    }
 
     requestNextFrame(time);
     return;
@@ -277,42 +322,15 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     canvas.height = physicalHeight;
   }
 
+  // Full identity reset + clearRect before every frame eliminates cross-frame ghosting,
+  // leaked transforms, stale alpha/composite modes, and clipped residue.
+  resetCanvasFrameState(ctx, canvas.width, canvas.height);
+  applyLegacyConstraints(ctx);
+
   ctx.save();
-
-  if (pixelRatio < 1) {
-    // Multiplier scaling for low resolution / performance pixelation
-    const renderScale = physicalScale * pixelRatio;
-    ctx.scale(renderScale, renderScale);
-
-    // Adjust width/height for scaled context
-    const sw = GAME_WIDTH / pixelRatio;
-    const sh = GAME_HEIGHT / pixelRatio;
-
-    // Ultra Black for night skies
-    ctx.fillStyle = isNight ? '#000000' : '#050505';
-    ctx.fillRect(0, 0, sw, sh);
-
-    // Stage 1: Environment, World Objects, Window Views & Environment-Only Visual Mode Pass
-    drawEnvironment(ctx, sw, sh, state, nowSeconds);
-    drawWorldObjects(ctx, sw, sh, state, nowSeconds);
-    drawWindowViews(ctx, sw, sh, state, nowSeconds, cstDate);
-    applyEnvironmentVisualPass(ctx, sw, sh, state, pipeline, nowSeconds, isNight);
-
-    // Stage 2: Independent Self-Lit Character Pass (constant brightness unaffected by lighting conditions)
-    renderSelfLitCharacterPass(
-      ctx,
-      sw,
-      sh,
-      isNight,
-      state.visualPrefs,
-      () => drawActiveCharacterLayer(ctx, sw, sh, state, nowSeconds),
-      lighting
-    );
-
-    // Stage 3: Foreground Non-Dimming Overlays (Hybrid 2-D Orthographic Blueprint Inset)
-    applyForegroundHudOverlays(ctx, sw, sh, state, pipeline, nowSeconds, isNight);
-  } else {
-    // High-Quality / Standard Path
+  try {
+    // Unified logical coordinate mapping: GAME_WIDTH x GAME_HEIGHT maps 1:1 to physicalWidth x physicalHeight
+    // across BOTH low-res (pixelRatio < 1) and high-res paths without double-scaling distortions.
     ctx.scale(physicalScale, physicalScale);
 
     // Ultra Black for night skies
@@ -338,21 +356,24 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
     // Stage 3: Foreground Non-Dimming Overlays (Hybrid 2-D Orthographic Blueprint Inset)
     applyForegroundHudOverlays(ctx, GAME_WIDTH, GAME_HEIGHT, state, pipeline, nowSeconds, isNight);
-  }
 
-  // Draw CST Clock if enabled
+  // Draw CST Clock if enabled (cached once per integer second to prevent 60x/sec ICU formatting spikes)
   if (state.isCSTEnabled) {
     ctx.save();
-    const timeStr = cstDate.toLocaleTimeString('en-US', {
-      hour12: true,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
+    const cstSec = Math.floor(cstDate.getTime() / 1000);
+    if (cstSec !== cachedCstSecond) {
+      cachedCstSecond = cstSec;
+      cachedCstTimeStr = cstDate.toLocaleTimeString('en-US', {
+        hour12: true,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
 
     ctx.fillStyle = '#00ff00';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText(`CST: ${timeStr} (Chicago)`, 20, 30);
+    ctx.fillText(`CST: ${cachedCstTimeStr} (Chicago)`, 20, 30);
     ctx.restore();
   }
 
@@ -401,7 +422,9 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     }
   }
 
-  ctx.restore();
+  } finally {
+    ctx.restore();
+  }
 
   requestNextFrame(time);
 }
