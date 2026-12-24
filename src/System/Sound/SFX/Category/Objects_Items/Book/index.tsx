@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playPageTurn(
   context: SoundContext,
@@ -12,12 +13,9 @@ export async function playPageTurn(
 ) {
   const { ctx, sfxGain, createPanner } = context;
   const now = ctx.currentTime;
-  const bufferSize = ctx.sampleRate * 0.2;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const slice = getPooledNoiseSlice(ctx, 0.2);
   const source = ctx.createBufferSource();
-  source.buffer = buffer;
+  source.buffer = slice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(2000, now);
@@ -30,6 +28,8 @@ export async function playPageTurn(
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
-  source.start();
-  source.stop(now + 0.2);
+  source.onended = () => {
+    try { source.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
+  source.start(now, slice.offset, slice.duration);
 }

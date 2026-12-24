@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 /**
  * Red Emerald-and-Gold Decorated Sliding Door
@@ -22,15 +23,9 @@ export const playRedEmeraldSlidingDoorOpenAction = async (
   const panner = createPanner(x, y, z);
 
   // --- 1. Brass Track Friction & Roller Glide (Bandpass White Noise) ---
-  const bufferSize = Math.ceil(ctx.sampleRate * duration);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-
+  const slice = getPooledNoiseSlice(ctx, duration);
   const noiseSource = ctx.createBufferSource();
-  noiseSource.buffer = buffer;
+  noiseSource.buffer = slice.buffer;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
@@ -47,9 +42,11 @@ export const playRedEmeraldSlidingDoorOpenAction = async (
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  noiseSource.onended = () => {
+    try { noiseSource.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+  };
 
-  noiseSource.start(now);
-  noiseSource.stop(now + duration);
+  noiseSource.start(now, slice.offset, slice.duration);
 
   // --- 2. Mechanical End Latch / Catch Click ---
   const clickOsc = ctx.createOscillator();
@@ -64,6 +61,9 @@ export const playRedEmeraldSlidingDoorOpenAction = async (
 
   clickOsc.connect(clickGain);
   clickGain.connect(panner);
+  clickOsc.onended = () => {
+    try { clickOsc.disconnect(); clickGain.disconnect(); panner.disconnect(); } catch {}
+  };
 
   clickOsc.start(now + duration - 0.05);
   clickOsc.stop(now + duration + 0.02);
@@ -83,15 +83,9 @@ export const playRedEmeraldSlidingDoorCloseAction = async (
   const panner = createPanner(x, y, z);
 
   // --- 1. Brass Track Friction & Roller Glide (Bandpass White Noise) ---
-  const bufferSize = Math.ceil(ctx.sampleRate * duration);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-
+  const slice = getPooledNoiseSlice(ctx, duration);
   const noiseSource = ctx.createBufferSource();
-  noiseSource.buffer = buffer;
+  noiseSource.buffer = slice.buffer;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
@@ -108,9 +102,11 @@ export const playRedEmeraldSlidingDoorCloseAction = async (
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  noiseSource.onended = () => {
+    try { noiseSource.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+  };
 
-  noiseSource.start(now);
-  noiseSource.stop(now + duration);
+  noiseSource.start(now, slice.offset, slice.duration);
 
   // --- 2. Mechanical End Latch / Catch Click ---
   const clickOsc = ctx.createOscillator();
@@ -125,6 +121,9 @@ export const playRedEmeraldSlidingDoorCloseAction = async (
 
   clickOsc.connect(clickGain);
   clickGain.connect(panner);
+  clickOsc.onended = () => {
+    try { clickOsc.disconnect(); clickGain.disconnect(); panner.disconnect(); } catch {}
+  };
 
   clickOsc.start(now + duration - 0.05);
   clickOsc.stop(now + duration + 0.02);

@@ -7,6 +7,7 @@
  */
 
 export * from './I_Synth';
+export * from './NoiseBufferPool';
 export * from './CarpetAcoustics';
 export * from './Classic_Synth';
 export * from './Advanced_Synth';

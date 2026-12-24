@@ -29,6 +29,13 @@ export async function playBulldogBark(
   connectSFX(panner, hasReverb);
   osc.connect(gain);
   gain.connect(panner);
+  osc.onended = () => {
+    try {
+      osc.disconnect();
+      gain.disconnect();
+      panner.disconnect();
+    } catch {}
+  };
 
   osc.start(now);
   osc.stop(now + 0.2);

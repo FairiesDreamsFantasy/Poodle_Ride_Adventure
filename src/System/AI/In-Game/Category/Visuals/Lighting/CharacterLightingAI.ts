@@ -17,41 +17,17 @@
 
 export type AmbientLightingMode = 'Day' | 'Evening' | 'Night';
 
-const nightHaloCache = new WeakMap<CanvasRenderingContext2D, { key: string; grad: CanvasGradient }>();
-
-function getCachedNightHalo(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  alpha: number
-): CanvasGradient {
-  const key = `${width}x${height}|${alpha}`;
-  const cached = nightHaloCache.get(ctx);
-  if (cached && cached.key === key) {
-    return cached.grad;
-  }
-  const cx = width * 0.5;
-  const cy = height * 0.68;
-  const radius = Math.min(width, height) * 0.44;
-  const halo = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius);
-  halo.addColorStop(0, `rgba(255, 250, 240, ${alpha})`);
-  halo.addColorStop(0.65, `rgba(255, 250, 240, ${alpha * 0.35})`);
-  halo.addColorStop(1, 'rgba(255, 250, 240, 0)');
-  nightHaloCache.set(ctx, { key, grad: halo });
-  return halo;
-}
-
 export interface CharacterLightingProfile {
   /** Invariant 1.0 brightness factor — characters are never dimmed by environment lighting. */
   readonly selfLitBrightness: 1.0;
-  /** Resets canvas CSS filters (`ctx.filter = 'none'`) prior to character draw. */
+  /** Resets canvas CSS filters (`ctx.filter = 'none'`) prior to character draw when active. */
   readonly isolateFromSceneFilters: true;
   /** Resets compositing & alpha (`source-over`, `globalAlpha = 1`) prior to character draw. */
   readonly isolateFromAmbientDimming: true;
   /** Preserves original handcrafted palette without night tinting or color-shift overlays. */
   readonly preserveOriginalColorSignature: true;
-  /** Gentle neutral radial separation halo behind characters strictly at Night (0 during Day/Evening). */
-  readonly nightSeparationHaloAlpha: number;
+  /** Disabled (0): characters stay 100% self-lit without a full-canvas gradient glow halo. */
+  readonly nightSeparationHaloAlpha: 0;
   readonly lightingMode: AmbientLightingMode;
   readonly visualPrefs: string;
 }
@@ -59,6 +35,7 @@ export interface CharacterLightingProfile {
 /**
  * Resolves the scientific self-lit character illumination profile.
  * Brightness is mathematically invariant (`1.0`) across every lighting mode and visual preset.
+ * Gradient glow halo is strictly 0 to prevent full-canvas alpha overdraw on desktop/mobile GPUs.
  */
 export function resolveIndependentCharacterLighting(
   isNight: boolean,
@@ -71,7 +48,7 @@ export function resolveIndependentCharacterLighting(
     isolateFromSceneFilters: true,
     isolateFromAmbientDimming: true,
     preserveOriginalColorSignature: true,
-    nightSeparationHaloAlpha: isNight ? 0.06 : 0,
+    nightSeparationHaloAlpha: 0,
     lightingMode: resolvedMode,
     visualPrefs,
   };
@@ -82,16 +59,14 @@ export function resolveIndependentCharacterLighting(
  *
  * 1. Saves canvas state and resets any ambient filter, alpha, blend mode, or shadow state
  *    left over by environment or retro scene post-passes.
- * 2. In Night mode, paints a clean, subtle neutral separation halo BEHIND the character
- *    so dark silhouettes never merge into ultra-black night backdrops while leaving every
- *    handcrafted character color untouched.
- * 3. Invokes `drawCharacterFn()` at 100% un-dimmed brightness.
- * 4. Restores canvas state cleanly.
+ * 2. Invokes `drawCharacterFn()` directly at 100% un-dimmed self-lit brightness
+ *    with zero full-canvas gradient halo overdraw.
+ * 3. Restores canvas state cleanly.
  */
 export function renderSelfLitCharacterPass(
   ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
+  _width: number,
+  _height: number,
   isNight: boolean,
   visualPrefs: string,
   drawCharacterFn: () => void,
@@ -101,19 +76,20 @@ export function renderSelfLitCharacterPass(
 
   ctx.save();
   try {
-    // Isolate character pass from any environmental filters, dimming, or blend states
-    if ('filter' in ctx) {
+    // Isolate character pass from any environmental filters, dimming, or blend states.
+    // Only write ctx.filter when non-'none' to avoid Firefox/WebKit pipeline invalidation.
+    if ('filter' in ctx && ctx.filter && ctx.filter !== 'none') {
       ctx.filter = 'none';
     }
-    ctx.globalAlpha = profile.selfLitBrightness;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.shadowBlur = 0;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0)';
-
-    // Subtle behind-character radial separation strictly during Night mode (cached gradient)
-    if (profile.nightSeparationHaloAlpha > 0 && typeof ctx.createRadialGradient === 'function') {
-      ctx.fillStyle = getCachedNightHalo(ctx, width, height, profile.nightSeparationHaloAlpha);
-      ctx.fillRect(0, 0, width, height);
+    if (ctx.globalAlpha !== profile.selfLitBrightness) {
+      ctx.globalAlpha = profile.selfLitBrightness;
+    }
+    if (ctx.globalCompositeOperation !== 'source-over') {
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (ctx.shadowBlur !== 0) {
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0)';
     }
 
     drawCharacterFn();

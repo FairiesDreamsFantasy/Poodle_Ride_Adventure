@@ -2,13 +2,13 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
+
 export function playLeanForwardSound(ctx: AudioContext, sfxGain: GainNode, createPanner: (x: number, y: number, z: number) => PannerNode, x: number, y: number, z: number, volumeMultiplier: number = 1.0) {
   const now = ctx.currentTime;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const noiseSlice = getPooledNoiseSlice(ctx, 0.2);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = noiseSlice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.setValueAtTime(600, now);
@@ -19,16 +19,14 @@ export function playLeanForwardSound(ctx: AudioContext, sfxGain: GainNode, creat
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(createPanner(x, y, z)).connect(sfxGain);
-  noise.start();
+  noise.start(ctx.currentTime, noiseSlice.offset, noiseSlice.duration);
 }
 
 export function playReturnUprightSound(ctx: AudioContext, sfxGain: GainNode, createPanner: (x: number, y: number, z: number) => PannerNode, x: number, y: number, z: number, volumeMultiplier: number = 1.0) {
   const now = ctx.currentTime;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const noiseSlice = getPooledNoiseSlice(ctx, 0.15);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = noiseSlice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.setValueAtTime(400, now);
@@ -39,5 +37,5 @@ export function playReturnUprightSound(ctx: AudioContext, sfxGain: GainNode, cre
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(createPanner(x, y, z)).connect(sfxGain);
-  noise.start();
+  noise.start(ctx.currentTime, noiseSlice.offset, noiseSlice.duration);
 }

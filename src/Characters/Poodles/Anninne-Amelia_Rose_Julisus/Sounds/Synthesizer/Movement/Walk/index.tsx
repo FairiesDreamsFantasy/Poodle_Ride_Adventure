@@ -17,6 +17,7 @@ export const ANNINNE_AMELIA_NYHABINGHI_WALK = {
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export function playAnninneAmeliaWalk(
   ctx: AudioContext,
@@ -42,12 +43,9 @@ export function playAnninneAmeliaWalk(
   };
 
   const playGrassSwish = (time: number, volume: number) => {
-    const bufferSize = ctx.sampleRate * 0.2;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noiseSlice = getPooledNoiseSlice(ctx, 0.2);
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = noiseSlice.buffer;
     const hpFilter = ctx.createBiquadFilter();
     hpFilter.type = 'highpass';
     hpFilter.frequency.setValueAtTime(900, time);
@@ -63,7 +61,7 @@ export function playAnninneAmeliaWalk(
     hpFilter.connect(filter);
     filter.connect(gain);
     sfxConnector(gain, hasReverb);
-    noise.start(time);
+    noise.start(time, noiseSlice.offset, noiseSlice.duration);
   };
 
   if (surfaceType === 'hard') {

@@ -3,6 +3,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { createSeededPRNG } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
+const PLAYGROUND_STAR_COLORS = ['#ff0000', '#ffa500', '#ffff00', '#008000', '#0000ff', '#4b0082', '#ee82ee'];
+const PLAYGROUND_STAR_PRNG = createSeededPRNG(0x504c4159);
+const PLAYGROUND_STARS = Array.from({ length: 50 }, () => ({
+  u: PLAYGROUND_STAR_PRNG(),
+  v: PLAYGROUND_STAR_PRNG(),
+  color: PLAYGROUND_STAR_COLORS[Math.floor(PLAYGROUND_STAR_PRNG() * PLAYGROUND_STAR_COLORS.length)],
+}));
 
 function drawTarcistPlaygroundRamp(ctx: CanvasRenderingContext2D, width: number, height: number, horizon: number, state: GameState, time: number) {
   const isWarpZone = state.gridX >= 1900;
@@ -51,9 +60,10 @@ function drawTarcistPlaygroundRamp(ctx: CanvasRenderingContext2D, width: number,
     ctx.fillStyle = archGrad;
     ctx.fillRect(archX, archY, archW, archH);
     
-    // Gentle Glow
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = "#FF69B4";
+    // Gentle Glow (layered stroke halo — zero shadowBlur leak onto city rectangles)
+    ctx.strokeStyle = "rgba(255, 105, 180, 0.35)";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(archX, archY, archW, archH);
     ctx.strokeStyle = "#FF1493";
     ctx.lineWidth = 4;
     ctx.strokeRect(archX, archY, archW, archH);
@@ -122,14 +132,12 @@ export function drawGrandPlayground(ctx: CanvasRenderingContext2D, width: number
   ctx.fillStyle = skyGradient;
   ctx.fillRect(0, 0, width, horizon);
 
-  // Rainbow Stars
-  const colors = ['#ff0000', '#ffa500', '#ffff00', '#008000', '#0000ff', '#4b0082', '#ee82ee'];
-  for (let i = 0; i < 50; i++) {
-    const sx = Math.random() * width;
-    const sy = Math.random() * horizon;
-    ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+  // Rainbow Stars (precomputed deterministically — zero Math.random jitter)
+  for (let i = 0; i < PLAYGROUND_STARS.length; i++) {
+    const star = PLAYGROUND_STARS[i];
+    ctx.fillStyle = star.color;
     ctx.beginPath();
-    ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+    ctx.arc(star.u * width, star.v * horizon, 2, 0, Math.PI * 2);
     ctx.fill();
   }
 

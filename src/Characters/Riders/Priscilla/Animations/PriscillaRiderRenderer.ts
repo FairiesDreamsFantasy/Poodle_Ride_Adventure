@@ -4,6 +4,10 @@
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { computeOlgaNonElegantMotion } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations/OlgaAnimationSystem';
+import {
+  getCachedLocalLinearGradient,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * PRISCILLA RIDER RENDERER: DISTINCT POV & RIDER VISUALS
@@ -20,6 +24,26 @@ const MOTTLED_TEXTURE_OFFSETS_Y = [
   -10, 25, 40, -35, -15, 20, 30, -45, -5, -20, 15, 45, -30, 10, 5, -25, -40, 35, 20, -15
 ];
 
+const PRISCILLA_HAND_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#ffe4c4'], [1, '#ebd0b0']];
+const OLGA_POV_BODY_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#555555'], [1, '#333333']];
+const OLGA_POV_NECK_STOPS: readonly [readonly [number, string], readonly [number, string], readonly [number, string]] = [
+  [0, '#3a3a3a'],
+  [0.5, '#505050'],
+  [1, '#3a3a3a'],
+];
+const OLGA_POV_HEAD_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#5a5a5a'], [1, '#404040']];
+const OLGA_RIDER_FRONT_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#505050'], [1, '#333333']];
+const OLGA_RIDER_BACK_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#484848'], [1, '#2b2b2b']];
+const OLGA_RIDER_HEAD_STOPS: readonly [readonly [number, string], readonly [number, string]] = [[0, '#555555'], [1, '#3c3c3c']];
+
+const RIDER_SPIKE_COS: number[] = [];
+const RIDER_SPIKE_SIN: number[] = [];
+for (let deg = 0; deg < 360; deg += 30) {
+  const rad = (deg * Math.PI) / 180;
+  RIDER_SPIKE_COS.push(Math.cos(rad));
+  RIDER_SPIKE_SIN.push(Math.sin(rad));
+}
+
 /**
  * Draws Priscilla's black jeans and yellow shoes sticking out under her vanity dress.
  */
@@ -31,14 +55,8 @@ export function drawPriscillaJeansAndShoes(
 ) {
   // Black jeans legs stretching down
   ctx.fillStyle = "#111111"; // Black jeans
-
-  // Left Leg
   ctx.beginPath();
   ctx.ellipse(centerX - 35, bottomY - 32 + leanOffset, 11, 25, Math.PI / 15, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Right Leg
-  ctx.beginPath();
   ctx.ellipse(centerX + 35, bottomY - 32 + leanOffset, 11, 25, -Math.PI / 15, 0, Math.PI * 2);
   ctx.fill();
 
@@ -72,46 +90,43 @@ export function drawPriscillaDressSkirt(
 ) {
   ctx.save();
 
-  // Define the skirt outline for clipping or custom filling
-  const createSkirtPath = () => {
-    ctx.beginPath();
-    ctx.moveTo(centerX - 24, bottomY - 142 + leanOffset);
-    ctx.bezierCurveTo(
-      centerX - 75, bottomY - 115 + leanOffset,
-      centerX - 92, bottomY - 82 + leanOffset,
-      centerX - 88, bottomY - 48 + leanOffset
-    );
-    ctx.bezierCurveTo(
-      centerX - 45, bottomY - 40 + leanOffset,
-      centerX + 45, bottomY - 40 + leanOffset,
-      centerX + 88, bottomY - 48 + leanOffset
-    );
-    ctx.bezierCurveTo(
-      centerX + 92, bottomY - 82 + leanOffset,
-      centerX + 75, bottomY - 115 + leanOffset,
-      centerX + 24, bottomY - 142 + leanOffset
-    );
-    ctx.closePath();
-  };
+  ctx.beginPath();
+  ctx.moveTo(centerX - 24, bottomY - 142 + leanOffset);
+  ctx.bezierCurveTo(
+    centerX - 75, bottomY - 115 + leanOffset,
+    centerX - 92, bottomY - 82 + leanOffset,
+    centerX - 88, bottomY - 48 + leanOffset
+  );
+  ctx.bezierCurveTo(
+    centerX - 45, bottomY - 40 + leanOffset,
+    centerX + 45, bottomY - 40 + leanOffset,
+    centerX + 88, bottomY - 48 + leanOffset
+  );
+  ctx.bezierCurveTo(
+    centerX + 92, bottomY - 82 + leanOffset,
+    centerX + 75, bottomY - 115 + leanOffset,
+    centerX + 24, bottomY - 142 + leanOffset
+  );
+  ctx.closePath();
 
-  createSkirtPath();
-  
   // Fill base color: Rich Yellow vanity dress color
   ctx.fillStyle = "#ffd54f"; // Bright golden yellow
   ctx.fill();
 
-  // Clip to the skirt path to draw slanted brown stripes elegantly
+  // Clip to the skirt path to draw slanted brown stripes (batched into 1 stroke)
   ctx.save();
   ctx.clip();
 
   ctx.strokeStyle = "#5d4037"; // Slanted brown lines
   ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  const yTop = bottomY - 200 + leanOffset;
+  const yBot = bottomY - 20 + leanOffset;
   for (let xOffset = -180; xOffset < 180; xOffset += 24) {
-    ctx.beginPath();
-    ctx.moveTo(centerX + xOffset - 40, bottomY - 200 + leanOffset);
-    ctx.lineTo(centerX + xOffset + 40, bottomY - 20 + leanOffset);
-    ctx.stroke();
+    ctx.moveTo(centerX + xOffset - 40, yTop);
+    ctx.lineTo(centerX + xOffset + 40, yBot);
   }
+  ctx.stroke();
 
   ctx.restore(); // Exit clipping region
 
@@ -174,28 +189,28 @@ export function drawPriscillaPOVHands(
     }
   }
 
-  // Shaded biscuit skin hands (#ffe4c4)
-  const leftHandGrad = ctx.createRadialGradient(
-    centerX - 90, leftHandY + 20, 5,
-    centerX - 87, leftHandY + 25, 25
+  // Shaded biscuit skin hands (#ffe4c4) using cached local radial gradient
+  const handGrad = getCachedLocalRadialGradient(
+    ctx,
+    'priscilla|hand_skin',
+    -3, -5, 5,
+    0, 0, 25,
+    PRISCILLA_HAND_STOPS
   );
-  leftHandGrad.addColorStop(0, "#ffe4c4");
-  leftHandGrad.addColorStop(1, "#ebd0b0");
-
-  const rightHandGrad = ctx.createRadialGradient(
-    centerX + 85, rightHandY + 20, 5,
-    centerX + 88, rightHandY + 25, 25
-  );
-  rightHandGrad.addColorStop(0, "#ffe4c4");
-  rightHandGrad.addColorStop(1, "#ebd0b0");
 
   // Left Arm
-  ctx.fillStyle = leftHandGrad;
-  ctx.fillRect(centerX - 108, leftHandY, 40, 100);
+  ctx.save();
+  ctx.translate(centerX - 87, leftHandY + 25);
+  ctx.fillStyle = handGrad;
+  ctx.fillRect(-21, -25, 40, 100);
+  ctx.restore();
 
   // Right Arm
-  ctx.fillStyle = rightHandGrad;
-  ctx.fillRect(centerX + 68, rightHandY, 40, 100);
+  ctx.save();
+  ctx.translate(centerX + 88, rightHandY + 25);
+  ctx.fillStyle = handGrad;
+  ctx.fillRect(-20, -25, 40, 100);
+  ctx.restore();
 
   // Yellow Vanity Dress Sleeves with slanted brown lines
   const sleeveWidth = 60;
@@ -208,15 +223,14 @@ export function drawPriscillaPOVHands(
   ctx.clip();
   ctx.fillStyle = "#ffd54f"; // Yellow base
   ctx.fill();
-  // Slanted brown stripes
   ctx.strokeStyle = "#5d4037";
   ctx.lineWidth = 2;
+  ctx.beginPath();
   for (let offset = -40; offset < 100; offset += 20) {
-    ctx.beginPath();
     ctx.moveTo(centerX - 118 + offset - 20, leftHandY + 40);
     ctx.lineTo(centerX - 118 + offset + 20, leftHandY + 200);
-    ctx.stroke();
   }
+  ctx.stroke();
   ctx.restore();
 
   // Right Sleeve
@@ -226,60 +240,46 @@ export function drawPriscillaPOVHands(
   ctx.clip();
   ctx.fillStyle = "#ffd54f"; // Yellow base
   ctx.fill();
-  // Slanted brown stripes
   ctx.strokeStyle = "#5d4037";
   ctx.lineWidth = 2;
+  ctx.beginPath();
   for (let offset = -40; offset < 100; offset += 20) {
-    ctx.beginPath();
     ctx.moveTo(centerX + 58 + offset - 20, rightHandY + 40);
     ctx.lineTo(centerX + 58 + offset + 20, rightHandY + 200);
-    ctx.stroke();
   }
+  ctx.stroke();
   ctx.restore();
 
-  // Gray and Purple Border lines at the cuff hems of the sleeves
+  // Gray and Purple Border lines at the cuff hems of the sleeves (batched per color)
   ctx.lineWidth = 3;
 
-  // Left cuff borders
   ctx.strokeStyle = "#7f8c8d"; // Gray border
   ctx.beginPath();
   ctx.moveTo(centerX - 118, leftHandY + 47);
   ctx.lineTo(centerX - 58, leftHandY + 47);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#7b1fa2"; // Purple border
-  ctx.beginPath();
-  ctx.moveTo(centerX - 118, leftHandY + 50);
-  ctx.lineTo(centerX - 58, leftHandY + 50);
-  ctx.stroke();
-
-  // Right cuff borders
-  ctx.strokeStyle = "#7f8c8d"; // Gray border
-  ctx.beginPath();
   ctx.moveTo(centerX + 58, rightHandY + 47);
   ctx.lineTo(centerX + 118, rightHandY + 47);
   ctx.stroke();
 
   ctx.strokeStyle = "#7b1fa2"; // Purple border
   ctx.beginPath();
+  ctx.moveTo(centerX - 118, leftHandY + 50);
+  ctx.lineTo(centerX - 58, leftHandY + 50);
   ctx.moveTo(centerX + 58, rightHandY + 50);
   ctx.lineTo(centerX + 118, rightHandY + 50);
   ctx.stroke();
 
-  // Static/irregular stitch lines for sleeves (Babylonian/un-elegant)
+  // Static/irregular stitch lines for sleeves (Babylonian/un-elegant, batched)
   ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
   ctx.lineWidth = 1.5;
+  ctx.beginPath();
   for (let i = 0; i < 2; i++) {
-    ctx.beginPath();
     ctx.moveTo(centerX - 110 + i * 15, leftHandY + 55);
     ctx.lineTo(centerX - 110 + i * 15, leftHandY + 180);
-    ctx.stroke();
-
-    ctx.beginPath();
     ctx.moveTo(centerX + 75 + i * 15, rightHandY + 55);
     ctx.lineTo(centerX + 75 + i * 15, rightHandY + 180);
-    ctx.stroke();
   }
+  ctx.stroke();
 }
 
 /**
@@ -313,70 +313,87 @@ export function drawPriscillaPOV(
     ctx.translate(-centerX, -(centerY + 45 + poodleYOffset));
   }
 
-  // 1. Olga-Olivia body sphere (Mottled Dark Grey)
+  // 1. Olga-Olivia body sphere (Mottled Dark Grey, cached local radial gradient)
   const breathing = Math.sin(time * 4) * 3; // Chaotic/fast breathing
-  const bodyGrad = ctx.createRadialGradient(
-    centerX - 20, centerY + 30 + poodleYOffset, 10,
-    centerX, centerY + 45 + poodleYOffset, 100 + breathing
+  const bodyCenterY = centerY + 45 + poodleYOffset;
+  const bodyGrad = getCachedLocalRadialGradient(
+    ctx,
+    'olga_pov|body',
+    -20, -15, 10,
+    0, 0, 100,
+    OLGA_POV_BODY_STOPS
   );
-  bodyGrad.addColorStop(0, "#555555");
-  bodyGrad.addColorStop(1, "#333333");
+  ctx.save();
+  ctx.translate(centerX, bodyCenterY);
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
-  ctx.ellipse(centerX, centerY + 45 + poodleYOffset, 90 + breathing * 0.4, 75 + breathing * 0.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 90 + breathing * 0.4, 75 + breathing * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   // Draw mottled static speckles on her body (coarse texture)
   ctx.fillStyle = "rgba(10, 10, 10, 0.45)";
   for (let i = 0; i < MOTTLED_TEXTURE_OFFSETS_X.length; i++) {
     const px = centerX + MOTTLED_TEXTURE_OFFSETS_X[i] * 1.5;
-    const py = centerY + 45 + poodleYOffset + MOTTLED_TEXTURE_OFFSETS_Y[i] * 1.2;
+    const py = bodyCenterY + MOTTLED_TEXTURE_OFFSETS_Y[i] * 1.2;
     ctx.fillRect(px, py, 3, 3);
   }
 
-  // 2. Neck & Head
+  // 2. Neck & Head (cached local linear gradient)
   const neckWidth = 65;
-  const neckGrad = ctx.createLinearGradient(centerX - neckWidth / 2, centerY - 130 + poodleYOffset, centerX + neckWidth / 2, centerY - 130 + poodleYOffset);
-  neckGrad.addColorStop(0, "#3a3a3a");
-  neckGrad.addColorStop(0.5, "#505050");
-  neckGrad.addColorStop(1, "#3a3a3a");
+  const neckTopY = centerY - 130 + poodleYOffset;
+  const neckGrad = getCachedLocalLinearGradient(
+    ctx,
+    'olga_pov|neck',
+    -neckWidth / 2, 0,
+    neckWidth / 2, 0,
+    OLGA_POV_NECK_STOPS
+  );
+  ctx.save();
+  ctx.translate(centerX, neckTopY);
   ctx.fillStyle = neckGrad;
-  ctx.fillRect(centerX - neckWidth / 2, centerY - 130 + poodleYOffset, neckWidth, 90);
+  ctx.fillRect(-neckWidth / 2, 0, neckWidth, 90);
+  ctx.restore();
 
   // Head (Mottled dark grey, slightly smaller than Abigay, standing around 4ft)
   const headRadius = 65;
   const headY = centerY - 165 + poodleYOffset + motion.headDipOffsetY;
-  const headGrad = ctx.createRadialGradient(centerX - 15, headY - 10, 5, centerX, headY, headRadius);
-  headGrad.addColorStop(0, "#5a5a5a");
-  headGrad.addColorStop(1, "#404040");
+  const headGrad = getCachedLocalRadialGradient(
+    ctx,
+    'olga_pov|head',
+    -15, -10, 5,
+    0, 0, headRadius,
+    OLGA_POV_HEAD_STOPS
+  );
+  ctx.save();
+  ctx.translate(centerX, headY);
   ctx.fillStyle = headGrad;
   ctx.beginPath();
-  ctx.arc(centerX, headY, headRadius, 0, Math.PI * 2);
+  ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
-  // Shorter "Babylonian Static" hair strands surrounding the head (Short and rushed)
+  // Shorter "Babylonian Static" hair strands surrounding the head (batched into 1 stroke)
   ctx.strokeStyle = '#333333';
   ctx.lineWidth = 2.5;
   const headHairSway = Math.sin(time * 5) * 0.08;
+  ctx.beginPath();
   for (let i = 0; i < 360; i += 24) {
     const angle = (i * Math.PI / 180) + headHairSway;
-    ctx.beginPath();
-    ctx.moveTo(centerX + Math.cos(angle) * headRadius, headY + Math.sin(angle) * headRadius);
-    ctx.lineTo(centerX + Math.cos(angle) * (headRadius + 14), headY + Math.sin(angle) * (headRadius + 14));
-    ctx.stroke();
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    ctx.moveTo(centerX + ca * headRadius, headY + sa * headRadius);
+    ctx.lineTo(centerX + ca * (headRadius + 14), headY + sa * (headRadius + 14));
   }
+  ctx.stroke();
 
-  // 3. Eyebrows (Easy to see, thick, dark, and slightly furrowed/vain)
+  // 3. Eyebrows (Easy to see, thick, dark, and slightly furrowed/vain, batched)
   ctx.strokeStyle = '#000000';
   ctx.lineWidth = 3.5;
   const browOffset = isPetting ? -2 : 0;
-  // Left Brow
   ctx.beginPath();
   ctx.moveTo(centerX - 28, headY - 18 + browOffset);
   ctx.lineTo(centerX - 10, headY - 22 + browOffset);
-  ctx.stroke();
-  // Right Brow
-  ctx.beginPath();
   ctx.moveTo(centerX + 10, headY - 22 + browOffset);
   ctx.lineTo(centerX + 28, headY - 18 + browOffset);
   ctx.stroke();
@@ -396,7 +413,6 @@ export function drawPriscillaPOV(
   ctx.fill();
 
   // 4. Wet Nose (Standardization C: Cold and Wet Nose)
-  // Very wet and glossy look with standard circles
   const noseY = headY + 15;
   ctx.fillStyle = '#000000';
   ctx.beginPath();
@@ -418,7 +434,6 @@ export function drawPriscillaPOV(
   const charmY = collarY + 23;
   ctx.fillStyle = '#666666';
   ctx.fillRect(centerX - 8, charmY - 5, 16, 16);
-  // Simple border, no highlights
   ctx.strokeStyle = '#444444';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(centerX - 8, charmY - 5, 16, 16);
@@ -464,45 +479,55 @@ export function drawPriscillaRiderView(
     ctx.translate(-centerX, -(bottomY - 120 + poodleYOffset));
   }
 
-  // 1. Olga-Olivia's Body (Two mottled dark grey spheres, smaller and stockier)
+  // 1. Olga-Olivia's Body (Two mottled dark grey spheres, cached local gradients)
   const breathing = Math.sin(time * 4) * 4;
 
   // Front body sphere
-  const frontGrad = ctx.createRadialGradient(
-    centerX - 30, bottomY - 140 + poodleYOffset, 15,
-    centerX, bottomY - 130 + poodleYOffset, 110 + breathing
+  const frontY = bottomY - 130 + poodleYOffset;
+  const frontGrad = getCachedLocalRadialGradient(
+    ctx,
+    'olga_rider|front',
+    -30, -10, 15,
+    0, 0, 110,
+    OLGA_RIDER_FRONT_STOPS
   );
-  frontGrad.addColorStop(0, "#505050");
-  frontGrad.addColorStop(1, "#333333");
+  ctx.save();
+  ctx.translate(centerX, frontY);
   ctx.fillStyle = frontGrad;
   ctx.beginPath();
-  ctx.ellipse(centerX, bottomY - 130 + poodleYOffset, 95 + breathing * 0.4, 85 + breathing * 0.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 95 + breathing * 0.4, 85 + breathing * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   // Rear body sphere
-  const backGrad = ctx.createRadialGradient(
-    centerX - 20, bottomY - 110 + poodleYOffset, 15,
-    centerX, bottomY - 100 + poodleYOffset, 100 + breathing
+  const backY = bottomY - 100 + poodleYOffset;
+  const backGrad = getCachedLocalRadialGradient(
+    ctx,
+    'olga_rider|back',
+    -20, -10, 15,
+    0, 0, 100,
+    OLGA_RIDER_BACK_STOPS
   );
-  backGrad.addColorStop(0, "#484848");
-  backGrad.addColorStop(1, "#2b2b2b");
+  ctx.save();
+  ctx.translate(centerX, backY);
   ctx.fillStyle = backGrad;
   ctx.beginPath();
-  ctx.ellipse(centerX, bottomY - 100 + poodleYOffset, 85 + breathing * 0.35, 75 + breathing * 0.35, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 85 + breathing * 0.35, 75 + breathing * 0.35, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
-  // Mottled dark grey skin details and static hair dashes
+  // Mottled dark grey skin details and static hair dashes (40 strokes batched into 1)
   ctx.strokeStyle = "rgba(15, 15, 15, 0.4)";
   ctx.lineWidth = 1.5;
+  ctx.beginPath();
   for (let i = 0; i < 40; i++) {
-    // Distribute randomly across rear/front offset layers
-    const lx = centerX + MOTTLED_TEXTURE_OFFSETS_X[i % 20] * 1.6;
-    const ly = bottomY + (i < 20 ? -130 : -100) + poodleYOffset + MOTTLED_TEXTURE_OFFSETS_Y[i % 20] * 1.1;
-    ctx.beginPath();
+    const idx = i % 20;
+    const lx = centerX + MOTTLED_TEXTURE_OFFSETS_X[idx] * 1.6;
+    const ly = bottomY + (i < 20 ? -130 : -100) + poodleYOffset + MOTTLED_TEXTURE_OFFSETS_Y[idx] * 1.1;
     ctx.moveTo(lx, ly);
     ctx.lineTo(lx + 4, ly + 4);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // 2. Draw black jeans legs and yellow shoes beneath her dress hem
   drawPriscillaJeansAndShoes(ctx, centerX, bottomY, riderYOffset);
@@ -522,15 +547,15 @@ export function drawPriscillaRiderView(
   ctx.fillStyle = "#ffd54f";
   ctx.fill();
 
-  // Slanted brown stripes on bodice
+  // Slanted brown stripes on bodice (batched into 1 stroke)
   ctx.strokeStyle = "#5d4037";
   ctx.lineWidth = 2;
+  ctx.beginPath();
   for (let sx = -40; sx < 80; sx += 18) {
-    ctx.beginPath();
     ctx.moveTo(centerX + sx - 15, riderY - 50);
     ctx.lineTo(centerX + sx + 15, riderY + 50);
-    ctx.stroke();
   }
+  ctx.stroke();
   ctx.restore();
 
   // Waist belt / border with purple and gray borders
@@ -546,16 +571,13 @@ export function drawPriscillaRiderView(
   ctx.fill();
 
   // Brown bob cut hair ("Karen bob hair")
-  // Feathers out to the sides, asymmetrical and sharply cut at the ears
   ctx.fillStyle = "#5d4037"; // Rich Brown hair
   ctx.beginPath();
-  // Crown of the hair
   ctx.arc(centerX, riderY - 58, 22, Math.PI, 0, false);
-  // Extends down to sides to form a strong flared bob/Karen cut
-  ctx.lineTo(centerX + 26, riderY - 42); // Flared side point
+  ctx.lineTo(centerX + 26, riderY - 42);
   ctx.lineTo(centerX + 18, riderY - 38);
-  ctx.quadraticCurveTo(centerX, riderY - 48, centerX - 18, riderY - 38); // Back of the neck shingle line
-  ctx.lineTo(centerX - 26, riderY - 42); // Left flared side point
+  ctx.quadraticCurveTo(centerX, riderY - 48, centerX - 18, riderY - 38);
+  ctx.lineTo(centerX - 26, riderY - 42);
   ctx.closePath();
   ctx.fill();
 
@@ -570,27 +592,35 @@ export function drawPriscillaRiderView(
   // Vanity dress skirt drawing (representing her yellow vanity dress skirt draped over Olga-Olivia)
   drawPriscillaDressSkirt(ctx, centerX, bottomY, riderYOffset);
 
-  // 4. Olga-Olivia's Head at Front (Un-elegant proportions, 4 feet high)
+  // 4. Olga-Olivia's Head at Front (Un-elegant proportions, 4 feet high, cached local radial gradient)
   const headY = bottomY - 260 + poodleYOffset + motion.headDipOffsetY;
   const headRadius = 55;
-  const headGrad = ctx.createRadialGradient(centerX - 10, headY - 10, 5, centerX, headY, headRadius);
-  headGrad.addColorStop(0, "#555555");
-  headGrad.addColorStop(1, "#3c3c3c");
+  const headGrad = getCachedLocalRadialGradient(
+    ctx,
+    'olga_rider|head',
+    -10, -10, 5,
+    0, 0, headRadius,
+    OLGA_RIDER_HEAD_STOPS
+  );
+  ctx.save();
+  ctx.translate(centerX, headY);
   ctx.fillStyle = headGrad;
   ctx.beginPath();
-  ctx.arc(centerX, headY, headRadius, 0, Math.PI * 2);
+  ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
-  // Hard spikes (static hair) instead of wavy fluffy locks
+  // Hard spikes (static hair, batched into 1 stroke)
   ctx.strokeStyle = '#2d2d2d';
   ctx.lineWidth = 2.5;
-  for (let i = 0; i < 360; i += 30) {
-    const angle = i * Math.PI / 180;
-    ctx.beginPath();
-    ctx.moveTo(centerX + Math.cos(angle) * headRadius, headY + Math.sin(angle) * headRadius);
-    ctx.lineTo(centerX + Math.cos(angle) * (headRadius + 12), headY + Math.sin(angle) * (headRadius + 12));
-    ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < RIDER_SPIKE_COS.length; i++) {
+    const cx = RIDER_SPIKE_COS[i];
+    const sy = RIDER_SPIKE_SIN[i];
+    ctx.moveTo(centerX + cx * headRadius, headY + sy * headRadius);
+    ctx.lineTo(centerX + cx * (headRadius + 12), headY + sy * (headRadius + 12));
   }
+  ctx.stroke();
 
   // Thick eyebrows (Easy to see)
   ctx.strokeStyle = '#000000';
@@ -600,7 +630,7 @@ export function drawPriscillaRiderView(
   ctx.moveTo(centerX + 6, headY - 18); ctx.lineTo(centerX + 22, headY - 15);
   ctx.stroke();
 
-  // Wet black nose (Warm and Wet - Standardization C)
+  // Wet black nose (Standardization C)
   const noseY = headY + 18;
   ctx.fillStyle = '#000000';
   ctx.beginPath();
@@ -627,7 +657,6 @@ export function drawPriscillaRiderView(
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(centerX + 80, bottomY - 100 + poodleYOffset);
-  // Jerky sway
   const tailSway = Math.sin(time * 6) * 12;
   ctx.quadraticCurveTo(centerX + 110, bottomY - 120 + poodleYOffset, centerX + 125, bottomY - 150 + tailSway + poodleYOffset);
   ctx.stroke();

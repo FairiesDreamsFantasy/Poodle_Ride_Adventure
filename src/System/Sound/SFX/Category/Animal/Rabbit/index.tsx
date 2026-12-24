@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playThump(
   context: SoundContext,
@@ -23,6 +24,9 @@ export async function playThump(
   osc.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  osc.onended = () => {
+    try { osc.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
   osc.start(time);
   osc.stop(time + 0.1);
 }
@@ -39,6 +43,9 @@ export async function playRabbitGrunt(context: SoundContext) {
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
   osc.connect(gain);
   gain.connect(sfxGain);
+  osc.onended = () => {
+    try { osc.disconnect(); gain.disconnect(); } catch {}
+  };
   osc.start(now);
   osc.stop(now + 0.2);
 }
@@ -62,6 +69,9 @@ export async function playRabbitJumpSound(
   osc.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  osc.onended = () => {
+    try { osc.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
   osc.start(now);
   osc.stop(now + 0.2);
 
@@ -76,6 +86,9 @@ export async function playRabbitJumpSound(
   tOsc.connect(tGain);
   tGain.connect(tPanner);
   tPanner.connect(sfxGain);
+  tOsc.onended = () => {
+    try { tOsc.disconnect(); tGain.disconnect(); tPanner.disconnect(); } catch {}
+  };
   tOsc.start(now);
   tOsc.stop(now + 0.1);
 }
@@ -96,12 +109,10 @@ export async function playRabbitMoveSound(
       await playThump(contextState, time, x, y, z);
     }
 
-    const noise = ctx.createBufferSource();
     const duration = 0.05;
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let j = 0; j < buffer.length; j++) data[j] = Math.random() * 2 - 1;
-    noise.buffer = buffer;
+    const slice = getPooledNoiseSlice(ctx, duration);
+    const noise = ctx.createBufferSource();
+    noise.buffer = slice.buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'highpass';
     filter.frequency.setValueAtTime(1000, time);
@@ -111,8 +122,10 @@ export async function playRabbitMoveSound(
     noise.connect(filter);
     filter.connect(g);
     g.connect(sfxGain);
-    noise.start(time);
-    noise.stop(time + duration);
+    noise.onended = () => {
+      try { noise.disconnect(); filter.disconnect(); g.disconnect(); } catch {}
+    };
+    noise.start(time, slice.offset, slice.duration);
   }
 }
 

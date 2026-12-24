@@ -371,17 +371,17 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
   // Obstacle proximity beep scheduler
   useEffect(() => {
-    if (gameState.isPlaying && !isMuted) {
+    if (gameState.isPlaying && !isMuted && !showAd) {
       const interval = setInterval(() => {
         pollObstacleProximityBeep(gameStateRef.current, audio);
       }, 500);
       return () => clearInterval(interval);
     }
-  }, [gameState.isPlaying, isMuted]);
+  }, [gameState.isPlaying, isMuted, showAd]);
 
   // Ambient sound mixing
   useEffect(() => {
-    if (gameState.isPlaying && !isMuted) {
+    if (gameState.isPlaying && !isMuted && !showAd) {
       ambientIntervalRef.current = setInterval(() => {
         triggerAmbientSounds(gameStateRef.current, audio);
       }, 3000);
@@ -391,11 +391,11 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     return () => {
       if (ambientIntervalRef.current) clearInterval(ambientIntervalRef.current);
     };
-  }, [gameState.isPlaying, isMuted]);
+  }, [gameState.isPlaying, isMuted, showAd]);
 
   // Music management
   useEffect(() => {
-    if (gameState.isPlaying && !isMuted) {
+    if (gameState.isPlaying && !isMuted && !showAd) {
       if (gameState.area === 'Soca_Path') {
         audio.startSocaMusic();
       } else {
@@ -405,11 +405,11 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       audio.stopSocaMusic();
     }
     return () => audio.stopSocaMusic();
-  }, [gameState.isPlaying, gameState.area, isMuted]);
+  }, [gameState.isPlaying, gameState.area, isMuted, showAd]);
 
   // Proximity-based Door Management
   useEffect(() => {
-    if (!gameState.isPlaying) return;
+    if (!gameState.isPlaying || showAd) return;
 
     const interval = setInterval(() => {
       const updates = manageDoorProximity(gameStateRef.current, audio);
@@ -419,7 +419,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     }, 100);
 
     return () => clearInterval(interval);
-  }, [gameState.isPlaying, gameState.area]);
+  }, [gameState.isPlaying, gameState.area, showAd]);
 
   // Core Poodle Actions (Modular)
   const bark = useCallback((msg?: string, isCore?: boolean, count?: number, area?: string) => {
@@ -742,7 +742,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   // Time tracking for Active Course Tracks
   useEffect(() => {
     let interval: any;
-    if (gameState.isPlaying) {
+    if (gameState.isPlaying && !showAd) {
       interval = setInterval(() => {
         const state = gameStateRef.current;
         if (CourseGraphEngine.isTrackSegment(state.area)) {
@@ -751,11 +751,11 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [gameState.isPlaying]);
+  }, [gameState.isPlaying, showAd]);
 
   // Goat sound interval logic
   useEffect(() => {
-    if (!gameState.isPlaying) return;
+    if (!gameState.isPlaying || showAd) return;
 
     DiagnosticManager.log('Game started. Diagnostic system active.', 'info');
 
@@ -764,11 +764,11 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [gameState.isPlaying, announceToScreenReader]);
+  }, [gameState.isPlaying, showAd, announceToScreenReader]);
 
   // Modular Movement Loop
   useEffect(() => {
-    if (!gameState.isPlaying) return;
+    if (!gameState.isPlaying || showAd) return;
 
     const movementLoopCtx = {
       gameStateRef,
@@ -797,7 +797,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
     movementRequestRef.current = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(movementRequestRef.current);
-  }, [gameState.isPlaying, gameState.isPositioningEnabled, moveForward, moveReverse, rotate, bark, speak, announceToScreenReader, mt]);
+  }, [gameState.isPlaying, gameState.isPositioningEnabled, showAd, moveForward, moveReverse, rotate, bark, speak, announceToScreenReader, mt]);
 
   // Automation Sequence Handler
   useEffect(() => {

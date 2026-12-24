@@ -120,6 +120,18 @@ export const FRAME_BUDGET_MS = 1000 / TARGET_FPS;
 const instantiatedOps = new Map<CanonicalKernelId, WasmBinaryOp>();
 const inflightInstantiations = new Map<CanonicalKernelId, Promise<boolean>>();
 
+export interface KernelExecutionCounter {
+  wasmCalls: number;
+  fallbackCalls: number;
+}
+
+const executionCounters: Record<CanonicalKernelId, KernelExecutionCounter> = {
+  pra_60fps_pacer: { wasmCalls: 0, fallbackCalls: 0 },
+  pra_vector_physics: { wasmCalls: 0, fallbackCalls: 0 },
+  pra_audio_gain: { wasmCalls: 0, fallbackCalls: 0 },
+  pra_kernel_dispatch: { wasmCalls: 0, fallbackCalls: 0 },
+};
+
 /**
  * Single-flight WebAssembly instantiation guard.
  * Ensures each canonical kernel is compiled at most once across the entire session.
@@ -163,6 +175,10 @@ export async function warmAllCanonicalKernels(): Promise<Record<CanonicalKernelI
   return Object.fromEntries(results) as Record<CanonicalKernelId, boolean>;
 }
 
+export function isKernelInstantiated(id: CanonicalKernelId): boolean {
+  return instantiatedOps.has(id);
+}
+
 /**
  * Executes a canonical kernel with exact i32 input sanitization and finite-value protection.
  * Uses the compiled WASM export when warmed, or its bit-matched JS fallback otherwise.
@@ -172,12 +188,50 @@ export function executeCanonicalKernel(id: CanonicalKernelId, a: number, b: numb
   const ib = Number.isFinite(b) ? (Math.trunc(b) | 0) : 0;
   const op = instantiatedOps.get(id);
   if (op) {
+    executionCounters[id].wasmCalls++;
     if (id === 'pra_60fps_pacer' && ib === 0) {
       return 0;
     }
     return op(ia, ib);
   }
+  executionCounters[id].fallbackCalls++;
   return CANONICAL_KERNELS[id].fallbackOp(ia, ib);
+}
+
+/**
+ * Computes frame-load permille (1000 == 1.000x target frame budget) via `pra_60fps_pacer` WASM.
+ */
+export function computeWasmFrameLoadPermille(deltaMs: number, budgetMs: number = FRAME_BUDGET_MS): number {
+  const safeDelta = Number.isFinite(deltaMs) ? Math.min(Math.max(deltaMs, 0.5), 200.0) : FRAME_BUDGET_MS;
+  const safeBudget = Number.isFinite(budgetMs) && budgetMs > 0 ? budgetMs : FRAME_BUDGET_MS;
+  const dtMicros = Math.round(safeDelta * 1000);
+  const budgetMicros = Math.max(1000, Math.round(safeBudget * 1000));
+  return executeCanonicalKernel('pra_60fps_pacer', dtMicros, budgetMicros);
+}
+
+/**
+ * Computes fixed-point 32-bit scaled vector product via `pra_vector_physics` WASM.
+ */
+export function computeWasmScaledVectorProduct(aFixed: number, bFixed: number): number {
+  return executeCanonicalKernel('pra_vector_physics', aFixed, bFixed);
+}
+
+/**
+ * Computes Q10 fixed-point audio gain calibration via `pra_audio_gain` WASM.
+ */
+export function computeWasmAudioGain(level: number, gain: number): number {
+  const clampedLevel = Number.isFinite(level) ? Math.min(Math.max(level, -4.0), 4.0) : 0;
+  const clampedGain = Number.isFinite(gain) ? Math.min(Math.max(gain, 0.0), 4.0) : 0;
+  const sampleQ10 = Math.round(clampedLevel * 1024);
+  const gainQ10 = Math.round(clampedGain * 1024);
+  return executeCanonicalKernel('pra_audio_gain', sampleQ10, gainQ10) / 1024;
+}
+
+/**
+ * Computes canonical 60Hz frame dispatch slot (`secondIndex * 60 + frameInSecond`) via `pra_kernel_dispatch` WASM.
+ */
+export function computeWasmFrameDispatchSlot(secondIndex: number, frameInSecond: number): number {
+  return executeCanonicalKernel('pra_kernel_dispatch', secondIndex, frameInSecond);
 }
 
 /**
@@ -187,6 +241,15 @@ export function normalize60FpsDelta(rawDeltaMs: number): number {
   if (!Number.isFinite(rawDeltaMs)) return 1.0;
   const clamped = Math.min(Math.max(rawDeltaMs, 1.0), 50.0);
   return clamped / FRAME_BUDGET_MS;
+}
+
+export function getKernelExecutionStats(): Record<CanonicalKernelId, KernelExecutionCounter> {
+  return {
+    pra_60fps_pacer: { ...executionCounters.pra_60fps_pacer },
+    pra_vector_physics: { ...executionCounters.pra_vector_physics },
+    pra_audio_gain: { ...executionCounters.pra_audio_gain },
+    pra_kernel_dispatch: { ...executionCounters.pra_kernel_dispatch },
+  };
 }
 
 export function getKernelHealthSnapshot(): KernelHealthSnapshot[] {

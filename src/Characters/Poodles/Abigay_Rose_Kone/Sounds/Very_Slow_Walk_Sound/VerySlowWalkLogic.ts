@@ -10,6 +10,7 @@
 
 import { SynthSurfaceType } from '@/src/System/Engine/Science/Acoustics';
 import { playCarpetStep } from '@/src/System/Sound/Synths/CarpetAcoustics';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export function playVerySlowWalk(
   ctx: AudioContext,
@@ -55,17 +56,14 @@ export function playVerySlowWalk(
     playCarpetStep(ctx, sfxConnector, now + 0.3, 0.32, 46, hasReverb);
   } else {
     // Soft grass sound
-    const bufferSize = ctx.sampleRate * 0.1;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noiseSlice = getPooledNoiseSlice(ctx, 0.1);
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = noiseSlice.buffer;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.2, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     noise.connect(gain);
     sfxConnector(gain, hasReverb);
-    noise.start(now);
+    noise.start(now, noiseSlice.offset, noiseSlice.duration);
   }
 }

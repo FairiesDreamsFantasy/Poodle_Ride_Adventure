@@ -14,6 +14,13 @@
  * 3. L1 / L2 / L3 cache hit-rate mathematical estimators.
  */
 
+import {
+  computeWasmFrameLoadPermille,
+  computeWasmFrameDispatchSlot,
+  FRAME_BUDGET_MS,
+  warmCanonicalKernel,
+} from '../../Polyglot/CanonicalKernelHub';
+
 export interface CPUMetrics {
   modelName: string;
   architecture: string;
@@ -26,20 +33,31 @@ export interface CPUMetrics {
   l2CacheMB: number;
   l3CacheMB: number;
   cpi: number;
+  lastFrameDeltaMs?: number;
+  frameLoadPermille?: number;
+  dispatchSlot?: number;
 }
 
 export class CPULogic {
   private static instance: CPULogic;
-  private virtualCores: number = 16;
+  private virtualCores: number = 4;
   private baseClockGHz: number = 3.2;
   private boostClockGHz: number = 5.2;
   private currentClockGHz: number = 3.2;
   private l1CacheKB: number = 512;
   private l2CacheMB: number = 16;
   private l3CacheMB: number = 64;
+  private emaFrameDeltaMs: number = FRAME_BUDGET_MS;
+  private lastLoadPermille: number = 1000;
+  private dispatchSecondIndex: number = 0;
+  private dispatchFrameInSecond: number = 0;
+  private lastDispatchSlot: number = 0;
+  private currentCPI: number = 0.85;
 
   private constructor() {
     this.detectHardwareConcurrency();
+    void warmCanonicalKernel('pra_60fps_pacer');
+    void warmCanonicalKernel('pra_kernel_dispatch');
   }
 
   public static getInstance(): CPULogic {
@@ -50,9 +68,41 @@ export class CPULogic {
   }
 
   private detectHardwareConcurrency(): void {
-    if (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) {
-      this.virtualCores = Math.max(4, navigator.hardwareConcurrency * 2);
+    if (typeof navigator !== 'undefined' && typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency > 0) {
+      this.virtualCores = Math.max(1, Math.trunc(navigator.hardwareConcurrency));
     }
+  }
+
+  /**
+   * Feeds a live frame delta into the WASM 60 FPS pacer and kernel dispatch scheduler,
+   * dynamically calibrating active virtual clock frequency and CPI under load.
+   */
+  public recordFrameDeltaMs(
+    deltaMs: number,
+    budgetMs: number = FRAME_BUDGET_MS
+  ): { loadPermille: number; dispatchSlot: number } {
+    const safeDelta = Number.isFinite(deltaMs) ? Math.min(Math.max(deltaMs, 0.5), 100.0) : FRAME_BUDGET_MS;
+    this.emaFrameDeltaMs = 0.2 * safeDelta + 0.8 * this.emaFrameDeltaMs;
+
+    const loadPermille = computeWasmFrameLoadPermille(this.emaFrameDeltaMs, budgetMs);
+    this.lastLoadPermille = loadPermille;
+
+    const dispatchSlot = computeWasmFrameDispatchSlot(this.dispatchSecondIndex, this.dispatchFrameInSecond);
+    this.lastDispatchSlot = dispatchSlot;
+    this.dispatchFrameInSecond++;
+    if (this.dispatchFrameInSecond >= 60) {
+      this.dispatchFrameInSecond = 0;
+      this.dispatchSecondIndex = (this.dispatchSecondIndex + 1) & 0x00ffffff;
+    }
+
+    // Scale virtual clock frequency smoothly between baseClockGHz and boostClockGHz based on measured frame pressure
+    const loadNormalized = Math.min(1.0, Math.max(0.0, (loadPermille - 500) / 1000));
+    this.currentClockGHz = Number(
+      (this.baseClockGHz + (this.boostClockGHz - this.baseClockGHz) * loadNormalized).toFixed(2)
+    );
+    this.currentCPI = Number((0.72 + loadNormalized * 0.48).toFixed(2));
+
+    return { loadPermille, dispatchSlot };
   }
 
   public getModelName(): string {
@@ -99,7 +149,10 @@ export class CPULogic {
       l1CacheKB: this.l1CacheKB,
       l2CacheMB: this.l2CacheMB,
       l3CacheMB: this.l3CacheMB,
-      cpi: 0.85
+      cpi: this.currentCPI,
+      lastFrameDeltaMs: Number(this.emaFrameDeltaMs.toFixed(3)),
+      frameLoadPermille: this.lastLoadPermille,
+      dispatchSlot: this.lastDispatchSlot,
     };
   }
 }

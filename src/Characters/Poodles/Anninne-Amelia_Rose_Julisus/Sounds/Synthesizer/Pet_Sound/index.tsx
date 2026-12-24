@@ -7,6 +7,8 @@
  * [PRESERVED CRAFT: Amplified 4% louder (1.040)]
  */
 
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
+
 export function playPetSound(
   ctx: AudioContext,
   sfxGain: GainNode,
@@ -20,12 +22,10 @@ export function playPetSound(
   const duration = 0.4;
   const anninneMultiplier = 1.040; // 4% louder amplification
 
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const noiseSlice = getPooledNoiseSlice(ctx, duration);
   
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = noiseSlice.buffer;
   
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
@@ -44,6 +44,6 @@ export function playPetSound(
   gain.connect(panner);
   panner.connect(sfxGain);
   
-  noise.start();
+  noise.start(ctx.currentTime, noiseSlice.offset, noiseSlice.duration);
   noise.stop(now + duration);
 }

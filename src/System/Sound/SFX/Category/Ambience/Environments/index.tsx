@@ -9,6 +9,7 @@
  */
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playAmbientFarm(
   context: SoundContext,
@@ -19,23 +20,23 @@ export async function playAmbientFarm(
   const { ctx, sfxGain } = context;
   const now = ctx.currentTime;
   const duration = 5.0;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) {
-    output[i] = (Math.random() * 2 - 1) * 0.1;
-  }
+  const slice = getPooledNoiseSlice(ctx, duration);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = slice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(1000, now);
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.03, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  // 0.003 matches prior 0.03 gain * 0.1 PCM amplitude
+  gain.gain.setValueAtTime(0.003, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(sfxGain);
-  noise.start();
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+  };
+  noise.start(now, slice.offset, slice.duration);
 
   if (Math.random() > 0.5) {
     const chirp = ctx.createOscillator();
@@ -47,7 +48,10 @@ export async function playAmbientFarm(
     chirpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     chirp.connect(chirpGain);
     chirpGain.connect(sfxGain);
-    chirp.start();
+    chirp.onended = () => {
+      try { chirp.disconnect(); chirpGain.disconnect(); } catch {}
+    };
+    chirp.start(now);
     chirp.stop(now + 0.1);
   }
 }
@@ -62,14 +66,10 @@ export async function playAmbientStreet(
 ) {
   const { ctx, sfxGain, createPanner } = context;
   const now = ctx.currentTime;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) {
-    output[i] = Math.random() * 2 - 1;
-  }
+  const slice = getPooledNoiseSlice(ctx, 2.0);
 
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = slice.buffer;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
@@ -85,7 +85,14 @@ export async function playAmbientStreet(
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
+  noise.onended = () => {
+    try {
+      noise.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+      panner.disconnect();
+    } catch {}
+  };
 
-  noise.start();
-  noise.stop(now + 2);
+  noise.start(now, slice.offset, slice.duration);
 }

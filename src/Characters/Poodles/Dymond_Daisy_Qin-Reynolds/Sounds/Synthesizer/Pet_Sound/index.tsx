@@ -2,14 +2,14 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
+
 export function playPetSound(ctx: AudioContext, sfxGain: GainNode, createPanner: (x: number, y: number, z: number) => PannerNode, x: number, y: number, z: number, volumeMultiplier: number = 1.0) {
   const now = ctx.currentTime;
   const duration = 0.4;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) output[i] = Math.random() * 2 - 1;
+  const noiseSlice = getPooledNoiseSlice(ctx, duration);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = noiseSlice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.setValueAtTime(400, now);
@@ -23,6 +23,6 @@ export function playPetSound(ctx: AudioContext, sfxGain: GainNode, createPanner:
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
-  noise.start();
+  noise.start(ctx.currentTime, noiseSlice.offset, noiseSlice.duration);
   noise.stop(now + duration);
 }

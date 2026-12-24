@@ -20,14 +20,25 @@ export interface HDMICardMetrics {
   encodingProtocol: string;
   maxResolutionSupported: string;
   eArcActive: boolean;
+  activeBandwidthGbps?: number;
+  videoFramesTransmitted?: number;
+  audioPacketsTransmitted?: number;
 }
 
 export class HDMICardLogic {
   private static instance: HDMICardLogic;
   private bandwidthLimit: string = "1000 Gbps"; // High-capacity bandwidth tool
   private encodingProtocol: string = "FRL6 (Fixed Rate Link)";
+  private activeWidth: number = 1920;
+  private activeHeight: number = 1080;
+  private activeBitsPerPixel: number = 24;
+  private activeBandwidthGbps: number = 3.58;
+  private videoFramesTransmitted: number = 0;
+  private audioPacketsTransmitted: number = 0;
 
-  private constructor() {}
+  private constructor() {
+    this.syncDisplayDimensions();
+  }
 
   public static getInstance(): HDMICardLogic {
     if (!HDMICardLogic.instance) {
@@ -36,12 +47,51 @@ export class HDMICardLogic {
     return HDMICardLogic.instance;
   }
 
-  public getStatus(): string {
-    return `HDMI Card: Virtualized with support for ${this.bandwidthLimit}. Connectivity stable.`;
+  private syncDisplayDimensions(): void {
+    if (typeof window === 'undefined' || !window.screen) return;
+    const dpr = window.devicePixelRatio || 1;
+    this.activeWidth = Math.max(1, Math.round((window.screen.width || 1920) * dpr));
+    this.activeHeight = Math.max(1, Math.round((window.screen.height || 1080) * dpr));
+    this.activeBitsPerPixel = window.screen.colorDepth >= 30 ? 30 : 24;
+    this.activeBandwidthGbps = this.calculateRequiredBandwidthGbps(
+      this.activeWidth,
+      this.activeHeight,
+      60,
+      this.activeBitsPerPixel
+    );
   }
 
-  public transmitSignal(type: 'Video' | 'Audio'): void {
-    // High-fidelity signal transmission logger
+  public getStatus(): string {
+    return `HDMI Card: Virtualized (${this.activeWidth}x${this.activeHeight} @ ${this.activeBandwidthGbps} Gbps / ${this.bandwidthLimit} cap). Connectivity stable.`;
+  }
+
+  public transmitSignal(
+    type: 'Video' | 'Audio',
+    width?: number,
+    height?: number,
+    refreshRateHz: number = 60
+  ): void {
+    if (type === 'Video') {
+      this.videoFramesTransmitted++;
+      if (
+        typeof width === 'number' &&
+        typeof height === 'number' &&
+        width > 0 &&
+        height > 0 &&
+        (width !== this.activeWidth || height !== this.activeHeight)
+      ) {
+        this.activeWidth = Math.round(width);
+        this.activeHeight = Math.round(height);
+        this.activeBandwidthGbps = this.calculateRequiredBandwidthGbps(
+          this.activeWidth,
+          this.activeHeight,
+          refreshRateHz,
+          this.activeBitsPerPixel
+        );
+      }
+    } else {
+      this.audioPacketsTransmitted++;
+    }
   }
 
   /**
@@ -63,7 +113,10 @@ export class HDMICardLogic {
       bandwidthLimit: this.bandwidthLimit,
       encodingProtocol: this.encodingProtocol,
       maxResolutionSupported: "8K @ 120Hz / 16K @ 60Hz",
-      eArcActive: true
+      eArcActive: true,
+      activeBandwidthGbps: this.activeBandwidthGbps,
+      videoFramesTransmitted: this.videoFramesTransmitted,
+      audioPacketsTransmitted: this.audioPacketsTransmitted,
     };
   }
 }

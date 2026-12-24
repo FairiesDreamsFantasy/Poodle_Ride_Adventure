@@ -3,6 +3,23 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { createSeededPRNG } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
+const BALLROOM_PRNG = createSeededPRNG(0x42414c4c);
+const BALLROOM_BUILDINGS = Array.from({ length: 10 }, (_, i) => {
+  const bWidth = 100 + BALLROOM_PRNG() * 100;
+  const bHeight = 150 + BALLROOM_PRNG() * 200;
+  const bX = i * 200;
+  const windows: Array<{ dx: number; dy: number }> = [];
+  for (let dx = 10; dx < bWidth - 10; dx += 20) {
+    for (let dy = 10; dy < bHeight - 10; dy += 30) {
+      if (BALLROOM_PRNG() > 0.3) {
+        windows.push({ dx, dy });
+      }
+    }
+  }
+  return { bX, bWidth, bHeight, windows };
+});
 
 /**
  * GRAND BALLROOM RENDERER
@@ -21,18 +38,16 @@ export function drawGrandBallroom(ctx: CanvasRenderingContext2D, width: number, 
   
   ctx.strokeStyle = '#003300';
   ctx.lineWidth = 1;
+  ctx.beginPath();
   for (let x = 0; x < width; x += tileSize) {
-    ctx.beginPath();
     ctx.moveTo(x, horizon);
     ctx.lineTo(x, height);
-    ctx.stroke();
   }
   for (let y = horizon; y < height; y += tileSize) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // Walls (City at Night)
   // Sky (Indigo)
@@ -46,24 +61,20 @@ export function drawGrandBallroom(ctx: CanvasRenderingContext2D, width: number, 
   ctx.fillStyle = '#002200';
   ctx.fillRect(0, horizon - 10, width, 10);
 
-  // City Buildings (Black with Green Windows)
+  // City Buildings (Black with Green Windows — precomputed deterministically, zero Math.random flicker)
   ctx.fillStyle = '#000000';
-  for (let i = 0; i < 10; i++) {
-    const bWidth = 100 + Math.random() * 100;
-    const bHeight = 150 + Math.random() * 200;
-    const bX = i * 200;
-    ctx.fillRect(bX, horizon - bHeight, bWidth, bHeight);
-
-    // Windows (Green)
-    ctx.fillStyle = '#00ff00';
-    for (let wx = bX + 10; wx < bX + bWidth - 10; wx += 20) {
-      for (let wy = horizon - bHeight + 10; wy < horizon - 10; wy += 30) {
-        if (Math.random() > 0.3) {
-          ctx.fillRect(wx, wy, 10, 15);
-        }
-      }
+  for (let i = 0; i < BALLROOM_BUILDINGS.length; i++) {
+    const b = BALLROOM_BUILDINGS[i];
+    ctx.fillRect(b.bX, horizon - b.bHeight, b.bWidth, b.bHeight);
+  }
+  ctx.fillStyle = '#00ff00';
+  for (let i = 0; i < BALLROOM_BUILDINGS.length; i++) {
+    const b = BALLROOM_BUILDINGS[i];
+    const baseY = horizon - b.bHeight;
+    for (let j = 0; j < b.windows.length; j++) {
+      const w = b.windows[j];
+      ctx.fillRect(b.bX + w.dx, baseY + w.dy, 10, 15);
     }
-    ctx.fillStyle = '#000000';
   }
 
   // Perimeter Walkway (90 feet wide)

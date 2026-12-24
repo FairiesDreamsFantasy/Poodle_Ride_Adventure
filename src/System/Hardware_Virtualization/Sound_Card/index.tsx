@@ -14,6 +14,11 @@
  * 3. 3D spatial HRTF (Head-Related Transfer Function) headphone virtualizer.
  */
 
+import {
+  computeWasmAudioGain,
+  warmCanonicalKernel,
+} from '../../Polyglot/CanonicalKernelHub';
+
 export interface SoundCardMetrics {
   status: string;
   sampleRateHz: number;
@@ -21,16 +26,23 @@ export interface SoundCardMetrics {
   snrDb: number;
   thdPlusNDb: number;
   hrtfSpatialEnabled: boolean;
+  baseLatencyMs?: number;
+  processedFrames?: number;
 }
 
 export class SoundCardLogic {
   private static instance: SoundCardLogic;
-  private sampleRate: number = 192000; // Future-proof 192kHz
-  private bitDepth: number = 24;
-  private snrDb: number = 124.0; // High-fidelity 124dB SNR
-  private thdPlusNDb: number = -112.0; // Ultra-low THD+N
+  private sampleRate: number = 48000; // Synced dynamically to live Web Audio AudioContext.sampleRate
+  private bitDepth: number = 32; // Web Audio operates in 32-bit float internal pipeline
+  private snrDb: number = 124.0;
+  private thdPlusNDb: number = -112.0;
+  private baseLatencyMs: number = 10.0;
+  private processedFrames: number = 0;
+  private lastCalibratedGain: number = 1.0;
 
-  private constructor() {}
+  private constructor() {
+    void warmCanonicalKernel('pra_audio_gain');
+  }
 
   public static getInstance(): SoundCardLogic {
     if (!SoundCardLogic.instance) {
@@ -39,12 +51,36 @@ export class SoundCardLogic {
     return SoundCardLogic.instance;
   }
 
-  public getStatus(): string {
-    return `Sound Card: ${this.bitDepth}-bit / ${this.sampleRate / 1000}kHz High-Fidelity Audio Enabled.`;
+  /**
+   * Synchronizes the virtual sound card parameters to the active hardware Web Audio AudioContext.
+   */
+  public syncAudioContext(ctx: AudioContext | null | undefined): void {
+    if (!ctx) return;
+    if (typeof ctx.sampleRate === 'number' && Number.isFinite(ctx.sampleRate) && ctx.sampleRate > 0) {
+      this.sampleRate = Math.round(ctx.sampleRate);
+    }
+    const rawLatency = (ctx as any).baseLatency;
+    if (typeof rawLatency === 'number' && Number.isFinite(rawLatency) && rawLatency >= 0) {
+      this.baseLatencyMs = Number((rawLatency * 1000).toFixed(2));
+    }
   }
 
-  public processAudioStream(): void {
-    // Process math-based synthesis without latency
+  public getStatus(): string {
+    return `Sound Card: ${this.bitDepth}-bit float / ${(this.sampleRate / 1000).toFixed(1)}kHz (${this.baseLatencyMs}ms latency) High-Fidelity Audio Enabled.`;
+  }
+
+  /**
+   * Calibrates an audio level against a gain multiplier using the compiled `pra_audio_gain` WASM kernel.
+   */
+  public processAudioStream(level: number = 1.0, gain: number = 1.0): number {
+    const calibrated = computeWasmAudioGain(level, gain);
+    this.processedFrames++;
+    this.lastCalibratedGain = calibrated;
+    return calibrated;
+  }
+
+  public getLastCalibratedGain(): number {
+    return this.lastCalibratedGain;
   }
 
   /**
@@ -76,7 +112,9 @@ export class SoundCardLogic {
       bitDepth: this.bitDepth,
       snrDb: this.snrDb,
       thdPlusNDb: this.thdPlusNDb,
-      hrtfSpatialEnabled: true
+      hrtfSpatialEnabled: true,
+      baseLatencyMs: this.baseLatencyMs,
+      processedFrames: this.processedFrames,
     };
   }
 }

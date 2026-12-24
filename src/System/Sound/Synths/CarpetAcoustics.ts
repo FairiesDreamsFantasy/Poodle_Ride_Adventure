@@ -12,29 +12,10 @@
  *  - Preserves each poodle's authentic cadence & indoor room reverb coupling
  */
 
-const CARPET_NOISE_POOL_SEC = 0.4;
-const carpetNoisePoolByCtx = new WeakMap<AudioContext, AudioBuffer>();
-let carpetNoisePhase = 0;
+import { getPooledNoiseSlice } from './NoiseBufferPool';
 
 function getCarpetNoiseSlice(ctx: AudioContext, duration: number): { buffer: AudioBuffer; offset: number } {
-  let buffer = carpetNoisePoolByCtx.get(ctx);
-  if (!buffer) {
-    const sampleRate = Math.max(8000, Math.round(ctx.sampleRate || 44100));
-    const samples = Math.max(1024, Math.floor(sampleRate * CARPET_NOISE_POOL_SEC));
-    buffer = ctx.createBuffer(1, samples, sampleRate);
-    const data = buffer.getChannelData(0);
-    let seed = 0x517cc1b7;
-    for (let i = 0; i < samples; i++) {
-      seed ^= seed << 13;
-      seed ^= seed >>> 17;
-      seed ^= seed << 5;
-      data[i] = (seed >>> 0) / 2147483648.0 - 1.0;
-    }
-    carpetNoisePoolByCtx.set(ctx, buffer);
-  }
-  carpetNoisePhase = (carpetNoisePhase + 1) & 0xffff;
-  const maxOffset = Math.max(0, CARPET_NOISE_POOL_SEC - Math.max(0.05, duration) - 0.02);
-  const offset = maxOffset > 0 ? ((carpetNoisePhase * 0.618033988749895) % 1) * maxOffset : 0;
+  const { buffer, offset } = getPooledNoiseSlice(ctx, Math.max(0.05, duration));
   return { buffer, offset };
 }
 

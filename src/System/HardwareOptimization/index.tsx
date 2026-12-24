@@ -19,13 +19,33 @@ export interface HardwareProfile {
 export function detectHardwareProfile(): HardwareProfile {
   const nav = typeof navigator !== 'undefined' ? navigator : ({} as Navigator);
   const ua = nav.userAgent || '';
-  const ram = (nav as any).deviceMemory || 4;
+  const rawDeviceMemory = (nav as any).deviceMemory;
+  const hasDeviceMemory =
+    typeof rawDeviceMemory === 'number' && Number.isFinite(rawDeviceMemory) && rawDeviceMemory > 0;
+  const cores =
+    typeof nav.hardwareConcurrency === 'number' && Number.isFinite(nav.hardwareConcurrency) && nav.hardwareConcurrency > 0
+      ? nav.hardwareConcurrency
+      : 4;
+
   const isiPad =
     /iPad|iPhone|iPod/i.test(ua) ||
     ((nav.platform === 'MacIntel' || /Macintosh/i.test(ua)) && (nav.maxTouchPoints || 0) > 1);
   const isAndroid = /Android/i.test(ua);
   const isMobile = isiPad || isAndroid || /Mobi/i.test(ua);
-  const isLegacy = ram <= 4 || isMobile;
+
+  // Firefox and desktop Safari omit navigator.deviceMemory by privacy design.
+  // Never penalize modern multi-core desktops as legacy when deviceMemory is unavailable.
+  const ram = hasDeviceMemory
+    ? rawDeviceMemory
+    : isMobile
+      ? 4
+      : Math.min(16, Math.max(8, cores * 2));
+
+  const isLegacy =
+    (hasDeviceMemory && rawDeviceMemory <= 4) ||
+    (!isMobile && cores <= 2) ||
+    (isMobile && (isiPad || cores <= 4));
+
   // iPadOS WebKit strictly enforces IOSurface + Jetsam limits across Safari, CriOS, and FxiOS;
   // capping DPR at 1.0 reduces canvas backing-store VRAM by 36%+ with zero gameplay/HUD changes.
   const maxDPR = isiPad ? 1.0 : (isLegacy ? 1.25 : (isMobile ? 1.5 : 2.0));
@@ -47,9 +67,15 @@ export function detectHardwareProfile(): HardwareProfile {
 }
 
 export function applyLegacyConstraints(ctx: CanvasRenderingContext2D) {
-  ctx.imageSmoothingEnabled = false;
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = 'transparent';
+  if (ctx.imageSmoothingEnabled !== false) {
+    ctx.imageSmoothingEnabled = false;
+  }
+  if (ctx.shadowBlur !== 0) {
+    ctx.shadowBlur = 0;
+  }
+  if (ctx.shadowColor !== 'transparent' && ctx.shadowColor !== 'rgba(0, 0, 0, 0)') {
+    ctx.shadowColor = 'transparent';
+  }
 }
 
 export * from './General';

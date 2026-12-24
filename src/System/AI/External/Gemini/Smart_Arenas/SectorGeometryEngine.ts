@@ -68,6 +68,13 @@ export interface ActiveSectorGeometry {
 }
 
 export class SmartArenaSectorGeometryEngine {
+  private static readonly MAX_CACHE_ENTRIES = 16;
+  private static geometryCache: Map<string, ActiveSectorGeometry> = new Map();
+
+  public static clearCache(): void {
+    this.geometryCache.clear();
+  }
+
   public static findSectorByAreaId(
     areaId: string,
     arenaOverride?: SmartArenaConfig | null
@@ -162,6 +169,13 @@ export class SmartArenaSectorGeometryEngine {
     areaId: string,
     arenaOverride?: SmartArenaConfig | null
   ): ActiveSectorGeometry | null {
+    const rev = arenaOverride ? -1 : SmartArenaRamDisk.getRevision();
+    const fastKey = !arenaOverride ? `${rev}|${areaId}` : null;
+    if (fastKey) {
+      const cached = this.geometryCache.get(fastKey);
+      if (cached) return cached;
+    }
+
     const found = this.findSectorByAreaId(areaId, arenaOverride);
     if (!found) return null;
 
@@ -451,7 +465,7 @@ export class SmartArenaSectorGeometryEngine {
       }
     }
 
-    return {
+    const result: ActiveSectorGeometry = {
       arena,
       sector,
       sectorIndex,
@@ -463,5 +477,14 @@ export class SmartArenaSectorGeometryEngine {
       portals,
       pathReachableFromSpawnToExit,
     };
+
+    if (this.geometryCache.size >= this.MAX_CACHE_ENTRIES) {
+      const oldestKey = this.geometryCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.geometryCache.delete(oldestKey);
+      }
+    }
+    this.geometryCache.set(fastKey, result);
+    return result;
   }
 }

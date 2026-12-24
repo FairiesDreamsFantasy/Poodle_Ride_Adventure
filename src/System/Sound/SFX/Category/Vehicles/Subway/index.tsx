@@ -10,6 +10,7 @@
  */
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
+import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
 
 export async function playSubwayPass(
   context: SoundContext,
@@ -20,13 +21,9 @@ export async function playSubwayPass(
   const { ctx, sfxGain, createPanner } = context;
   const now = ctx.currentTime;
   const duration = 6;
-  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseBuffer.length; i++) {
-    output[i] = Math.random() * 2 - 1;
-  }
+  const slice = getPooledNoiseSlice(ctx, duration);
   const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
+  noise.buffer = slice.buffer;
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(150, now);
@@ -41,8 +38,10 @@ export async function playSubwayPass(
   filter.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
-  noise.start();
-  noise.stop(now + duration);
+  noise.onended = () => {
+    try { noise.disconnect(); filter.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
+  noise.start(now, slice.offset, slice.duration);
 
   const rumble = ctx.createOscillator();
   const rumbleGain = ctx.createGain();
@@ -53,7 +52,10 @@ export async function playSubwayPass(
   rumbleGain.gain.linearRampToValueAtTime(0, now + duration);
   rumble.connect(rumbleGain);
   rumbleGain.connect(panner);
-  rumble.start();
+  rumble.onended = () => {
+    try { rumble.disconnect(); rumbleGain.disconnect(); } catch {}
+  };
+  rumble.start(now);
   rumble.stop(now + duration);
 }
 
@@ -76,6 +78,9 @@ export async function playPassSound(
   osc.connect(gain);
   gain.connect(panner);
   panner.connect(sfxGain);
-  osc.start();
+  osc.onended = () => {
+    try { osc.disconnect(); gain.disconnect(); panner.disconnect(); } catch {}
+  };
+  osc.start(now);
   osc.stop(now + 0.1);
 }
