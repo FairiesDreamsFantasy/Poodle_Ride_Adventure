@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * ALLISON'S MANOR FOYER RENDERER
@@ -19,79 +20,113 @@ export function drawAllisonsFoyer(ctx: CanvasRenderingContext2D, width: number, 
   ctx.fillStyle = isNight ? '#1a1a1a' : '#F5F5F5';
   ctx.fillRect(0, horizon, width, height - horizon);
 
-  // Tile grid with reflection
+  // Tile grid with reflection (batched single stroke)
   ctx.strokeStyle = isNight ? '#0d0d0d' : '#E8E8E8';
   ctx.lineWidth = 1;
   const tileSize = 60;
+  ctx.beginPath();
   for (let x = 0; x < width; x += tileSize) {
-    ctx.beginPath();
     ctx.moveTo(x, horizon);
     ctx.lineTo(x, height);
-    ctx.stroke();
   }
   for (let y = horizon; y < height; y += tileSize) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // Walls and Ceiling (25-foot high)
   ctx.fillStyle = isNight ? '#0d0d0d' : '#FFFFFF';
   ctx.fillRect(0, 0, width, horizon);
 
-  // LED Lights on the ceiling
+  // LED Lights on the ceiling (single cached local radial gradient reused across grid)
+  const ledGlow = getCachedLocalRadialGradient(
+    ctx,
+    `allison_foyer_led|${isNight ? 'night' : 'day'}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    20,
+    [
+      [0, isNight ? 'rgba(100, 100, 255, 0.5)' : 'rgba(255, 255, 255, 0.8)'],
+      [1, 'rgba(255, 255, 255, 0)'],
+    ]
+  );
   const lightSpacing = 150;
   for (let x = 75; x < width; x += lightSpacing) {
     for (let y = 30; y < horizon; y += 60) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = ledGlow;
+      ctx.fillRect(-20, -20, 40, 40);
       ctx.fillStyle = isNight ? '#4444ff' : '#E0F0FF';
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
       ctx.fill();
-      // Glow
-      const gradient = ctx.createRadialGradient(x, y, 0, x, y, 20);
-      gradient.addColorStop(0, isNight ? 'rgba(100, 100, 255, 0.5)' : 'rgba(255, 255, 255, 0.8)');
-      gradient.addColorStop(1, 'transparent');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(x - 20, y - 20, 40, 40);
+      ctx.restore();
     }
   }
 
   // --- TARSIS Teleportation Area (Northwest Corner) ---
   // Rampway Area for 500x500: x: 1-30, y: 320-500
-  const rampAreaScaleX = 30 / 500; 
   const rampBoundaryX = 30 * (width / 500);
-  
+
   // Draw the West boundary wall with openings
   ctx.strokeStyle = isNight ? '#333' : '#AAA';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  // South opening (320-335)
-  ctx.moveTo(rampBoundaryX, horizon + (0 / 500) * (height - horizon)); // placeholder
-  // Draw the wall segments
   ctx.moveTo(rampBoundaryX, horizon + (335 / 500) * (height - horizon));
   ctx.lineTo(rampBoundaryX, horizon + (485 / 500) * (height - horizon));
   ctx.stroke();
 
-  // TARSIS Teleport Pads
+  // TARSIS Teleport Pads (cached local radial gradients)
   const padWidth = 15 * (width / 500);
   const pad1Y = horizon + (325 / 500) * (height - horizon);
   const pad2Y = horizon + (470 / 500) * (height - horizon);
   const padHeight = 15 * ((height - horizon) / 500);
+  const safePadR = Math.max(2, Math.round(padWidth));
 
   // Pad 1 (To 2nd Floor)
-  const grad1 = ctx.createRadialGradient(rampBoundaryX - padWidth/2, pad1Y + padHeight/2, 0, rampBoundaryX - padWidth/2, pad1Y + padHeight/2, padWidth);
-  grad1.addColorStop(0, 'rgba(0, 255, 0, 0.8)');
-  grad1.addColorStop(1, 'rgba(0, 100, 0, 0)');
-  ctx.fillStyle = grad1;
-  ctx.fillRect(rampBoundaryX - padWidth, pad1Y, padWidth, padHeight);
+  ctx.save();
+  ctx.translate(rampBoundaryX - padWidth / 2, pad1Y + padHeight / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `allison_pad1|${safePadR}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    safePadR,
+    [
+      [0, 'rgba(0, 255, 0, 0.8)'],
+      [1, 'rgba(0, 100, 0, 0)'],
+    ]
+  );
+  ctx.fillRect(-padWidth / 2, -padHeight / 2, padWidth, padHeight);
+  ctx.restore();
 
   // Pad 2 (Warp South)
-  const grad2 = ctx.createRadialGradient(rampBoundaryX - padWidth/2, pad2Y + padHeight/2, 0, rampBoundaryX - padWidth/2, pad2Y + padHeight/2, padWidth);
-  grad2.addColorStop(0, 'rgba(0, 100, 255, 0.8)');
-  grad2.addColorStop(1, 'rgba(0, 0, 100, 0)');
-  ctx.fillStyle = grad2;
-  ctx.fillRect(rampBoundaryX - padWidth, pad2Y, padWidth, padHeight);
+  ctx.save();
+  ctx.translate(rampBoundaryX - padWidth / 2, pad2Y + padHeight / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `allison_pad2|${safePadR}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    safePadR,
+    [
+      [0, 'rgba(0, 100, 255, 0.8)'],
+      [1, 'rgba(0, 0, 100, 0)'],
+    ]
+  );
+  ctx.fillRect(-padWidth / 2, -padHeight / 2, padWidth, padHeight);
+  ctx.restore();
 
   ctx.fillStyle = isNight ? '#00FF00' : '#008800';
   ctx.font = '10px sans-serif';

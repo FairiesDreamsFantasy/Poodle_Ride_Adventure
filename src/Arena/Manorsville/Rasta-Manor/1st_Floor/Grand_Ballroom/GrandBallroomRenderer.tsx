@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
-import { createSeededPRNG } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+import {
+  createSeededPRNG,
+  getCachedLocalLinearGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 const BALLROOM_PRNG = createSeededPRNG(0x42414c4c);
 const BALLROOM_BUILDINGS = Array.from({ length: 10 }, (_, i) => {
@@ -50,11 +53,19 @@ export function drawGrandBallroom(ctx: CanvasRenderingContext2D, width: number, 
   ctx.stroke();
 
   // Walls (City at Night)
-  // Sky (Indigo)
-  const skyGradient = ctx.createLinearGradient(0, 0, 0, horizon);
-  skyGradient.addColorStop(0, '#000033'); // Deep Indigo
-  skyGradient.addColorStop(1, '#000066');
-  ctx.fillStyle = skyGradient;
+  // Sky (Indigo — cached linear gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `ballroom_sky|${Math.round(horizon)}`,
+    0,
+    0,
+    0,
+    horizon,
+    [
+      [0, '#000033'],
+      [1, '#000066'],
+    ]
+  );
   ctx.fillRect(0, 0, width, horizon);
 
   // Horizon (Dark Green)

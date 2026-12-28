@@ -147,7 +147,67 @@ function isPressed(btn: GamepadButton | undefined): boolean {
   return Boolean(btn.pressed || (typeof btn.value === 'number' && btn.value > 0.5));
 }
 
-export function readGamepadSnapshot(gp: Gamepad): GamepadButtonSnapshot {
+function decodeNonStandardDpad(gp: Gamepad): {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+} {
+  const axes = gp.axes || [];
+  let up = false;
+  let down = false;
+  let left = false;
+  let right = false;
+
+  if (gp.mapping !== 'standard') {
+    // Common Linux/Android HID D-pad axes (axes[6] = X, axes[7] = Y)
+    if (typeof axes[6] === 'number' && Number.isFinite(axes[6])) {
+      if (axes[6] <= -0.5) left = true;
+      if (axes[6] >= 0.5) right = true;
+    }
+    if (typeof axes[7] === 'number' && Number.isFinite(axes[7])) {
+      if (axes[7] <= -0.5) up = true;
+      if (axes[7] >= 0.5) down = true;
+    }
+    // Common Android / DirectInput hat-switch on axes[9] (-1 = Up, -0.43 = Right, 0.14 = Down, 0.71 = Left, >1.2 = neutral)
+    if (typeof axes[9] === 'number' && Number.isFinite(axes[9]) && Math.abs(axes[9]) <= 1.05) {
+      const hat = axes[9];
+      if (hat <= -0.85 || hat >= 0.95) up = true;
+      else if (hat > -0.85 && hat < -0.55) { up = true; right = true; }
+      else if (hat >= -0.55 && hat <= -0.25) right = true;
+      else if (hat > -0.25 && hat < 0.0) { down = true; right = true; }
+      else if (hat >= 0.0 && hat <= 0.28) down = true;
+      else if (hat > 0.28 && hat < 0.55) { down = true; left = true; }
+      else if (hat >= 0.55 && hat <= 0.85) left = true;
+      else if (hat > 0.85 && hat < 0.95) { up = true; left = true; }
+    }
+  }
+
+  return { up, down, left, right };
+}
+
+export function selectActiveGamepad(pads: readonly Gamepad[]): Gamepad | null {
+  if (pads.length === 0) return null;
+  if (pads.length === 1) return pads[0];
+
+  // Prefer any connected gamepad that currently has pressed buttons or active stick deflection
+  for (const gp of pads) {
+    const hasPressed = (gp.buttons || []).some((b) => isPressed(b));
+    if (hasPressed) return gp;
+    const ax0 = typeof gp.axes?.[0] === 'number' ? gp.axes[0] : 0;
+    const ax1 = typeof gp.axes?.[1] === 'number' ? gp.axes[1] : 0;
+    if (Math.hypot(ax0, ax1) >= ANALOG_DEADZONE) return gp;
+  }
+
+  // Otherwise prefer standard-mapped controllers over virtual HID slots (common on Android TV/macOS)
+  const standardPad = pads.find((gp) => gp.mapping === 'standard');
+  return standardPad || pads[0];
+}
+
+export function readGamepadSnapshot(
+  gp: Gamepad,
+  restBias: { x: number; y: number } = { x: 0, y: 0 }
+): GamepadButtonSnapshot {
   const brand = detectControllerBrand(gp.id);
   const buttons = gp.buttons || [];
   const axes = gp.axes || [];
@@ -159,8 +219,13 @@ export function readGamepadSnapshot(gp: Gamepad): GamepadButtonSnapshot {
 
   const rawAxisX = typeof axes[0] === 'number' && Number.isFinite(axes[0]) ? axes[0] : 0;
   const rawAxisY = typeof axes[1] === 'number' && Number.isFinite(axes[1]) ? axes[1] : 0;
-  const axisX = Math.abs(rawAxisX) >= ANALOG_DEADZONE ? rawAxisX : 0;
-  const axisY = Math.abs(rawAxisY) >= ANALOG_DEADZONE ? rawAxisY : 0;
+  const calibratedX = rawAxisX - restBias.x;
+  const calibratedY = rawAxisY - restBias.y;
+  const radialMagnitude = Math.hypot(calibratedX, calibratedY);
+  const axisX = radialMagnitude >= ANALOG_DEADZONE && Math.abs(calibratedX) >= ANALOG_DEADZONE * 0.72 ? calibratedX : 0;
+  const axisY = radialMagnitude >= ANALOG_DEADZONE && Math.abs(calibratedY) >= ANALOG_DEADZONE * 0.72 ? calibratedY : 0;
+
+  const altDpad = decodeNonStandardDpad(gp);
 
   return {
     primaryA: isPressed(buttons[isNintendo ? 1 : 0]),
@@ -173,10 +238,10 @@ export function readGamepadSnapshot(gp: Gamepad): GamepadButtonSnapshot {
     startPause: isPressed(buttons[9]),
     leftStickPress: isPressed(buttons[10]),
     rightStickPress: isPressed(buttons[11]),
-    dpadUp: isPressed(buttons[12]),
-    dpadDown: isPressed(buttons[13]),
-    dpadLeft: isPressed(buttons[14]),
-    dpadRight: isPressed(buttons[15]),
+    dpadUp: isPressed(buttons[12]) || altDpad.up,
+    dpadDown: isPressed(buttons[13]) || altDpad.down,
+    dpadLeft: isPressed(buttons[14]) || altDpad.left,
+    dpadRight: isPressed(buttons[15]) || altDpad.right,
     axisX,
     axisY,
   };
@@ -186,6 +251,8 @@ export class GameControllerManager {
   private callbacks: GamepadRuntimeCallbacks;
   private rafId: number | null = null;
   private prevSnapshot: GamepadButtonSnapshot | null = null;
+  private lastEmittedAxes = { forward: false, backward: false, turnLeft: false, turnRight: false };
+  private restBiasByPadIndex = new Map<number, { x: number; y: number }>();
   private wasConnected = false;
   private running = false;
 
@@ -199,6 +266,9 @@ export class GameControllerManager {
 
     window.addEventListener('gamepadconnected', this.handleGamepadEvent);
     window.addEventListener('gamepaddisconnected', this.handleGamepadEvent);
+    window.addEventListener('blur', this.handleFocusReset);
+    window.addEventListener('pagehide', this.handleFocusReset);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
     this.syncConnectionStatus();
     this.poll();
@@ -209,30 +279,87 @@ export class GameControllerManager {
     if (typeof window !== 'undefined') {
       window.removeEventListener('gamepadconnected', this.handleGamepadEvent);
       window.removeEventListener('gamepaddisconnected', this.handleGamepadEvent);
+      window.removeEventListener('blur', this.handleFocusReset);
+      window.removeEventListener('pagehide', this.handleFocusReset);
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
     if (this.rafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
     this.prevSnapshot = null;
-    this.callbacks.onMovementAxesChange({
+    this.restBiasByPadIndex.clear();
+    this.emitAxesIfChanged({
       forward: false,
       backward: false,
       turnLeft: false,
       turnRight: false,
-    });
+    }, true);
   }
 
-  private handleGamepadEvent = () => {
+  private emitAxesIfChanged(
+    next: { forward: boolean; backward: boolean; turnLeft: boolean; turnRight: boolean },
+    force: boolean = false
+  ): void {
+    const prev = this.lastEmittedAxes;
+    if (
+      !force &&
+      prev.forward === next.forward &&
+      prev.backward === next.backward &&
+      prev.turnLeft === next.turnLeft &&
+      prev.turnRight === next.turnRight
+    ) {
+      return;
+    }
+    this.lastEmittedAxes = { ...next };
+    this.callbacks.onMovementAxesChange(next);
+  }
+
+  private handleFocusReset = () => {
+    this.prevSnapshot = null;
+    this.emitAxesIfChanged({
+      forward: false,
+      backward: false,
+      turnLeft: false,
+      turnRight: false,
+    }, true);
+  };
+
+  private handleVisibilityChange = () => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.handleFocusReset();
+    }
+  };
+
+  private handleGamepadEvent = (e: Event) => {
+    const gp = (e as GamepadEvent).gamepad;
+    if (gp && e.type === 'gamepaddisconnected') {
+      this.restBiasByPadIndex.delete(gp.index);
+    }
     this.syncConnectionStatus();
   };
+
+  private resolveRestBias(gp: Gamepad): { x: number; y: number } {
+    const existing = this.restBiasByPadIndex.get(gp.index);
+    if (existing) return existing;
+    const rawX = typeof gp.axes?.[0] === 'number' && Number.isFinite(gp.axes[0]) ? gp.axes[0] : 0;
+    const rawY = typeof gp.axes?.[1] === 'number' && Number.isFinite(gp.axes[1]) ? gp.axes[1] : 0;
+    // Only calibrate minor resting potentiometer drift (< 0.22); never zero out an actively held stick
+    const bias =
+      Math.hypot(rawX, rawY) < 0.22
+        ? { x: rawX, y: rawY }
+        : { x: 0, y: 0 };
+    this.restBiasByPadIndex.set(gp.index, bias);
+    return bias;
+  }
 
   private syncConnectionStatus(): void {
     const pads = getConnectedGamepads();
     const isConnected = pads.length > 0;
     if (isConnected !== this.wasConnected) {
       this.wasConnected = isConnected;
-      const brand = isConnected ? detectControllerBrand(pads[0].id) : 'standard';
+      const activePad = selectActiveGamepad(pads);
+      const brand = activePad ? detectControllerBrand(activePad.id) : 'standard';
       this.callbacks.onConnectionChange?.(
         isConnected,
         brand,
@@ -240,12 +367,13 @@ export class GameControllerManager {
       );
       if (!isConnected) {
         this.prevSnapshot = null;
-        this.callbacks.onMovementAxesChange({
+        this.restBiasByPadIndex.clear();
+        this.emitAxesIfChanged({
           forward: false,
           backward: false,
           turnLeft: false,
           turnRight: false,
-        });
+        }, true);
       }
     }
   }
@@ -255,9 +383,11 @@ export class GameControllerManager {
 
     this.syncConnectionStatus();
     const pads = getConnectedGamepads();
+    const activePad = selectActiveGamepad(pads);
 
-    if (pads.length > 0) {
-      const snap = readGamepadSnapshot(pads[0]);
+    if (activePad && !(typeof document !== 'undefined' && document.hidden)) {
+      const bias = this.resolveRestBias(activePad);
+      const snap = readGamepadSnapshot(activePad, bias);
       const prev = this.prevSnapshot;
       const state = this.callbacks.getGameState();
 
@@ -267,12 +397,12 @@ export class GameControllerManager {
       }
 
       if (state.isPlaying && !state.isPaused) {
-        // Movement axes (D-Pad OR Left Analog Stick)
-        const forward = snap.dpadUp || snap.axisY < -ANALOG_DEADZONE;
-        const backward = snap.dpadDown || snap.axisY > ANALOG_DEADZONE;
-        const turnLeft = snap.dpadLeft || snap.axisX < -ANALOG_DEADZONE;
-        const turnRight = snap.dpadRight || snap.axisX > ANALOG_DEADZONE;
-        this.callbacks.onMovementAxesChange({ forward, backward, turnLeft, turnRight });
+        // Movement axes (D-Pad OR Left Analog Stick with radial deadzone + bias calibration)
+        const forward = snap.dpadUp || snap.axisY < 0;
+        const backward = snap.dpadDown || snap.axisY > 0;
+        const turnLeft = snap.dpadLeft || snap.axisX < 0;
+        const turnRight = snap.dpadRight || snap.axisX > 0;
+        this.emitAxesIfChanged({ forward, backward, turnLeft, turnRight });
 
         // Scientific "A" button: Dual Jump + Interact
         if (snap.primaryA && !prev?.primaryA) {
@@ -328,7 +458,7 @@ export class GameControllerManager {
           this.callbacks.onReadHUD();
         }
       } else {
-        this.callbacks.onMovementAxesChange({
+        this.emitAxesIfChanged({
           forward: false,
           backward: false,
           turnLeft: false,

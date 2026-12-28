@@ -5,6 +5,8 @@
 // Modular Decor Element: African Lion Circular Picture (8ft diameter)
 // Positioned on the North wall of Selector House (10 to 100 ft from west wall).
 
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+
 export interface AfricanLionDecorProps {
   centerX: number;
   centerY: number;
@@ -25,13 +27,27 @@ export function drawAfricanLionDecor(ctx: CanvasRenderingContext2D, cx: number, 
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
 
-  // African Savannah Golden Sunset Background
-  const sunGrad = ctx.createRadialGradient(cx, cy - r * 0.2, 5, cx, cy, r);
-  sunGrad.addColorStop(0, '#FFD700'); // Golden Sun
-  sunGrad.addColorStop(0.5, '#FF8C00'); // Orange Sky
-  sunGrad.addColorStop(1, '#8B0000'); // Sunset Horizon
-  ctx.fillStyle = sunGrad;
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  // African Savannah Golden Sunset Background (cached local radial gradient)
+  const quantR = Math.max(8, Math.round(r));
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `selector_lion_sun|${quantR}`,
+    0,
+    -quantR * 0.2,
+    Math.min(5, quantR * 0.25),
+    0,
+    0,
+    quantR,
+    [
+      [0, '#FFD700'],
+      [0.5, '#FF8C00'],
+      [1, '#8B0000'],
+    ]
+  );
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.restore();
 
   // Acacia Tree Silhouette
   ctx.fillStyle = '#1A0D00';

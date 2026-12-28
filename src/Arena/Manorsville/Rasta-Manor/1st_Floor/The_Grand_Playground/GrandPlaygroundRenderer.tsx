@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
-import { createSeededPRNG } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+import {
+  createSeededPRNG,
+  getCachedLocalLinearGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 const PLAYGROUND_STAR_COLORS = ['#ff0000', '#ffa500', '#ffff00', '#008000', '#0000ff', '#4b0082', '#ee82ee'];
 const PLAYGROUND_STAR_PRNG = createSeededPRNG(0x504c4159);
@@ -52,13 +55,23 @@ function drawTarcistPlaygroundRamp(ctx: CanvasRenderingContext2D, width: number,
     const archX = width * 0.7;
     const archY = horizon - archH - 20;
 
-    // Violet sky with pink horizon theme for 2nd floor
-    const archGrad = ctx.createLinearGradient(archX, archY, archX, archY + archH);
-    archGrad.addColorStop(0, "#4B0082"); // Violet
-    archGrad.addColorStop(1, "#FFC0CB"); // Pink horizon
-
-    ctx.fillStyle = archGrad;
-    ctx.fillRect(archX, archY, archW, archH);
+    // Violet sky with pink horizon theme for 2nd floor (cached local linear gradient)
+    ctx.save();
+    ctx.translate(archX, archY);
+    ctx.fillStyle = getCachedLocalLinearGradient(
+      ctx,
+      `playground_arch|${archH}`,
+      0,
+      0,
+      0,
+      archH,
+      [
+        [0, '#4B0082'],
+        [1, '#FFC0CB'],
+      ]
+    );
+    ctx.fillRect(0, 0, archW, archH);
+    ctx.restore();
     
     // Gentle Glow (layered stroke halo — zero shadowBlur leak onto city rectangles)
     ctx.strokeStyle = "rgba(255, 105, 180, 0.35)";
@@ -92,16 +105,18 @@ export function drawGrandPlayground(ctx: CanvasRenderingContext2D, width: number
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, horizon, width, height - horizon);
   
-  // Tiles
+  // Tiles (batched single stroke)
   ctx.strokeStyle = '#e0e0e0';
   ctx.lineWidth = 1;
   const tileSize = 40;
+  ctx.beginPath();
   for (let x = 0; x < width; x += tileSize) {
-    ctx.beginPath(); ctx.moveTo(x, horizon); ctx.lineTo(x, height); ctx.stroke();
+    ctx.moveTo(x, horizon); ctx.lineTo(x, height);
   }
   for (let y = horizon; y < height; y += tileSize) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    ctx.moveTo(0, y); ctx.lineTo(width, y);
   }
+  ctx.stroke();
 
   // Rug (Green with flowers, leaving 20ft border)
   const borderWidth = (20 / currentDims.width) * width;
@@ -125,11 +140,19 @@ export function drawGrandPlayground(ctx: CanvasRenderingContext2D, width: number
     }
   }
 
-  // Walls (Blue sky with rainbow stars, green horizon)
-  const skyGradient = ctx.createLinearGradient(0, 0, 0, horizon);
-  skyGradient.addColorStop(0, '#87CEEB'); // Sky Blue
-  skyGradient.addColorStop(1, '#E0F6FF');
-  ctx.fillStyle = skyGradient;
+  // Walls (Blue sky with rainbow stars, green horizon — cached gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `playground_sky|${Math.round(horizon)}`,
+    0,
+    0,
+    0,
+    horizon,
+    [
+      [0, '#87CEEB'],
+      [1, '#E0F6FF'],
+    ]
+  );
   ctx.fillRect(0, 0, width, horizon);
 
   // Rainbow Stars (precomputed deterministically — zero Math.random jitter)
@@ -168,17 +191,18 @@ export function drawGrandPlayground(ctx: CanvasRenderingContext2D, width: number
   ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
   ctx.fillRect(0, height - walkwayWidth, width, walkwayWidth);
 
-  // Brass Barrier Fence (10ft high)
+  // Brass Barrier Fence (10ft high, batched single stroke)
   ctx.strokeStyle = '#d4af37';
   ctx.lineWidth = 3;
   const fenceY = height - walkwayWidth - 10;
   ctx.beginPath();
   ctx.moveTo(0, fenceY);
   ctx.lineTo(width, fenceY);
-  ctx.stroke();
   for (let x = 0; x < width; x += 30) {
-    ctx.beginPath(); ctx.moveTo(x, fenceY); ctx.lineTo(x, height - walkwayWidth); ctx.stroke();
+    ctx.moveTo(x, fenceY);
+    ctx.lineTo(x, height - walkwayWidth);
   }
+  ctx.stroke();
 
   // Draw Tarcist visuals
   drawTarcistPlaygroundRamp(ctx, width, height, horizon, state, time);

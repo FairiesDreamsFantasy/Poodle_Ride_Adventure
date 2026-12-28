@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawCommunalStore(
   ctx: CanvasRenderingContext2D,
@@ -20,26 +21,22 @@ export function drawCommunalStore(
   ctx.fillStyle = isNight ? '#2a2015' : '#4a3b2b'; // Dark wood-paneled top or ceramic
   ctx.fillRect(0, 0, width, horizon);
 
-  // Stacked ceramic tiles wall pattern on the background wall
+  // Stacked ceramic tiles wall pattern (batched single stroke)
   ctx.strokeStyle = isNight ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.08)';
   ctx.lineWidth = 1;
   const tileH = 20;
   const tileW = 40;
+  ctx.beginPath();
   for (let y = 0; y < horizon; y += tileH) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
-    
-    // staggered vertical grout lines
     const offset = (Math.floor(y / tileH) % 2) * (tileW / 2);
     for (let x = offset; x < width; x += tileW) {
-      ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x, y + tileH);
-      ctx.stroke();
     }
   }
+  ctx.stroke();
 
   // Draw Fire-Resistant Stamp / Label subtly on the tiles
   ctx.font = '10px monospace';
@@ -48,46 +45,50 @@ export function drawCommunalStore(
   ctx.fillText("HEIGHT LIMIT: 45FT (1ST FLOOR: 25FT / 2ND FLOOR: 20FT)", 20, 40);
 
   // Polished solid hardwood floor under the horizon with ceramic gloss coat
-  // Draw base wood color
   ctx.fillStyle = isNight ? '#3a2212' : '#734829';
   ctx.fillRect(0, horizon, width, height - horizon);
 
-  // Draw hardwood floor planks
+  // Draw hardwood floor planks (batched single stroke)
   ctx.strokeStyle = isNight ? 'rgba(0,0,0,0.4)' : 'rgba(255,255,255,0.06)';
   ctx.lineWidth = 2;
   const plankWidth = 50;
   const numPlanks = Math.ceil(width / plankWidth);
+  ctx.beginPath();
   for (let i = 0; i <= numPlanks; i++) {
     const x = i * plankWidth;
-    ctx.beginPath();
     ctx.moveTo(x, horizon);
     ctx.lineTo(x, height);
-    ctx.stroke();
   }
+  ctx.stroke();
 
-  // Draw horizontal seams under perspective matching 1-2-3 gallop rhythms
+  // Draw horizontal seams under perspective matching 1-2-3 gallop rhythms (batched)
   ctx.strokeStyle = isNight ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.15)';
   ctx.lineWidth = 1;
+  ctx.beginPath();
   for (let y = horizon; y < height; y += 40) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
-  // Add the majestic gloss/mirror shine of the ceramic protective coating
-  const glossGradient = ctx.createLinearGradient(0, horizon, width, height);
-  glowEffects();
-  function glowEffects() {
-    glossGradient.addColorStop(0, 'rgba(255,255,255,0.0)');
-    glossGradient.addColorStop(0.3, 'rgba(255,255,255,0.04)');
-    glossGradient.addColorStop(0.35, 'rgba(255,255,255,0.08)');
-    glossGradient.addColorStop(0.4, 'rgba(255,255,255,0.0)');
-    glossGradient.addColorStop(0.7, 'rgba(255,255,255,0.05)');
-    glossGradient.addColorStop(1, 'rgba(255,255,255,0.0)');
-    ctx.fillStyle = glossGradient;
-    ctx.fillRect(0, horizon, width, height - horizon);
-  }
+  // Add the majestic gloss/mirror shine of the ceramic protective coating (cached gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `communal_gloss|${Math.round(width)}|${Math.round(horizon)}|${Math.round(height)}`,
+    0,
+    horizon,
+    width,
+    height,
+    [
+      [0, 'rgba(255,255,255,0.0)'],
+      [0.3, 'rgba(255,255,255,0.04)'],
+      [0.35, 'rgba(255,255,255,0.08)'],
+      [0.4, 'rgba(255,255,255,0.0)'],
+      [0.7, 'rgba(255,255,255,0.05)'],
+      [1, 'rgba(255,255,255,0.0)'],
+    ]
+  );
+  ctx.fillRect(0, horizon, width, height - horizon);
 
   // Draw arbitrary double-paned windows on the North/West/South walls (represented around the room borders)
   drawScenicWindows();
@@ -124,23 +125,41 @@ export function drawCommunalStore(
   }
 
   // Draw 6 Special Pillars strategically arranged to hold the 20ft height upper level
+  const pillarGrad = getCachedLocalLinearGradient(
+    ctx,
+    `communal_pillar|${isNight ? 'night' : 'day'}`,
+    -15,
+    0,
+    15,
+    0,
+    isNight
+      ? [
+          [0, '#1a1a1a'],
+          [0.3, '#333333'],
+          [0.7, '#444444'],
+          [1, '#1a1a1a'],
+        ]
+      : [
+          [0, '#555555'],
+          [0.3, '#888888'],
+          [0.7, '#aaaaaa'],
+          [1, '#444444'],
+        ]
+  );
   const pillarXCoords = [width * 0.15, width * 0.35, width * 0.55, width * 0.75];
   pillarXCoords.forEach(px => {
-    // Draw pillar shaft
-    const grad = ctx.createLinearGradient(px - 15, 0, px + 15, 0);
-    grad.addColorStop(0, isNight ? '#1a1a1a' : '#555555');
-    grad.addColorStop(0.3, isNight ? '#333333' : '#888888');
-    grad.addColorStop(0.7, isNight ? '#444444' : '#aaaaaa');
-    grad.addColorStop(1, isNight ? '#1a1a1a' : '#444444');
-    ctx.fillStyle = grad;
-    // Pillars start in background wall and land on the floor (behind booths or as columns)
-    ctx.fillRect(px - 15, 0, 30, horizon + 50);
+    // Draw pillar shaft using shared local cached gradient
+    ctx.save();
+    ctx.translate(px, 0);
+    ctx.fillStyle = pillarGrad;
+    ctx.fillRect(-15, 0, 30, horizon + 50);
+    ctx.restore();
 
     // Pillar caps & bases
     ctx.fillStyle = isNight ? '#111111' : '#2d2d2d';
     ctx.fillRect(px - 22, horizon + 45, 44, 10);
     ctx.fillRect(px - 20, 0, 40, 12);
-    
+
     // Brass support bands on pillars for high aesthetics
     ctx.fillStyle = '#d4af37'; // gold/brass
     ctx.fillRect(px - 16, horizon - 60, 32, 6);
@@ -148,7 +167,6 @@ export function drawCommunalStore(
   });
 
   // Roll-Up Delivery Gate (at North end, from 20 to 60 feet markers from West wall)
-  // Let's render it on the left wall of the canvas dynamically
   drawRollupGate();
 
   function drawRollupGate() {
@@ -161,12 +179,21 @@ export function drawCommunalStore(
     ctx.fillStyle = '#8b6508'; // Dark metallic gold
     ctx.fillRect(rX - 5, rY - 5, rWidth + 10, rHeight + 5);
 
-    // Roll-up slats (brass slats)
+    // Roll-up slats (single cached horizontal brass gradient reused across all slats)
+    const slatGrad = getCachedLocalLinearGradient(
+      ctx,
+      `communal_slat|${rX}|${rWidth}`,
+      rX,
+      0,
+      rX + rWidth,
+      0,
+      [
+        [0, '#cd7f32'],
+        [0.5, '#ffd700'],
+        [1, '#cd7f32'],
+      ]
+    );
     for (let sy = rY; sy < rY + rHeight; sy += 8) {
-      const slatGrad = ctx.createLinearGradient(rX, sy, rX + rWidth, sy);
-      slatGrad.addColorStop(0, '#cd7f32'); // bronze
-      slatGrad.addColorStop(0.5, '#ffd700'); // shiny gold brass
-      slatGrad.addColorStop(1, '#cd7f32');
       ctx.fillStyle = slatGrad;
       ctx.fillRect(rX, sy, rWidth, 6);
       ctx.fillStyle = 'rgba(0,0,0,0.3)';

@@ -4,6 +4,10 @@
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { LOBBY_WIDTH, LOBBY_HEIGHT, ELEVATOR_X_MIN, ELEVATOR_Y_MIN, RAMP_ENCLOSURE_X_MAX, RAMP_ENCLOSURE_Y_MIN, EAST_ARCH_Y_MIN, EAST_ARCH_Y_MAX, WEST_DOOR_Y_MIN, WEST_DOOR_Y_MAX } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Lobby_Stairway_and_Ramps_Level/LobbyConstants';
+import {
+  getCachedLocalLinearGradient,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawLobbyStairwayAndRamps(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const horizon = height / 2;
@@ -39,11 +43,24 @@ export function drawLobbyStairwayAndRamps(ctx: CanvasRenderingContext2D, width: 
   ctx.fillStyle = isNight ? '#333333' : (isEvening ? '#555555' : '#ffffff');
   ctx.fillRect(0, 0, width, horizon);
 
-  // Ceiling
-  const ceilingGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-  ceilingGrad.addColorStop(0, isNight ? '#000000' : '#222222');
-  ceilingGrad.addColorStop(1, isNight ? '#111111' : '#444444');
-  ctx.fillStyle = ceilingGrad;
+  // Ceiling (cached linear gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `lobby_ceiling|${Math.round(horizon)}|${isNight ? 'night' : 'day'}`,
+    0,
+    0,
+    0,
+    horizon,
+    isNight
+      ? [
+          [0, '#000000'],
+          [1, '#111111'],
+        ]
+      : [
+          [0, '#222222'],
+          [1, '#444444'],
+        ]
+  );
   ctx.fillRect(0, 0, width, horizon * 0.4);
 
   // North Wall (with Elevator and Ramps)
@@ -121,18 +138,31 @@ export function drawLobbyStairwayAndRamps(ctx: CanvasRenderingContext2D, width: 
     }
   }
 
-  // Ceiling Lights: Pink
+  // Ceiling Lights: Pink (single shared local cached radial gradient)
+  const pinkLightGrad = getCachedLocalRadialGradient(
+    ctx,
+    'lobby_pink_light|50',
+    0,
+    0,
+    0,
+    0,
+    0,
+    50,
+    [
+      [0, 'rgba(255, 192, 203, 0.8)'],
+      [1, 'rgba(255, 192, 203, 0)'],
+    ]
+  );
   const lightX = [0.2, 0.5, 0.8];
+  const lyPos = horizon * 0.2;
   lightX.forEach(lx => {
-    const lxPos = lx * width;
-    const lyPos = horizon * 0.2;
-    const grad = ctx.createRadialGradient(lxPos, lyPos, 0, lxPos, lyPos, 50);
-    grad.addColorStop(0, "rgba(255, 192, 203, 0.8)"); // Pink
-    grad.addColorStop(1, "rgba(255, 192, 203, 0)");
-    ctx.fillStyle = grad;
+    ctx.save();
+    ctx.translate(lx * width, lyPos);
+    ctx.fillStyle = pinkLightGrad;
     ctx.beginPath();
-    ctx.arc(lxPos, lyPos, 50, 0, Math.PI * 2);
+    ctx.arc(0, 0, 50, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   });
 
   // East Wall (Archway to Library)

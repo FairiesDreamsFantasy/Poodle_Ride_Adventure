@@ -516,9 +516,17 @@ export function runPlayAreaMovementTick(time: number, ctx: MovementLoopContext):
   }
   lastFrameTime.current = time;
 
-  if (state.isInventoryOpen || state.isPaused) {
+  if (
+    state.isInventoryOpen ||
+    state.isPaused ||
+    state.isPoodleSelectionOpen ||
+    state.isStorybookOpen
+  ) {
     if (ctx.keysPressed.current.size > 0) {
       ctx.keysPressed.current.clear();
+    }
+    if (state.speed !== 0 && !state.targetSpeed) {
+      gameStateRef.current = { ...state, speed: 0 };
     }
     return;
   }

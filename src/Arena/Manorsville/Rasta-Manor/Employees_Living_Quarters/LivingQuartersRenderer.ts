@@ -4,6 +4,7 @@
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawArcadeStaff } from '@/src/Characters/Arcade_Staff/ArcadeStaff';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawLivingQuarters(
   ctx: CanvasRenderingContext2D,
@@ -16,22 +17,20 @@ export function drawLivingQuarters(
   ctx.fillStyle = '#fdfbf7';
   ctx.fillRect(0, 0, width, height);
 
-  // 1. Draw floor tiling grid pattern
+  // 1. Draw floor tiling grid pattern (batched single stroke)
   ctx.strokeStyle = '#f2edd9';
   ctx.lineWidth = 1;
   const tileSize = 50;
+  ctx.beginPath();
   for (let x = 0; x < width; x += tileSize) {
-    ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
-    ctx.stroke();
   }
   for (let y = 0; y < height; y += tileSize) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // 2. Main Corridor Hallway (y: 450 to 550) - Polished red-oak wooden plank texture
   ctx.fillStyle = '#8b5a2b';
@@ -39,15 +38,15 @@ export function drawLivingQuarters(
   ctx.fillStyle = '#a0522d';
   ctx.fillRect(0, 455, width, 90);
 
-  // Wooden plank lines in corridor
+  // Wooden plank lines in corridor (batched single stroke)
   ctx.strokeStyle = '#5c2e0b';
   ctx.lineWidth = 1;
+  ctx.beginPath();
   for (let y = 460; y < 550; y += 15) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // 3. Draw East Foyer (x = 1600 to 2000, y = 0 to 1000 full height)
   // Give it elegant marble floors
@@ -98,12 +97,20 @@ export function drawLivingQuarters(
   ctx.fillRect(1620, 995, 150, 5);
   ctx.fillRect(1800, 995, 150, 5);
 
-  // Draw Golden Sunlight Beams streaming from North and East
+  // Draw Golden Sunlight Beams streaming from North and East (cached gradients)
   ctx.save();
-  const gradY = ctx.createLinearGradient(1700, 1000, 1750, 700);
-  gradY.addColorStop(0, 'rgba(255, 223, 0, 0.35)');
-  gradY.addColorStop(1, 'rgba(255, 223, 0, 0.0)');
-  ctx.fillStyle = gradY;
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    'living_quarters_sun_north',
+    1700,
+    1000,
+    1750,
+    700,
+    [
+      [0, 'rgba(255, 223, 0, 0.35)'],
+      [1, 'rgba(255, 223, 0, 0.0)'],
+    ]
+  );
   ctx.beginPath();
   ctx.moveTo(1600, 1000);
   ctx.lineTo(1950, 1000);
@@ -112,10 +119,18 @@ export function drawLivingQuarters(
   ctx.closePath();
   ctx.fill();
 
-  const gradX = ctx.createLinearGradient(2000, 300, 1700, 400);
-  gradX.addColorStop(0, 'rgba(255, 223, 0, 0.3)');
-  gradX.addColorStop(1, 'rgba(255, 223, 0, 0.0)');
-  ctx.fillStyle = gradX;
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    'living_quarters_sun_east',
+    2000,
+    300,
+    1700,
+    400,
+    [
+      [0, 'rgba(255, 223, 0, 0.3)'],
+      [1, 'rgba(255, 223, 0, 0.0)'],
+    ]
+  );
   ctx.beginPath();
   ctx.moveTo(2000, 100);
   ctx.lineTo(2000, 900);

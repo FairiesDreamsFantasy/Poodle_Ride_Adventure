@@ -4,6 +4,10 @@
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { BABYLON_FALLEN_CONSTANTS as C } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Babylon_Is_Finally_Fallen/BabylonFallenConstants';
+import {
+  getCachedLocalLinearGradient,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Renders the "Babylon" Is Finally Fallen Room.
@@ -20,10 +24,18 @@ export function renderBabylonFallen(
   const scaleY = height / C.HEIGHT;
 
   // 1. Floor: Ceramic tile designed like African vegetation with a golden hue
-  const gradFloor = ctx.createLinearGradient(0, 0, width, height);
-  gradFloor.addColorStop(0, "#DAA520"); // Goldenrod
-  gradFloor.addColorStop(1, "#8B4513"); // SaddleBrown
-  ctx.fillStyle = gradFloor;
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `babylon_floor|${Math.round(width)}|${Math.round(height)}`,
+    0,
+    0,
+    width,
+    height,
+    [
+      [0, '#DAA520'],
+      [1, '#8B4513'],
+    ]
+  );
   ctx.fillRect(0, 0, width, height);
 
   // Vegetation patterns on tiles
@@ -43,11 +55,10 @@ export function renderBabylonFallen(
   const rugW = width * 0.9;
   const rugH = height * 0.9;
   
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillRect(rugPaddingX + 4, rugPaddingY + 4, rugW, rugH);
   ctx.fillStyle = "#A0522D"; // Sienna base for rug
-  ctx.shadowBlur = 10;
-  ctx.shadowColor = "rgba(0,0,0,0.3)";
   ctx.fillRect(rugPaddingX, rugPaddingY, rugW, rugH);
-  ctx.shadowBlur = 0;
 
   // Rug pattern: African vegetation
   ctx.fillStyle = "#228B22"; // Forest Green
@@ -75,29 +86,48 @@ export function renderBabylonFallen(
     ctx.fillRect(x, 2, 10, borderSize - 4);
   }
 
-  // 4. Lighting: Gentle glow, "Babylon-Free" design
-  const glow = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width);
-  glow.addColorStop(0, "rgba(255, 255, 100, 0.15)");
-  glow.addColorStop(1, "rgba(255, 165, 0, 0.05)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
+  // 4. Lighting: Gentle glow, "Babylon-Free" design (cached radial gradient)
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `babylon_glow|${Math.round(width)}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    Math.max(10, width),
+    [
+      [0, 'rgba(255, 255, 100, 0.15)'],
+      [1, 'rgba(255, 165, 0, 0.05)'],
+    ]
+  );
+  ctx.fillRect(-width / 2, -height / 2, width, height);
+  ctx.restore();
 
   // 5. Door (Sliding, African/Rainbow theme, Ghana/Ethiopia tech)
-  // Interior door placement: x1 from y105 to y115
   const doorYMin = C.DOOR.INTERIOR.Y_MIN * scaleY;
   const doorYMax = C.DOOR.INTERIOR.Y_MAX * scaleY;
   const doorH = doorYMax - doorYMin;
 
-  // Door with Rainbow/Africa theme
-  const doorGrad = ctx.createLinearGradient(0, doorYMin, 0, doorYMax);
-  doorGrad.addColorStop(0, "red");
-  doorGrad.addColorStop(0.2, "orange");
-  doorGrad.addColorStop(0.4, "yellow");
-  doorGrad.addColorStop(0.6, "green");
-  doorGrad.addColorStop(0.8, "blue");
-  doorGrad.addColorStop(1, "purple");
-  
-  ctx.fillStyle = doorGrad;
+  // Door with Rainbow/Africa theme (cached linear gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `babylon_door|${Math.round(doorYMin)}|${Math.round(doorYMax)}`,
+    0,
+    doorYMin,
+    0,
+    doorYMax,
+    [
+      [0, 'red'],
+      [0.2, 'orange'],
+      [0.4, 'yellow'],
+      [0.6, 'green'],
+      [0.8, 'blue'],
+      [1, 'purple'],
+    ]
+  );
   ctx.fillRect(0, doorYMin, 12, doorH);
 
   // Futuristic tech symbols on door
@@ -110,12 +140,11 @@ export function renderBabylonFallen(
   ctx.lineTo(2, doorYMin + 10);
   ctx.stroke();
 
-  // Status Text
-  ctx.fillStyle = "white";
-  ctx.shadowBlur = 5;
-  ctx.shadowColor = "black";
+  // Status Text (fast offset text shadow instead of shadowBlur)
   ctx.font = "bold 20px serif";
   ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(0,0,0,0.75)";
+  ctx.fillText(C.NAME, width / 2 + 1.5, 41.5);
+  ctx.fillStyle = "white";
   ctx.fillText(C.NAME, width / 2, 40);
-  ctx.shadowBlur = 0;
 }

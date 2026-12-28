@@ -4,6 +4,10 @@
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { FUTURISTIC_FRENZY_CONSTANTS as C } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Futuristic_Frenzy/FuturisticFrenzyConstants';
+import {
+  getCachedLocalLinearGradient,
+  getCachedTilePattern,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Renders the Futuristic Frenzy Room.
@@ -19,13 +23,33 @@ export function renderFuturisticFrenzy(
   const scaleX = width / C.WIDTH;
   const scaleY = height / C.HEIGHT;
 
-  // 1. Floor: Solid Ceramic Floor with checked white and black design
-  const tileSize = 20 * scaleX;
-  for (let x = 0; x < width; x += tileSize) {
-    for (let y = 0; y < height; y += tileSize) {
-      const isBlack = (Math.floor(x / tileSize) + Math.floor(y / tileSize)) % 2 === 0;
-      ctx.fillStyle = isBlack ? "#000000" : "#FFFFFF";
-      ctx.fillRect(x, y, tileSize, tileSize);
+  // 1. Floor: Solid Ceramic Floor with checked white and black design (cached pattern)
+  const tileSize = Math.max(4, Math.round(20 * scaleX));
+  const checkerPattern = getCachedTilePattern(
+    ctx,
+    `futuristic_checker|${tileSize}`,
+    tileSize * 2,
+    tileSize * 2,
+    (tCtx, w, h) => {
+      tCtx.fillStyle = '#FFFFFF';
+      tCtx.fillRect(0, 0, w, h);
+      tCtx.fillStyle = '#000000';
+      tCtx.fillRect(0, 0, tileSize, tileSize);
+      tCtx.fillRect(tileSize, tileSize, tileSize, tileSize);
+    }
+  );
+  if (checkerPattern) {
+    ctx.fillStyle = checkerPattern;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#000000';
+    for (let x = 0; x < width; x += tileSize * 2) {
+      for (let y = 0; y < height; y += tileSize * 2) {
+        ctx.fillRect(x, y, tileSize, tileSize);
+        ctx.fillRect(x + tileSize, y + tileSize, tileSize, tileSize);
+      }
     }
   }
 
@@ -92,12 +116,20 @@ export function renderFuturisticFrenzy(
     ctx.fillRect(tx - 2, ty + 10 * scaleY, 19 * scaleX, 2 * scaleY);
   }
 
-  // 4. Lighting: Ceiling futuristic glow
-  const grad = ctx.createLinearGradient(0, 0, 0, height);
-  grad.addColorStop(0, "rgba(135, 206, 250, 0.3)");
-  grad.addColorStop(0.5, "rgba(255, 255, 255, 0.1)");
-  grad.addColorStop(1, "rgba(135, 206, 250, 0.3)");
-  ctx.fillStyle = grad;
+  // 4. Lighting: Ceiling futuristic glow (cached linear gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `futuristic_glow|${Math.round(height)}`,
+    0,
+    0,
+    0,
+    height,
+    [
+      [0, 'rgba(135, 206, 250, 0.3)'],
+      [0.5, 'rgba(255, 255, 255, 0.1)'],
+      [1, 'rgba(135, 206, 250, 0.3)'],
+    ]
+  );
   ctx.fillRect(0, 0, width, height);
 
   // 5. Door (Sliding, Rivited Steel/Brass with Windows)

@@ -5,6 +5,10 @@
 import { GameState, AREA_DIMENSIONS, GRID_SIZE } from "@/src/System/AI/In-Game/Logic/GameLogic";
 import { drawTable, drawBench, drawFence, drawDoors } from '@/src/System/AI/In-Game/Logic/Garden/GardenObjects';
 import { drawRailwayEffect } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';
+import {
+  drawSoftGlowCircle,
+  getCachedLocalLinearGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const horizon = height / 2;
@@ -32,31 +36,53 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
     }
     ctx.fill();
     
-    // Moon
-    ctx.save();
-    ctx.translate(width * 0.8, horizon * 0.3);
-    ctx.fillStyle = '#ffffcc';
+    // Moon (zero-blur soft radial glow via CanvasCache)
     if (state.pixelRatio >= 1) {
-      ctx.shadowBlur = 20;
-      ctx.shadowColor = '#ffffcc';
+      drawSoftGlowCircle(
+        ctx,
+        width * 0.8,
+        horizon * 0.3,
+        30,
+        52,
+        '#ffffcc',
+        'rgba(255, 255, 204, 0.36)',
+        'rgba(255, 255, 204, 0)'
+      );
+    } else {
+      ctx.fillStyle = '#ffffcc';
+      ctx.beginPath();
+      ctx.arc(width * 0.8, horizon * 0.3, 30, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.beginPath();
-    ctx.arc(0, 0, 30, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   } else if (isEvening) {
-    // Simple 2D gradient for sky
-    const grad = ctx.createLinearGradient(0, 0, 0, horizon);
-    grad.addColorStop(0, '#2c3e50');
-    grad.addColorStop(1, '#fd746c');
-    ctx.fillStyle = grad;
+    // Cached 2D gradient for evening sky
+    ctx.fillStyle = getCachedLocalLinearGradient(
+      ctx,
+      `garden_sky_evening|${Math.round(horizon)}`,
+      0,
+      0,
+      0,
+      horizon,
+      [
+        [0, '#2c3e50'],
+        [1, '#fd746c'],
+      ]
+    );
     ctx.fillRect(0, 0, width, horizon);
   } else {
-    // Simple 2D gradient for sky
-    const grad = ctx.createLinearGradient(0, 0, 0, horizon);
-    grad.addColorStop(0, '#4facfe');
-    grad.addColorStop(1, '#00f2fe');
-    ctx.fillStyle = grad;
+    // Cached 2D gradient for daytime sky
+    ctx.fillStyle = getCachedLocalLinearGradient(
+      ctx,
+      `garden_sky_day|${Math.round(horizon)}`,
+      0,
+      0,
+      0,
+      horizon,
+      [
+        [0, '#4facfe'],
+        [1, '#00f2fe'],
+      ]
+    );
     ctx.fillRect(0, 0, width, horizon);
     
     // Sun Rays (Reduced for performance)

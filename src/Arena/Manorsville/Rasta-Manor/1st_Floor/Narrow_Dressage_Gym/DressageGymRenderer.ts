@@ -6,6 +6,7 @@ import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { TILES, BRICKS, METAL_BARS, GLASS_BLOCKS } from '@/src/System/Building_Blocks/BlocksConstants';
 import { drawFloorTiling, drawBuildingBlock } from '@/src/System/Engine/Science/Graphical_Renderer/General';
 import { DRESSAGE_WIDTH, DRESSAGE_HEIGHT } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym/DressageConstants';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawDressageGym(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const { gridX, gridY, level } = state;
@@ -155,10 +156,24 @@ export function drawDressageGym(ctx: CanvasRenderingContext2D, width: number, he
 
   ctx.restore();
 
-  // HUD/Light Glow
-  const grad = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, width/2);
-  grad.addColorStop(0, 'rgba(255, 230, 200, 0.05)');
-  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0,0,width,height);
+  // HUD/Light Glow (cached local radial gradient)
+  const glowR = Math.max(10, Math.round(width / 2));
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `dressage_glow|${glowR}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    glowR,
+    [
+      [0, 'rgba(255, 230, 200, 0.05)'],
+      [1, 'rgba(0, 0, 0, 0)'],
+    ]
+  );
+  ctx.fillRect(-width / 2, -height / 2, width, height);
+  ctx.restore();
 }

@@ -8,6 +8,7 @@
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { renderCoins } from '@/src/System/Items/Coins';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawPinkHouseTeaRoom(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const scale = width / 400; // Based on 400x400 dimensions
@@ -17,10 +18,11 @@ export function drawPinkHouseTeaRoom(ctx: CanvasRenderingContext2D, width: numbe
   ctx.fillRect(0, 0, width, height);
   
   // Reflection/Sheen
-  const sheen = ctx.createLinearGradient(0, 0, width, height);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.2)');
-  sheen.addColorStop(0.5, 'rgba(255,255,255,0.05)');
-  sheen.addColorStop(1, 'rgba(255,255,255,0.2)');
+  const sheen = getCachedLocalLinearGradient(ctx, 'pink_tea_room_sheen', 0, 0, width, height, [
+    [0, 'rgba(255,255,255,0.2)'],
+    [0.5, 'rgba(255,255,255,0.05)'],
+    [1, 'rgba(255,255,255,0.2)'],
+  ]);
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, width, height);
 

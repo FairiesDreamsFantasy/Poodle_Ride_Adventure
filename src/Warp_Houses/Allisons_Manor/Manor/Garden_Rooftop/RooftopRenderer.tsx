@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * ALLISON'S MANOR ROOFTOP GARDEN RENDERER
@@ -22,16 +23,14 @@ export function drawRooftop(ctx: CanvasRenderingContext2D, width: number, height
   ctx.fillStyle = isNight ? '#002200' : '#228B22';
   ctx.fillRect(0, horizon, width, height - horizon);
 
-  // Perimeter Fence (25ft high)
+  // Perimeter Fence (25ft high, batched single stroke)
   ctx.strokeStyle = '#888888';
   ctx.lineWidth = 2;
+  ctx.beginPath();
   for (let x = 0; x < width; x += 20) {
-    ctx.beginPath();
     ctx.moveTo(x, horizon - 50);
     ctx.lineTo(x, horizon);
-    ctx.stroke();
   }
-  ctx.beginPath();
   ctx.moveTo(0, horizon - 50);
   ctx.lineTo(width, horizon - 50);
   ctx.stroke();
@@ -93,12 +92,21 @@ export function drawRooftop(ctx: CanvasRenderingContext2D, width: number, height
   const pad2Y = horizon + (670 / 700) * (height - horizon); // DOWN to 3rd
   const padHeight = 15 * ((height - horizon) / 700);
 
-  // Pad 2 (DOWN to 3rd)
-  const grad2 = ctx.createRadialGradient(rampBoundaryX - padWidth/2, pad2Y + padHeight/2, 0, rampBoundaryX - padWidth/2, pad2Y + padHeight/2, padWidth);
-  grad2.addColorStop(0, 'rgba(255, 100, 0, 0.8)');
-  grad2.addColorStop(1, 'rgba(100, 50, 0, 0)');
-  ctx.fillStyle = grad2;
-  ctx.fillRect(rampBoundaryX - padWidth, pad2Y, padWidth, padHeight);
+  // Pad 2 (DOWN to 3rd — cached local radial gradient)
+  const safePadR = Math.max(2, Math.round(padWidth));
+  ctx.save();
+  ctx.translate(rampBoundaryX - padWidth / 2, pad2Y + padHeight / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `allison_rooftop_down|${safePadR}`,
+    0, 0, 0, 0, 0, safePadR,
+    [
+      [0, 'rgba(255, 100, 0, 0.8)'],
+      [1, 'rgba(100, 50, 0, 0)'],
+    ]
+  );
+  ctx.fillRect(-padWidth / 2, -padHeight / 2, padWidth, padHeight);
+  ctx.restore();
 
   ctx.fillStyle = isNight ? '#FF8800' : '#AA5500';
   ctx.font = '10px sans-serif';

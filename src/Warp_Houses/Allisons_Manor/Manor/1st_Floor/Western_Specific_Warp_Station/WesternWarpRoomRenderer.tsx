@@ -5,6 +5,7 @@
 import React from 'react';
 import { WESTERN_WARP_CONSTANTS } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Western_Specific_Warp_Station/WesternWarpRoomConstants';
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Renders the Western Warp Room.
@@ -24,46 +25,55 @@ export function drawWesternWarpRoom(
   ctx.fillStyle = "#A0522D"; // Sienna / Earthy brown
   ctx.fillRect(0, 0, width, height);
 
-  // Draw tile grid pattern
+  // Draw tile grid pattern (batched single stroke)
   ctx.strokeStyle = "rgba(0,0,0,0.1)";
   ctx.lineWidth = 1;
-  const gridSize = 10 * scaleX;
+  const gridSize = Math.max(4, 10 * scaleX);
+  ctx.beginPath();
   for (let x = 0; x < width; x += gridSize) {
-    ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
-    ctx.stroke();
   }
   for (let y = 0; y < height; y += gridSize) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // 2. Walls: Painted Farm Murals
   // North Wall
   ctx.fillStyle = "#87CEEB"; // Blue sky
   ctx.fillRect(0, 0, width, 10 * scaleY);
-  
-  // East Wall: Sunrise
-  const eastGradient = ctx.createLinearGradient(width - 50 * scaleX, 0, width, height);
-  eastGradient.addColorStop(0, "#FFD700"); // Gold sun
-  eastGradient.addColorStop(0.5, "#FF8C00"); // Orange
-  eastGradient.addColorStop(1, "#87CEEB");
-  ctx.fillStyle = eastGradient;
+
+  // East Wall: Sunrise (cached linear gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `western_warp_east|${Math.round(width)}|${Math.round(height)}`,
+    width - 50 * scaleX,
+    0,
+    width,
+    height,
+    [
+      [0, '#FFD700'],
+      [0.5, '#FF8C00'],
+      [1, '#87CEEB'],
+    ]
+  );
   ctx.fillRect(width - 5 * scaleX, 0, 5 * scaleX, height);
 
-  // 3. Circular Rug: Center (125, 125)
+  // 3. Circular Rug: Center (125, 125) with zero-blur drop shadow
   const rugPos = WESTERN_WARP_CONSTANTS.RUG;
   ctx.save();
-  ctx.shadowBlur = 10;
-  ctx.shadowColor = "rgba(0,0,0,0.5)";
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath();
+  ctx.ellipse(rugPos.X * scaleX + 4, rugPos.Y * scaleY + 4, rugPos.RADIUS * scaleX, rugPos.RADIUS * scaleY * 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.fillStyle = rugPos.COLOR;
   ctx.beginPath();
   ctx.ellipse(rugPos.X * scaleX, rugPos.Y * scaleY, rugPos.RADIUS * scaleX, rugPos.RADIUS * scaleY * 0.8, 0, 0, Math.PI * 2);
   ctx.fill();
-  
+
   // Fur texture highlights
   ctx.strokeStyle = "rgba(255,255,255,0.1)";
   ctx.setLineDash([2, 2]);
