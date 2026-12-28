@@ -1081,25 +1081,63 @@ export class CourseGraphEngine {
     }
     const leg = legs[legIdx];
     const localS = clampedS - leg.startS;
+    const legLen = Math.max(1, leg.endS - leg.startS);
     const radLeg = (leg.bearingDeg * Math.PI) / 180;
-    const centerX = leg.startX + Math.sin(radLeg) * localS;
-    const centerY = leg.startY + Math.cos(radLeg) * localS;
+    let centerX = leg.startX + Math.sin(radLeg) * localS;
+    let centerY = leg.startY + Math.cos(radLeg) * localS;
 
-    const halfTurn = Math.max(20, Math.min(200, seg.turnTransitionFeet ?? 120));
+    const baseHalfTurn = Math.max(20, Math.min(200, seg.turnTransitionFeet ?? 120));
     let tangentBearing = leg.bearingDeg;
     let isTurningZone = false;
 
-    // Check distance to junction at leg.startS (joining previous leg)
-    if (legIdx > 0 && localS < halfTurn) {
+    const prevHalfTurn =
+      legIdx > 0
+        ? Math.min(baseHalfTurn, legLen * 0.45, Math.max(1, legs[legIdx - 1].endS - legs[legIdx - 1].startS) * 0.45)
+        : 0;
+    const nextHalfTurn =
+      legIdx < legs.length - 1
+        ? Math.min(baseHalfTurn, legLen * 0.45, Math.max(1, legs[legIdx + 1].endS - legs[legIdx + 1].startS) * 0.45)
+        : 0;
+
+    // True C1-continuous quadratic Bezier corner fillet across leg junctions for any arbitrary heading pair
+    if (legIdx > 0 && localS < prevHalfTurn && prevHalfTurn > 0) {
       const prevLeg = legs[legIdx - 1];
-      const t = smoothstep01(0.5 + (localS / halfTurn) * 0.5);
-      tangentBearing = lerpAngleShortestArc(prevLeg.bearingDeg, leg.bearingDeg, t);
+      const radPrev = (prevLeg.bearingDeg * Math.PI) / 180;
+      const u = 0.5 + (localS / prevHalfTurn) * 0.5;
+      const oneMinusU = 1 - u;
+      const p0x = leg.startX - Math.sin(radPrev) * prevHalfTurn;
+      const p0y = leg.startY - Math.cos(radPrev) * prevHalfTurn;
+      const p1x = leg.startX;
+      const p1y = leg.startY;
+      const p2x = leg.startX + Math.sin(radLeg) * prevHalfTurn;
+      const p2y = leg.startY + Math.cos(radLeg) * prevHalfTurn;
+      centerX = oneMinusU * oneMinusU * p0x + 2 * oneMinusU * u * p1x + u * u * p2x;
+      centerY = oneMinusU * oneMinusU * p0y + 2 * oneMinusU * u * p1y + u * u * p2y;
+      const tx = 2 * oneMinusU * (p1x - p0x) + 2 * u * (p2x - p1x);
+      const ty = 2 * oneMinusU * (p1y - p0y) + 2 * u * (p2y - p1y);
+      tangentBearing = Math.hypot(tx, ty) > 1e-6
+        ? normalizeDeg((Math.atan2(tx, ty) * 180) / Math.PI)
+        : lerpAngleShortestArc(prevLeg.bearingDeg, leg.bearingDeg, smoothstep01(u));
       isTurningZone = true;
-    } else if (legIdx < legs.length - 1 && leg.endS - clampedS < halfTurn) {
+    } else if (legIdx < legs.length - 1 && leg.endS - clampedS < nextHalfTurn && nextHalfTurn > 0) {
       const nextLeg = legs[legIdx + 1];
+      const radNext = (nextLeg.bearingDeg * Math.PI) / 180;
       const distBeforeCorner = leg.endS - clampedS;
-      const t = smoothstep01(0.5 * (1 - distBeforeCorner / halfTurn));
-      tangentBearing = lerpAngleShortestArc(leg.bearingDeg, nextLeg.bearingDeg, t);
+      const u = 0.5 * (1 - distBeforeCorner / nextHalfTurn);
+      const oneMinusU = 1 - u;
+      const p1x = nextLeg.startX;
+      const p1y = nextLeg.startY;
+      const p0x = p1x - Math.sin(radLeg) * nextHalfTurn;
+      const p0y = p1y - Math.cos(radLeg) * nextHalfTurn;
+      const p2x = p1x + Math.sin(radNext) * nextHalfTurn;
+      const p2y = p1y + Math.cos(radNext) * nextHalfTurn;
+      centerX = oneMinusU * oneMinusU * p0x + 2 * oneMinusU * u * p1x + u * u * p2x;
+      centerY = oneMinusU * oneMinusU * p0y + 2 * oneMinusU * u * p1y + u * u * p2y;
+      const tx = 2 * oneMinusU * (p1x - p0x) + 2 * u * (p2x - p1x);
+      const ty = 2 * oneMinusU * (p1y - p0y) + 2 * u * (p2y - p1y);
+      tangentBearing = Math.hypot(tx, ty) > 1e-6
+        ? normalizeDeg((Math.atan2(tx, ty) * 180) / Math.PI)
+        : lerpAngleShortestArc(leg.bearingDeg, nextLeg.bearingDeg, smoothstep01(u));
       isTurningZone = true;
     }
 

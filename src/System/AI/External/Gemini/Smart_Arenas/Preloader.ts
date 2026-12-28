@@ -24,6 +24,7 @@ export type PreloaderStatus = 'idle' | 'building' | 'ready' | 'fallback';
 class SmartArenaPreloaderEngine {
   private status: PreloaderStatus = 'idle';
   private inFlight: Promise<SmartArenaConfig | null> | null = null;
+  private inFlightArenaId: number | null = null;
   private lastError: string | null = null;
 
   public getStatus(): { status: PreloaderStatus; lastError: string | null; hasLiveArena: boolean } {
@@ -43,18 +44,19 @@ class SmartArenaPreloaderEngine {
       return null;
     }
 
-    const existing = SmartArenaRamDisk.getActiveArena();
+    const existing = SmartArenaRamDisk.get(arenaId);
     if (existing?.isAIGenerated) {
       this.status = 'ready';
       return existing;
     }
 
-    if (this.inFlight) {
+    if (this.inFlight && this.inFlightArenaId === arenaId) {
       return this.inFlight;
     }
 
     this.status = 'building';
     this.lastError = null;
+    this.inFlightArenaId = arenaId;
 
     this.inFlight = (async () => {
       try {
@@ -85,6 +87,7 @@ class SmartArenaPreloaderEngine {
         return null;
       } finally {
         this.inFlight = null;
+        this.inFlightArenaId = null;
       }
     })();
 

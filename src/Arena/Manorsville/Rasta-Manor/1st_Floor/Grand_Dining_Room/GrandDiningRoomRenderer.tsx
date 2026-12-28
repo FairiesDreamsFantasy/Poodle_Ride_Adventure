@@ -4,7 +4,11 @@
  */
 import { GameState, AREA_DIMENSIONS } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawDiningRampEffect } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';
-import { createSeededPRNG, drawSoftGlowCircle } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+import {
+  createSeededPRNG,
+  drawSoftGlowCircle,
+  getCachedLocalLinearGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 const DINING_TREE_PRNG = createSeededPRNG(0x4d494e47);
 const DINING_TREE_SILHOUETTES = Array.from({ length: 15 }, () => ({
@@ -50,11 +54,19 @@ export function drawGrandDiningRoom(ctx: CanvasRenderingContext2D, width: number
     }
   }
 
-  // Walls (Forest Theme)
-  const forestGradient = ctx.createLinearGradient(0, 0, 0, horizon);
-  forestGradient.addColorStop(0, '#004400'); // Deep Forest Green
-  forestGradient.addColorStop(1, '#228B22');
-  ctx.fillStyle = forestGradient;
+  // Walls (Forest Theme — cached linear gradient)
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `dining_forest|${Math.round(horizon)}`,
+    0,
+    0,
+    0,
+    horizon,
+    [
+      [0, '#004400'],
+      [1, '#228B22'],
+    ]
+  );
   ctx.fillRect(0, 0, width, horizon);
 
   // Tree silhouettes on walls (deterministic precomputed geometry — zero Math.random jitter)

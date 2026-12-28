@@ -97,6 +97,17 @@ export function classifyMobileDevice(snapshot: ViewportSnapshot): MobileDeviceCl
   const shortSide = Math.min(snapshot.width, snapshot.height);
   const longSide = Math.max(snapshot.width, snapshot.height);
 
+  // Android TV boxes, Google TV, Fire TV, Nvidia Shield, Bravia, and Smart TVs
+  // do not have touchscreens and must strictly use keyboard or game controller mode.
+  const isTVDevice =
+    /Android TV|GoogleTV|AFTB|AFTT|AFTM|AFTS|AFTN|AFTMM|AFTR|SHIELD|BRAVIA|MiBOX|MIBOX|ADT-|SmartTV|Web0S|Tizen|\bTV\b/i.test(
+      ua
+    );
+  const hasTouchHardware = snapshot.maxTouchPoints > 0 || snapshot.hasCoarsePointer;
+  if (isTVDevice || (/Android/i.test(ua) && !/Mobile/i.test(ua) && !hasTouchHardware)) {
+    return 'desktop';
+  }
+
   const isIPadUA =
     /iPad/i.test(ua) ||
     ((snapshot.platform === 'MacIntel' || /Macintosh/i.test(ua)) && snapshot.maxTouchPoints > 1);
@@ -106,8 +117,6 @@ export function classifyMobileDevice(snapshot: ViewportSnapshot): MobileDeviceCl
   const isAndroidTabletUA = isAndroidUA && !/Mobile/i.test(ua);
   const isGenericTabletUA = /Tablet|PlayBook|Silk|Kindle|KFAPWI|SM-T|SM-X/i.test(ua);
   const isGenericMobileUA = /Mobi|Mobile|Windows Phone|BlackBerry/i.test(ua);
-
-  const hasTouchHardware = snapshot.maxTouchPoints > 0 || snapshot.hasCoarsePointer;
 
   if (isIPadUA || isAndroidTabletUA || isGenericTabletUA) {
     return shortSide < TABLET_SHORT_SIDE_THRESHOLD_PX && isIPhoneUA ? 'phone' : 'tablet';

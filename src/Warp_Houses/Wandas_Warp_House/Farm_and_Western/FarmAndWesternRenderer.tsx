@@ -3,6 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
+import {
+  getCachedLocalLinearGradient,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Draws the WandaWestFarmHallway area (300 feet wide x 100 feet deep)
@@ -36,11 +40,20 @@ export function drawWandaWestFarmHallway(
   // Draw the background sky & horizon on the top edge of the map
   ctx.save();
   const northSkyHeight = 5; // 5 feet high wall projection
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, northSkyHeight * scaleY);
-  skyGrad.addColorStop(0, "#29b6f6"); // Bright light blue sky
-  skyGrad.addColorStop(1, "#81d4fa");
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, width, northSkyHeight * scaleY);
+  const northSkyPx = northSkyHeight * scaleY;
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `wanda_farm_sky|${Math.round(northSkyPx)}`,
+    0,
+    0,
+    0,
+    northSkyPx,
+    [
+      [0, '#29b6f6'],
+      [1, '#81d4fa'],
+    ]
+  );
+  ctx.fillRect(0, 0, width, northSkyPx);
 
   // Green horizon line
   ctx.fillStyle = "#33691e";
@@ -110,18 +123,32 @@ export function drawWandaWestFarmHallway(
     ctx.fillRect(px * scaleX - 1, 14.2 * scaleY, 2, 1.6 * scaleY);
   }
 
-  // The Duck Pond (beautiful oval with soft blue gradient)
+  // The Duck Pond (beautiful oval with soft cached radial gradient)
   const pondX = 150 * scaleX;
   const pondY = 10 * scaleY;
   const pondRadX = 60 * scaleX;
   const pondRadY = 3.6 * scaleY;
-  const pondGrad = ctx.createRadialGradient(pondX, pondY, 2, pondX, pondY, pondRadX);
-  pondGrad.addColorStop(0, "#4dd0e1"); // Bright cyan
-  pondGrad.addColorStop(1, "#00838f"); // Deep teal
-  ctx.fillStyle = pondGrad;
+  const safePondR = Math.max(4, Math.round(pondRadX));
+  ctx.save();
+  ctx.translate(pondX, pondY);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `wanda_farm_pond|${safePondR}`,
+    0,
+    0,
+    2,
+    0,
+    0,
+    safePondR,
+    [
+      [0, '#4dd0e1'],
+      [1, '#00838f'],
+    ]
+  );
   ctx.beginPath();
-  ctx.ellipse(pondX, pondY, pondRadX, pondRadY, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, pondRadX, pondRadY, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   // Gentle water ripples animating over time
   ctx.strokeStyle = "rgba(255,255,255,0.3)";
@@ -180,20 +207,19 @@ export function drawWandaWestBarnWarpHouse(
   ctx.fillStyle = "#a1887f"; // Barn earth
   ctx.fillRect(0, 0, width, height);
 
-  // Scattered straw particles for high craftsmanship
+  // Scattered straw particles for high craftsmanship (batched single stroke)
   ctx.strokeStyle = "#fff176"; // Yellow straw
   ctx.lineWidth = 1.2;
-  const seed = 42; // static seed for deterministic placement
+  const len = 6 * scaleX;
+  ctx.beginPath();
   for (let i = 0; i < 80; i++) {
     const sx = ((i * 37) % 400) * scaleX;
     const sy = ((i * 19) % 250) * scaleY;
-    const len = 6 * scaleX;
-    const angle = (i * 2.3);
-    ctx.beginPath();
+    const angle = i * 2.3;
     ctx.moveTo(sx, sy);
     ctx.lineTo(sx + Math.cos(angle) * len, sy + Math.sin(angle) * len);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // 2. Barn Pillars and Structural Wood Beams
   ctx.fillStyle = "#4e342e"; // Dark wooden pillars

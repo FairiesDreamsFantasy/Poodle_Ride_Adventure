@@ -4,6 +4,7 @@
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { drawFloorTiling, drawBuildingBlock } from '@/src/System/Engine/Science/Graphical_Renderer/General';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawStoryBookDecisionZone(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const scale = width / 50;
@@ -124,16 +125,18 @@ export function drawStoryBookCourse(ctx: CanvasRenderingContext2D, width: number
   
   // 3. Tall Flowers and Sky representation on North/South sides
   // Sky Gradient (North Edge)
-  const skyN = ctx.createLinearGradient(0, 0, 0, 5 * scale);
-  skyN.addColorStop(0, '#87ceeb');
-  skyN.addColorStop(1, 'rgba(135, 206, 235, 0)');
+  const skyN = getCachedLocalLinearGradient(ctx, 'storybook_skyN', 0, 0, 0, 5 * scale, [
+    [0, '#87ceeb'],
+    [1, 'rgba(135, 206, 235, 0)'],
+  ]);
   ctx.fillStyle = skyN;
   ctx.fillRect(0, 0, width, 5 * scale);
 
   // Sky Gradient (South Edge)
-  const skyS = ctx.createLinearGradient(0, height, 0, height - 5 * scale);
-  skyS.addColorStop(0, '#87ceeb');
-  skyS.addColorStop(1, 'rgba(135, 206, 235, 0)');
+  const skyS = getCachedLocalLinearGradient(ctx, 'storybook_skyS', 0, height, 0, height - 5 * scale, [
+    [0, '#87ceeb'],
+    [1, 'rgba(135, 206, 235, 0)'],
+  ]);
   ctx.fillStyle = skyS;
   ctx.fillRect(0, height - 5 * scale, width, 5 * scale);
 

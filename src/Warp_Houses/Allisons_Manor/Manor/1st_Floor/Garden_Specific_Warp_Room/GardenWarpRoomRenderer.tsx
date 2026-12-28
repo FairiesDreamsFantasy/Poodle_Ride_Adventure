@@ -4,6 +4,10 @@
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
 import { GARDEN_WARP_ROOM_CONSTANTS as C } from '@/src/Warp_Houses/Allisons_Manor/Manor/1st_Floor/Garden_Specific_Warp_Room/GardenWarpRoomConstants';
+import {
+  drawSoftGlowCircle,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Renders the Garden Specific Warp Room.
@@ -23,28 +27,29 @@ export function renderGardenWarpRoom(
   ctx.fillStyle = "#F8BBD0"; // Soft pink tiles
   ctx.fillRect(0, 0, width, height);
 
-  // Draw tile grid
+  // Draw tile grid (batched into a single stroke)
   ctx.strokeStyle = "rgba(255,255,255,0.3)";
   ctx.lineWidth = 1;
-  const tileSize = 20 * scaleX;
+  const tileSize = Math.max(4, 20 * scaleX);
+  ctx.beginPath();
   for (let x = 0; x < width; x += tileSize) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    ctx.moveTo(x, 0); ctx.lineTo(x, height);
   }
   for (let y = 0; y < height; y += tileSize) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    ctx.moveTo(0, y); ctx.lineTo(width, y);
   }
+  ctx.stroke();
 
-  // Green Rug (10% of surface area)
+  // Green Rug (10% of surface area) with fast layered drop shadow
   const rugW = C.RUG.WIDTH * scaleX;
   const rugH = C.RUG.HEIGHT * scaleY;
   const rugX = C.RUG.X * scaleX;
   const rugY = C.RUG.Y * scaleY;
-  
+
+  ctx.fillStyle = "rgba(0,0,0,0.16)";
+  ctx.fillRect(rugX + 4, rugY + 4, rugW, rugH);
   ctx.fillStyle = "#2E7D32"; // Green rug
-  ctx.shadowBlur = 15;
-  ctx.shadowColor = "rgba(0,0,0,0.2)";
   ctx.fillRect(rugX, rugY, rugW, rugH);
-  ctx.shadowBlur = 0;
 
   // Pattern on rug: white roses, grass, white flowers with pink centers
   ctx.save();
@@ -107,23 +112,41 @@ export function renderGardenWarpRoom(
   ctx.fillRect(width - 10, height / 2 - 15, 6, 4);
   ctx.fillRect(width - 10, height / 2 + 5, 6, 4);
 
-  // 3. Central Lighting: Globe light
+  // 3. Central Lighting: Globe light (cached radial gradient + zero-blur glow)
   const cX = width / 2;
   const cY = height / 2;
-  const grad = ctx.createRadialGradient(cX, cY, 0, cX, cY, 150 * scaleX);
-  grad.addColorStop(0, "rgba(255, 255, 224, 0.4)");
-  grad.addColorStop(1, "rgba(255, 255, 224, 0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, height);
-  
+  const lightRadius = Math.max(10, 150 * scaleX);
+  ctx.save();
+  ctx.translate(cX, cY);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `garden_warp_globe|${Math.round(lightRadius)}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    lightRadius,
+    [
+      [0, 'rgba(255, 255, 224, 0.4)'],
+      [1, 'rgba(255, 255, 224, 0)'],
+    ]
+  );
+  ctx.fillRect(-cX, -cY, width, height);
+  ctx.restore();
+
   // Center Globe
-  ctx.fillStyle = "white";
-  ctx.shadowBlur = 20;
-  ctx.shadowColor = "white";
-  ctx.beginPath();
-  ctx.arc(cX, cY, 10 * scaleX, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  const globeRadius = Math.max(2, 10 * scaleX);
+  drawSoftGlowCircle(
+    ctx,
+    cX,
+    cY,
+    globeRadius,
+    globeRadius + 18,
+    '#ffffff',
+    'rgba(255, 255, 255, 0.45)',
+    'rgba(255, 255, 255, 0)'
+  );
 
   // Door at South-West (x2-x14)
   ctx.fillStyle = "#D4AF37"; // Brass door

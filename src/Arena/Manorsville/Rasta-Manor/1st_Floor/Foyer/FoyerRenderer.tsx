@@ -7,7 +7,11 @@ import { renderRainbowSlidingDoors } from '@/src/System/Building_Blocks/Doors/Cr
 import { TILES } from '@/src/System/Building_Blocks/BlocksConstants';
 import { drawSkyFoyerMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer/SkyFoyerRenderer';
 import { drawTarcistRamp } from '@/src/System/Engine/Science/Graphical_Renderer/Tarsis_Effects/TarsisEffectsList';
-import { drawSoftGlowCircle } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
+import {
+  drawSoftGlowCircle,
+  getCachedLocalLinearGradient,
+  getCachedLocalRadialGradient,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 const RAINBOW_COLORS = ['#ff0000', '#ff7f00', '#ffff00', '#00ff00', '#0000ff', '#4b0082', '#8b00ff'];
 
@@ -23,24 +27,19 @@ export function drawFoyer(ctx: CanvasRenderingContext2D, width: number, height: 
 
   ctx.save();
   
-  // Perspective Lines for floor and ceiling (Reduced for performance)
+  // Perspective Lines for floor and ceiling (batched single stroke)
   ctx.strokeStyle = isNight ? '#111111' : '#333333';
   ctx.lineWidth = 2;
   const perspectiveLimit = state.pixelRatio < 1 ? 5 : 10;
+  ctx.beginPath();
   for (let i = -perspectiveLimit; i <= perspectiveLimit; i++) {
     const xOffset = i * (2000 / perspectiveLimit);
-    // Floor lines
-    ctx.beginPath();
     ctx.moveTo(width / 2, horizon);
     ctx.lineTo(width / 2 + xOffset, height);
-    ctx.stroke();
-    
-    // Ceiling lines
-    ctx.beginPath();
     ctx.moveTo(width / 2, horizon);
     ctx.lineTo(width / 2 + xOffset, 0);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // Floor (Pink and White Checked - Iconic 2000x2000 feet design)
   const floorPerspective = isUpper ? 300 : 500;
@@ -80,14 +79,25 @@ export function drawFoyer(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.fillRect(0, y2, width, h);
   }
 
-  // Gentle Glow Lighting
+  // Gentle Glow Lighting (cached local radial gradient)
   ctx.save();
   ctx.globalAlpha = isNight ? 0.3 : 0.1;
-  const glow = ctx.createRadialGradient(width/2, horizon, 0, width/2, horizon, 400);
-  glow.addColorStop(0, isNight ? '#ffffcc' : '#ffffaa');
-  glow.addColorStop(1, 'transparent');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
+  ctx.translate(width / 2, horizon);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `foyer_glow|${isNight ? 'night' : 'day'}`,
+    0,
+    0,
+    0,
+    0,
+    0,
+    400,
+    [
+      [0, isNight ? '#ffffcc' : '#ffffaa'],
+      [1, 'rgba(255, 255, 170, 0)'],
+    ]
+  );
+  ctx.fillRect(-width / 2, -horizon, width, height);
   ctx.restore();
 
   // Draw Tarcist Ramp visuals
@@ -344,13 +354,24 @@ export function drawFoyer(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.lineWidth = Math.max(3, 5 * mirrorScale);
     ctx.strokeRect(mirrorX, mirrorY, mirrorSize, mirrorSize);
 
-    // Reflective glass surface
-    const mirrorGrad = ctx.createLinearGradient(mirrorX, mirrorY, mirrorX + mirrorSize, mirrorY + mirrorSize);
-    mirrorGrad.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
-    mirrorGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.92)');
-    mirrorGrad.addColorStop(1, 'rgba(186, 230, 253, 0.78)');
-    ctx.fillStyle = mirrorGrad;
-    ctx.fillRect(mirrorX, mirrorY, mirrorSize, mirrorSize);
+    // Reflective glass surface (cached local linear gradient)
+    ctx.save();
+    ctx.translate(mirrorX, mirrorY);
+    ctx.fillStyle = getCachedLocalLinearGradient(
+      ctx,
+      `foyer_mirror|${mirrorSize}`,
+      0,
+      0,
+      mirrorSize,
+      mirrorSize,
+      [
+        [0, 'rgba(224, 242, 254, 0.85)'],
+        [0.5, 'rgba(255, 255, 255, 0.92)'],
+        [1, 'rgba(186, 230, 253, 0.78)'],
+      ]
+    );
+    ctx.fillRect(0, 0, mirrorSize, mirrorSize);
+    ctx.restore();
 
     // Diagonal shine streak across square mirror
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';

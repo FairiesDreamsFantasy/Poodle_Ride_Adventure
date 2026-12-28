@@ -84,14 +84,32 @@ const TouchHoldButton: React.FC<HoldButtonProps> = ({
 }) => {
   const [active, setActive] = useState(false);
   const pointerIdRef = useRef<number | null>(null);
+  const onPressEndRef = useRef(onPressEnd);
+  onPressEndRef.current = onPressEnd;
 
-  const release = () => {
-    if (pointerIdRef.current !== null || active) {
+  const release = (expectedPointerId?: number) => {
+    if (
+      expectedPointerId !== undefined &&
+      pointerIdRef.current !== null &&
+      pointerIdRef.current !== expectedPointerId
+    ) {
+      return;
+    }
+    if (pointerIdRef.current !== null) {
       pointerIdRef.current = null;
       setActive(false);
-      onPressEnd();
+      onPressEndRef.current();
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (pointerIdRef.current !== null) {
+        pointerIdRef.current = null;
+        onPressEndRef.current();
+      }
+    };
+  }, []);
 
   return (
     <button
@@ -101,6 +119,7 @@ const TouchHoldButton: React.FC<HoldButtonProps> = ({
       aria-pressed={active}
       onPointerDown={(e) => {
         e.preventDefault();
+        if (pointerIdRef.current !== null) return;
         try {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         } catch {
@@ -112,10 +131,10 @@ const TouchHoldButton: React.FC<HoldButtonProps> = ({
       }}
       onPointerUp={(e) => {
         e.preventDefault();
-        release();
+        release(e.pointerId);
       }}
-      onPointerCancel={() => release()}
-      onLostPointerCapture={() => release()}
+      onPointerCancel={(e) => release(e.pointerId)}
+      onLostPointerCapture={(e) => release(e.pointerId)}
       onContextMenu={(e) => e.preventDefault()}
       className={`${className} touch-none select-none transition-transform ${
         active ? 'scale-95 brightness-125 ring-2 ring-pink-400' : ''
@@ -151,15 +170,25 @@ export const TouchControlDeck: React.FC<TouchControlDeckProps> = ({
   const [isScientificDeckExpanded, setIsScientificDeckExpanded] = useState(false);
   const isTablet = variant === 'tablet';
 
-  // Ensure no movement keys remain stuck when deck unmounts or game pauses
+  // Ensure no movement keys remain stuck when deck unmounts, pauses, blurs, or OS gestures interrupt touch
   useEffect(() => {
-    if (gameState.isPaused || !gameState.isPlaying) {
+    if (gameState.isPaused || !gameState.isPlaying || gameState.isInventoryOpen || gameState.isPoodleSelectionOpen) {
       onReleaseAllDirections();
     }
+    const handleInterruption = () => onReleaseAllDirections();
+    const handleVisibility = () => {
+      if (document.hidden) onReleaseAllDirections();
+    };
+    window.addEventListener('blur', handleInterruption);
+    window.addEventListener('pagehide', handleInterruption);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      window.removeEventListener('blur', handleInterruption);
+      window.removeEventListener('pagehide', handleInterruption);
+      document.removeEventListener('visibilitychange', handleVisibility);
       onReleaseAllDirections();
     };
-  }, [gameState.isPaused, gameState.isPlaying, onReleaseAllDirections]);
+  }, [gameState.isPaused, gameState.isPlaying, gameState.isInventoryOpen, gameState.isPoodleSelectionOpen, onReleaseAllDirections]);
 
   const triggerAction = (fn: () => void) => (e: React.PointerEvent | React.MouseEvent) => {
     e.preventDefault();

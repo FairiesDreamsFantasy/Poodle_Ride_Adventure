@@ -478,13 +478,15 @@ export class SmartArenaSectorGeometryEngine {
       pathReachableFromSpawnToExit,
     };
 
-    if (this.geometryCache.size >= this.MAX_CACHE_ENTRIES) {
-      const oldestKey = this.geometryCache.keys().next().value;
-      if (oldestKey !== undefined) {
-        this.geometryCache.delete(oldestKey);
+    if (fastKey) {
+      if (this.geometryCache.size >= this.MAX_CACHE_ENTRIES) {
+        const oldestKey = this.geometryCache.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.geometryCache.delete(oldestKey);
+        }
       }
+      this.geometryCache.set(fastKey, result);
     }
-    this.geometryCache.set(fastKey, result);
     return result;
   }
 }

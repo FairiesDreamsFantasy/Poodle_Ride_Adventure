@@ -112,25 +112,30 @@ export function drawPixelGardenTrackArea(
     const itemY = item.y * scaleY;
 
     if (item.type === 'horseshoe') {
-      // Golden lucky Horseshoe
+      // Golden lucky Horseshoe (layered zero-blur glow)
       ctx.save();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(255, 255, 141, 0.35)';
+      ctx.beginPath();
+      ctx.arc(itemX, itemY, 1.5 * scaleX, 0.2 * Math.PI, 0.8 * Math.PI, true);
+      ctx.stroke();
+
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#ffd700'; // Bright Gold
-      ctx.shadowColor = '#ffff8d';
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      // Curved shape looking like horseshoe
-      ctx.arc(itemX, itemY, 1.5 * scaleX, 0.2 * Math.PI, 0.8 * Math.PI, true);
       ctx.stroke();
       ctx.restore();
     } else if (item.type === 'petal_boost') {
-      // Shimmering pink booster flower petals
+      // Shimmering pink booster flower petals (layered zero-blur glow)
+      const tilt = Math.sin(time * 2);
       ctx.save();
-      ctx.fillStyle = '#ff4081'; // Brilliant pink petal
-      ctx.shadowColor = '#ff80ab';
-      ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(255, 128, 171, 0.32)';
       ctx.beginPath();
-      ctx.ellipse(itemX, itemY, 1.2 * scaleX, 1.8 * scaleY, Math.sin(time * 2), 0, Math.PI * 2);
+      ctx.ellipse(itemX, itemY, 2.0 * scaleX, 2.8 * scaleY, tilt, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ff4081'; // Brilliant pink petal
+      ctx.beginPath();
+      ctx.ellipse(itemX, itemY, 1.2 * scaleX, 1.8 * scaleY, tilt, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else if (item.type === 'finish_banner') {

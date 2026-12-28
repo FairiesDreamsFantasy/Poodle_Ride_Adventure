@@ -419,7 +419,7 @@ export const handleTransitions = (
               isRampStep,
               isDescending,
               nextDirection: 'North',
-              isLevelComplete: true,
+              isLevelComplete: false,
               isAIGeneratedLevelAdvance: true,
               aiGeneratedCompletedLevels: completedLevels,
               aiGeneratedNextLevelNumber: nextArenaNumber,
@@ -521,7 +521,7 @@ export const handleTransitions = (
           nextDirection: adv.nextDirection,
           nextRotation: adv.nextRotation,
           nextPathDistanceFeet: adv.pathDistanceFeet,
-          isLevelComplete: true
+          isLevelComplete: false
         };
       }
     }
@@ -557,7 +557,7 @@ export const handleTransitions = (
           nextDirection: adv.nextDirection,
           nextRotation: adv.nextRotation,
           nextPathDistanceFeet: adv.pathDistanceFeet,
-          isLevelComplete: true
+          isLevelComplete: false
         };
       }
     }

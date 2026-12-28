@@ -3,6 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
+import {
+  getCachedLocalLinearGradient,
+  getCachedTilePattern,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Draws the PixelGardenGallopDecisionZone area (100 feet wide x 100 feet deep)
@@ -24,24 +28,49 @@ export function drawPixelGardenGallopDecisionZone(
   const scaleX = width / 100;
   const scaleY = height / 100;
 
-  // 1. Jade-green slate floor tiles
+  // 1. Jade-green slate floor tiles (cached staggered 2x2 repeating tile pattern)
   ctx.fillStyle = '#1e3321'; // Dark forest grout
   ctx.fillRect(0, 0, width, height);
 
-  const tileW = 5 * scaleX;
-  const tileH = 5 * scaleY;
-  ctx.strokeStyle = '#2e4c32'; // Moss/Jade mortar
-  ctx.lineWidth = 1;
+  const tileW = Math.max(2, Math.round(5 * scaleX));
+  const tileH = Math.max(2, Math.round(5 * scaleY));
+  const jadePattern = getCachedTilePattern(
+    ctx,
+    `pixel_garden_decision_jade_${tileW}x${tileH}`,
+    tileW * 2,
+    tileH * 2,
+    (pCtx, pw, ph) => {
+      const tw = pw / 2;
+      const th = ph / 2;
+      pCtx.fillStyle = '#1e3321';
+      pCtx.fillRect(0, 0, pw, ph);
+      pCtx.strokeStyle = '#2e4c32';
+      pCtx.lineWidth = 1;
 
-  for (let y = 0; y < 100; y += 5) {
-    const shift = (Math.floor(y / 5) % 2) * (tileW / 2);
-    for (let x = -5; x < 105; x += 5) {
-      const tx = x * scaleX + shift;
-      const ty = y * scaleY;
-      ctx.fillStyle = (Math.floor(x / 5) + Math.floor(y / 5)) % 2 === 0 ? '#27442b' : '#2d4e32'; // Elegant dual jade green
-      ctx.fillRect(tx, ty, tileW - 0.5, tileH - 0.5);
-      ctx.strokeRect(tx, ty, tileW, tileH);
+      // Row 0 (unshifted)
+      pCtx.fillStyle = '#27442b';
+      pCtx.fillRect(0, 0, tw - 0.5, th - 0.5);
+      pCtx.strokeRect(0, 0, tw, th);
+      pCtx.fillStyle = '#2d4e32';
+      pCtx.fillRect(tw, 0, tw - 0.5, th - 0.5);
+      pCtx.strokeRect(tw, 0, tw, th);
+
+      // Row 1 (shifted half-tile right for running-bond stagger)
+      const halfShift = tw / 2;
+      pCtx.fillStyle = '#27442b';
+      pCtx.fillRect(-halfShift, th, tw - 0.5, th - 0.5);
+      pCtx.strokeRect(-halfShift, th, tw, th);
+      pCtx.fillStyle = '#2d4e32';
+      pCtx.fillRect(halfShift, th, tw - 0.5, th - 0.5);
+      pCtx.strokeRect(halfShift, th, tw, th);
+      pCtx.fillStyle = '#27442b';
+      pCtx.fillRect(tw + halfShift, th, tw - 0.5, th - 0.5);
+      pCtx.strokeRect(tw + halfShift, th, tw, th);
     }
+  );
+  if (jadePattern) {
+    ctx.fillStyle = jadePattern;
+    ctx.fillRect(0, 0, width, height);
   }
 
   // 2. Centered Path with 4 lanes (each lane 72 in = 6 ft, total 24 ft wide, X = 38 to 62)
@@ -144,10 +173,19 @@ export function drawPixelGardenGallopDecisionZone(
   ctx.save();
   ctx.translate(sPortalX + sPortalW / 2, 2 * scaleY);
   ctx.scale(pulseScale, 1);
-  const portalGrad = ctx.createLinearGradient(-sPortalW / 2, 0, sPortalW / 2, 0);
-  portalGrad.addColorStop(0, '#e91e63');
-  portalGrad.addColorStop(0.5, '#2196f3');
-  portalGrad.addColorStop(1, '#e91e63');
+  const portalGrad = getCachedLocalLinearGradient(
+    ctx,
+    'pixel_garden_decision_south_portal',
+    -sPortalW / 2,
+    0,
+    sPortalW / 2,
+    0,
+    [
+      [0, '#e91e63'],
+      [0.5, '#2196f3'],
+      [1, '#e91e63'],
+    ]
+  );
   ctx.fillStyle = portalGrad;
   ctx.fillRect(-sPortalW / 2, -2 * scaleY, sPortalW, sPortalH);
   ctx.restore();
@@ -169,10 +207,19 @@ export function drawPixelGardenGallopDecisionZone(
   const nGateY = 96 * scaleY;
 
   // Beautiful green-gold active shimmer effect inside the gate
-  const nGrad = ctx.createLinearGradient(nGateX, nGateY, nGateX + nGateW, nGateY);
-  nGrad.addColorStop(0, '#4caf50'); // Vibrant green
-  nGrad.addColorStop(0.5, '#ffd700'); // Shiny gold sparkles
-  nGrad.addColorStop(1, '#4caf50');
+  const nGrad = getCachedLocalLinearGradient(
+    ctx,
+    'pixel_garden_decision_north_gate',
+    nGateX,
+    nGateY,
+    nGateX + nGateW,
+    nGateY,
+    [
+      [0, '#4caf50'],
+      [0.5, '#ffd700'],
+      [1, '#4caf50'],
+    ]
+  );
   ctx.fillStyle = nGrad;
   ctx.fillRect(nGateX, nGateY, nGateW, nGateH);
 

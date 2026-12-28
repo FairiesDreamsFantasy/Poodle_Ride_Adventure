@@ -3,6 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
+import {
+  getCachedLocalLinearGradient,
+  getCachedTilePattern,
+} from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * Draws the WandaEastBrickHallway area (300 feet wide x 20 feet deep)
@@ -96,17 +100,17 @@ export function drawWandaEastBrickHallway(
   ctx.lineTo(width, 4 * scaleY);
   ctx.stroke();
 
-  // Mesh pattern on fence (small squares)
+  // Mesh pattern on fence (batched single stroke)
   ctx.strokeStyle = 'rgba(181, 166, 66, 0.5)';
   ctx.lineWidth = 0.5;
+  ctx.beginPath();
   for (let fx = 0; fx < 300; fx += 3) {
-    ctx.beginPath();
     ctx.moveTo(fx * scaleX, 0);
     ctx.lineTo((fx + 3) * scaleX, 4 * scaleY);
     ctx.moveTo((fx + 3) * scaleX, 0);
     ctx.lineTo(fx * scaleX, 4 * scaleY);
-    ctx.stroke();
   }
+  ctx.stroke();
   ctx.restore();
 
   // South Wall (Y = 15 to 20) has sky landscape + brass fence
@@ -126,17 +130,17 @@ export function drawWandaEastBrickHallway(
   ctx.lineTo(width, 16 * scaleY);
   ctx.stroke();
 
-  // Mesh pattern
+  // Mesh pattern (batched single stroke)
   ctx.strokeStyle = 'rgba(181, 166, 66, 0.5)';
   ctx.lineWidth = 0.5;
+  ctx.beginPath();
   for (let fx = 0; fx < 300; fx += 3) {
-    ctx.beginPath();
     ctx.moveTo(fx * scaleX, 16 * scaleY);
     ctx.lineTo((fx + 3) * scaleX, 20 * scaleY);
     ctx.moveTo((fx + 3) * scaleX, 16 * scaleY);
     ctx.lineTo(fx * scaleX, 20 * scaleY);
-    ctx.stroke();
   }
+  ctx.stroke();
   ctx.restore();
 
   // 4. WEST ENTRANCE DOUBLE DOORS (from Wanda's Warp House):
@@ -187,21 +191,30 @@ export function drawWandaEastSquareHouse(
   const scaleX = width / 800;
   const scaleY = height / 800;
 
-  // 1. Ceramic floor: 24-inch (2 feet) blue and yellow squares checker pattern
-  const squareSizeX = 2 * scaleX;
-  const squareSizeY = 2 * scaleY;
-
-  // Optimize checker rendering by clearing and drawing only the checked squares
-  ctx.fillStyle = '#ffeb3b'; // Base yellow layout
-  ctx.fillRect(0, 0, width, height);
-
-  ctx.fillStyle = '#0d47a1'; // Blue squares
-  for (let gridX = 0; gridX < 800; gridX += 4) {
-    for (let gridY = 0; gridY < 800; gridY += 4) {
-      // Offset grid pattern for checker
-      ctx.fillRect(gridX * scaleX, gridY * scaleY, 2 * scaleX, 2 * scaleY);
-      ctx.fillRect((gridX + 2) * scaleX, (gridY + 2) * scaleY, 2 * scaleX, 2 * scaleY);
+  // 1. Ceramic floor: 24-inch (2 feet) blue and yellow squares checker pattern (1 cached GPU pattern fill instead of 80,000 fillRects!)
+  const tileW = Math.max(2, Math.round(4 * scaleX));
+  const tileH = Math.max(2, Math.round(4 * scaleY));
+  const squareHouseChecker = getCachedTilePattern(
+    ctx,
+    `wanda_square_checker|${tileW}|${tileH}`,
+    tileW,
+    tileH,
+    (tCtx, tw, th) => {
+      const halfW = tw / 2;
+      const halfH = th / 2;
+      tCtx.fillStyle = '#ffeb3b';
+      tCtx.fillRect(0, 0, tw, th);
+      tCtx.fillStyle = '#0d47a1';
+      tCtx.fillRect(0, 0, halfW, halfH);
+      tCtx.fillRect(halfW, halfH, halfW, halfH);
     }
+  );
+  if (squareHouseChecker) {
+    ctx.fillStyle = squareHouseChecker;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    ctx.fillStyle = '#ffeb3b';
+    ctx.fillRect(0, 0, width, height);
   }
 
   // Draw wall shadows/tile design for Simulated 3D
@@ -274,14 +287,24 @@ export function drawWandaEastSquareHouse(
   const warpW = 14 * scaleX;
   const warpDepth = 5 * scaleY;
 
-  // Emerald/Neon active portal gradient block with gold casing
-  const warpGrad = ctx.createLinearGradient(warpX, warpY, warpX, warpY + warpDepth);
-  warpGrad.addColorStop(0, '#00e676'); // Bright neon green/emerald
-  warpGrad.addColorStop(0.5, '#1b5e20'); // Deep moss green
-  warpGrad.addColorStop(1, '#00e676'); // Neon green edge
-  
-  ctx.fillStyle = warpGrad;
-  ctx.fillRect(warpX, warpY, warpW, warpDepth);
+  // Emerald/Neon active portal gradient block with gold casing (cached linear gradient)
+  ctx.save();
+  ctx.translate(warpX, warpY);
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `wanda_pixel_portal|${Math.round(warpDepth)}`,
+    0,
+    0,
+    0,
+    warpDepth,
+    [
+      [0, '#00e676'],
+      [0.5, '#1b5e20'],
+      [1, '#00e676'],
+    ]
+  );
+  ctx.fillRect(0, 0, warpW, warpDepth);
+  ctx.restore();
 
   // Outer brass-golden protective framing
   ctx.strokeStyle = '#ffd700';
@@ -396,12 +419,24 @@ export function drawWandaEastSquareHouse(
   const warpEndY = (800 - 5) * scaleY;
   const warpWarpH = warpEndY - warpStartY;
 
-  // Warp field backdrop
-  const grad = ctx.createLinearGradient(width - 4 * scaleX, warpStartY, width, warpStartY);
-  grad.addColorStop(0, 'rgba(233, 30, 99, 0.1)'); // light pink gate aura
-  grad.addColorStop(1, '#e91e63'); // pink active warp portal
-  ctx.fillStyle = grad;
-  ctx.fillRect(width - 5 * scaleX, warpStartY, 5 * scaleX, warpWarpH);
+  // Warp field backdrop (cached linear gradient)
+  const portalW = 5 * scaleX;
+  ctx.save();
+  ctx.translate(width - portalW, warpStartY);
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `wanda_storybook_portal|${Math.round(portalW)}`,
+    scaleX,
+    0,
+    portalW,
+    0,
+    [
+      [0, 'rgba(233, 30, 99, 0.1)'],
+      [1, '#e91e63'],
+    ]
+  );
+  ctx.fillRect(0, 0, portalW, warpWarpH);
+  ctx.restore();
 
   // Floating magic sparks over the warp
   ctx.fillStyle = '#ffd54f';

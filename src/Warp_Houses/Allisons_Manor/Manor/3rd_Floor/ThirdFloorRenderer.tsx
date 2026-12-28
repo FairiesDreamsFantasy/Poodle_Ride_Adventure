@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * ALLISON'S MANOR 3RD FLOOR RENDERER
@@ -42,25 +43,42 @@ export function drawThirdFloor(ctx: CanvasRenderingContext2D, width: number, hei
   ctx.lineTo(rampBoundaryX, horizon + (685 / 700) * (height - horizon));
   ctx.stroke();
 
-  // TARSIS Teleport Pads
+  // TARSIS Teleport Pads (cached local radial gradients)
   const padWidth = 15 * (width / 1000);
   const pad1Y = horizon + (525 / 700) * (height - horizon); // UP to Rooftop
   const pad2Y = horizon + (670 / 700) * (height - horizon); // DOWN to 2nd
   const padHeight = 15 * ((height - horizon) / 700);
+  const safePadR = Math.max(2, Math.round(padWidth));
 
   // Pad 1 (UP to Rooftop)
-  const grad1 = ctx.createRadialGradient(rampBoundaryX - padWidth/2, pad1Y + padHeight/2, 0, rampBoundaryX - padWidth/2, pad1Y + padHeight/2, padWidth);
-  grad1.addColorStop(0, 'rgba(0, 255, 0, 0.8)');
-  grad1.addColorStop(1, 'rgba(0, 100, 0, 0)');
-  ctx.fillStyle = grad1;
-  ctx.fillRect(rampBoundaryX - padWidth, pad1Y, padWidth, padHeight);
+  ctx.save();
+  ctx.translate(rampBoundaryX - padWidth / 2, pad1Y + padHeight / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `allison_3f_up|${safePadR}`,
+    0, 0, 0, 0, 0, safePadR,
+    [
+      [0, 'rgba(0, 255, 0, 0.8)'],
+      [1, 'rgba(0, 100, 0, 0)'],
+    ]
+  );
+  ctx.fillRect(-padWidth / 2, -padHeight / 2, padWidth, padHeight);
+  ctx.restore();
 
   // Pad 2 (DOWN to 2nd)
-  const grad2 = ctx.createRadialGradient(rampBoundaryX - padWidth/2, pad2Y + padHeight/2, 0, rampBoundaryX - padWidth/2, pad2Y + padHeight/2, padWidth);
-  grad2.addColorStop(0, 'rgba(255, 100, 0, 0.8)');
-  grad2.addColorStop(1, 'rgba(100, 50, 0, 0)');
-  ctx.fillStyle = grad2;
-  ctx.fillRect(rampBoundaryX - padWidth, pad2Y, padWidth, padHeight);
+  ctx.save();
+  ctx.translate(rampBoundaryX - padWidth / 2, pad2Y + padHeight / 2);
+  ctx.fillStyle = getCachedLocalRadialGradient(
+    ctx,
+    `allison_3f_down|${safePadR}`,
+    0, 0, 0, 0, 0, safePadR,
+    [
+      [0, 'rgba(255, 100, 0, 0.8)'],
+      [1, 'rgba(100, 50, 0, 0)'],
+    ]
+  );
+  ctx.fillRect(-padWidth / 2, -padHeight / 2, padWidth, padHeight);
+  ctx.restore();
 
   ctx.fillStyle = isNight ? '#00FF00' : '#008800';
   ctx.font = '10px sans-serif';

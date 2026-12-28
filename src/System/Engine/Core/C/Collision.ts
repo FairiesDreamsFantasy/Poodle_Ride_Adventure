@@ -453,8 +453,8 @@ export const checkCollision = (
         else if (nextX >= currentDims.width) wallDesc = `You have reached the East wall of ${sectorLabel}.`;
         else if (nextX <= 0) wallDesc = `You have reached the West wall of ${sectorLabel}.`;
       }
-    } else if (nextArea === area && nextDoorwayStep === 0) {
-      // Default boundary check for all other areas (only if not in transition)
+    } else if (nextArea === area && nextDoorwayStep === 0 && !CourseGraphEngine.hasDistanceSpine(area)) {
+      // Default boundary check for rectangular exploratory areas (distance-spine curved paths are bounded parametrically by arc-length s)
       if (nextX < 0 || nextX > currentDims.width || nextY < 0 || nextY > currentDims.height) {
         isBlocked = true;
         if (wallDesc === "") {

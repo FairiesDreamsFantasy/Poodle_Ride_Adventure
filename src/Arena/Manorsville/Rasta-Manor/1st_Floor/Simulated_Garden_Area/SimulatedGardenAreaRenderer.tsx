@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState, GRID_SIZE } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 const RAINBOW_COLORS = ['#ff0000', '#ff7f00', '#ffff00', '#00ff00', '#0000ff', '#4b0082', '#8b00ff'];
 
@@ -14,18 +15,20 @@ export function drawSimulatedGardenArea(ctx: CanvasRenderingContext2D, width: nu
   ctx.fillStyle = "#32CD32"; // Lime Green
   ctx.fillRect(0, horizon, width, height - horizon);
 
-  // Neon glow effect for grass
+  // Neon glow effect for grass (batched single fill path)
   ctx.save();
   ctx.globalAlpha = 0.2;
   const pulse = Math.sin(time * 0.002) * 0.1 + 0.1;
+  const dotR = 10 + pulse * 20;
   ctx.fillStyle = "#ADFF2F"; // GreenYellow
+  ctx.beginPath();
   for (let i = 0; i < 50; i++) {
     const gx = (Math.sin(i * 123.45) * 0.5 + 0.5) * width;
     const gy = horizon + (Math.cos(i * 678.90) * 0.5 + 0.5) * (height - horizon);
-    ctx.beginPath();
-    ctx.arc(gx, gy, 10 + pulse * 20, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(gx + dotR, gy);
+    ctx.arc(gx, gy, dotR, 0, Math.PI * 2);
   }
+  ctx.fill();
   ctx.restore();
 
   // Walls
@@ -48,17 +51,26 @@ export function drawSimulatedGardenArea(ctx: CanvasRenderingContext2D, width: nu
     const winRadius = 50 * scale; 
     const winY = horizon - 90 * scale; 
 
-    // Base Glossy blue wall
-    const grad = ctx.createLinearGradient(0, 0, width, horizon);
-    grad.addColorStop(0, "#00008B");
-    grad.addColorStop(0.5, "#0000FF");
-    grad.addColorStop(1, "#00008B");
-    ctx.fillStyle = grad;
+    // Base Glossy blue wall (cached linear gradient)
+    ctx.fillStyle = getCachedLocalLinearGradient(
+      ctx,
+      `sim_garden_east|${Math.round(width)}|${Math.round(horizon)}`,
+      0,
+      0,
+      width,
+      horizon,
+      [
+        [0, '#00008B'],
+        [0.5, '#0000FF'],
+        [1, '#00008B'],
+      ]
+    );
     ctx.fillRect(0, 0, width, horizon);
 
     for (let i = 0; i < 100; i++) {
       const winX = (width / 2) + (i - 50) * 200 * scale;
-      
+      if (winX + winRadius < 0 || winX - winRadius > width) continue;
+
       // Brass trim
       ctx.strokeStyle = "#D4AF37";
       ctx.lineWidth = 4 * scale;

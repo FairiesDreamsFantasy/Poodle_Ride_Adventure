@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 /**
  * PorchRenderer.tsx
@@ -21,14 +22,23 @@ export function drawVanityPorch(ctx: CanvasRenderingContext2D, width: number, he
   ctx.save();
 
   // 1. Ultra-vanity shimmery Pearl Flooring
-  const gradient = ctx.createLinearGradient(0, horizon, 0, height);
-  if (isNight) {
-    gradient.addColorStop(0, '#2e1d3c');
-    gradient.addColorStop(1, '#1b1026');
-  } else {
-    gradient.addColorStop(0, '#f9f6f0'); // Creamy pearl white
-    gradient.addColorStop(1, '#eee6d5');
-  }
+  const gradient = getCachedLocalLinearGradient(
+    ctx,
+    isNight ? 'vanity_porch_floor_night' : 'vanity_porch_floor_day',
+    0,
+    horizon,
+    0,
+    height,
+    isNight
+      ? [
+          [0, '#2e1d3c'],
+          [1, '#1b1026'],
+        ]
+      : [
+          [0, '#f9f6f0'],
+          [1, '#eee6d5'],
+        ]
+  );
   ctx.fillStyle = gradient;
   ctx.fillRect(0, horizon, width, height - horizon);
 

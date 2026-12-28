@@ -4,6 +4,7 @@
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { MEZZANINE_WIDTH, MEZZANINE_HEIGHT, ELEVATOR_X_MIN, ELEVATOR_Y_MIN } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/MezzanineConstants';
+import { getCachedLocalRadialGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 export function drawMezzanineStairwayAndRamps(ctx: CanvasRenderingContext2D, width: number, height: number, state: GameState, time: number) {
   const horizon = height / 2;
@@ -16,33 +17,47 @@ export function drawMezzanineStairwayAndRamps(ctx: CanvasRenderingContext2D, wid
   ctx.fillStyle = "#8B0000"; // Deep Red
   ctx.fillRect(0, horizon, width, height - horizon);
   
-  // Pink dots on floor
+  // Pink dots on floor (batched single fill path)
   ctx.fillStyle = "#FFD1DC";
+  ctx.beginPath();
   for (let i = 0; i < 50; i++) {
-     const seed = Math.sin(i * 123.45) * 1000;
-     const dotX = (seed % 1) * width;
-     const dotY = horizon + ((seed * 2) % 1) * (height - horizon);
-     ctx.beginPath();
-     ctx.arc(dotX, dotY, 1, 0, Math.PI * 2);
-     ctx.fill();
+    const seed = Math.sin(i * 123.45) * 1000;
+    const dotX = (seed % 1) * width;
+    const dotY = horizon + ((seed * 2) % 1) * (height - horizon);
+    ctx.moveTo(dotX + 1, dotY);
+    ctx.arc(dotX, dotY, 1, 0, Math.PI * 2);
   }
+  ctx.fill();
 
   // Walls
   ctx.fillStyle = isNight ? '#111111' : '#f0f0f0';
   ctx.fillRect(0, 0, width, horizon);
 
-  // Ceiling Lights: Pink
+  // Ceiling Lights: Pink (shared cached local radial gradient)
+  const pinkLightGrad = getCachedLocalRadialGradient(
+    ctx,
+    'mezzanine_pink_light|60',
+    0,
+    0,
+    0,
+    0,
+    0,
+    60,
+    [
+      [0, 'rgba(255, 192, 203, 0.8)'],
+      [1, 'rgba(255, 192, 203, 0)'],
+    ]
+  );
   const lightX = [0.2, 0.5, 0.8];
+  const lyPos = horizon * 0.2;
   lightX.forEach(lx => {
-    const lxPos = lx * width;
-    const lyPos = horizon * 0.2;
-    const grad = ctx.createRadialGradient(lxPos, lyPos, 0, lxPos, lyPos, 60);
-    grad.addColorStop(0, "rgba(255, 192, 203, 0.8)"); // Pink
-    grad.addColorStop(1, "rgba(255, 192, 203, 0)");
-    ctx.fillStyle = grad;
+    ctx.save();
+    ctx.translate(lx * width, lyPos);
+    ctx.fillStyle = pinkLightGrad;
     ctx.beginPath();
-    ctx.arc(lxPos, lyPos, 60, 0, Math.PI * 2);
+    ctx.arc(0, 0, 60, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   });
 
   // West Wall (Window overlooking side of manor & Gym Door)

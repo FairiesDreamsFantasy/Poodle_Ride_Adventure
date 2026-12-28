@@ -80,6 +80,9 @@ import {
   cycleCedellaAdjustableGait,
   resetGallopRunUpState,
 } from '@/src/System/AI/In-Game/Category/Animal/Poodle/Crafted_and_Classic';
+import {
+  DirectionalInputArbiter,
+} from '@/src/System/Keyboards_and_Controllers/Keyboard/Common/KeyNormalizer';
 
 // Scientific on-demand code-splitting: keep heavy non-active screens, modals, portrait touch UI,
 // and the 44+ Manor canvas renderer pipeline out of iPadOS WebKit RAM until actually mounted.
@@ -267,6 +270,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const renderRequestRef = useRef<number>(0);
   const ambientIntervalRef = useRef<any>(null);
   const keysPressed = useRef<Set<string>>(new Set());
+  const inputArbiter = useRef<DirectionalInputArbiter>(new DirectionalInputArbiter());
   const barkIntervalRef = useRef<any>(null);
   const lastMoveTime = useRef<number>(0);
   const lastRotateTime = useRef<number>(0);
@@ -460,16 +464,34 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     setShowAd
   }), [speak, announceToScreenReader, bark, mt]);
 
-  // Ensure held movement keys are never left stuck across ads, pause, or inventory overlays
+  // Ensure held movement keys are never left stuck across ads, pause, or modal overlays
   useEffect(() => {
-    if (showAd || gameState.isPaused || gameState.isInventoryOpen || !gameState.isPlaying) {
-      keysPressed.current.clear();
+    if (
+      showAd ||
+      gameState.isPaused ||
+      gameState.isInventoryOpen ||
+      gameState.isPoodleSelectionOpen ||
+      gameState.isStorybookOpen ||
+      isKeyboardModalOpen ||
+      isTouchModalOpen ||
+      !gameState.isPlaying
+    ) {
+      inputArbiter.current.clearAll(keysPressed.current);
       if (gameStateRef.current.speed !== 0 && !gameStateRef.current.targetSpeed) {
         gameStateRef.current = { ...gameStateRef.current, speed: 0 };
         setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
       }
     }
-  }, [showAd, gameState.isPaused, gameState.isInventoryOpen, gameState.isPlaying]);
+  }, [
+    showAd,
+    gameState.isPaused,
+    gameState.isInventoryOpen,
+    gameState.isPoodleSelectionOpen,
+    gameState.isStorybookOpen,
+    isKeyboardModalOpen,
+    isTouchModalOpen,
+    gameState.isPlaying,
+  ]);
 
   const moveForward = useCallback((isTappedOverride?: boolean, strafeDir?: 'Left' | 'Right', moveAngleOverride?: number, isReverseMode?: boolean) => {
     return handleMoveForward(movementCtx, isTappedOverride, strafeDir, moveAngleOverride, isReverseMode);
@@ -510,6 +532,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       gameStateRef,
       setGameState,
       keysPressed,
+      inputArbiter,
       lastKeyTime,
       barkIntervalRef,
       audio,
@@ -541,33 +564,24 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       right: 'ArrowRight',
     };
     const code = codeMap[dir];
-    if (pressed) {
-      keysPressed.current.add(code);
-    } else {
-      keysPressed.current.delete(code);
-      if (
-        (dir === 'forward' || dir === 'backward') &&
-        !keysPressed.current.has('ArrowUp') &&
-        !keysPressed.current.has('ArrowDown')
-      ) {
-        const state = gameStateRef.current;
-        if (state.speed !== 0 && !state.targetSpeed) {
-          gameStateRef.current = { ...state, speed: 0 };
-          setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
-        }
+    inputArbiter.current.setChannelCode('touch', code, pressed, keysPressed.current);
+    if (!pressed && !inputArbiter.current.hasAnyMovementHeld()) {
+      const state = gameStateRef.current;
+      if (state.speed !== 0 && !state.targetSpeed) {
+        gameStateRef.current = { ...state, speed: 0 };
+        setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
       }
     }
   }, []);
 
   const handleReleaseAllDirections = useCallback(() => {
-    keysPressed.current.delete('ArrowUp');
-    keysPressed.current.delete('ArrowDown');
-    keysPressed.current.delete('ArrowLeft');
-    keysPressed.current.delete('ArrowRight');
-    const state = gameStateRef.current;
-    if (state.speed !== 0 && !state.targetSpeed) {
-      gameStateRef.current = { ...state, speed: 0 };
-      setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+    inputArbiter.current.clearChannel('touch', keysPressed.current);
+    if (!inputArbiter.current.hasAnyMovementHeld()) {
+      const state = gameStateRef.current;
+      if (state.speed !== 0 && !state.targetSpeed) {
+        gameStateRef.current = { ...state, speed: 0 };
+        setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+      }
     }
   }, []);
 
@@ -684,15 +698,15 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       onReadHUD: readHUD,
       onCycleGait: handleCycleGait,
       onCancelOrBack: handleCancelOrBack,
-      onMovementAxesChange: ({ forward, backward, turnLeft, turnRight }) => {
-        if (forward) keysPressed.current.add('ArrowUp');
-        else keysPressed.current.delete('ArrowUp');
-        if (backward) keysPressed.current.add('ArrowDown');
-        else keysPressed.current.delete('ArrowDown');
-        if (turnLeft) keysPressed.current.add('ArrowLeft');
-        else keysPressed.current.delete('ArrowLeft');
-        if (turnRight) keysPressed.current.add('ArrowRight');
-        else keysPressed.current.delete('ArrowRight');
+      onMovementAxesChange: (axes) => {
+        inputArbiter.current.setChannelCardinals('gamepad', axes, keysPressed.current);
+        if (!inputArbiter.current.hasAnyMovementHeld()) {
+          const state = gameStateRef.current;
+          if (state.speed !== 0 && !state.targetSpeed) {
+            gameStateRef.current = { ...state, speed: 0 };
+            setGameState(prev => (prev.speed !== 0 && !prev.targetSpeed ? { ...prev, speed: 0 } : prev));
+          }
+        }
       },
     });
 
@@ -995,6 +1009,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             <KeyboardCommandsModal
               isOpen={isKeyboardModalOpen}
               onClose={() => setIsKeyboardModalOpen(false)}
+              activeLayout={gameState.keyboardLayout}
             />
           </Suspense>
         )}
@@ -1226,6 +1241,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             <KeyboardCommandsModal
               isOpen={isKeyboardModalOpen}
               onClose={() => setIsKeyboardModalOpen(false)}
+              activeLayout={gameState.keyboardLayout}
             />
           </Suspense>
         )}
@@ -1330,6 +1346,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
           <KeyboardCommandsModal
             isOpen={isKeyboardModalOpen}
             onClose={() => setIsKeyboardModalOpen(false)}
+            activeLayout={gameState.keyboardLayout}
           />
         </Suspense>
       )}

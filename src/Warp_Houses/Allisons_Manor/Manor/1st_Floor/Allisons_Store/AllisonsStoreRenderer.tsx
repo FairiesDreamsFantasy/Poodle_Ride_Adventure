@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants/Dimensions';
+import { getCachedLocalLinearGradient } from '@/src/System/Engine/Science/Graphical_Renderer/General/CanvasCache';
 
 interface AllisonsStoreRendererProps {
   ctx: CanvasRenderingContext2D;
@@ -62,20 +63,29 @@ export function drawAllisonsStore(
   ctx.fillStyle = "black";
   ctx.fillRect(160 * scale, 165 * scale, 8 * scale, 5 * scale);
 
-  // Glass Door with Tarsis Effect (South Wall)
-  // Position: x215 to x235 (interior)
+  // Glass Door with Tarsis Effect (South Wall — cached local linear gradient)
   const doorX = 215 * scale;
   const doorW = 20 * scale;
-  const gradient = ctx.createLinearGradient(doorX, height - 10*scale, doorX + doorW, height);
-  gradient.addColorStop(0, "rgba(135, 206, 250, 0.6)"); // SkyBlue
-  gradient.addColorStop(0.5, "rgba(255, 255, 255, 0.9)");
-  gradient.addColorStop(1, "rgba(135, 206, 250, 0.6)");
-  
-  ctx.fillStyle = gradient;
-  ctx.fillRect(doorX, height - wallThick, doorW, wallThick);
+  ctx.save();
+  ctx.translate(doorX, height - wallThick);
+  ctx.fillStyle = getCachedLocalLinearGradient(
+    ctx,
+    `allisons_store_door|${Math.round(doorW)}|${Math.round(wallThick)}`,
+    0,
+    0,
+    doorW,
+    wallThick,
+    [
+      [0, 'rgba(135, 206, 250, 0.6)'],
+      [0.5, 'rgba(255, 255, 255, 0.9)'],
+      [1, 'rgba(135, 206, 250, 0.6)'],
+    ]
+  );
+  ctx.fillRect(0, 0, doorW, wallThick);
   ctx.strokeStyle = "white";
   ctx.lineWidth = 2;
-  ctx.strokeRect(doorX, height - wallThick, doorW, wallThick);
+  ctx.strokeRect(0, 0, doorW, wallThick);
+  ctx.restore();
 
   // Room Label
   ctx.save();
