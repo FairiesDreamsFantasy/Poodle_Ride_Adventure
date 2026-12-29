@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { FEMMY_COLORS } from "@/src/Characters/Riders/Femmy/Animations/Color_Palette";
+import { FEMMY_COLORS } from "@/src/Characters/Riders/Femmy";
 
 export const FEMMY_REGISTRY_POV = {
   view: "POV",

@@ -6,7 +6,7 @@ import React from 'react';
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
 import { PoodleInteractions } from '@/src/System/Registry/AI/In-Game/Category/Animal/Poodle/Crafted/Abigay_Rose_Kone';
-import { POODLE_CORE } from '@/src/Characters/Poodles/Abigay_Rose_Kone/General';
+import { POODLE_CORE } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
 
 export const handleAbigayRoseKoneBarkAI = (
   stateRef: React.MutableRefObject<GameState>,

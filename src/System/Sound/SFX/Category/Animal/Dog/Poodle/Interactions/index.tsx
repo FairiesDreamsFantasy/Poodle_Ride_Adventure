@@ -13,10 +13,10 @@
 import { SoundContext } from '@/src/System/Sound/SoundContext';
 import { SPATIAL_LISTENER_CENTER } from '@/src/System/Sound/Panner/General';
 import { getPooledNoiseSlice } from '@/src/System/Sound/Synths/NoiseBufferPool';
-import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
-import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
+import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone';
+import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
 import * as DymondSynth from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer';
-import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Sounds/Synthesizer';
+import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
 import * as ChloeSynth from '@/src/Characters/Poodles/Chloe_Joseph_Gray-Michaels/Sounds/Synthesizer';
 import * as OlgaSynth from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Sounds/Synthesizer';
 

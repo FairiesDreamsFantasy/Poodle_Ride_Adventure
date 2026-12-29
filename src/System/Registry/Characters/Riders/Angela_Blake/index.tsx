@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { ANGELA_DESCRIPTION } from "@/src/Characters/Riders/Angela_Blake/Description";
+import { ANGELA_DESCRIPTION } from "@/src/Characters/Riders/Angela_Blake";
 export * from "./General";
 export * from "./POV";
 

@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { POODLE_CORE } from '@/src/Characters/Poodles/Abigay_Rose_Kone/General';
+import { POODLE_CORE } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
 
 export const ABIGAY_MOUNT_PROFILE = {
   id: 'abigay_rose_kone',
