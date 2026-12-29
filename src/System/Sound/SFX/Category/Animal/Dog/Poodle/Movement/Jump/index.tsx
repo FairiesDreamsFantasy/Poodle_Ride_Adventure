@@ -11,10 +11,10 @@
  */
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
-import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
-import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
+import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone';
+import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
 import * as DymondSynth from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer';
-import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Sounds/Synthesizer';
+import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
 import {
   playJumpSound as playJump,
   playRunningJumpSound as playRunningJump,

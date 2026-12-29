@@ -2,9 +2,9 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { drawAnninneAmeliaRiderView } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Animations/2-D';
-import { drawAnninneAmelia3D } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Animations/3-D';
-import { ANNINNE_AMELIA_3D_CALIBRATION } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/3-D/General';
+import { drawAnninneAmeliaRiderView } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
+import { drawAnninneAmelia3D } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
+import { ANNINNE_AMELIA_3D_CALIBRATION } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
 
 export const AnninneAmeliaAnimationsRegistry = {
   gallopCycleMs: 400,

@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { SEAN_WHITE_GENERAL_CONFIG } from "@/src/Characters/Riders/Sean_White/General";
+import { SEAN_WHITE_GENERAL_CONFIG } from "@/src/Characters/Riders/Sean_White";
 
 export const SeanWhiteRegistryGeneral = {
   ...SEAN_WHITE_GENERAL_CONFIG,

@@ -15,7 +15,7 @@
  */
 
 import type { MovementMode } from '@/src/System/Engine/Core/Types/Movement';
-import { GALLOP_INTERVAL_MS } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Animations/Movements/MovementPowerhouse';
+import { GALLOP_INTERVAL_MS } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
 import { isBabylonianCharacter } from '@/src/System/AI/In-Game/Category/Sound/MovementAcousticsAI';
 
 export type PoodleKinematicsClassification = 'Crafted' | 'Classic';

@@ -41,7 +41,7 @@ import { drawDymondRiderView, drawDymond3D } from '@/src/Characters/Poodles/Dymo
 import { drawClassicWhitePoodleRiderView, drawClassicWhitePoodle3D } from '@/src/Characters/Poodles/Classic/White_Poodle';
 import { drawOlgaOlivia3D } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Animations';
 import { drawPriscillaRiderView, drawPriscillaPOV } from '@/src/Characters/Riders/Priscilla/Animations/PriscillaRiderRenderer';
-import { drawPoodlePOV } from '@/src/Characters/Riders/Fairy-Rider/POV';
+import { drawPoodlePOV } from '@/src/Characters/Riders/Fairy-Rider';
 import { applyLegacyConstraints } from '@/src/System/HardwareOptimization';
 import { formulateAreaMetrics as formulateArenaMetrics } from '@/src/System/AI/In-Game/Category/Arena';
 import { getRelativePositionDescription } from '@/src/System/Engine/Positions';
