@@ -2,9 +2,9 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { drawPoodleRiderView } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Animations/2-D';
-import { drawPoodle3D } from '@/src/Characters/Poodles/Abigay_Rose_Kone/Animations/3-D';
-import { ABIGAY_3D_CALIBRATION } from '@/src/Characters/Poodles/Abigay_Rose_Kone/3-D/General';
+import { drawPoodleRiderView } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
+import { drawPoodle3D } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
+import { ABIGAY_3D_CALIBRATION } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
 
 export const AbigayAnimationsRegistry = {
   gallopCycleMs: 400,

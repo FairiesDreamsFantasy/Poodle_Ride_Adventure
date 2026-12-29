@@ -4,10 +4,10 @@
  */
 import React from 'react';
 import type { MountSelectionDescriptor } from '@/src/System/AI/Category/UI/InitialMountSelectionAI';
-import { POODLE_CORE as AbigayCore } from '@/src/Characters/Poodles/Abigay_Rose_Kone/General';
-import { POODLE_CORE as AnninneAmeliaCore } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/General';
+import { POODLE_CORE as AbigayCore } from '@/src/Characters/Poodles/Abigay_Rose_Kone';
+import { POODLE_CORE as AnninneAmeliaCore } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
 import { POODLE_CORE as DymondCore } from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/General';
-import { POODLE_CORE as AbigailCore } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/General';
+import { POODLE_CORE as AbigailCore } from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
 
 export const CRAFTED_INITIAL_MOUNTS: MountSelectionDescriptor[] = [
   {

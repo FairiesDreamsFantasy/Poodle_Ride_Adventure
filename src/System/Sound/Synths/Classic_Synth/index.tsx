@@ -4,11 +4,11 @@
  */
 import { ISynth, SynthSurfaceType } from "../I_Synth";
 import { playCarpetStep, playCarpetSlide } from "../CarpetAcoustics";
-import * as AbigaySynth from "../../../../Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer";
-import * as AnninneAmeliaSynth from "../../../../Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer";
+import * as AbigaySynth from "../../../../Characters/Poodles/Abigay_Rose_Kone";
+import * as AnninneAmeliaSynth from "../../../../Characters/Poodles/Anninne-Amelia_Rose_Julisus";
 import * as DymondSynth from "../../../../Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer";
-import * as AbigailSynth from "../../../../Characters/Poodles/Abigail_Marigold_Kenyatta/Sounds/Synthesizer";
-import * as ClassicWhitePoodleSynth from "../../../../Characters/Poodles/Classic/White_Poodle/Sounds/Synthesizer";
+import * as AbigailSynth from "../../../../Characters/Poodles/Abigail_Marigold_Kenyatta";
+import * as ClassicWhitePoodleSynth from "../../../../Characters/Poodles/Classic/White_Poodle";
 
 /**
  * Classic Synth

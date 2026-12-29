@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { drawPoodleRiderView } from '../../../../Characters/Poodles/Abigay_Rose_Kone';
-import { drawPoodlePOV } from '../../../../Characters/Riders/Fairy-Rider/POV';
+import { drawPoodlePOV } from '../../../../Characters/Riders/Fairy-Rider';
 
 interface GraphicsDisplayProps {
   viewMode: 'Rider' | 'POV';

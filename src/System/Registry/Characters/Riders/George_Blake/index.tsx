@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { GEORGE_DESCRIPTION } from "@/src/Characters/Riders/George_Blake/Description";
+import { GEORGE_DESCRIPTION } from "@/src/Characters/Riders/George_Blake";
 export * from "./General";
 export * from "./POV";
 

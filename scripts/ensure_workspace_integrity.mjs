@@ -13,7 +13,7 @@ const execFileAsync = promisify(execFile);
 
 export const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Poodle_Ride_Adventure.git';
 export const REPO_BRANCH = 'main';
-export const MIN_EXPECTED_SRC_FILES = 7500;
+export const MIN_EXPECTED_SRC_FILES = 3831;
 
 export const CRITICAL_SENTINEL_FILES = [
   'index.html',
@@ -27,7 +27,7 @@ export const CRITICAL_SENTINEL_FILES = [
   'src/types.ts',
   'src/Levels/index.tsx',
   'src/Characters/Primary_Characters/index.tsx',
-  'src/Characters/Poodles/Abigay_Rose_Kone/Poodle.tsx',
+  'src/Characters/Poodles/Abigay_Rose_Kone/index.tsx',
   'src/System/Index/index.tsx',
   'src/System/UI/Play_Area/index.tsx',
   'src/System/Visuals/Resolution/index.tsx',

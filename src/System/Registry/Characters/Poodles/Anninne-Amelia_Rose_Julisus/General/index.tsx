@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import { POODLE_CORE, ANNINNE_AMELIA_DESCRIPTION } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/General';
+import { POODLE_CORE, ANNINNE_AMELIA_DESCRIPTION } from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
 
 export const AnninneAmeliaGeneralRegistry = {
   POODLE_CORE,

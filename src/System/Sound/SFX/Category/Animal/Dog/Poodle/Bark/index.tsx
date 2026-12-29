@@ -12,11 +12,11 @@
 
 import { SoundContext } from '@/src/System/Sound/SoundContext';
 import { ReverbProfileAI } from '@/src/System/AI/In-Game/Category/Sound';
-import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone/Sounds/Synthesizer';
-import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus/Sounds/Synthesizer';
-import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta/Sounds/Synthesizer';
+import * as AbigaySynth from '@/src/Characters/Poodles/Abigay_Rose_Kone';
+import * as AnninneAmeliaSynth from '@/src/Characters/Poodles/Anninne-Amelia_Rose_Julisus';
+import * as AbigailSynth from '@/src/Characters/Poodles/Abigail_Marigold_Kenyatta';
 import * as DymondSynth from '@/src/Characters/Poodles/Dymond_Daisy_Qin-Reynolds/Sounds/Synthesizer';
-import * as ClassicWhitePoodleSynth from '@/src/Characters/Poodles/Classic/White_Poodle/Sounds/Synthesizer';
+import * as ClassicWhitePoodleSynth from '@/src/Characters/Poodles/Classic/White_Poodle';
 import { disambiguatePoodle } from '@/src/System/Registry/Characters/Poodles/Disambiguation';
 import { SPATIAL_LISTENER_CENTER } from '@/src/System/Sound/Panner/General';
 import { createUnified64BitBarkBuffer } from './Synthesis64Bit';

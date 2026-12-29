@@ -4,7 +4,7 @@
  */
 /** Riders Entry */
 import { RiderCharacter } from '@/src/types';
-import { FAIRY_RIDER } from '@/src/Characters/Riders/Fairy-Rider';
+import { FAIRY_RIDER, registerRiderPOVLookup } from '@/src/Characters/Riders/Fairy-Rider';
 import { MARY } from '@/src/Characters/Riders/Mary';
 import { EDWARD } from '@/src/Characters/Riders/Edward';
 import { GEORGE_BLAKE, GEORGE } from '@/src/Characters/Riders/George_Blake';
@@ -52,6 +52,8 @@ export function findRiderByNameOrId(nameOrId: string): RiderCharacter | null {
     ) || null
   );
 }
+
+registerRiderPOVLookup(findRiderByNameOrId);
 
 export * from '@/src/Characters/Riders/Fairy-Rider';
 export * from '@/src/Characters/Riders/Mary';

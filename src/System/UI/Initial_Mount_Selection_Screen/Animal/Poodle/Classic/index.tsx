@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import type { MountSelectionDescriptor } from '@/src/System/AI/Category/UI/InitialMountSelectionAI';
-import { CLASSIC_WHITE_POODLE_DESCRIPTION } from '@/src/Characters/Poodles/Classic/White_Poodle/Description';
+import { CLASSIC_WHITE_POODLE_DESCRIPTION } from '@/src/Characters/Poodles/Classic/White_Poodle';
 
 export const CLASSIC_INITIAL_MOUNTS: MountSelectionDescriptor[] = [
   {
