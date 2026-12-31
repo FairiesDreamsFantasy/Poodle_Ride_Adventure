@@ -1,0 +1,83 @@
+name: Build Offline HTML Distribution
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Stable
+      - Work-In-Progress
+    paths:
+      - 'src/**'
+      - 'linux/**'
+      - 'vite.offline.config.ts'
+      - '.github/workflows/distro-offline-web.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-offline-html:
+    name: Build Offline HTML Archive (Linux & Cross-Platform)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build offline HTML bundle
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'offline-html'
+        run: npx vite build --config vite.offline.config.ts
+
+      - name: Compile native x86_64 Linux launcher
+        run: |
+          make -C linux
+          ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline
+
+      - name: Assemble offline HTML distribution archive
+        run: |
+          mkdir -p release-offline/Poodle-Ride-Adventure-Offline
+          cp -r dist-offline/* release-offline/Poodle-Ride-Adventure-Offline/
+          cp linux/build/poodle-ride-adventure release-offline/Poodle-Ride-Adventure-Offline/poodle-ride-adventure-linux-x86_64
+          chmod +x release-offline/Poodle-Ride-Adventure-Offline/poodle-ride-adventure-linux-x86_64
+
+          cat <<'EOF' > release-offline/Poodle-Ride-Adventure-Offline/PLAY_LINUX.sh
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          exec "$DIR/poodle-ride-adventure-linux-x86_64" --payload-dir "$DIR" "$@"
+          EOF
+          chmod +x release-offline/Poodle-Ride-Adventure-Offline/PLAY_LINUX.sh
+
+          cat <<'EOF' > release-offline/Poodle-Ride-Adventure-Offline/README_OFFLINE.txt
+          Poodle Ride Adventure - Offline Distribution
+          ============================================
+          - Linux Mint (MATE Edition) & LMDE: Run ./PLAY_LINUX.sh
+          - Direct Browser: Open index.html directly (zero internet required)
+          - Press Alt+Shift+F to open/close the Play Area menu bar
+          - Press Shift-Z-Z to toggle built-in TTS ON/OFF (with onboard screen reader support)
+          - License: GPL-3.0-or-later (Code) | CC-BY-SA-4.0 (Artistic Assets)
+          EOF
+
+          cd release-offline
+          zip -r Poodle-Ride-Adventure-Offline-HTML.zip Poodle-Ride-Adventure-Offline
+          sha256sum Poodle-Ride-Adventure-Offline-HTML.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload Offline HTML Distro Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ride-adventure-offline-html
+          path: |
+            release-offline/Poodle-Ride-Adventure-Offline-HTML.zip
+            release-offline/SHA256SUMS.txt
+          retention-days: 30

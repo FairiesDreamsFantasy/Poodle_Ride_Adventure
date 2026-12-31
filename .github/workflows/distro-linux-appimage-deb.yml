@@ -1,0 +1,169 @@
+name: Build Linux Mint (MATE & LMDE) .deb and .AppImage Distros
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Stable
+      - Work-In-Progress
+    paths:
+      - 'src/**'
+      - 'linux/**'
+      - 'vite.offline.config.ts'
+      - '.github/workflows/distro-linux-appimage-deb.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-distros:
+    name: Build Linux Mint MATE / LMDE (.deb & .AppImage) (${{ matrix.arch }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            appimage_arch: x86_64
+            cc: gcc
+            cxx: g++
+            cross_pkg: ''
+            can_exec: true
+          - arch: arm64
+            appimage_arch: aarch64
+            cc: aarch64-linux-gnu-gcc
+            cxx: aarch64-linux-gnu-g++
+            cross_pkg: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+            can_exec: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev file curl ${{ matrix.cross_pkg }}
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build offline payload for AppImage
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'linux-appimage'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline-appimage'
+        run: npx vite build --config vite.offline.config.ts
+
+      - name: Build offline payload for Linux Mint MATE (.deb)
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'linux-mint-mate-deb'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline-mint-mate'
+        run: npx vite build --config vite.offline.config.ts
+
+      - name: Build offline payload for Linux Mint Debian Edition - LMDE (.deb)
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'linux-mint-lmde-deb'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline-mint-lmde'
+        run: npx vite build --config vite.offline.config.ts
+
+      - name: Compile native C11/C++17 ELF host (${{ matrix.arch }})
+        run: |
+          make -C linux clean
+          make -C linux CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}
+          file linux/build/poodle-ride-adventure
+          if [ "${{ matrix.can_exec }}" = "true" ]; then
+            ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline-appimage
+            ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline-mint-mate
+            ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline-mint-lmde
+          fi
+
+      - name: Package Linux Mint MATE Edition and LMDE .deb packages
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          mkdir -p release-linux
+
+          build_deb() {
+            local EDITION="$1"
+            local PAYLOAD_DIR="$2"
+            local RECOMMENDS="$3"
+            local STAGE="pkg-deb-${EDITION}"
+            rm -rf "$STAGE"
+            mkdir -p "$STAGE/DEBIAN" \
+              "$STAGE/usr/bin" \
+              "$STAGE/usr/share/poodle-ride-adventure/dist-offline" \
+              "$STAGE/usr/share/applications" \
+              "$STAGE/usr/share/pixmaps" \
+              "$STAGE/usr/share/doc/poodle-ride-adventure"
+
+            cp linux/build/poodle-ride-adventure "$STAGE/usr/bin/poodle-ride-adventure"
+            chmod 755 "$STAGE/usr/bin/poodle-ride-adventure"
+            cp -r "$PAYLOAD_DIR"/* "$STAGE/usr/share/poodle-ride-adventure/dist-offline/"
+            cp linux/poodle-ride-adventure.desktop "$STAGE/usr/share/applications/poodle-ride-adventure.desktop"
+            cp public/Assets/Images/AI_Gold_Poodle.png "$STAGE/usr/share/pixmaps/poodle-ride-adventure.png"
+            cp LICENSE LICENSE-CC-BY-SA-4.0 "$STAGE/usr/share/doc/poodle-ride-adventure/"
+
+            cat <<EOF > "$STAGE/DEBIAN/control"
+          Package: poodle-ride-adventure
+          Version: ${VERSION}
+          Section: games
+          Priority: optional
+          Architecture: ${{ matrix.arch }}
+          Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
+          Depends: libc6, xdg-utils
+          Recommends: ${RECOMMENDS}
+          Description: Poodle Ride Adventure (${EDITION})
+           Accessible 2D/3D Babylon-Free adventure game built with native C/C++ offline host,
+           Alt+Shift+F menu ergonomics, and Shift-Z-Z TTS / Orca screen-reader support.
+          EOF
+
+            dpkg-deb --build --root-owner-group "$STAGE" \
+              "release-linux/poodle-ride-adventure_${VERSION}_${EDITION}_${{ matrix.arch }}.deb"
+          }
+
+          build_deb "linux-mint-mate" "dist-offline-mint-mate" "firefox | chromium | google-chrome-stable, speech-dispatcher, orca"
+          build_deb "linux-mint-lmde" "dist-offline-mint-lmde" "firefox-esr | firefox | chromium, speech-dispatcher, orca"
+
+      - name: Package Portable .AppImage (${{ matrix.appimage_arch }})
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          APPDIR="PoodleRideAdventure.AppDir"
+          rm -rf "$APPDIR"
+          mkdir -p "$APPDIR/usr/bin" \
+            "$APPDIR/usr/share/poodle-ride-adventure/dist-offline" \
+            "$APPDIR/usr/share/applications"
+
+          cp linux/build/poodle-ride-adventure "$APPDIR/AppRun"
+          cp linux/build/poodle-ride-adventure "$APPDIR/usr/bin/poodle-ride-adventure"
+          chmod 755 "$APPDIR/AppRun" "$APPDIR/usr/bin/poodle-ride-adventure"
+          cp -r dist-offline-appimage/* "$APPDIR/usr/share/poodle-ride-adventure/dist-offline/"
+          cp linux/poodle-ride-adventure.desktop "$APPDIR/poodle-ride-adventure.desktop"
+          cp linux/poodle-ride-adventure.desktop "$APPDIR/usr/share/applications/poodle-ride-adventure.desktop"
+          cp public/Assets/Images/AI_Gold_Poodle.png "$APPDIR/poodle-ride-adventure.png"
+          cp public/Assets/Images/AI_Gold_Poodle.png "$APPDIR/.DirIcon"
+
+          curl -fsSL -o appimagetool.AppImage \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool.AppImage
+          ARCH=${{ matrix.appimage_arch }} ./appimagetool.AppImage --appimage-extract-and-run \
+            "$APPDIR" \
+            "release-linux/Poodle-Ride-Adventure-${VERSION}-${{ matrix.appimage_arch }}.AppImage"
+
+          cd release-linux
+          sha256sum *.deb *.AppImage > SHA256SUMS-${{ matrix.arch }}.txt
+          cat SHA256SUMS-${{ matrix.arch }}.txt
+
+      - name: Upload Linux Mint .deb and .AppImage Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ride-adventure-linux-${{ matrix.arch }}
+          path: release-linux/*
+          retention-days: 30

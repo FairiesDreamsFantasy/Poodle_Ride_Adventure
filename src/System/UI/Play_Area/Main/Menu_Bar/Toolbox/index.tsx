@@ -109,7 +109,7 @@ export const ToolboxMenu: React.FC<ToolboxMenuProps> = ({
           </div>
 
           <div id="toolbox-screenshot-section" className="px-1">
-            <CaptureScreenshotUtility />
+            <CaptureScreenshotUtility gameState={gameState} />
           </div>
         </div>
       )}

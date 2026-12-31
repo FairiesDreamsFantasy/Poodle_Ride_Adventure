@@ -6,6 +6,7 @@ import React from 'react';
 import { RegularDarkHeader } from '../Header';
 import { RegularDarkMain } from '../Main';
 import { RegularDarkFooter } from '../Footer';
+import { isOfflineDistroMode } from '../../../../Utilities/offlineDistro';
 
 /**
  * System/Theme/Dark/Regular/General/index.tsx
@@ -29,16 +30,25 @@ export const RegularDarkThemeGeneral: React.FC<RegularDarkThemeProps> = ({
   footerComponent,
   diagnosticsComponent,
 }) => {
+  const offlineDistro = isOfflineDistroMode();
+
   return (
-    <div id="regular-dark-theme-container" className="min-h-screen bg-black text-stone-100 flex flex-col justify-between p-4 space-y-4">
-      <RegularDarkHeader headerComponent={headerComponent} />
+    <div
+      id="regular-dark-theme-container"
+      className={
+        offlineDistro
+          ? 'h-screen w-screen overflow-hidden bg-black text-stone-100 flex flex-col p-0 m-0'
+          : 'min-h-screen bg-black text-stone-100 flex flex-col justify-between p-4 space-y-4'
+      }
+    >
+      {!offlineDistro && <RegularDarkHeader headerComponent={headerComponent} />}
       <RegularDarkMain
         menuBarComponent={menuBarComponent}
         hudComponent={hudComponent}
         gameViewComponent={gameViewComponent}
         diagnosticsComponent={diagnosticsComponent}
       />
-      <RegularDarkFooter footerComponent={footerComponent} />
+      {!offlineDistro && <RegularDarkFooter footerComponent={footerComponent} />}
     </div>
   );
 };

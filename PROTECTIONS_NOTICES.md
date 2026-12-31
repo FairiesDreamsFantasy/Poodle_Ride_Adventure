@@ -408,3 +408,10 @@
     - **Zero-Blur & Cached-Pattern Canvas Renderer Optimizations (`CanvasCache.ts` across 29 Manor, Warp House & Course Renderers)**:
       - Eliminated remaining per-frame `ctx.shadowBlur` calls (5 renderers), replaced per-frame gradient allocations (`createLinearGradient` / `createRadialGradient`) and nested tile/checkerboard loops (including `SquareHouseRenderer.tsx`'s 80,000 `fillRect`/frame loop, `FuturisticFrenzyRenderer.tsx`, `PinkHouseFoyer`, and `PixelGardenDecisionAreaRenderer.tsx`) with `CanvasCache` WeakMap-cached gradients, patterns, and `drawSoftGlowCircle`, while leaving all protected crafted poodle renderers untouched.
 
+
+
+## Centralized AI TTS (`src/System/AI/In-Game/Category/Sound/TTS/`) & Offline Linux Mint Distros (`linux/`, `vite.offline.config.ts`)
+- Protected under **10000% Ultra-Broad Protections**:
+  - `src/System/AI/In-Game/Category/Sound/TTS/` (`Chrome/Language/English`, `Firefox/Language/English`, `Variants/` Female 1–5 with Female 1 default, `General/TTSCentralEngine.ts` with Chrome OS zero-pitch-shift & anti-overlap epoch queue, language-shift lock, and onboard screen reader ARIA bridge).
+  - `src/System/Utilities/offlineDistro.ts`, offline Play Area full-viewport HUD-above-canvas layout, `Alt+Shift+F` menu toggle, Linux expand/collapse removal, clean canvas-only default screenshots + optional **Take Screenshot With HUD Info** button.
+  - `vite.offline.config.ts`, `linux/` native C11/C++17 ELF host (`Makefile`, `pra_compute_core.c/.h`, `pra_linux_launcher.cpp`, `.desktop`), and `.github/workflows/distro-offline-web.yml` & `.github/workflows/distro-linux-appimage-deb.yml` targeting **Linux Mint (MATE Edition)** and **Linux Mint Debian Edition (LMDE)** (`.deb` and `.AppImage`).

@@ -3,14 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import {
-  enUsConfig,
-  enRastafariConfig,
-  enJpUkConfig,
-  enJpUsConfig,
-  japaneseConfig,
-  enRpConfig,
-  femaleRPConfig
-} from "../Languages";
+  CentralizedTTS,
+  normalizeTTSLanguage,
+  resolveFirefoxTTSPlan,
+} from "../../../AI/In-Game/Category/Sound/TTS";
 
 export interface FirefoxVoicePreset {
   lang: string;
@@ -20,95 +16,48 @@ export interface FirefoxVoicePreset {
 }
 
 /**
- * FirefoxVoiceEngine - Handles specialized voice tuning, rate, and pitch corrections
- * specifically for Firefox browsers.
+ * FirefoxVoiceEngine - Compatibility adapter delegating directly to the centralized
+ * System/AI/In-Game/Category/Sound/TTS/Firefox architecture.
  */
 export class FirefoxVoiceEngine {
-  private static synth: SpeechSynthesis | null = typeof window !== 'undefined' ? window.speechSynthesis : null;
-
-  /**
-   * Retrieves specific voice config maps tuned specifically for Firefox's native speed curve.
-   * Defaults to English RP Female Announcer.
-   */
   public static getFirefoxPreset(language: string = 'EN_En-RP'): FirefoxVoicePreset {
-    let baseConfig = femaleRPConfig;
-    let preferredVoices: string[] = femaleRPConfig.preferredVoices || ["Microsoft Hazel", "Serena", "Victoria", "Samantha", "English United Kingdom"];
-
-    switch (language) {
-      case 'EN_En-RP':
-        baseConfig = enRpConfig;
-        preferredVoices = ["Microsoft Hazel", "Serena", "Victoria", "Samantha", "Google UK English Female", "Microsoft Zira", "English United Kingdom"];
-        break;
-      case 'EN_US':
-        baseConfig = enUsConfig;
-        preferredVoices = ["Microsoft Zira", "Samantha", "Victoria", "Google US English", "English United States"];
-        break;
-      case 'En_Rastafari':
-        baseConfig = enRastafariConfig;
-        preferredVoices = ["Microsoft Hazel", "Serena", "Samantha", "Microsoft Zira", "English United Kingdom"];
-        break;
-      case 'En_JP_UK':
-        baseConfig = enJpUkConfig;
-        preferredVoices = ["Microsoft Hazel", "Serena", "Victoria", "English United Kingdom"];
-        break;
-      case 'En_JP_US':
-        baseConfig = enJpUsConfig;
-        preferredVoices = ["Microsoft Zira", "Samantha", "Victoria", "English United States"];
-        break;
-      case 'Japanese':
-        baseConfig = japaneseConfig;
-        preferredVoices = ["Microsoft Haruka", "Kyoko", "Google 日本語", "Japanese"];
-        break;
-    }
+    const langId = normalizeTTSLanguage(language, CentralizedTTS.getLanguage());
+    const voices =
+      typeof window !== 'undefined' && 'speechSynthesis' in window
+        ? window.speechSynthesis.getVoices()
+        : [];
+    const plan = resolveFirefoxTTSPlan(
+      voices,
+      langId,
+      CentralizedTTS.getFemaleVariant()
+    );
 
     return {
-      lang: baseConfig.lang,
-      rate: Math.max(0.85, Math.min(baseConfig.rate * 0.95, 1.25)),
-      pitch: Math.max(0.8, Math.min(baseConfig.pitch, 1.2)),
-      preferredVoices
+      lang: plan.bcp47,
+      rate: plan.rate,
+      pitch: plan.pitch,
+      preferredVoices: plan.voice ? [plan.voice.name] : [],
     };
   }
 
-  /**
-   * Fine-tunes and assigns the highest quality local system voice on Firefox to an utterance,
-   * strictly prioritizing female announcer voices.
-   */
-  public static selectBestFirefoxVoice(utterance: SpeechSynthesisUtterance, language: string = 'EN_En-RP'): void {
-    if (!this.synth) return;
+  public static selectBestFirefoxVoice(
+    utterance: SpeechSynthesisUtterance,
+    language: string = 'EN_En-RP'
+  ): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const langId = normalizeTTSLanguage(language, CentralizedTTS.getLanguage());
+    const plan = resolveFirefoxTTSPlan(
+      window.speechSynthesis.getVoices(),
+      langId,
+      CentralizedTTS.getFemaleVariant()
+    );
 
-    const voices = this.synth.getVoices();
-    const preset = this.getFirefoxPreset(language);
-
-    utterance.lang = preset.lang;
-    utterance.rate = preset.rate;
-    utterance.pitch = preset.pitch;
-
-    // 1. Check explicit preferred voice list in order
-    for (const name of preset.preferredVoices) {
-      const match = voices.find(v => v.name.includes(name) && v.lang.startsWith(preset.lang.substring(0, 2)));
-      if (match) {
-        utterance.voice = match;
-        return;
-      }
-    }
-
-    // 2. Female voice keywords search within the language family
-    const femaleKeywords = ['female', 'hazel', 'serena', 'victoria', 'samantha', 'zira', 'catherine', 'susan', 'emma', 'amy', 'libby', 'sonia', 'haruka', 'kyoko', 'eva', 'jenny', 'aria'];
-    const matchingLangVoices = voices.filter(v => v.lang === preset.lang || v.lang.startsWith(preset.lang.substring(0, 2)));
-    
-    const femaleMatch = matchingLangVoices.find(v => {
-      const lower = v.name.toLowerCase();
-      return femaleKeywords.some(k => lower.includes(k));
-    });
-
-    if (femaleMatch) {
-      utterance.voice = femaleMatch;
-      return;
-    }
-
-    // 3. Fallback to first matching language voice
-    if (matchingLangVoices.length > 0) {
-      utterance.voice = matchingLangVoices[0];
+    utterance.lang = plan.bcp47;
+    utterance.rate = plan.rate;
+    utterance.pitch = plan.pitch;
+    utterance.volume = plan.volume;
+    if (plan.voice) {
+      utterance.voice = plan.voice;
     }
   }
 }

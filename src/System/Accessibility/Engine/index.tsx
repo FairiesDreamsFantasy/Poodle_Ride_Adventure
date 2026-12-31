@@ -5,6 +5,8 @@
 // Accessibility Engine Architecture
 // Centralizes TTS narration, high-contrast visual filters, keyboard focus assist, and descriptive speech flags
 
+import { CentralizedTTS } from '../../AI/In-Game/Category/Sound/TTS';
+
 export interface AccessibilitySettings {
   ttsMode: 'ON' | 'ON_LOCAL' | 'OFF';
   speechRate: number;
@@ -47,16 +49,21 @@ class AccessibilityEngineClass {
   }
 
   public speak(text: string, category?: keyof AccessibilitySettings['screenReaderDescriptions']): void {
-    if (this.settings.ttsMode === 'OFF') return;
     if (category && !this.settings.screenReaderDescriptions[category]) return;
-
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = this.settings.speechRate;
-      utterance.pitch = this.settings.speechPitch;
-      window.speechSynthesis.speak(utterance);
+    if (this.settings.ttsMode === 'OFF') {
+      CentralizedTTS.announceToOnboardScreenReader(text, 'polite');
+      return;
     }
+
+    if (this.settings.ttsMode === 'ON_LOCAL') {
+      void CentralizedTTS.speak(text, { localScreenReaderOnly: true });
+      return;
+    }
+
+    void CentralizedTTS.speak(text, {
+      rate: this.settings.speechRate,
+      pitch: this.settings.speechPitch,
+    });
   }
 }
 

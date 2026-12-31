@@ -3,37 +3,21 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { useCallback } from 'react';
+import { CentralizedTTS } from '../../System/AI/In-Game/Category/Sound/TTS';
 
-export type VoiceLanguage = 'EN_US' | 'EN_GB' | 'JA_JP';
+export type VoiceLanguage = 'EN_En-RP' | 'EN_UK' | 'EN_US' | 'EN_GB' | 'JA_JP';
 
 export const useSpeechSynthesis = (isTTSEnabled: boolean) => {
-  const speak = useCallback((text: string, lang: VoiceLanguage = 'EN_US') => {
-    if (!isTTSEnabled) return;
-    
-    // Check for browser support
-    if (!('speechSynthesis' in window)) {
-      console.warn('Speech synthesis not supported in this browser.');
+  const speak = useCallback((text: string, lang?: VoiceLanguage) => {
+    if (!isTTSEnabled) {
+      CentralizedTTS.announceToOnboardScreenReader(text, 'polite');
       return;
     }
 
-    // Cancel any ongoing speech
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    
-    // Map internal language codes to BCP 47
-    const langMap: Record<VoiceLanguage, string> = {
-      'EN_US': 'en-US',
-      'EN_GB': 'en-GB',
-      'JA_JP': 'ja-JP'
-    };
-    
-    utterance.lang = langMap[lang] || 'en-US';
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0; // Ensure 100% volume
-
-    window.speechSynthesis.speak(utterance);
+    void CentralizedTTS.speak(text, {
+      language: lang,
+      explicitLanguageOverride: Boolean(lang) && lang !== 'EN_US',
+    });
   }, [isTTSEnabled]);
 
   return { speak };

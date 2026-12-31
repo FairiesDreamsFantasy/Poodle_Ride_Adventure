@@ -6,6 +6,8 @@ import React, { Suspense, lazy, useEffect, useRef, useState, useCallback, useMem
 import { AnimatePresence } from 'motion/react';
 import { InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads/Policy';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
+import { CentralizedTTS, OnboardScreenReader } from '@/src/System/AI/In-Game/Category/Sound/TTS';
+import { isOfflineDistroMode } from '@/src/System/Utilities/offlineDistro';
 import { manageDoorProximity } from '@/src/System/UI/Play_Area/General/DoorManager';
 import {
   GameState,
@@ -158,15 +160,47 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     gameStateRef.current = gameState;
   }, [gameState]);
 
-  const speak = useCallback((text: string, lang: any = 'EN_En-RP', force: boolean = false) => {
-    if (gameStateRef.current.isTTSEnabled || force) {
-      audio.speak(text, lang || gameStateRef.current.ttsLanguage || 'EN_En-RP');
+  const offlineDistro = isOfflineDistroMode();
+  const [srAnnouncement, setSrAnnouncement] = useState<{ message: string; priority: 'polite' | 'assertive' }>({
+    message: '',
+    priority: 'polite',
+  });
+
+  useEffect(() => {
+    if (gameState.ttsLanguage) {
+      CentralizedTTS.setLanguage(gameState.ttsLanguage);
+    }
+  }, [gameState.ttsLanguage]);
+
+  useEffect(() => {
+    return CentralizedTTS.subscribeScreenReader((message, priority) => {
+      setSrAnnouncement({ message, priority });
+    });
+  }, []);
+
+  const announceToScreenReader = useCallback((text: string, force: boolean = false) => {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return;
+    // Deliver to local onboard screen reader (e.g. Orca on Linux Mint MATE/LMDE or ChromeVox)
+    // when local TTS mode is active, built-in TTS is OFF, or explicitly forced — preventing overlap.
+    if (force || !gameStateRef.current.isTTSEnabled || gameStateRef.current.isLocalTTSEnabled) {
+      setSrAnnouncement({ message: trimmed, priority: 'polite' });
     }
   }, []);
 
-  const announceToScreenReader = useCallback((_text: string, _force: boolean = false) => {
-    // Visual announcement system removed as per requested audit.
-    // Audio-based TTS system handles all necessary announcements.
+  const speak = useCallback((text: string, lang?: any, force: boolean = false) => {
+    const state = gameStateRef.current;
+    if (state.isLocalTTSEnabled && !force) {
+      CentralizedTTS.stop();
+      setSrAnnouncement({ message: text, priority: 'polite' });
+      return;
+    }
+    if (state.isTTSEnabled || force) {
+      const targetLang = lang && lang !== 'EN_US' ? lang : (state.ttsLanguage || CentralizedTTS.getLanguage());
+      audio.speak(text, targetLang);
+    } else {
+      setSrAnnouncement({ message: text, priority: 'polite' });
+    }
   }, []);
 
   const m = useCallback((value: number, type: 'distance' | 'longDistance' | 'smallDistance' | 'height') => {
@@ -184,7 +218,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       ? `Track Distance: ${m(Math.round(state.pathDistanceFeet ?? 0), 'distance')} of ${m(CourseGraphEngine.getTrackLengthFeet(state.area) ?? formulateArenaMetrics(state.area).height, 'distance')}`
       : `Position: ${m(Math.round(state.gridX), 'distance')} X, ${m(Math.round(state.gridY), 'distance')} Y`;
     const msg = `HUD Status: Current Location: ${state.area}. ${posOrDist}. Heading: ${DIRECTIONS[Math.round(state.rotation / 45) % 8]}. Movement Mode: ${state.movementMode}. Current Speed: ${speedInfo}.`;
-    speak(mt(msg), 'EN_US');
+    speak(mt(msg));
   }, [m, mt, speak]);
 
   const [navigationScreen, setNavigationScreen] = useState<'landing' | 'rider_selection' | 'mount_selection' | 'playing'>('landing');
@@ -323,7 +357,6 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
   useEffect(() => {
     if (gameState.isPlaying) {
-      DOMEngine.ensureCanvasAccessibility('game-canvas', 'Poodle Ride Adventure Play Area');
       GeneralDOM.triggerFocusMode('game-canvas');
     }
   }, [gameState.isPlaying]);
@@ -331,7 +364,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const handleToggleSurroundSound = () => {
     setGameState(prev => {
       const next = !prev.isSurroundSoundEnabled;
-      speak(`Surround sound ${next ? 'enabled' : 'disabled'}.`, 'EN_US');
+      speak(`Surround sound ${next ? 'enabled' : 'disabled'}.`);
       return { ...prev, isSurroundSoundEnabled: next };
     });
   };
@@ -345,7 +378,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     setGameState(prev => ({ ...prev, synthMode: synth }));
     audio.setSynthMode(synth);
     const msg = `Synthesizer set to ${synth}.`;
-    speak(msg, 'EN_US');
+    speak(msg);
     announceToScreenReader(msg);
   }, [speak, announceToScreenReader]);
 
@@ -614,7 +647,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const handleTogglePause = useCallback(() => {
     setGameState(prev => {
       const nextPaused = !prev.isPaused;
-      speak(nextPaused ? 'Game Paused.' : 'Game Resumed.', 'EN_US');
+      speak(nextPaused ? 'Game Paused.' : 'Game Resumed.');
       return { ...prev, isPaused: nextPaused };
     });
   }, [speak]);
@@ -622,7 +655,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const handleToggleViewMode = useCallback(() => {
     setGameState(prev => {
       const nextMode = prev.viewMode === 'Rider' ? 'POV' : 'Rider';
-      speak(`View mode switched to ${nextMode}.`, 'EN_US');
+      speak(`View mode switched to ${nextMode}.`);
       return { ...prev, viewMode: nextMode };
     });
   }, [speak]);
@@ -630,7 +663,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   const handleToggleInventory = useCallback(() => {
     setGameState(prev => {
       const nextOpen = !prev.isInventoryOpen;
-      speak(nextOpen ? 'Inventory opened.' : 'Inventory closed.', 'EN_US');
+      speak(nextOpen ? 'Inventory opened.' : 'Inventory closed.');
       return { ...prev, isInventoryOpen: nextOpen };
     });
   }, [speak]);
@@ -640,7 +673,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return;
     const decision = cycleCedellaAdjustableGait(state.movementMode, state.ridingAnimal);
     if (!decision.allowed) {
-      speak(`Movement mode remains ${state.movementMode}.`, 'EN_US');
+      speak(`Movement mode remains ${state.movementMode}.`);
       return;
     }
     setGameState(prev => ({
@@ -649,7 +682,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
       ...(decision.resetGallopRunUp ? resetGallopRunUpState() : {}),
     }));
     const msg = decision.announcement ?? `Movement mode toggled to ${decision.nextMode}.`;
-    speak(msg, 'EN_US');
+    speak(msg);
     announceToScreenReader(msg);
   }, [speak, announceToScreenReader]);
 
@@ -892,12 +925,12 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
   const handleUpdateVisualPrefs = (pref: GameState['visualPrefs']) => {
     setGameState(prev => ({ ...prev, visualPrefs: pref }));
-    speak(`Visual preference set to ${pref}`, 'EN_US');
+    speak(`Visual preference set to ${pref}`);
   };
 
   const handleUpdateKeyboardLayout = (layout: GameState['keyboardLayout']) => {
     setGameState(prev => ({ ...prev, keyboardLayout: layout }));
-    speak(`Keyboard layout set to ${layout}`, 'EN_US');
+    speak(`Keyboard layout set to ${layout}`);
   };
 
   if (showAd) {
@@ -1124,7 +1157,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
                     score: prev.score + 1000
                   }));
                 }
-                speak('Starting next level. You are now on the Soca Path.', 'EN_US');
+                speak('Starting next level. You are now on the Soca Path.');
               }}
               className="px-8 py-3 bg-emerald-600 text-white rounded-full font-bold text-lg hover:bg-emerald-500 transition-all active:scale-95"
             >
@@ -1232,7 +1265,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         <MultipleChoiceOverlay
           choices={gameState.choices}
           onSelect={(choice, index) => {
-            speak(`Choice ${index + 1}: ${choice} selected.`, 'EN_US');
+            speak(`Choice ${index + 1}: ${choice} selected.`);
           }}
         />
 
@@ -1267,12 +1300,14 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
               <PoodleSelectionMenu
                 state={gameState}
                 setGameState={setGameState}
-                speak={(m) => audio.speak(m, 'EN_US')}
+                speak={(m) => speak(m)}
                 audio={audio}
               />
             </Suspense>
           )}
         </AnimatePresence>
+
+        <OnboardScreenReader message={srAnnouncement.message} priority={srAnnouncement.priority} />
       </>
     );
   }
@@ -1281,7 +1316,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     <ThemeProvider>
       <SystemTheme
         headerComponent={
-          !isEmbedded && gameState.isHeaderVisible ? (
+          !offlineDistro && !isEmbedded && gameState.isHeaderVisible ? (
             <PlayAreaHeader
               setGameState={setGameState}
               onGoToLanding={() => {
@@ -1294,7 +1329,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         menuBarComponent={
           <PlayAreaMenuBar
             onGoToLanding={() => { setShowLanding(true); setGameState(INITIAL_STATE); }}
-            isHeaderVisible={gameState.isHeaderVisible}
+            isHeaderVisible={offlineDistro ? false : gameState.isHeaderVisible}
             setGameState={setGameState}
             gameState={gameState}
             onToggleMute={() => setIsMuted(!isMuted)}
@@ -1316,7 +1351,14 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         hudComponent={<HUD gameState={gameState} />}
         diagnosticsComponent={<Diagnostics gameState={gameState} />}
         gameViewComponent={
-          <div ref={gameContainerRef as any} className="w-full flex flex-col items-center">
+          <div
+            ref={gameContainerRef as any}
+            className={
+              offlineDistro
+                ? 'w-full h-full flex-1 min-h-0 flex flex-col items-center justify-center'
+                : 'w-full flex flex-col items-center'
+            }
+          >
             <GameView
               canvasRef={canvasRef}
               gameState={gameState}
@@ -1331,13 +1373,13 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             />
           </div>
         }
-        footerComponent={<PlayAreaFooter />}
+        footerComponent={offlineDistro ? null : <PlayAreaFooter />}
       />
 
       <MultipleChoiceOverlay
         choices={gameState.choices}
         onSelect={(choice, index) => {
-          speak(`Choice ${index + 1}: ${choice} selected.`, 'EN_US');
+          speak(`Choice ${index + 1}: ${choice} selected.`);
         }}
       />
 
@@ -1372,12 +1414,14 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             <PoodleSelectionMenu
               state={gameState}
               setGameState={setGameState}
-              speak={(m) => audio.speak(m, 'EN_US')}
+              speak={(m) => speak(m)}
               audio={audio}
             />
           </Suspense>
         )}
       </AnimatePresence>
+
+      <OnboardScreenReader message={srAnnouncement.message} priority={srAnnouncement.priority} />
     </ThemeProvider>
   );
 }
