@@ -75,7 +75,7 @@ jobs:
           make -C linux clean
           make -C linux ARCH=x86_64 all
           file linux/build/poodle-ride-adventure-x86_64
-          ./linux/build/poodle-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
+          ./linux/build/poodle-ride-adventure-x86_64 --verify --selftest --payload-dir ./dist-offline
 
       - name: Stage Individualized Live Disc Tree (Native C/C++ Binary + Orca + English RP Female 1)
         run: |
@@ -95,23 +95,24 @@ jobs:
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
           if [ -x "${NATIVE_BIN}" ] && [ "$(uname -m)" = "x86_64" ]; then
-            exec "${NATIVE_BIN}" --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
+            exec "${NATIVE_BIN}" --fullscreen --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
           fi
-          for candidate in firefox firefox-esr chromium chromium-browser google-chrome; do
+          for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
               if [[ "$candidate" == *chrom* ]]; then
                 exec "$candidate" \
                   --app="file://${DISC_DIR}/Poodle_Ride_Adventure/index.html" \
+                  --kiosk \
+                  --start-fullscreen \
                   --force-renderer-accessibility \
                   --autoplay-policy=no-user-gesture-required \
-                  --lang=en-GB \
-                  --start-maximized
+                  --lang=en-GB
               else
-                exec "$candidate" "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
+                exec "$candidate" --kiosk "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
               fi
             fi
           done
-          echo "Install firefox or chromium to launch directly from a running desktop." >&2
+          echo "Install libwebkit2gtk-4.1-0, firefox, or chromium to launch directly from a running desktop." >&2
           exit 1
           EOF
           chmod 0755 "${ISO_ROOT}/autorun.sh"
@@ -121,7 +122,7 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Play Poodle Ride Adventure (Live Disc)
-          Comment=Launch DRM-Free, Ad-Free Poodle Ride Adventure directly from disc (Alt+Shift+F menu, Shift-Z-Z TTS)
+          Comment=Launch DRM-Free, Ad-Free Poodle Ride Adventure fullscreen directly from disc (F11 fullscreen, Alt+Shift+F menu, Shift-Z-Z TTS)
           Exec=./autorun.sh
           Icon=./Poodle_Ride_Adventure/Assets/Images/AI_Gold_Poodle.png
           Terminal=false
@@ -133,12 +134,16 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Poodle Ride Adventure Live Session
-          Exec=/usr/bin/poodle-ride-adventure
+          Exec=/usr/bin/poodle-ride-adventure --fullscreen
           X-GNOME-Autostart-enabled=true
           EOF
 
           cat > "${ISO_ROOT}/live-config/packages.list.chroot" << 'EOF'
           mate-desktop-environment-core
+          libgtk-3-0
+          libwebkit2gtk-4.1-0
+          gstreamer1.0-plugins-good
+          gstreamer1.0-alsa
           orca
           speech-dispatcher
           speech-dispatcher-espeak-ng

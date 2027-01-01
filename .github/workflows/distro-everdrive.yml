@@ -44,62 +44,119 @@ jobs:
           npm run build:offline
           npm run test:offline
 
-      - name: Ensure C Compiler & Zip Available
+      - name: Ensure C/C++ Compilers & Zip Available
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc make zip
+          sudo apt-get install -y --no-install-recommends gcc g++ make zip file
 
-      - name: Compile & Verify Shared C11 Cartridge/DOS Core Engine
+      - name: Compile & Verify C11 Cartridge Core, DOS Core & Native Fullscreen Linux Host
         run: |
+          set -euo pipefail
           make -C freedos clean
           make -C freedos
           ./freedos/build/pra-dos-host --verify --payload-dir dist-offline
 
-      - name: Assemble EverDrive & Open Homebrew Flash Cartridge Bundle
+          make -C linux clean
+          make -C linux ARCH=x86_64 all
+          file linux/build/poodle-ride-adventure-x86_64
+          ./linux/build/poodle-ride-adventure-x86_64 --verify --selftest --payload-dir dist-offline
+
+          make -C everdrive clean
+          make -C everdrive all
+          file everdrive/build/pra-everdrive-tool
+          ./everdrive/build/pra-everdrive-tool --selftest
+
+      - name: Assemble EverDrive Binary Cartridge (PRA_CART.BIN) & Native Fullscreen Linux Bundle
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
           STAGE="everdrive-stage/Poodle_Ride_Adventure_EverDrive"
           rm -rf everdrive-stage release-artifacts
-          mkdir -p "${STAGE}/c_core" "${STAGE}/web_offline"
-          cp freedos/src/pra_dos_launcher.c freedos/Makefile linux/src/pra_compute_core.c linux/src/pra_compute_core.h "${STAGE}/c_core/"
+          mkdir -p "${STAGE}/bin" "${STAGE}/c_core" "${STAGE}/web_offline"
+
+          cp freedos/src/pra_dos_launcher.c freedos/Makefile \
+             linux/src/pra_compute_core.c linux/src/pra_compute_core.h linux/src/pra_linux_launcher.cpp linux/Makefile \
+             everdrive/src/pra_everdrive_core.c everdrive/Makefile everdrive/README.md \
+             "${STAGE}/c_core/"
           cp -r dist-offline/* "${STAGE}/web_offline/"
           cp LICENSE LICENSE-CC-BY-SA-4.0 "${STAGE}/"
 
-          cat > "${STAGE}/EVERDRIVE_MANIFEST.json" << EOF
-          {
-            "title": "Poodle Ride Adventure",
-            "version": "${VERSION}",
-            "license": "GPL-3.0-or-later",
-            "artisticLicense": "CC-BY-SA-4.0",
-            "drmFree": true,
-            "supportedFlashCarts": [
-              "Krikzz EverDrive 64 (v2.5 / v3 / X7)",
-              "Mega EverDrive (X3 / X5 / X7 / PRO)",
-              "FXPak Pro / SD2SNES",
-              "EverDrive N8 / Pro",
-              "Custom x86 CF/SD-to-IDE Open Flash Cartridges"
-            ],
-            "playAreaContract": {
-              "interstitialAdsIncluded": false,
-              "gameHeaderOmitted": true,
-              "belowCanvasFooterOmitted": true,
-              "menuBarHiddenByDefault": true,
-              "menuBarToggleShortcut": "Alt+Shift+F",
-              "expandCollapseButtonsOmitted": true,
-              "returnToLandingPosition": "far-left",
-              "hudPlacement": "strictly-above-canvas-v0.9.9.7",
-              "pureGraphicsScreenshotDefault": true,
-              "hudInfoScreenshotOption": "Take Screenshot With HUD Info",
-              "internalTtsToggle": "Shift-Z-Z",
-              "defaultFemaleVoice": "Female_1",
-              "defaultLanguage": "EN_En-RP",
-              "onboardScreenReaderSupported": true
-            }
-          }
-          EOF
+          install -m 0755 linux/build/poodle-ride-adventure-x86_64 "${STAGE}/bin/poodle-ride-adventure"
+          install -m 0755 everdrive/build/pra-everdrive-tool "${STAGE}/bin/pra-everdrive-tool"
 
-          node -e "JSON.parse(require('fs').readFileSync('${STAGE}/EVERDRIVE_MANIFEST.json', 'utf8')); console.log('EVERDRIVE_MANIFEST.json valid JSON');"
+          # Build and cryptographically/mathematically verify real binary cartridge PRA_CART.BIN
+          ./everdrive/build/pra-everdrive-tool --build dist-offline "${STAGE}/PRA_CART.BIN"
+          ./everdrive/build/pra-everdrive-tool --verify "${STAGE}/PRA_CART.BIN"
+          ./everdrive/build/pra-everdrive-tool --manifest-json "${STAGE}/PRA_CART.BIN" "${STAGE}/EVERDRIVE_CART_VERIFIED.json"
+
+          cat > "${STAGE}/PLAY_EVERDRIVE_LINUX.sh" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          export ACCESSIBILITY_ENABLED=1
+          export GTK_MODULES=gail:atk-bridge
+          export QT_ACCESSIBILITY=1
+          if [ -x "${DIR}/bin/pra-everdrive-tool" ] && [ -f "${DIR}/PRA_CART.BIN" ] && [ "$(uname -m)" = "x86_64" ]; then
+            "${DIR}/bin/pra-everdrive-tool" --verify "${DIR}/PRA_CART.BIN"
+          fi
+          if [ -x "${DIR}/bin/poodle-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${DIR}/bin/poodle-ride-adventure" --fullscreen --payload-dir "${DIR}/web_offline" "$@"
+          fi
+          for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              if [[ "$candidate" == *chrom* ]]; then
+                exec "$candidate" --app="file://${DIR}/web_offline/index.html" --kiosk --start-fullscreen --force-renderer-accessibility --autoplay-policy=no-user-gesture-required --lang=en-GB
+              else
+                exec "$candidate" --kiosk "file://${DIR}/web_offline/index.html"
+              fi
+            fi
+          done
+          echo "Install libwebkit2gtk-4.1-0, firefox, or chromium to launch directly on Linux." >&2
+          exit 1
+          EOF
+          chmod 0755 "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
+          bash -n "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
+
+          STAGE_DIR="${STAGE}" VERSION_STR="${VERSION}" node - << 'JSEOF'
+          const fs = require('fs');
+          const path = require('path');
+          const stage = process.env.STAGE_DIR;
+          const verified = JSON.parse(fs.readFileSync(path.join(stage, 'EVERDRIVE_CART_VERIFIED.json'), 'utf8'));
+          const manifest = {
+            ...verified,
+            version: process.env.VERSION_STR,
+            license: 'GPL-3.0-or-later',
+            artisticLicense: 'CC-BY-SA-4.0',
+            drmFree: true,
+            supportedFlashCarts: [
+              'Krikzz EverDrive 64 (v2.5 / v3 / X7)',
+              'Mega EverDrive (X3 / X5 / X7 / PRO)',
+              'FXPak Pro / SD2SNES',
+              'EverDrive N8 / Pro',
+              'Custom x86 CF/SD-to-IDE Open Flash Cartridges'
+            ],
+            playAreaContract: {
+              interstitialAdsIncluded: false,
+              gameHeaderOmitted: true,
+              belowCanvasFooterOmitted: true,
+              menuBarHiddenByDefault: true,
+              menuBarToggleShortcut: 'Alt+Shift+F',
+              fullscreenToggleShortcut: 'F11',
+              expandCollapseButtonsOmitted: true,
+              returnToLandingPosition: 'far-left',
+              hudPlacement: 'strictly-above-canvas-v0.9.9.7',
+              pureGraphicsScreenshotDefault: true,
+              hudInfoScreenshotOption: 'Take Screenshot With HUD Info',
+              internalTtsToggle: 'Shift-Z-Z',
+              defaultFemaleVoice: 'Female_1',
+              defaultLanguage: 'EN_En-RP',
+              onboardScreenReaderSupported: true
+            }
+          };
+          fs.writeFileSync(path.join(stage, 'EVERDRIVE_MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n');
+          fs.unlinkSync(path.join(stage, 'EVERDRIVE_CART_VERIFIED.json'));
+          console.log('EVERDRIVE_MANIFEST.json verified with PRA_CART.BIN CRC-32:', manifest.imageCrc32);
+          JSEOF
 
           mkdir -p release-artifacts
           (cd everdrive-stage && zip -r "../release-artifacts/Poodle_Ride_Adventure_EverDrive.zip" "Poodle_Ride_Adventure_EverDrive")

@@ -6,6 +6,9 @@ import React, { StrictMode, Component, ErrorInfo, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app';
 import './index.css';
+import { initNativeHostBridge } from './System/Utilities/nativeHostBridge';
+
+initNativeHostBridge();
 
 interface ErrorBoundaryProps {
   children: ReactNode;
