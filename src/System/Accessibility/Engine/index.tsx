@@ -51,7 +51,7 @@ class AccessibilityEngineClass {
   public speak(text: string, category?: keyof AccessibilitySettings['screenReaderDescriptions']): void {
     if (category && !this.settings.screenReaderDescriptions[category]) return;
     if (this.settings.ttsMode === 'OFF') {
-      CentralizedTTS.announceToOnboardScreenReader(text, 'polite');
+      CentralizedTTS.stop();
       return;
     }
 

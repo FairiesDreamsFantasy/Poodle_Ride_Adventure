@@ -18,6 +18,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CentralizedTTS } from '../../../AI/In-Game/Category/Sound/TTS';
 import {
   DEGRADED_REPLACEMENT_CHARACTERS,
   evaluateCopyleftCompliance,
@@ -94,15 +95,7 @@ export const SwitchDegradedGame: React.FC = () => {
 
   const speak = useCallback((text: string) => {
     setStatusMessage(text);
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        window.speechSynthesis.speak(u);
-      } catch {
-        // Ignore unavailable TTS
-      }
-    }
+    void CentralizedTTS.speak(text);
   }, []);
 
   // Load converted bottom-right Switch DRM watermark PNG once

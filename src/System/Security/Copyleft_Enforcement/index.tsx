@@ -8,6 +8,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { CentralizedTTS } from '../../AI/In-Game/Category/Sound/TTS';
 import {
   CopyleftEnforcementGeneral,
   evaluateCopyleftCompliance,
@@ -73,17 +74,9 @@ export const CopyleftEnforcementNotice: React.FC<{
   };
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(
-          `Fairies Dreams and Fantasy Sovereign Copyleft Enforcement System. ${message}`
-        );
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        // Ignore speech synthesis errors on locked browsers
-      }
-    }
+    void CentralizedTTS.speak(
+      `Fairies Dreams and Fantasy Sovereign Copyleft Enforcement System. ${message}`
+    );
   }, [message]);
 
   return (
