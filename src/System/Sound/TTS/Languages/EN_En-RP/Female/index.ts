@@ -17,12 +17,13 @@ export const femaleRPConfig: TTSModule = {
   accent: 'British Received Pronunciation',
   preferredVoices: [
     'Google UK English Female',
+    'Chrome OS UK English',
+    'Microsoft Libby',
     'Microsoft Hazel Desktop',
     'Microsoft Hazel',
     'Serena',
+    'Martha',
     'Victoria',
-    'English United Kingdom',
-    'Daniel'
   ],
   description: 'Refined English RP Female Announcer'
 };

@@ -8,10 +8,11 @@ import {
   TTSLanguageId,
   TTSResolvedPlan,
   TTSSpeakOptions,
+  TTSVerifiedFemaleVoiceSlot,
 } from '../types';
 import { DEFAULT_FEMALE_VARIANT_ID, getFemaleVariantProfile } from '../Variants';
-import { resolveChromeTTSPlan } from '../Chrome';
-import { resolveFirefoxTTSPlan } from '../Firefox';
+import { getChromeVerifiedFemaleSlots, resolveChromeTTSPlan } from '../Chrome';
+import { getFirefoxVerifiedFemaleSlots, resolveFirefoxTTSPlan } from '../Firefox';
 
 const VALID_LANGUAGE_IDS: ReadonlySet<string> = new Set<TTSLanguageId>([
   'EN_En-RP',
@@ -78,12 +79,23 @@ class CentralizedAITTSEngine {
   private lastSrText: string = '';
   private lastSrAt: number = 0;
   private srListeners: Set<ScreenReaderListener> = new Set();
+  private voiceListeners: Set<() => void> = new Set();
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private voicesListenerAttached: boolean = false;
 
   private getSynth(): SpeechSynthesis | null {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
     return window.speechSynthesis;
+  }
+
+  private notifyVoiceListeners(): void {
+    for (const listener of this.voiceListeners) {
+      try {
+        listener();
+      } catch {
+        // Keep voice subscription resilient
+      }
+    }
   }
 
   private ensureVoiceCache(): SpeechSynthesisVoice[] {
@@ -102,6 +114,7 @@ class CentralizedAITTSEngine {
             const refreshed = synth.getVoices();
             if (refreshed.length > 0) {
               this.cachedVoices = refreshed;
+              this.notifyVoiceListeners();
             }
           } catch {
             // Ignore transient voice refresh errors
@@ -164,6 +177,30 @@ class CentralizedAITTSEngine {
 
   public setFemaleVariant(variant: TTSFemaleVariantId): void {
     this.activeFemaleVariant = getFemaleVariantProfile(variant).id;
+  }
+
+  public subscribeVoices(listener: () => void): () => void {
+    this.ensureVoiceCache();
+    this.voiceListeners.add(listener);
+    return () => {
+      this.voiceListeners.delete(listener);
+    };
+  }
+
+  public getVerifiedFemaleVoiceSlots(
+    language?: TTSLanguageId | string
+  ): TTSVerifiedFemaleVoiceSlot[] {
+    const engine = detectTTSBrowserEngine();
+    const voices = this.ensureVoiceCache();
+    const targetLanguage = normalizeTTSLanguage(language, this.activeLanguage);
+
+    if (engine === 'firefox') {
+      return getFirefoxVerifiedFemaleSlots(voices, targetLanguage);
+    }
+    if (engine === 'chromeos') {
+      return getChromeVerifiedFemaleSlots(voices, targetLanguage, true);
+    }
+    return getChromeVerifiedFemaleSlots(voices, targetLanguage, false);
   }
 
   public subscribeScreenReader(listener: ScreenReaderListener): () => void {

@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // Service Worker for Poodle Ride Adventure
-// Version 0.9.9.9.1 - Network-First Strategy with Legacy Cache Invalidation
+// Version 0.9.9.9.2 - Network-First Strategy with Legacy Cache Invalidation
 
-const CACHE_NAME = 'poodle-ride-cache-v0.9.9.9.1';
+const CACHE_NAME = 'poodle-ride-cache-v0.9.9.9.2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

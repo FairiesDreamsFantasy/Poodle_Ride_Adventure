@@ -14,7 +14,7 @@ export const CHROME_ENGLISH_VARIANTS: Readonly<Record<TTSEnglishVariantId, TTSEn
     id: 'EN_En-RP',
     label: 'English (Received Pronunciation)',
     bcp47: 'en-GB',
-    fallbackBcp47Prefixes: ['en-GB', 'en_GB', 'en'],
+    fallbackBcp47Prefixes: ['en-GB-x-rp', 'en-GB', 'en_GB', 'en'],
     naturalRate: 1.0,
     naturalPitch: 1.0,
     preferredVoiceTokens: [
@@ -24,23 +24,22 @@ export const CHROME_ENGLISH_VARIANTS: Readonly<Record<TTSEnglishVariantId, TTSEn
       'Microsoft Hazel',
       'Serena',
       'Martha',
-      'English United Kingdom',
     ],
   },
   'EN_UK': {
     id: 'EN_UK',
     label: 'English (United Kingdom)',
     bcp47: 'en-GB',
-    fallbackBcp47Prefixes: ['en-GB', 'en_GB', 'en'],
+    fallbackBcp47Prefixes: ['en-GB', 'en-GB-x-rp', 'en_GB', 'en'],
     naturalRate: 1.0,
     naturalPitch: 1.0,
     preferredVoiceTokens: [
       'Google UK English Female',
       'Chrome OS UK English',
       'Microsoft Sonia',
+      'Microsoft Libby',
       'Microsoft Hazel',
       'Kate',
-      'English United Kingdom',
     ],
   },
   'EN_US': {
@@ -57,14 +56,13 @@ export const CHROME_ENGLISH_VARIANTS: Readonly<Record<TTSEnglishVariantId, TTSEn
       'Microsoft Aria',
       'Microsoft Zira',
       'Samantha',
-      'English United States',
     ],
   },
   'En_Rastafari': {
     id: 'En_Rastafari',
     label: 'English (Rastafari / Jamaican Cadence)',
     bcp47: 'en-GB',
-    fallbackBcp47Prefixes: ['en-JM', 'en-GB', 'en'],
+    fallbackBcp47Prefixes: ['en-JM', 'en-029', 'en-GB', 'en'],
     naturalRate: 1.0,
     naturalPitch: 1.0,
     preferredVoiceTokens: [
@@ -72,7 +70,6 @@ export const CHROME_ENGLISH_VARIANTS: Readonly<Record<TTSEnglishVariantId, TTSEn
       'Chrome OS UK English',
       'Microsoft Hazel',
       'Serena',
-      'English United Kingdom',
     ],
   },
   'En_JP_UK': {
