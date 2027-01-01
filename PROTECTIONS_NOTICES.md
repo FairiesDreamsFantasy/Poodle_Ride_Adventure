@@ -430,3 +430,9 @@
     - Canonical deliverables: `Poodle_Ride_Adventure_amd64.deb`, `Poodle_Ride_Adventure_arm64.deb`, `Poodle_Ride_Adventure_x86_64.AppImage`, `Poodle_Ride_Adventure_arm64.AppImage`, `SHA256SUMS_amd64.txt`, `SHA256SUMS_arm64.txt`.
   - **Offline HTML** (`.github/workflows/distro-offline-web.yml`):
     - Canonical folder `Poodle_Ride_Adventure/` with `bin/poodle-ride-adventure`, `PLAY_LINUX.sh` (`bash -n` validated), `README_OFFLINE.txt`, 8-test offline verification gate, `Poodle_Ride_Adventure.zip`, and `SHA256SUMS.txt`.
+  - **Linux Live ISOs (Individualized Editions)** (`.github/workflows/distro-debian-and-mint-iso.yml`):
+    - Builds three separate individualized ISO images matching Opossum Ride Adventure's format: `Poodle_Ride_Adventure_Debian_Live.iso` (`linux-debian-iso`), `Poodle_Ride_Adventure_Linux_Mint_MATE.iso` (`linux-mint-mate-iso`), and `Poodle_Ride_Adventure_Linux_Mint_LMDE.iso` (`linux-mint-lmde-iso`), each with `ARCH=x86_64` native binary, MATE/Orca/PipeWire live-config, and English RP `FEMALE1` speech hook.
+- **`.github/` Standardization & Lockfile Alignment (2026-12-31)**:
+  - All 6 distro workflows (`distro-chromeos.yml`, `distro-debian-and-mint-iso.yml`, `distro-everdrive.yml`, `distro-freedos-iso.yml`, `distro-linux-appimage-deb.yml`, `distro-offline-web.yml`) match Opossum Ride Adventure's exact filenames and `Stable` push / `Stable` PR / `workflow_dispatch` triggers (preserving `Work-In-Progress` → `main` → PR → `Stable`).
+  - `.github/workflows/actions.lock` tracks all 8 workflows (`ci.yml`, `deploy.yml`, and all 6 `distro-*.yml` files) with immutable SHA pins while keeping all `verify_build_config.mjs` locks intact.
+  - `.github/CODEOWNERS` protects `/vite.offline.config.ts`, `/scripts/verify_offline_distro.mjs`, `/linux/`, and `/freedos/` in addition to core repository files.

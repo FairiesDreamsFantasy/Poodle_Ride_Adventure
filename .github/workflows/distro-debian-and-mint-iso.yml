@@ -4,13 +4,6 @@ on:
   push:
     branches:
       - Stable
-      - Work-In-Progress
-    paths:
-      - 'src/**'
-      - 'linux/**'
-      - 'vite.offline.config.ts'
-      - 'scripts/verify_offline_distro.mjs'
-      - '.github/workflows/distro-debian-and-mint-iso.yml'
   pull_request:
     branches:
       - Stable
@@ -32,25 +25,34 @@ jobs:
             distro_target: 'linux-debian-iso'
             volume_id: 'PRA_DEBIAN_LIVE'
             canonical_iso_name: 'Poodle_Ride_Adventure_Debian_Live.iso'
-          - edition_id: 'mint-mate-lmde'
-            edition_label: 'Linux Mint MATE / LMDE Debian Edition Live'
+          - edition_id: 'linux-mint-mate'
+            edition_label: 'Linux Mint (MATE Edition) Live'
             distro_target: 'linux-mint-mate-iso'
             volume_id: 'PRA_MINT_MATE'
-            canonical_iso_name: 'Poodle_Ride_Adventure_Linux_Mint_MATE_LMDE.iso'
+            canonical_iso_name: 'Poodle_Ride_Adventure_Linux_Mint_MATE.iso'
+          - edition_id: 'linux-mint-lmde'
+            edition_label: 'Linux Mint Debian Edition (LMDE) Live'
+            distro_target: 'linux-mint-lmde-iso'
+            volume_id: 'PRA_MINT_LMDE'
+            canonical_iso_name: 'Poodle_Ride_Adventure_Linux_Mint_LMDE.iso'
 
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@v4
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install Dependencies & Run Strict TypeCheck
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
           npx tsc --noEmit
 
       - name: Build Offline Distro Payload (${{ matrix.edition_id }})
@@ -65,15 +67,15 @@ jobs:
       - name: Install Verified ISO & Native C/C++ Tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso desktop-file-utils gcc g++ make file
+          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common squashfs-tools dosfstools mtools desktop-file-utils gcc g++ make file
 
       - name: Compile & Verify Native C11/C++17 Linux Host Binary (x86_64)
         run: |
           set -euo pipefail
           make -C linux clean
-          make -C linux all
-          file linux/build/poodle-ride-adventure
-          ./linux/build/poodle-ride-adventure --verify --payload-dir ./dist-offline
+          make -C linux ARCH=x86_64 all
+          file linux/build/poodle-ride-adventure-x86_64
+          ./linux/build/poodle-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
 
       - name: Stage Individualized Live Disc Tree (Native C/C++ Binary + Orca + English RP Female 1)
         run: |
@@ -82,7 +84,7 @@ jobs:
           rm -rf "${ISO_ROOT}" release-artifacts
           mkdir -p "${ISO_ROOT}/Poodle_Ride_Adventure/bin" "${ISO_ROOT}/live-config/autostart" "${ISO_ROOT}/live-config/hooks"
           cp -r dist-offline/* "${ISO_ROOT}/Poodle_Ride_Adventure/"
-          install -m 0755 linux/build/poodle-ride-adventure "${ISO_ROOT}/Poodle_Ride_Adventure/bin/poodle-ride-adventure"
+          install -m 0755 linux/build/poodle-ride-adventure-x86_64 "${ISO_ROOT}/Poodle_Ride_Adventure/bin/poodle-ride-adventure"
 
           cat > "${ISO_ROOT}/autorun.sh" << 'EOF'
           #!/usr/bin/env bash

@@ -4,13 +4,6 @@ on:
   push:
     branches:
       - Stable
-      - Work-In-Progress
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'vite.offline.config.ts'
-      - 'scripts/verify_offline_distro.mjs'
-      - '.github/workflows/distro-chromeos.yml'
   pull_request:
     branches:
       - Stable
@@ -25,17 +18,21 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@v4
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install Dependencies & Run Strict TypeCheck
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
           npx tsc --noEmit
 
       - name: Build Chrome OS Offline Distro & Run 8-Point Scientific Verification

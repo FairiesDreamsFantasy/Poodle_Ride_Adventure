@@ -14,6 +14,7 @@ export type OfflineDistroTarget =
   | 'linux-mint-lmde-deb'
   | 'linux-debian-iso'
   | 'linux-mint-mate-iso'
+  | 'linux-mint-lmde-iso'
   | 'freedos'
   | 'freedos-offline';
 
@@ -34,6 +35,7 @@ const KNOWN_OFFLINE_TARGETS: ReadonlySet<string> = new Set<OfflineDistroTarget>(
   'linux-mint-lmde-deb',
   'linux-debian-iso',
   'linux-mint-mate-iso',
+  'linux-mint-lmde-iso',
   'freedos',
   'freedos-offline',
 ]);

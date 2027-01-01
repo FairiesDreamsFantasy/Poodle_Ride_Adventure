@@ -4,13 +4,6 @@ on:
   push:
     branches:
       - Stable
-      - Work-In-Progress
-    paths:
-      - 'src/**'
-      - 'linux/**'
-      - 'vite.offline.config.ts'
-      - 'scripts/verify_offline_distro.mjs'
-      - '.github/workflows/distro-linux-appimage-deb.yml'
   pull_request:
     branches:
       - Stable
@@ -40,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@v4
 
       - name: Enforce Strictly Zero-Snap Packaging Policy
         run: |
@@ -50,7 +43,7 @@ jobs:
           fi
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'

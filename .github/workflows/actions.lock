@@ -9,6 +9,30 @@ workflows:
     '.github/workflows/deploy.yml':
         - 'actions/checkout@v4'
         - 'actions/setup-node@v4'
+    '.github/workflows/distro-chromeos.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
+    '.github/workflows/distro-debian-and-mint-iso.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
+    '.github/workflows/distro-everdrive.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
+    '.github/workflows/distro-freedos-iso.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
+    '.github/workflows/distro-linux-appimage-deb.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
+    '.github/workflows/distro-offline-web.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
 dependencies:
     'actions/checkout@v4':
         ref: 'v4'
@@ -20,3 +44,8 @@ dependencies:
         commit: 'sha1-49933ea5288caeca8642d1e84afbd3f7d6820020'
         owner_id: 44036562
         repo_id: 189476904
+    'actions/upload-artifact@v4':
+        ref: 'v4'
+        commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
+        owner_id: 44036562
+        repo_id: 192625955
