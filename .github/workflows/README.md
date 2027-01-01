@@ -28,7 +28,7 @@ All seven `distro-*.yml` workflows trigger on **`push` to `Stable`**, **`pull_re
 | `distro-ubuntu.yml` (Live ISO job) | `linux-ubuntu-iso` | `Poodle_Ride_Adventure_Ubuntu_Live.iso`, `SHA256SUMS_ubuntu_live.txt` | **Excluded** (Ad-Free) | **Removed** |
 | `distro-freedos-iso.yml` | `freedos` | `Poodle_Ride_Adventure_FreeDOS.iso` (bootable El Torito + Joliet/Rock Ridge LFN + 8.3), `Poodle_Ride_Adventure_FreeDOS_1440K.img` (1.44 MB FAT12 floppy), `Poodle_Ride_Adventure_FreeDOS.zip` (FDNPKG), `SHA256SUMS_FREEDOS.txt` (`Poodle_Ride_Adventure.exe` LFN + `PRA.EXE` 8.3) | **Excluded** (Ad-Free) | **Removed** |
 | `distro-chromeos.yml` | `chromeos` | `Poodle_Ride_Adventure_ChromeOS.zip` (offline HTML + `manifest.webmanifest` + `sw.js` + 192/512/maskable Shelf PNG icons + `README_CHROMEOS.txt`), `SHA256SUMS_CHROMEOS.txt` | **Excluded** (Ad-Free) | **Removed** |
-| `distro-everdrive.yml` | `everdrive` | `Poodle_Ride_Adventure_EverDrive.zip` (`c_core/`, `web_offline/`, `EVERDRIVE_MANIFEST.json`, `LICENSE`, `LICENSE-CC-BY-SA-4.0`), `SHA256SUMS_EVERDRIVE.txt` | **Excluded** (Ad-Free) | **Removed** |
+| `distro-everdrive.yml` | `everdrive` | `Poodle_Ride_Adventure_EverDrive.zip` (`PRA_CART.BIN` verified binary cartridge, `bin/poodle-ride-adventure`, `bin/pra-everdrive-tool`, `PLAY_EVERDRIVE_LINUX.sh`, `c_core/`, `web_offline/`, `EVERDRIVE_MANIFEST.json`, `LICENSE`, `LICENSE-CC-BY-SA-4.0`), `SHA256SUMS_EVERDRIVE.txt` | **Excluded** (Ad-Free) | **Removed** |
 
 *(For reference: the online web edition built by `deploy.yml` with `vite.config.ts` keeps both interstitial ads and Landing Page navigation/footer links completely unchanged.)*
 
@@ -36,6 +36,7 @@ All seven `distro-*.yml` workflows trigger on **`push` to `Stable`**, **`pull_re
 
 ## 3. Shared Offline Craftsmanship & Accessibility Invariants
 
+- **Native Full-Screen C11/C++17 Linux & ISO Execution**: All Linux `.deb`, `.AppImage`, Debian/Mint/LMDE Live ISOs, Ubuntu `.deb` & Live ISO, Offline HTML Linux bundles, and EverDrive Linux bundles execute a real compiled C11/C++17 host (`linux/src/pra_compute_core.c` + `pra_linux_launcher.cpp`) opening a native full-screen GTK3/WebKitGTK game window (`F11` fullscreen toggle, `--kiosk` fallback, live `/api/native/*` C11 kinematics/raycast/CRC-32/hardware telemetry endpoints, verified by `--verify --selftest` in CI).
 - **HUD Placement (v0.9.9.7)**: Visual HUD is always rendered strictly **above** the canvas element, expanded to full viewport with zero visual noise.
 - **Play Area Menu Ergonomics**: Header and below-canvas footer are omitted in offline distros; the menu bar starts hidden and toggles via **`Alt+Shift+F`**, places **Return to Landing Page** on the far left, and omits expand/collapse buttons on desktop/cartridge offline distros.
 - **Screenshots**: Default screenshot captures the pure scene without HUD overlay; a dedicated **Take Screenshot With HUD Info** button captures the scene with HUD context.

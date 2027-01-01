@@ -32,9 +32,9 @@ endif
 
 CFLAGS ?= -O2 -Wall -Wextra -std=c11
 CXXFLAGS ?= -O2 -Wall -Wextra -std=c++17
-LDFLAGS ?= -static-libstdc++ -static-libgcc -pthread
+LDFLAGS ?= -static-libstdc++ -static-libgcc -pthread -ldl -lm
 
-.PHONY: all clean verify
+.PHONY: all clean verify selftest
 
 all: $(TARGET)
 
@@ -50,8 +50,11 @@ $(BUILD_DIR)/pra_linux_launcher_$(ARCH).o: src/pra_linux_launcher.cpp src/pra_co
 $(TARGET): $(BUILD_DIR)/pra_compute_core_$(ARCH).o $(BUILD_DIR)/pra_linux_launcher_$(ARCH).o
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
+selftest: $(TARGET)
+	./$(TARGET) --selftest
+
 verify: $(TARGET)
-	./$(TARGET) --verify --payload-dir ../dist-offline
+	./$(TARGET) --verify --selftest --payload-dir ../dist-offline
 
 clean:
 	rm -rf $(BUILD_DIR)
