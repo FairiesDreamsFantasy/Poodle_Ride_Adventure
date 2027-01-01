@@ -80,7 +80,7 @@ jobs:
 
           cp freedos/src/pra_dos_launcher.c "${STAGE}/c_core/freedos/src/"
           cp freedos/Makefile "${STAGE}/c_core/freedos/"
-          cp linux/src/pra_compute_core.c linux/src/pra_compute_core.h linux/src/pra_linux_launcher.cpp "${STAGE}/c_core/linux/src/"
+          cp linux/src/pra_compute_core.c linux/src/pra_compute_core.h linux/src/pra_hardware_guard.h linux/src/pra_speech_bridge.h linux/src/pra_linux_launcher.cpp "${STAGE}/c_core/linux/src/"
           cp linux/Makefile "${STAGE}/c_core/linux/"
           cp everdrive/src/pra_everdrive_core.c "${STAGE}/c_core/everdrive/src/"
           cp everdrive/Makefile everdrive/README.md "${STAGE}/c_core/everdrive/"
@@ -102,22 +102,29 @@ jobs:
           export ACCESSIBILITY_ENABLED=1
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
+          export NO_AT_BRIDGE=0
           if [ -x "${DIR}/bin/pra-everdrive-tool" ] && [ -f "${DIR}/PRA_CART.BIN" ] && [ "$(uname -m)" = "x86_64" ]; then
             "${DIR}/bin/pra-everdrive-tool" --verify "${DIR}/PRA_CART.BIN"
           fi
           if [ -x "${DIR}/bin/poodle-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
-            exec "${DIR}/bin/poodle-ride-adventure" --fullscreen --payload-dir "${DIR}/web_offline" "$@"
+            exec "${DIR}/bin/poodle-ride-adventure" --payload-dir "${DIR}/web_offline" "$@"
           fi
           for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
               if [[ "$candidate" == *chrom* ]]; then
-                exec "$candidate" --app="file://${DIR}/web_offline/index.html" --kiosk --start-fullscreen --force-renderer-accessibility --autoplay-policy=no-user-gesture-required --lang=en-GB
+                exec "$candidate" \
+                  --app="file://${DIR}/web_offline/index.html" \
+                  --force-renderer-accessibility \
+                  --autoplay-policy=no-user-gesture-required \
+                  --lang=en-GB \
+                  --window-size=1920,1080 \
+                  --start-maximized
               else
-                exec "$candidate" --kiosk "file://${DIR}/web_offline/index.html"
+                exec "$candidate" "file://${DIR}/web_offline/index.html"
               fi
             fi
           done
-          echo "Install libwebkit2gtk-4.1-0, firefox, or chromium to launch directly on Linux." >&2
+          echo "Install chromium or firefox to launch directly on Linux." >&2
           exit 1
           EOF
           chmod 0755 "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
@@ -147,7 +154,7 @@ jobs:
               belowCanvasFooterOmitted: true,
               menuBarHiddenByDefault: true,
               menuBarToggleShortcut: 'Alt+Shift+F',
-              fullscreenToggleShortcut: 'F11',
+              cleanExitShortcut: 'Ctrl+W',
               expandCollapseButtonsOmitted: true,
               returnToLandingPosition: 'far-left',
               hudPlacement: 'strictly-above-canvas-v0.9.9.7',

@@ -150,12 +150,12 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Poodle Ride Adventure (Ubuntu)
-          Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (Official Fullscreen Native Ubuntu Edition)
-          Exec=/usr/bin/poodle-ride-adventure --fullscreen
+          Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (Official Native Ubuntu Edition)
+          Exec=/usr/bin/poodle-ride-adventure
           Icon=poodle-ride-adventure
           Terminal=false
           Categories=Game;AdventureGame;
-          Keywords=poodle;adventure;ubuntu;accessibility;orca;tts;fullscreen;
+          Keywords=poodle;adventure;ubuntu;accessibility;orca;tts;
           EOF
           desktop-file-validate "${DEB_ROOT}/usr/share/applications/poodle-ride-adventure.desktop"
 
@@ -168,13 +168,14 @@ jobs:
           Architecture: ${{ matrix.deb_arch }}
           Installed-Size: ${INSTALLED_KB}
           Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
-          Depends: libc6, xdg-utils
-          Recommends: libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, libgtk-3-0, gstreamer1.0-plugins-good, gstreamer1.0-alsa, firefox | chromium | google-chrome-stable, orca, speech-dispatcher, espeak-ng, pipewire | pulseaudio
+          Depends: libc6, speech-dispatcher
+          Recommends: chromium | chromium-browser | firefox | firefox-esr, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
           Description: Poodle Ride Adventure (Official Offline Ubuntu Edition)
-           Accessible 2D/3D Babylon-Free adventure game featuring native C11/C++17 fullscreen
-           GTK3/WebKitGTK host, live C11 kinematics/raycast/CRC-32 compute engine, HUD strictly
-           above canvas (v0.9.9.7), F11 fullscreen toggle, Alt+Shift+F menu bar, Shift-Z-Z
-           English RP Female 1 TTS with Orca screen-reader parity, clean offline Landing Page
+           Accessible 2D/3D Babylon-Free adventure game powered by a compiled native C11/C++17
+           Linux host linking the C11 compute engine, dynamic libspeechd English RP Female 1
+           bridge, hardware anti-spike RAM guard, Orca parity (Insert+S preserved & Arrow-key
+           Browse Mode), HUD strictly above canvas (v0.9.9.7), Alt+Shift+F menu bar,
+           Shift-Z-Z TTS toggle, Ctrl+W clean desktop exit, clean offline Landing Page
            without navigation/footer links, and Ubuntu-exclusive interstitial ad retention.
           EOF
 
@@ -255,25 +256,26 @@ jobs:
           export ACCESSIBILITY_ENABLED=1
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
+          export NO_AT_BRIDGE=0
           if [ -x "${NATIVE_BIN}" ] && [ "$(uname -m)" = "x86_64" ]; then
-            exec "${NATIVE_BIN}" --fullscreen --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
+            exec "${NATIVE_BIN}" --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
           fi
-          for candidate in chromium chromium-browser google-chrome firefox; do
+          for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
               if [[ "$candidate" == *chrom* ]]; then
                 exec "$candidate" \
                   --app="file://${DISC_DIR}/Poodle_Ride_Adventure/index.html" \
-                  --kiosk \
-                  --start-fullscreen \
                   --force-renderer-accessibility \
                   --autoplay-policy=no-user-gesture-required \
-                  --lang=en-GB
+                  --lang=en-GB \
+                  --window-size=1920,1080 \
+                  --start-maximized
               else
-                exec "$candidate" --kiosk "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
+                exec "$candidate" "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
               fi
             fi
           done
-          echo "Install libwebkit2gtk-4.1-0, firefox, or chromium to launch directly from a running Ubuntu desktop." >&2
+          echo "Install chromium or firefox to launch directly from a running Ubuntu desktop." >&2
           exit 1
           EOF
           chmod 0755 "${ISO_ROOT}/autorun.sh"
@@ -283,7 +285,7 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Play Poodle Ride Adventure (Ubuntu Live Disc)
-          Comment=Launch Ad-Free Poodle Ride Adventure fullscreen directly from Ubuntu live disc (F11 fullscreen, Alt+Shift+F menu, Shift-Z-Z TTS)
+          Comment=Launch Ad-Free Poodle Ride Adventure directly from Ubuntu live disc (Ctrl+W exit, Alt+Shift+F menu, Shift-Z-Z TTS, Orca parity)
           Exec=./autorun.sh
           Icon=./Poodle_Ride_Adventure/Assets/Images/AI_Gold_Poodle.png
           Terminal=false
@@ -295,16 +297,12 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Poodle Ride Adventure Ubuntu Live Session
-          Exec=/usr/bin/poodle-ride-adventure --fullscreen
+          Exec=/usr/bin/poodle-ride-adventure
           X-GNOME-Autostart-enabled=true
           EOF
 
           cat > "${ISO_ROOT}/live-config/packages.list.chroot" << 'EOF'
           ubuntu-desktop-minimal
-          libgtk-3-0
-          libwebkit2gtk-4.1-0
-          gstreamer1.0-plugins-good
-          gstreamer1.0-alsa
           orca
           speech-dispatcher
           speech-dispatcher-espeak-ng
@@ -313,6 +311,8 @@ jobs:
           pipewire
           pipewire-pulse
           wireplumber
+          chromium
+          firefox
           alsa-utils
           EOF
 

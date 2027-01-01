@@ -2,10 +2,10 @@
 Type=Application
 Name=Poodle Ride Adventure
 GenericName=Accessible 2D/3D Poodle Riding Adventure
-Comment=Babylon-Free accessible adventure game with Alt+Shift+F menu and Shift-Z-Z TTS / Orca support
-Exec=poodle-ride-adventure --fullscreen
+Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (Ctrl+W exit, Alt+Shift+F menu, Shift-Z-Z TTS, Orca parity)
+Exec=poodle-ride-adventure
 Icon=poodle-ride-adventure
 Terminal=false
 Categories=Game;AdventureGame;
-Keywords=Poodle;Adventure;Accessible;ScreenReader;Orca;Fullscreen;
+Keywords=Poodle;Adventure;Accessible;ScreenReader;Orca;TTS;
 StartupNotify=true

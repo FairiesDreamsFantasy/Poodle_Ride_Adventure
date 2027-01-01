@@ -72,12 +72,13 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-          if [ -x "${DIR}/bin/poodle-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
-            exec "${DIR}/bin/poodle-ride-adventure" --fullscreen --payload-dir "${DIR}" "$@"
-          fi
           export ACCESSIBILITY_ENABLED=1
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
+          export NO_AT_BRIDGE=0
+          if [ -x "${DIR}/bin/poodle-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${DIR}/bin/poodle-ride-adventure" --payload-dir "${DIR}" "$@"
+          fi
           BROWSER=""
           for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
@@ -86,20 +87,20 @@ jobs:
             fi
           done
           if [ -z "$BROWSER" ]; then
-            echo "No supported browser (chromium/firefox) or libwebkit2gtk runtime found in PATH." >&2
+            echo "No supported browser (chromium/firefox) found in PATH." >&2
             exit 1
           fi
           if [[ "$BROWSER" == *chrom* ]]; then
             exec "$BROWSER" \
               --app="file://${DIR}/index.html" \
-              --kiosk \
-              --start-fullscreen \
               --force-renderer-accessibility \
               --autoplay-policy=no-user-gesture-required \
               --lang=en-GB \
-              --js-flags="--max-old-space-size=512"
+              --js-flags="--max-old-space-size=512" \
+              --window-size=1920,1080 \
+              --start-maximized
           else
-            exec "$BROWSER" --kiosk "file://${DIR}/index.html"
+            exec "$BROWSER" "file://${DIR}/index.html"
           fi
           EOF
           chmod +x "${STAGE}/PLAY_LINUX.sh"
@@ -111,12 +112,12 @@ jobs:
 
           Quick Start:
             - Double-click index.html in Firefox, Chromium, Chrome, or Chrome OS Files (works directly via file://).
-            - On Linux Mint (MATE Edition) / LMDE / Debian / Ubuntu: run ./PLAY_LINUX.sh for true full-screen native GTK3/WebKitGTK game mode with live C11 compute core, Orca & clean TTS.
+            - On Linux Mint (MATE Edition) / LMDE / Debian / Ubuntu: run ./PLAY_LINUX.sh for the compiled native C11/C++17 host with hardware RAM guard, libspeechd English RP Female 1 bridge, Orca Arrow-key Browse Mode, and Ctrl+W clean desktop exit.
 
           Controls & Accessibility:
             - Zero Interstitial Ads: Permanently disabled in all offline distros
             - HUD Placement        : Visual HUD strictly ABOVE canvas (v0.9.9.7), expanded to full viewport with zero visual noise
-            - F11                  : Toggle full-screen / windowed mode in the native Linux game host
+            - Ctrl+W               : Cleanly exit the game window back to desktop (preferred over Ctrl+Q)
             - Alt+Shift+F          : Toggle the Play Area Menu Bar (hidden by default; Return to Landing Page at far left)
             - Shift-Z-Z            : Toggle internal game TTS ON/OFF (English RP Female 1 default; Chrome OS zero pitch shift & anti-overlap)
             - Insert+S             : Reserved 100% for Orca / OS screen reader (never intercepted by the game)

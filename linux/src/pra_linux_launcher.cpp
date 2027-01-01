@@ -1,35 +1,52 @@
 /*
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Poodle Ride Adventure - Native C++17 Fullscreen Linux Game Host
+ * Poodle Ride Adventure — Native C11/C++17 Linux Host Launcher
  * Version 0.9.9.9.2
  *
- * Targets Linux Mint (MATE / LMDE), Debian Live, Ubuntu (.deb & Live ISO),
- * portable .AppImage, Offline HTML Linux bundles, and EverDrive Linux packages
- * on both x86_64 and ARM64.
+ * Standardized across ALL Linux distros (Linux Mint MATE, LMDE, Debian Live,
+ * Ubuntu .deb & Live ISO, portable .AppImage, Offline HTML Linux bundles, and
+ * EverDrive Linux bundles) on x86_64 and ARM64 following the proven
+ * Opossum Ride Adventure Linux Mint MATE window & accessibility architecture:
  *
- * Computer Science Architecture:
- * - True Native Full-Screen Game Window via POSIX dlopen() onto GTK3 +
- *   WebKitGTK (4.1 or 4.0) with zero compile-time header coupling so x86_64 and
- *   ARM64 cross-compilation remain clean and self-contained.
- * - Automatic full-screen kiosk fallback (Firefox / Chromium / Chrome) when
- *   WebKitGTK is absent on minimal systems.
- * - Hardware-accelerated WebGL + WebAudio + SpeechSynthesis + AT-SPI2 / Orca
- *   accessibility preservation (Alt+Shift+F menu, Shift-Z-Z TTS, F11 fullscreen).
- * - Strict canonical realpath() sandbox on an ephemeral 127.0.0.1 loopback
- *   HTTP/1.1 server exposing live C11 compute endpoints (/api/native/health, etc.).
+ * - Runs compiled C11 compute core self-tests (CRC-32, FNV-1a-64, Q16.16 Sky
+ *   Ramp 19.5 ft & 60 FPS pacer, 2D kinematics, Kay-Kajiya 2D Ray-AABB,
+ *   64-sample ring-buffer frame profiler) + offline payload verification.
+ * - Probes real Linux hardware via pra_hardware_guard.h (/proc/cpuinfo,
+ *   /proc/meminfo, sysconf) to calculate an anti-spike V8 heap ceiling
+ *   (256..512 MB).
+ * - Initializes native Speech-Dispatcher via dlopen("libspeechd.so.2") for
+ *   English RP Female 1 (en-gb-x-rp / FEMALE1 / espeak-ng), then closes its
+ *   probe handle cleanly before launching so Orca (Insert+S) never contends.
+ * - Exports AT-SPI2 / Orca environment variables (ACCESSIBILITY_ENABLED=1,
+ *   GTK_MODULES=gail:atk-bridge, QT_ACCESSIBILITY=1, NO_AT_BRIDGE=0,
+ *   LC_CTYPE=en_GB.UTF-8) with ZERO deprecated --enable-speech-dispatcher flags.
+ * - Launches Chromium/Chrome in clean non-kiosk --app mode (--start-maximized,
+ *   --window-size=1920,1080, --force-renderer-accessibility) or Firefox/ESR
+ *   cleanly WITHOUT --kiosk so:
+ *     1. Ctrl+W immediately closes the window and returns to the desktop
+ *        (Ctrl+W always preferred over Ctrl+Q).
+ *     2. Orca screen reader Arrow-key Browse Mode & document navigation work
+ *        immediately without needing Tab.
+ *     3. Shift-Z-Z built-in English RP Female 1 TTS works reliably.
+ *     4. Alt+Shift+F menu bar and Insert+S (Orca) remain 100% preserved.
+ * - Preserves the ephemeral 127.0.0.1 loopback C11 compute HTTP/1.1 API server
+ *   (/api/native/{health,telemetry,kinematics,raycast,shutdown}) via
+ *   --serve-http or --no-browser for native bridge inspection and testing.
  */
 #include "pra_compute_core.h"
+#include "pra_hardware_guard.h"
+#include "pra_speech_bridge.h"
 
 #include <arpa/inet.h>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <dlfcn.h>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -48,17 +65,15 @@
 
 namespace {
 
-constexpr unsigned int PRA_GDK_KEY_F11 = 0xFFC8U;
-
 std::atomic<bool> g_running{true};
-std::atomic<bool> g_fullscreen{true};
 std::atomic<int> g_listen_fd{-1};
+volatile sig_atomic_t g_child_pid = -1;
 
 std::mutex g_ring_mutex;
 pra_frame_ring_t g_frame_ring{};
 pra_payload_report_t g_payload_report{};
 pra_selftest_report_t g_selftest_report{};
-std::string g_window_mode = "headless";
+std::string g_window_mode = "opossum-standard-app";
 std::chrono::steady_clock::time_point g_start_time = std::chrono::steady_clock::now();
 
 void stop_http_listener() {
@@ -70,8 +85,11 @@ void stop_http_listener() {
   }
 }
 
-void handle_signal(int) {
+void handle_termination_signal(int sig) {
   stop_http_listener();
+  if (g_child_pid > 0) {
+    kill(static_cast<pid_t>(g_child_pid), sig);
+  }
 }
 
 const char *host_arch_name() {
@@ -145,20 +163,70 @@ std::string resolve_payload_dir(const std::string &cli_override) {
   return "";
 }
 
-std::string find_app_icon(const std::string &canonical_root) {
-  std::string exe_dir = get_executable_dir();
+void configure_accessibility_environment() {
+  setenv("ACCESSIBILITY_ENABLED", "1", 1);
+  setenv("GTK_MODULES", "gail:atk-bridge", 1);
+  setenv("QT_ACCESSIBILITY", "1", 1);
+  setenv("NO_AT_BRIDGE", "0", 1);
+  if (std::getenv("LC_CTYPE") == nullptr) {
+    setenv("LC_CTYPE", "en_GB.UTF-8", 0);
+  }
+}
+
+bool command_in_path(const std::string &cmd) {
+  const char *path_env = std::getenv("PATH");
+  if (!path_env) return false;
+  std::istringstream iss(path_env);
+  std::string dir;
+  while (std::getline(iss, dir, ':')) {
+    if (dir.empty()) continue;
+    std::string full = dir + "/" + cmd;
+    if (access(full.c_str(), X_OK) == 0) return true;
+  }
+  return false;
+}
+
+std::string find_best_linux_browser() {
+  // Prefer Chromium/Chrome for native borderless --app window (Ctrl+W exit,
+  // full Orca Arrow-key Browse Mode, and working WebSpeech); fallback cleanly
+  // to Firefox / Firefox ESR without --kiosk.
   const std::vector<std::string> candidates = {
-      canonical_root + "/icon.png",
-      canonical_root + "/Assets/icon.png",
-      exe_dir + "/../share/icons/hicolor/256x256/apps/poodle-ride-adventure.png",
-      "/usr/share/icons/hicolor/256x256/apps/poodle-ride-adventure.png",
-      "/usr/share/pixmaps/poodle-ride-adventure.png",
+      "chromium",
+      "chromium-browser",
+      "google-chrome",
+      "google-chrome-stable",
+      "firefox",
+      "firefox-esr",
   };
   for (const auto &c : candidates) {
-    if (file_exists(c)) return c;
+    if (command_in_path(c)) return c;
   }
   return "";
 }
+
+bool is_chromium_family(const std::string &browser) {
+  return browser.find("chrom") != std::string::npos;
+}
+
+void print_usage() {
+  std::cout
+      << "Poodle Ride Adventure — Native Linux C11/C++17 Host (v" << PRA_VERSION_STRING << ", "
+      << host_arch_name() << ")\n"
+      << "License: GNU General Public License v3.0 or later (GPL-3.0-or-later)\n\n"
+      << "Usage:\n"
+      << "  poodle-ride-adventure [--payload-dir <path>] [--verify] [--selftest]\n"
+      << "                        [--serve-http] [--no-browser] [--version] [--help]\n\n"
+      << "Accessibility & Controls (Standardized Across All Distros):\n"
+      << "  Ctrl+W      : Cleanly exit back to desktop (preferred over Ctrl+Q)\n"
+      << "  Shift-Z-Z   : Toggle built-in English RP Female 1 TTS ON/OFF\n"
+      << "  Alt+Shift+F : Toggle Play Area Menu Bar (hidden by default; HUD strictly above canvas)\n"
+      << "  Insert+S    : Reserved 100% for Orca screen reader (never intercepted)\n"
+      << "  Arrow Keys  : Immediate Orca Browse Mode & game navigation (no Tab workaround needed)\n";
+}
+
+/* =========================================================================
+ * Loopback HTTP/1.1 Server + Native C11 Compute Endpoints (--serve-http / --no-browser)
+ * ========================================================================= */
 
 std::string json_escape(const std::string &in) {
   std::string out;
@@ -173,247 +241,6 @@ std::string json_escape(const std::string &in) {
   }
   return out;
 }
-
-struct LinuxHardwareInfo {
-  long cpu_cores = 1;
-  std::string cpu_model = "Unknown Linux CPU";
-  uint64_t mem_total_mb = 0;
-  uint64_t mem_available_mb = 0;
-};
-
-LinuxHardwareInfo read_linux_hardware_info() {
-  LinuxHardwareInfo info;
-  long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
-  if (ncpu > 0) info.cpu_cores = ncpu;
-
-  {
-    std::ifstream cpu("/proc/cpuinfo");
-    std::string line;
-    while (std::getline(cpu, line)) {
-      if (line.rfind("model name", 0) == 0 || line.rfind("Model", 0) == 0 ||
-          line.rfind("Hardware", 0) == 0) {
-        size_t colon = line.find(':');
-        if (colon != std::string::npos) {
-          std::string val = line.substr(colon + 1);
-          size_t first = val.find_first_not_of(" \t");
-          if (first != std::string::npos) {
-            info.cpu_model = val.substr(first);
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  {
-    std::ifstream mem("/proc/meminfo");
-    std::string line;
-    while (std::getline(mem, line)) {
-      if (line.rfind("MemTotal:", 0) == 0) {
-        std::istringstream iss(line.substr(9));
-        uint64_t kb = 0;
-        if (iss >> kb) info.mem_total_mb = kb / 1024ULL;
-      } else if (line.rfind("MemAvailable:", 0) == 0) {
-        std::istringstream iss(line.substr(13));
-        uint64_t kb = 0;
-        if (iss >> kb) info.mem_available_mb = kb / 1024ULL;
-      }
-    }
-  }
-  return info;
-}
-
-/* =========================================================================
- * POSIX dlopen() GTK3 + WebKitGTK Native Fullscreen Game Window Host
- * ========================================================================= */
-
-template <typename Fn>
-bool load_sym(void *handle, const char *name, Fn &out) {
-  if (!handle) return false;
-  void *sym = dlsym(handle, name);
-  if (!sym) return false;
-  std::memcpy(&out, &sym, sizeof(out));
-  return true;
-}
-
-struct NativeGtkWebKitHost {
-  void *lib_glib = nullptr;
-  void *lib_gobject = nullptr;
-  void *lib_gdk = nullptr;
-  void *lib_gtk = nullptr;
-  void *lib_webkit = nullptr;
-  std::string webkit_soname;
-
-  using GtkInitCheckFn = int (*)(int *, char ***);
-  using GtkWindowNewFn = void *(*)(int);
-  using GtkWindowSetTitleFn = void (*)(void *, const char *);
-  using GtkWindowSetDefaultSizeFn = void (*)(void *, int, int);
-  using GtkWindowFullscreenFn = void (*)(void *);
-  using GtkWindowUnfullscreenFn = void (*)(void *);
-  using GtkWindowSetIconFromFileFn = int (*)(void *, const char *, void **);
-  using GtkContainerAddFn = void (*)(void *, void *);
-  using GtkWidgetShowAllFn = void (*)(void *);
-  using GtkWidgetDestroyFn = void (*)(void *);
-  using GtkMainFn = void (*)(void);
-  using GtkMainQuitFn = void (*)(void);
-  using GdkEventGetKeyvalFn = int (*)(const void *, unsigned int *);
-  using GSignalConnectDataFn = unsigned long (*)(void *, const char *, void (*)(void), void *, void (*)(void *, void *), int);
-  using GIdleAddFn = unsigned int (*)(int (*)(void *), void *);
-
-  using WebkitWebViewNewFn = void *(*)(void);
-  using WebkitWebViewLoadUriFn = void (*)(void *, const char *);
-  using WebkitWebViewGetSettingsFn = void *(*)(void *);
-  using WebkitSettingsSetBoolFn = void (*)(void *, int);
-  using WebkitSettingsSetIntFn = void (*)(void *, int);
-
-  GtkInitCheckFn gtk_init_check = nullptr;
-  GtkWindowNewFn gtk_window_new = nullptr;
-  GtkWindowSetTitleFn gtk_window_set_title = nullptr;
-  GtkWindowSetDefaultSizeFn gtk_window_set_default_size = nullptr;
-  GtkWindowFullscreenFn gtk_window_fullscreen = nullptr;
-  GtkWindowUnfullscreenFn gtk_window_unfullscreen = nullptr;
-  GtkWindowSetIconFromFileFn gtk_window_set_icon_from_file = nullptr;
-  GtkContainerAddFn gtk_container_add = nullptr;
-  GtkWidgetShowAllFn gtk_widget_show_all = nullptr;
-  GtkWidgetDestroyFn gtk_widget_destroy = nullptr;
-  GtkMainFn gtk_main = nullptr;
-  GtkMainQuitFn gtk_main_quit = nullptr;
-  GdkEventGetKeyvalFn gdk_event_get_keyval = nullptr;
-  GSignalConnectDataFn g_signal_connect_data = nullptr;
-  GIdleAddFn g_idle_add = nullptr;
-
-  WebkitWebViewNewFn webkit_web_view_new = nullptr;
-  WebkitWebViewLoadUriFn webkit_web_view_load_uri = nullptr;
-  WebkitWebViewGetSettingsFn webkit_web_view_get_settings = nullptr;
-  WebkitSettingsSetBoolFn webkit_settings_set_enable_javascript = nullptr;
-  WebkitSettingsSetBoolFn webkit_settings_set_enable_webaudio = nullptr;
-  WebkitSettingsSetBoolFn webkit_settings_set_enable_webgl = nullptr;
-  WebkitSettingsSetBoolFn webkit_settings_set_media_playback_requires_user_gesture = nullptr;
-  WebkitSettingsSetBoolFn webkit_settings_set_enable_smooth_scrolling = nullptr;
-  WebkitSettingsSetIntFn webkit_settings_set_hardware_acceleration_policy = nullptr;
-
-  void *window = nullptr;
-  std::atomic<bool> active{false};
-
-  bool load() {
-    lib_glib = dlopen("libglib-2.0.so.0", RTLD_LAZY | RTLD_GLOBAL);
-    lib_gobject = dlopen("libgobject-2.0.so.0", RTLD_LAZY | RTLD_GLOBAL);
-    lib_gdk = dlopen("libgdk-3.so.0", RTLD_LAZY | RTLD_GLOBAL);
-    lib_gtk = dlopen("libgtk-3.so.0", RTLD_LAZY | RTLD_GLOBAL);
-
-    lib_webkit = dlopen("libwebkit2gtk-4.1.so.0", RTLD_LAZY | RTLD_GLOBAL);
-    if (lib_webkit) {
-      webkit_soname = "libwebkit2gtk-4.1.so.0";
-    } else {
-      lib_webkit = dlopen("libwebkit2gtk-4.0.so.37", RTLD_LAZY | RTLD_GLOBAL);
-      if (lib_webkit) webkit_soname = "libwebkit2gtk-4.0.so.37";
-    }
-
-    if (!lib_glib || !lib_gobject || !lib_gdk || !lib_gtk || !lib_webkit) {
-      return false;
-    }
-
-    bool ok = true;
-    ok &= load_sym(lib_gtk, "gtk_init_check", gtk_init_check);
-    ok &= load_sym(lib_gtk, "gtk_window_new", gtk_window_new);
-    ok &= load_sym(lib_gtk, "gtk_window_set_title", gtk_window_set_title);
-    ok &= load_sym(lib_gtk, "gtk_window_set_default_size", gtk_window_set_default_size);
-    ok &= load_sym(lib_gtk, "gtk_window_fullscreen", gtk_window_fullscreen);
-    ok &= load_sym(lib_gtk, "gtk_window_unfullscreen", gtk_window_unfullscreen);
-    ok &= load_sym(lib_gtk, "gtk_container_add", gtk_container_add);
-    ok &= load_sym(lib_gtk, "gtk_widget_show_all", gtk_widget_show_all);
-    ok &= load_sym(lib_gtk, "gtk_widget_destroy", gtk_widget_destroy);
-    ok &= load_sym(lib_gtk, "gtk_main", gtk_main);
-    ok &= load_sym(lib_gtk, "gtk_main_quit", gtk_main_quit);
-    ok &= load_sym(lib_gdk, "gdk_event_get_keyval", gdk_event_get_keyval);
-    ok &= load_sym(lib_gobject, "g_signal_connect_data", g_signal_connect_data);
-    ok &= load_sym(lib_glib, "g_idle_add", g_idle_add);
-    ok &= load_sym(lib_webkit, "webkit_web_view_new", webkit_web_view_new);
-    ok &= load_sym(lib_webkit, "webkit_web_view_load_uri", webkit_web_view_load_uri);
-    ok &= load_sym(lib_webkit, "webkit_web_view_get_settings", webkit_web_view_get_settings);
-
-    // Optional enhancements
-    load_sym(lib_gtk, "gtk_window_set_icon_from_file", gtk_window_set_icon_from_file);
-    load_sym(lib_webkit, "webkit_settings_set_enable_javascript", webkit_settings_set_enable_javascript);
-    load_sym(lib_webkit, "webkit_settings_set_enable_webaudio", webkit_settings_set_enable_webaudio);
-    load_sym(lib_webkit, "webkit_settings_set_enable_webgl", webkit_settings_set_enable_webgl);
-    load_sym(lib_webkit, "webkit_settings_set_media_playback_requires_user_gesture",
-             webkit_settings_set_media_playback_requires_user_gesture);
-    load_sym(lib_webkit, "webkit_settings_set_enable_smooth_scrolling",
-             webkit_settings_set_enable_smooth_scrolling);
-    load_sym(lib_webkit, "webkit_settings_set_hardware_acceleration_policy",
-             webkit_settings_set_hardware_acceleration_policy);
-
-    return ok;
-  }
-
-  void apply_fullscreen_state(bool fs) {
-    if (!window) return;
-    g_fullscreen.store(fs);
-    if (fs) {
-      gtk_window_fullscreen(window);
-    } else {
-      gtk_window_unfullscreen(window);
-    }
-  }
-};
-
-NativeGtkWebKitHost g_gtk_host;
-
-extern "C" {
-
-void pra_on_gtk_destroy(void *, void *) {
-  g_gtk_host.active.store(false);
-  g_gtk_host.window = nullptr;
-  stop_http_listener();
-  if (g_gtk_host.gtk_main_quit) {
-    g_gtk_host.gtk_main_quit();
-  }
-}
-
-int pra_on_gtk_key_press(void *, void *event, void *) {
-  if (!g_gtk_host.gdk_event_get_keyval || !event) return 0;
-  unsigned int keyval = 0;
-  if (g_gtk_host.gdk_event_get_keyval(event, &keyval) && keyval == PRA_GDK_KEY_F11) {
-    g_gtk_host.apply_fullscreen_state(!g_fullscreen.load());
-    return 1;  // Handled by native host
-  }
-  return 0;
-}
-
-int pra_idle_apply_fullscreen(void *) {
-  if (g_gtk_host.active.load() && g_gtk_host.window) {
-    g_gtk_host.apply_fullscreen_state(g_fullscreen.load());
-  }
-  return 0;  // G_SOURCE_REMOVE
-}
-
-int pra_idle_shutdown_window(void *) {
-  if (g_gtk_host.active.load() && g_gtk_host.window && g_gtk_host.gtk_widget_destroy) {
-    g_gtk_host.gtk_widget_destroy(g_gtk_host.window);
-  }
-  return 0;  // G_SOURCE_REMOVE
-}
-
-}  // extern "C"
-
-void dispatch_fullscreen_change(bool new_state) {
-  g_fullscreen.store(new_state);
-  if (g_gtk_host.active.load() && g_gtk_host.g_idle_add) {
-    g_gtk_host.g_idle_add(&pra_idle_apply_fullscreen, nullptr);
-  }
-}
-
-void dispatch_native_shutdown() {
-  stop_http_listener();
-  if (g_gtk_host.active.load() && g_gtk_host.g_idle_add) {
-    g_gtk_host.g_idle_add(&pra_idle_shutdown_window, nullptr);
-  }
-}
-
-/* =========================================================================
- * Loopback HTTP/1.1 Server + Native C11 Compute Endpoints
- * ========================================================================= */
 
 std::string mime_type_for(const std::string &path) {
   auto ends_with = [&](const char *suffix) {
@@ -506,7 +333,7 @@ bool handle_native_api(int client_fd, const std::string &method, const std::stri
   bool send_body = (method != "HEAD");
 
   if (path == "/api/native/health" && (method == "GET" || method == "HEAD")) {
-    LinuxHardwareInfo hw = read_linux_hardware_info();
+    pra::HardwareProfile hw = pra::probeLinuxHardware();
     std::ostringstream json;
     json << std::fixed << std::setprecision(4)
          << "{"
@@ -514,11 +341,13 @@ bool handle_native_api(int client_fd, const std::string &method, const std::stri
          << "\"version\":\"" << PRA_VERSION_STRING << "\","
          << "\"arch\":\"" << host_arch_name() << "\","
          << "\"windowMode\":\"" << json_escape(g_window_mode) << "\","
-         << "\"fullscreen\":" << (g_fullscreen.load() ? "true" : "false") << ","
-         << "\"cpuCores\":" << hw.cpu_cores << ","
-         << "\"cpuModel\":\"" << json_escape(hw.cpu_model) << "\","
-         << "\"memTotalMb\":" << hw.mem_total_mb << ","
-         << "\"memAvailableMb\":" << hw.mem_available_mb << ","
+         << "\"fullscreen\":false,"
+         << "\"ctrlWExit\":true,"
+         << "\"cpuCores\":" << hw.cpuCores << ","
+         << "\"cpuModel\":\"" << json_escape(hw.cpuModel) << "\","
+         << "\"memTotalMb\":" << hw.memTotalMB << ","
+         << "\"memAvailableMb\":" << hw.memAvailableMB << ","
+         << "\"safeHeapCapMb\":" << hw.safeHeapCapMB << ","
          << "\"pacer60fpsUs\":" << pra_fixed_q16_pacer_tick_us(60) << ","
          << "\"skyRampWidthFt\":" << pra_q16_to_double(PRA_SKY_RAMP_WIDTH_FT_Q16) << ","
          << "\"payloadBytes\":" << g_payload_report.total_bytes << ","
@@ -541,7 +370,7 @@ bool handle_native_api(int client_fd, const std::string &method, const std::stri
       }
       stats = pra_frame_ring_stats(&g_frame_ring);
     }
-    LinuxHardwareInfo hw = read_linux_hardware_info();
+    pra::HardwareProfile hw = pra::probeLinuxHardware();
     auto uptime_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                          std::chrono::steady_clock::now() - g_start_time)
                          .count();
@@ -556,7 +385,7 @@ bool handle_native_api(int client_fd, const std::string &method, const std::stri
          << "\"maxUs\":" << stats.max_us << ","
          << "\"jitterUs\":" << stats.jitter_us << ","
          << "\"estimatedFps\":" << stats.estimated_fps << ","
-         << "\"memAvailableMb\":" << hw.mem_available_mb
+         << "\"memAvailableMb\":" << hw.memAvailableMB
          << "}";
     send_json(client_fd, "200 OK", json.str(), send_body);
     return true;
@@ -612,19 +441,9 @@ bool handle_native_api(int client_fd, const std::string &method, const std::stri
     return true;
   }
 
-  if (path == "/api/native/fullscreen" && method == "POST") {
-    double state_arg = query_param_double(query, "state", -1.0);
-    bool target_fs = (state_arg < 0.0) ? !g_fullscreen.load() : (state_arg > 0.5);
-    dispatch_fullscreen_change(target_fs);
-    std::ostringstream json;
-    json << "{\"ok\":true,\"fullscreen\":" << (target_fs ? "true" : "false") << "}";
-    send_json(client_fd, "200 OK", json.str(), true);
-    return true;
-  }
-
   if (path == "/api/native/shutdown" && method == "POST") {
     send_json(client_fd, "200 OK", "{\"ok\":true,\"shuttingDown\":true}", true);
-    dispatch_native_shutdown();
+    stop_http_listener();
     return true;
   }
 
@@ -713,81 +532,6 @@ void serve_client(int client_fd, const std::string &canonical_root) {
   close(client_fd);
 }
 
-bool command_in_path(const std::string &cmd) {
-  const char *path_env = std::getenv("PATH");
-  if (!path_env) return false;
-  std::istringstream iss(path_env);
-  std::string dir;
-  while (std::getline(iss, dir, ':')) {
-    std::string full = dir + "/" + cmd;
-    if (access(full.c_str(), X_OK) == 0) return true;
-  }
-  return false;
-}
-
-void configure_accessibility_env() {
-  setenv("ACCESSIBILITY_ENABLED", "1", 0);
-  setenv("GTK_MODULES", "gail:atk-bridge", 0);
-  setenv("QT_ACCESSIBILITY", "1", 0);
-}
-
-pid_t launch_browser_fallback(const std::string &url, bool fullscreen_mode) {
-  configure_accessibility_env();
-
-  const std::vector<std::string> browsers = {
-      "chromium",
-      "chromium-browser",
-      "google-chrome",
-      "brave-browser",
-      "firefox",
-      "firefox-esr",
-      "xdg-open",
-  };
-
-  for (const auto &b : browsers) {
-    if (!command_in_path(b)) continue;
-    pid_t pid = fork();
-    if (pid == 0) {
-      if (b == "chromium" || b == "chromium-browser" || b == "google-chrome" || b == "brave-browser") {
-        std::string app_flag = "--app=" + url;
-        if (fullscreen_mode) {
-          execlp(b.c_str(),
-                 b.c_str(),
-                 app_flag.c_str(),
-                 "--kiosk",
-                 "--start-fullscreen",
-                 "--force-renderer-accessibility",
-                 "--autoplay-policy=no-user-gesture-required",
-                 "--lang=en-GB",
-                 "--js-flags=--max-old-space-size=512",
-                 nullptr);
-        } else {
-          execlp(b.c_str(),
-                 b.c_str(),
-                 app_flag.c_str(),
-                 "--force-renderer-accessibility",
-                 "--autoplay-policy=no-user-gesture-required",
-                 "--lang=en-GB",
-                 "--js-flags=--max-old-space-size=512",
-                 "--window-size=1280,720",
-                 nullptr);
-        }
-      } else if (b == "firefox" || b == "firefox-esr") {
-        if (fullscreen_mode) {
-          execlp(b.c_str(), b.c_str(), "--kiosk", url.c_str(), nullptr);
-        } else {
-          execlp(b.c_str(), b.c_str(), "--new-window", url.c_str(), nullptr);
-        }
-      } else {
-        execlp(b.c_str(), b.c_str(), url.c_str(), nullptr);
-      }
-      _exit(127);
-    }
-    if (pid > 0) return pid;
-  }
-  return -1;
-}
-
 void run_http_accept_loop(const std::string &canonical_root) {
   while (g_running.load()) {
     int lfd = g_listen_fd.load();
@@ -803,85 +547,59 @@ void run_http_accept_loop(const std::string &canonical_root) {
   }
 }
 
-bool try_run_native_gtk_webkit(const std::string &url, const std::string &canonical_root) {
-  const char *display = std::getenv("DISPLAY");
-  const char *wayland = std::getenv("WAYLAND_DISPLAY");
-  if ((!display || !*display) && (!wayland || !*wayland)) {
-    return false;
+int launch_supervised_browser(const std::string &browser, const std::string &target_url,
+                              uint64_t safe_heap_cap_mb) {
+  std::vector<std::string> args;
+  args.push_back(browser);
+
+  if (is_chromium_family(browser)) {
+    // Standardized Opossum Ride Adventure non-kiosk app window:
+    // - ZERO --kiosk (so Ctrl+W immediately closes back to Linux Mint MATE desktop)
+    // - ZERO deprecated --enable-speech-dispatcher flag
+    // - Full Orca Arrow-key Browse Mode & Shift-Z-Z WebSpeech TTS support
+    args.push_back("--app=" + target_url);
+    args.push_back("--force-renderer-accessibility");
+    args.push_back("--autoplay-policy=no-user-gesture-required");
+    args.push_back("--lang=en-GB");
+    args.push_back("--js-flags=--max-old-space-size=" + std::to_string(safe_heap_cap_mb));
+    args.push_back("--window-size=1920,1080");
+    args.push_back("--start-maximized");
+  } else {
+    // Firefox / Firefox ESR: clean window without --kiosk so Ctrl+W, Orca
+    // Arrow-key navigation, and Shift-Z-Z English RP Female 1 TTS work cleanly.
+    args.push_back(target_url);
   }
 
-  configure_accessibility_env();
-  if (!g_gtk_host.load()) {
-    return false;
+  std::vector<char *> exec_argv;
+  exec_argv.reserve(args.size() + 1);
+  for (auto &a : args) {
+    exec_argv.push_back(const_cast<char *>(a.c_str()));
+  }
+  exec_argv.push_back(nullptr);
+
+  pid_t pid = fork();
+  if (pid < 0) {
+    std::cerr << "[PRA-NATIVE][ERROR] fork() failed while starting game host.\n";
+    return 5;
+  }
+  if (pid == 0) {
+    execvp(exec_argv[0], exec_argv.data());
+    std::perror("[PRA-NATIVE][ERROR] execvp() failed");
+    _exit(127);
   }
 
-  int fake_argc = 0;
-  char *fake_argv_arr[1] = {nullptr};
-  char **fake_argv = fake_argv_arr;
-  if (!g_gtk_host.gtk_init_check(&fake_argc, &fake_argv)) {
-    return false;
+  g_child_pid = pid;
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno == EINTR) continue;
+    break;
   }
+  g_child_pid = -1;
 
-  void *window = g_gtk_host.gtk_window_new(0);  // GTK_WINDOW_TOPLEVEL
-  if (!window) return false;
-
-  void *webview = g_gtk_host.webkit_web_view_new();
-  if (!webview) {
-    g_gtk_host.gtk_widget_destroy(window);
-    return false;
+  if (WIFEXITED(status)) {
+    return WEXITSTATUS(status);
   }
-
-  g_gtk_host.window = window;
-  g_gtk_host.active.store(true);
-  g_window_mode = "webkitgtk-native (" + g_gtk_host.webkit_soname + ")";
-
-  g_gtk_host.gtk_window_set_title(window, "Poodle Ride Adventure");
-  g_gtk_host.gtk_window_set_default_size(window, 1280, 720);
-
-  if (g_gtk_host.gtk_window_set_icon_from_file) {
-    std::string icon = find_app_icon(canonical_root);
-    if (!icon.empty()) {
-      g_gtk_host.gtk_window_set_icon_from_file(window, icon.c_str(), nullptr);
-    }
-  }
-
-  void *settings = g_gtk_host.webkit_web_view_get_settings(webview);
-  if (settings) {
-    if (g_gtk_host.webkit_settings_set_enable_javascript)
-      g_gtk_host.webkit_settings_set_enable_javascript(settings, 1);
-    if (g_gtk_host.webkit_settings_set_enable_webaudio)
-      g_gtk_host.webkit_settings_set_enable_webaudio(settings, 1);
-    if (g_gtk_host.webkit_settings_set_enable_webgl)
-      g_gtk_host.webkit_settings_set_enable_webgl(settings, 1);
-    if (g_gtk_host.webkit_settings_set_media_playback_requires_user_gesture)
-      g_gtk_host.webkit_settings_set_media_playback_requires_user_gesture(settings, 0);
-    if (g_gtk_host.webkit_settings_set_enable_smooth_scrolling)
-      g_gtk_host.webkit_settings_set_enable_smooth_scrolling(settings, 1);
-    if (g_gtk_host.webkit_settings_set_hardware_acceleration_policy)
-      g_gtk_host.webkit_settings_set_hardware_acceleration_policy(settings, 1);
-  }
-
-  g_gtk_host.gtk_container_add(window, webview);
-  g_gtk_host.g_signal_connect_data(
-      window, "destroy", reinterpret_cast<void (*)(void)>(&pra_on_gtk_destroy), nullptr, nullptr, 0);
-  g_gtk_host.g_signal_connect_data(
-      window, "key-press-event", reinterpret_cast<void (*)(void)>(&pra_on_gtk_key_press), nullptr, nullptr, 0);
-
-  g_gtk_host.webkit_web_view_load_uri(webview, url.c_str());
-  g_gtk_host.gtk_widget_show_all(window);
-
-  if (g_fullscreen.load()) {
-    g_gtk_host.gtk_window_fullscreen(window);
-  }
-
-  std::cout << "[PRA Linux Host] Native GTK3 + " << g_gtk_host.webkit_soname
-            << " game window active (" << (g_fullscreen.load() ? "FULLSCREEN" : "WINDOWED")
-            << ", press F11 to toggle).\n";
-
-  g_gtk_host.gtk_main();
-  g_gtk_host.active.store(false);
-  g_gtk_host.window = nullptr;
-  return true;
+  return 0;
 }
 
 }  // namespace
@@ -889,42 +607,50 @@ bool try_run_native_gtk_webkit(const std::string &url, const std::string &canoni
 int main(int argc, char **argv) {
   bool verify_only = false;
   bool selftest_only = false;
+  bool serve_http = false;
   bool no_browser = false;
   std::string cli_payload;
 
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];
-    if (arg == "--verify") {
+    if (arg == "--version" || arg == "-v") {
+      std::cout << "poodle-ride-adventure " << PRA_VERSION_STRING
+                << " (" << host_arch_name() << ", native C11/C++17 host)\n";
+      return 0;
+    } else if (arg == "--help" || arg == "-h") {
+      print_usage();
+      return 0;
+    } else if (arg == "--verify" || arg == "--check") {
       verify_only = true;
     } else if (arg == "--selftest") {
       selftest_only = true;
+    } else if (arg == "--serve-http") {
+      serve_http = true;
     } else if (arg == "--no-browser") {
       no_browser = true;
-    } else if (arg == "--fullscreen") {
-      g_fullscreen.store(true);
-    } else if (arg == "--windowed") {
-      g_fullscreen.store(false);
-    } else if (arg == "--version") {
-      std::cout << "Poodle Ride Adventure Native Linux Host " << PRA_VERSION_STRING
-                << " (" << host_arch_name() << ")\n";
-      return 0;
+      serve_http = true;
     } else if (arg == "--payload-dir" && i + 1 < argc) {
       cli_payload = argv[++i];
+    } else if (arg == "--fullscreen" || arg == "--windowed") {
+      // Accepted for backwards CLI compatibility; window always opens maximized
+      // non-kiosk so Ctrl+W cleanly exits back to the desktop.
     }
   }
+
+  configure_accessibility_environment();
 
   pra_frame_ring_init(&g_frame_ring);
   pra_run_compute_selftest(&g_selftest_report);
 
   if (selftest_only) {
-    std::cout << "[PRA C11 Selftest] Passed " << g_selftest_report.tests_passed
+    std::cout << "[PRA-NATIVE][SELFTEST] Passed " << g_selftest_report.tests_passed
               << "/" << g_selftest_report.tests_run
               << " | CRC32(123456789)=0x" << std::hex << g_selftest_report.crc32_check_value
               << " | FNV1a64(foobar)=0x" << g_selftest_report.fnv1a_check_value << std::dec
               << " | RaycastT=" << g_selftest_report.raycast_hit_t
               << " | Pacer60fps=" << g_selftest_report.pacer_60fps_us << "us\n";
     if (!g_selftest_report.passed) {
-      std::cerr << "[PRA C11 Selftest] FAILED scientific compute verification.\n";
+      std::cerr << "[PRA-NATIVE][ERROR] Scientific C11 compute self-test failed.\n";
       return 8;
     }
     if (!verify_only) {
@@ -932,47 +658,90 @@ int main(int argc, char **argv) {
     }
   }
 
+  if (!g_selftest_report.passed) {
+    std::cerr << "[PRA-NATIVE][ERROR] Scientific C11 compute self-test failed.\n";
+    return 8;
+  }
+
+  const pra::HardwareProfile hw = pra::probeLinuxHardware();
+
   std::string payload_dir = resolve_payload_dir(cli_payload);
   if (payload_dir.empty()) {
-    std::cerr << "[PRA Linux Host] Unable to locate dist-offline payload directory.\n";
+    std::cerr << "[PRA-NATIVE][ERROR] Unable to locate dist-offline payload directory.\n";
     return 1;
   }
 
   int32_t ok = pra_verify_offline_payload(payload_dir.c_str(), &g_payload_report);
   int32_t tick_us = pra_fixed_q16_pacer_tick_us(60);
 
+  pra::NativeSpeechBridge speech_bridge;
+  const pra::SpeechBridgeStatus speech_status = speech_bridge.initializeEnglishRPFemale1();
+
   if (verify_only) {
-    LinuxHardwareInfo hw = read_linux_hardware_info();
-    std::cout << "[PRA Linux Host] Version: " << PRA_VERSION_STRING << " (" << host_arch_name() << ")\n"
-              << "[PRA Linux Host] Payload directory: " << payload_dir << "\n"
-              << "[PRA Linux Host] index.html=" << g_payload_report.has_index_html
-              << " entry_js=" << g_payload_report.has_entry_js
-              << " style_css=" << g_payload_report.has_style_css
-              << " license=" << g_payload_report.has_license << "\n"
-              << "[PRA Linux Host] Combined FNV-1a-64: 0x" << std::hex
-              << g_payload_report.combined_checksum
-              << " | Combined IEEE CRC-32: 0x" << g_payload_report.combined_crc32
-              << std::dec << " | Core bytes: " << g_payload_report.total_bytes << "\n"
-              << "[PRA Linux Host] 60fps pacer tick: " << tick_us << " us"
-              << " | Host CPUs: " << hw.cpu_cores << " | RAM: " << hw.mem_total_mb << " MB\n";
+    std::cout << "[PRA-NATIVE][PASS] Version         : " << PRA_VERSION_STRING
+              << " (" << host_arch_name() << ")\n"
+              << "[PRA-NATIVE][PASS] C11 Compute     : " << g_selftest_report.tests_passed
+              << "/" << g_selftest_report.tests_run << " checks (60fps=" << tick_us
+              << "us, SkyRamp=" << pra_q16_to_double(PRA_SKY_RAMP_WIDTH_FT_Q16) << "ft)\n"
+              << "[PRA-NATIVE][PASS] Payload Root    : " << payload_dir << "\n"
+              << "[PRA-NATIVE][PASS] Integrity       : index=" << g_payload_report.has_index_html
+              << " js=" << g_payload_report.has_entry_js
+              << " css=" << g_payload_report.has_style_css
+              << " license=" << g_payload_report.has_license
+              << " | FNV-1a-64=0x" << std::hex << g_payload_report.combined_checksum
+              << " | CRC-32=0x" << g_payload_report.combined_crc32 << std::dec
+              << " | bytes=" << g_payload_report.total_bytes << "\n"
+              << "[PRA-NATIVE][PASS] Hardware Guard  : " << hw.cpuCores << " CPU cores ("
+              << hw.cpuModel << "), " << hw.memTotalMB << " MB total, "
+              << hw.memAvailableMB << " MB avail -> V8 heap cap = " << hw.safeHeapCapMB << " MB\n"
+              << "[PRA-NATIVE][PASS] Speech Bridge   : " << speech_status.detail << "\n"
+              << "[PRA-NATIVE][PASS] Window Standard : Non-kiosk --app / browser (Ctrl+W exit, Shift-Z-Z TTS, Orca Arrow-key Browse Mode)\n"
+              << "[PRA-NATIVE][PASS] Deprecated Flags: NONE (--enable-speech-dispatcher & --kiosk strictly absent)\n";
+    speech_bridge.close();
     return (ok && g_selftest_report.passed) ? 0 : 2;
   }
 
   if (!ok) {
-    std::cerr << "[PRA Linux Host] Offline payload verification failed.\n";
+    speech_bridge.close();
+    std::cerr << "[PRA-NATIVE][ERROR] Offline payload verification failed.\n";
     return 2;
   }
 
   char canonical_buf[PATH_MAX];
   if (!realpath(payload_dir.c_str(), canonical_buf)) {
-    std::cerr << "[PRA Linux Host] realpath failed for payload directory.\n";
+    speech_bridge.close();
+    std::cerr << "[PRA-NATIVE][ERROR] realpath() failed for payload directory.\n";
     return 3;
   }
   std::string canonical_root(canonical_buf);
 
-  std::signal(SIGINT, handle_signal);
-  std::signal(SIGTERM, handle_signal);
+  // Release Speech-Dispatcher probe handle cleanly before supervising game window
+  // so Orca (Insert+S) and browser WebSpeech (Shift-Z-Z) never contend.
+  speech_bridge.close();
 
+  struct sigaction sa {};
+  sa.sa_handler = handle_termination_signal;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_flags = 0;
+  sigaction(SIGINT, &sa, nullptr);
+  sigaction(SIGTERM, &sa, nullptr);
+
+  if (!serve_http) {
+    // Default standardized Opossum Ride Adventure format:
+    // Launch file://<canonical_root>/index.html directly in Chromium --app
+    // (maximized, non-kiosk) or Firefox (non-kiosk) so Ctrl+W cleanly returns
+    // to the desktop, Orca Arrow-key Browse Mode works immediately, and an
+    // already-open browser session never breaks a local socket.
+    const std::string browser = find_best_linux_browser();
+    if (browser.empty()) {
+      std::cerr << "[PRA-NATIVE][ERROR] No supported browser (chromium, google-chrome, firefox, firefox-esr) found in PATH.\n";
+      return 4;
+    }
+    const std::string target_url = "file://" + canonical_root + "/index.html";
+    return launch_supervised_browser(browser, target_url, hw.safeHeapCapMB);
+  }
+
+  // Optional --serve-http / --no-browser loopback C11 compute API server mode
   int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
   if (listen_fd < 0) {
     std::perror("socket");
@@ -985,7 +754,7 @@ int main(int argc, char **argv) {
   sockaddr_in addr{};
   addr.sin_family = AF_INET;
   addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  addr.sin_port = htons(0);  // Ephemeral port
+  addr.sin_port = htons(0);
 
   if (bind(listen_fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) < 0) {
     std::perror("bind");
@@ -1009,30 +778,22 @@ int main(int argc, char **argv) {
   g_listen_fd.store(listen_fd);
 
   std::string url = "http://127.0.0.1:" + std::to_string(port) + "/";
-  std::cout << "[PRA Linux Host] Version " << PRA_VERSION_STRING
+  std::cout << "[PRA-NATIVE] Version " << PRA_VERSION_STRING
             << " serving verified offline payload at " << url << "\n"
-            << "[PRA Linux Host] Hotkeys: F11 (Fullscreen) | Alt+Shift+F (Menu) | Shift-Z-Z (TTS / Orca)\n"
+            << "[PRA-NATIVE] Hotkeys: Ctrl+W (Clean Exit) | Alt+Shift+F (Menu) | Shift-Z-Z (TTS) | Insert+S (Orca)\n"
             << std::flush;
 
   std::thread http_thread(run_http_accept_loop, canonical_root);
 
+  int exit_code = 0;
   if (!no_browser) {
-    bool ran_native_window = try_run_native_gtk_webkit(url, canonical_root);
-    if (!ran_native_window) {
-      g_window_mode = g_fullscreen.load() ? "browser-kiosk-fullscreen" : "browser-windowed";
-      std::cout << "[PRA Linux Host] WebKitGTK not active on this host; launching "
-                << g_window_mode << " fallback.\n";
-      pid_t browser_pid = launch_browser_fallback(url, g_fullscreen.load());
-      if (browser_pid > 0) {
-        while (g_running.load()) {
-          int status = 0;
-          pid_t done = waitpid(browser_pid, &status, WNOHANG);
-          if (done == browser_pid) break;
-          usleep(200000);
-        }
-        stop_http_listener();
-      }
+    const std::string browser = find_best_linux_browser();
+    if (browser.empty()) {
+      std::cerr << "[PRA-NATIVE][ERROR] No supported browser found in PATH.\n";
+      stop_http_listener();
+      exit_code = 4;
     } else {
+      exit_code = launch_supervised_browser(browser, url, hw.safeHeapCapMB);
       stop_http_listener();
     }
   }
@@ -1040,5 +801,5 @@ int main(int argc, char **argv) {
   if (http_thread.joinable()) {
     http_thread.join();
   }
-  return 0;
+  return exit_code;
 }

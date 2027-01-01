@@ -120,8 +120,8 @@ jobs:
             "description": "DRM-Free Accessible 2D/3D Poodle Riding Adventure for Chrome OS with ChromeVox & Natural English RP Female 1 TTS",
             "start_url": "./index.html",
             "scope": "./",
-            "display": "fullscreen",
-            "display_override": ["fullscreen", "standalone"],
+            "display": "standalone",
+            "display_override": ["standalone", "minimal-ui"],
             "orientation": "landscape",
             "background_color": "#000000",
             "theme_color": "#000000",
@@ -232,6 +232,7 @@ jobs:
 
           Controls & Accessibility (ChromeVox Friendly, Zero Pitch Shifts, Zero Interstitial Ads):
             - Interstitial Ads : Excluded in offline Chrome OS edition
+            - Ctrl+W           : Cleanly close the game window back to desktop (preferred over Ctrl+Q)
             - Alt+Shift+F      : Toggle Menu Bar (hidden by default; Return-to-Landing on far-left)
             - Shift-Z-Z        : Toggle built-in English RP Female 1 TTS ON/OFF (zero overlap with ChromeVox)
             - Ctrl+Alt+Z       : ChromeVox toggle (never intercepted by the game)
