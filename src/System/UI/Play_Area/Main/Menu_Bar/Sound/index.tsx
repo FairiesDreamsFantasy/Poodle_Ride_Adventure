@@ -31,12 +31,14 @@ export const SoundMenu: React.FC<SoundMenuProps> = ({
     <div id="menu-sound-container" className="relative">
       <button
         id="menu-sound-btn"
+        data-pra-menu-trigger="sound"
         onClick={onToggleOpen}
         className={`px-3 py-1 text-xs font-mono rounded border transition-all uppercase flex items-center gap-1.5 ${
           isOpen
             ? 'bg-zinc-800 border-zinc-600 text-white'
             : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
         }`}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Volume2 size={12} id="menu-sound-icon" />
@@ -44,7 +46,13 @@ export const SoundMenu: React.FC<SoundMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-sound-dropdown" className="absolute top-[120%] left-0 w-64 bg-black border border-zinc-800 shadow-2xl z-50 py-2 rounded-md animate-in fade-in duration-100 flex flex-col gap-1">
+        <div
+          id="menu-sound-dropdown"
+          role="menu"
+          aria-label="Sound Menu"
+          data-pra-menu-dropdown="sound"
+          className="absolute top-[120%] left-0 w-64 bg-black border border-zinc-800 shadow-2xl z-50 py-2 rounded-md animate-in fade-in duration-100 flex flex-col gap-1"
+        >
           <div id="menu-sound-audio-toggles" className="px-3 py-1 flex flex-col gap-1.5 border-b border-zinc-800 pb-2 mb-1.5">
             <button
               id="menu-sound-opt-mute"

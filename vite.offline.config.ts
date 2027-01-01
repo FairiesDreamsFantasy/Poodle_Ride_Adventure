@@ -61,7 +61,7 @@ function offlineHtmlPostProcessPlugin() {
         const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
         fs.writeFileSync(
           path.join(outAbs, 'VERSION.txt'),
-          `Poodle Ride Adventure\nVersion: ${pkg.version || '0.9.9.9.2'}\nTarget: ${DISTRO_TARGET}\nLicense: GPL-3.0-or-later / CC-BY-SA-4.0\n`,
+          `Poodle Ride Adventure\nVersion: ${pkg.version || '0.9.9.9.3'}\nTarget: ${DISTRO_TARGET}\nLicense: GPL-3.0-or-later / CC-BY-SA-4.0\n`,
           'utf8'
         );
       } catch {

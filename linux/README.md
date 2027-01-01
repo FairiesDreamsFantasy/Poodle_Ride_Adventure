@@ -1,4 +1,4 @@
-# Native Linux Host (`linux/`) — Poodle Ride Adventure (v0.9.9.9.2)
+# Native Linux Host (`linux/`) — Poodle Ride Adventure (v0.9.9.9.3)
 
 This directory contains the native **C11/C++17 Linux Game Host, Physics/Geometry Compute Core, Hardware RAM Guard, Speech-Dispatcher Bridge, and Payload Integrity Verifier** shared across ALL Linux offline distributions:
 

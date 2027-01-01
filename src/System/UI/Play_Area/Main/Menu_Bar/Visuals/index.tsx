@@ -24,12 +24,14 @@ export const VisualsMenu: React.FC<VisualsMenuProps> = ({
     <div id="menu-visuals-container" className="relative">
       <button
         id="menu-visuals-btn"
+        data-pra-menu-trigger="visuals"
         onClick={onToggleOpen}
         className={`px-3 py-1 text-xs font-mono rounded border transition-all uppercase flex items-center gap-1.5 ${
           isOpen
             ? 'bg-zinc-800 border-zinc-600 text-white'
             : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
         }`}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Monitor size={12} id="menu-visuals-icon" />
@@ -37,7 +39,13 @@ export const VisualsMenu: React.FC<VisualsMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-visuals-dropdown" className="absolute top-[120%] left-0 w-60 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100">
+        <div
+          id="menu-visuals-dropdown"
+          role="menu"
+          aria-label="Visuals Mode Menu"
+          data-pra-menu-dropdown="visuals"
+          className="absolute top-[120%] left-0 w-60 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100"
+        >
           {VISUAL_OPTIONS.map((opt) => (
             <button
               key={opt.key}

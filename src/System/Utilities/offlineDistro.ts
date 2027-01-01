@@ -116,3 +116,35 @@ export function isDesktopOfflineDistro(): boolean {
     isEverDriveDistro()
   );
 }
+
+/**
+ * Cleanly stops active speech synthesis and requests an OS-native window close (Ctrl+W)
+ * on offline distributions without ever blocking the browser's native Ctrl+W tab/window close.
+ */
+export function triggerCleanOsExit(stopSpeechFn?: () => void): boolean {
+  try {
+    stopSpeechFn?.();
+  } catch {
+    // Keep shutdown resilient
+  }
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // Ignore speech driver teardown errors on exit
+  }
+
+  if (typeof window !== 'undefined') {
+    const win = window as Window & { __POODLE_NATIVE_EXIT__?: () => void };
+    if (typeof win.__POODLE_NATIVE_EXIT__ === 'function') {
+      win.__POODLE_NATIVE_EXIT__();
+      return true;
+    }
+    if (isOfflineDistroMode() && typeof window.close === 'function') {
+      window.close();
+      return true;
+    }
+  }
+  return false;
+}

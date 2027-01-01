@@ -24,12 +24,14 @@ export const LayoutsMenu: React.FC<LayoutsMenuProps> = ({
     <div id="menu-layouts-container" className="relative">
       <button
         id="menu-layouts-btn"
+        data-pra-menu-trigger="layouts"
         onClick={onToggleOpen}
         className={`px-3 py-1 text-xs font-mono rounded border transition-all uppercase flex items-center gap-1.5 ${
           isOpen
             ? 'bg-zinc-800 border-zinc-600 text-white'
             : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
         }`}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Keyboard size={12} id="menu-layouts-icon" />
@@ -37,7 +39,13 @@ export const LayoutsMenu: React.FC<LayoutsMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-layouts-dropdown" className="absolute top-[120%] left-0 w-60 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100">
+        <div
+          id="menu-layouts-dropdown"
+          role="menu"
+          aria-label="Layouts Menu"
+          data-pra-menu-dropdown="layouts"
+          className="absolute top-[120%] left-0 w-60 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100"
+        >
           {LAYOUT_OPTIONS.map((layout) => (
             <button
               key={layout.id}

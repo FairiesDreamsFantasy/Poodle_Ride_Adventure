@@ -117,6 +117,9 @@ export const General: React.FC<PoodleSelectionMenuProps> = ({ state, setGameStat
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!state.isPoodleSelectionOpen) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyW' || e.key.toLowerCase() === 'w')) {
+        return;
+      }
 
       // Prevent steering and other game inputs
       e.stopPropagation();

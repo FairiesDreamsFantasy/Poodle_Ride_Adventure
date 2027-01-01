@@ -127,9 +127,10 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
   const handleKeyDown = (e: KeyboardEvent) => {
     const code = resolveCanonicalKeyCode(e);
 
-    // macOS / iPadOS Command (Meta) key swallows subsequent keyup events for held arrows:
-    // immediately clear held keyboard motion keys whenever Meta is pressed or active.
-    if (isMetaModifierCode(code, e) || e.metaKey) {
+    // Native OS/browser shortcuts (Ctrl+W, Meta+W, plain Ctrl+<key>, Alt+F4):
+    // immediately clear held motion keys and let the browser handle them natively
+    // without calling preventDefault(). (Preserves Ctrl+Shift+4 turning mode.)
+    if (isMetaModifierCode(code, e) || DOMEngine.isProtectedSystemShortcut(e)) {
       clearHeldKeysAndStop();
       return;
     }

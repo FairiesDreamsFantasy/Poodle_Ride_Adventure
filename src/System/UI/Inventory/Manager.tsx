@@ -26,6 +26,9 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({ gameState, o
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyW' || e.key.toLowerCase() === 'w')) {
+        return;
+      }
       if (selectedAction) {
         if ((gameState.keyboardLayout === 'Cedella' && e.code === 'KeyX') || 
             (gameState.keyboardLayout === 'Arden Denis' && e.code === 'KeyF')) {

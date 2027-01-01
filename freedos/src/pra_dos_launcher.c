@@ -41,7 +41,7 @@
 #include <unistd.h>
 #endif
 
-#define PRA_VERSION "0.9.9.9.2"
+#define PRA_VERSION "0.9.9.9.3"
 #define PRA_CTRL_W 23
 #define PRA_ALT_SHIFT_F_EXT 0x21
 

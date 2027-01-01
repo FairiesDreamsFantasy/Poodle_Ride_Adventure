@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure - Native C11 Compute, Physics & Payload Integrity Core
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  * Targets Linux Mint (MATE/LMDE), Debian Live, Ubuntu, AppImage, and EverDrive.
  */
 #ifndef PRA_COMPUTE_CORE_H
@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-#define PRA_VERSION_STRING "0.9.9.9.2"
+#define PRA_VERSION_STRING "0.9.9.9.3"
 #define PRA_Q16_SHIFT 16
 #define PRA_Q16_ONE (1 << PRA_Q16_SHIFT)
 #define PRA_SKY_RAMP_WIDTH_FT_Q16 ((int32_t)(19.5 * 65536.0))

@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure — Native Linux / ISO / EverDrive Host Runtime Bridge
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  *
  * Strictly offline-only: never emits network requests during web-online play.
  * Connects to the compiled C11/C++17 loopback host (`http://127.0.0.1:<port>/api/native/*`)
