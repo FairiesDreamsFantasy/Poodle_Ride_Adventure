@@ -2,7 +2,8 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState } from 'react';
+import { CentralizedTTS } from './System/AI/In-Game/Category/Sound/TTS';
 
 interface GameContextType {
   score: number;
@@ -17,12 +18,9 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [score, setScore] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
-  const synth = window.speechSynthesis;
 
   const speak = (text: string) => {
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    synth.speak(utterance);
+    void CentralizedTTS.speak(text);
   };
 
   return (

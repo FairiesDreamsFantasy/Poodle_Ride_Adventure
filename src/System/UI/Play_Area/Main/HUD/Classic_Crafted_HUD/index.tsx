@@ -7,19 +7,28 @@ import { GameState } from '../../../../../Engine/Core/Types';
 import { DIRECTIONS } from '../../../../../Engine/Core/Constants';
 import { getSpeedDescription, getMeasurementDescription } from '../../../../../Engine/Science/Physics/Measurements';
 import { CourseGraphEngine, clampLaneIndex, laneToLabel, laneToNumber } from '../../../../../Engine/Computer_Science/Course_Graph';
+import { isOfflineDistroMode } from '../../../../../Utilities/offlineDistro';
 
 interface ClassicCraftedHUDProps {
   gameState: GameState;
 }
 
 export const ClassicCraftedHUD: React.FC<ClassicCraftedHUDProps> = React.memo(({ gameState }) => {
+  const offlineDistro = isOfflineDistroMode();
   const m = (val: number, type: 'distance' | 'longDistance' | 'smallDistance' | 'height') => 
     getMeasurementDescription(val, gameState.measurementSystem, type);
 
   const scientificSpeed = getSpeedDescription(gameState.speed, gameState.measurementSystem);
 
   return (
-    <div id="classic-crafted-hud" className="bg-stone-900/80 border-2 border-stone-700 p-4 rounded-xl mb-4 font-mono text-xs space-y-1 w-full max-w-4xl mx-auto shadow-2xl backdrop-blur-md">
+    <div
+      id="classic-crafted-hud"
+      className={
+        offlineDistro
+          ? 'bg-black border-b border-stone-800 px-4 py-1.5 font-mono text-xs w-full shrink-0'
+          : 'bg-stone-900/80 border-2 border-stone-700 p-4 rounded-xl mb-4 font-mono text-xs space-y-1 w-full max-w-4xl mx-auto shadow-2xl backdrop-blur-md'
+      }
+    >
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="space-y-1">
           <p className="text-stone-500 uppercase text-[10px]">Location</p>

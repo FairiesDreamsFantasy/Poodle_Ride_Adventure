@@ -17,3 +17,7 @@
 /scripts/deploy_cpanel.sh                  @FairiesDreamsFantasy
 /AGENTS.md                                 @FairiesDreamsFantasy
 /PROTECTIONS_NOTICES.md                    @FairiesDreamsFantasy
+/vite.offline.config.ts                    @FairiesDreamsFantasy
+/scripts/verify_offline_distro.mjs         @FairiesDreamsFantasy
+/linux/                                    @FairiesDreamsFantasy
+/freedos/                                  @FairiesDreamsFantasy

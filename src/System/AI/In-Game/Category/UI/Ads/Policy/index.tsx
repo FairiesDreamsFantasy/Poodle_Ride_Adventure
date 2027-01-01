@@ -27,6 +27,7 @@ import { getWorld1BlueprintByArea } from '@/src/World/1/Progression';
 import { SmartArenaConfig } from '@/src/System/AI/External/Gemini/Smart_Arenas/Types';
 import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
 import { DynamicAIGeneratedAdTheme } from '@/src/System/Theme/Interstitial_Ad_Specific';
+import { isOfflineDistroMode } from '@/src/System/Utilities/offlineDistro';
 
 export const AI_GENERATED_LEVEL_AD_INTERVAL = 8;
 
@@ -49,7 +50,8 @@ export interface InterstitialAdDecision {
     | 'AI_GENERATED_MODE_EXEMPT'
     | 'COURSE_TRANSITION_EXEMPT'
     | 'INTRA_LEVEL_TRANSITION_EXEMPT'
-    | 'STAGING_PORTAL_ENTRY_EXEMPT';
+    | 'STAGING_PORTAL_ENTRY_EXEMPT'
+    | 'OFFLINE_DISTRO_EXEMPT';
 }
 
 export interface InterstitialTransitionContext {
@@ -333,8 +335,18 @@ export class InterstitialAdPolicyEngine {
 
   /**
    * Evaluates pre-gameplay interstitial display (right after "Ride Now" or on restart).
+   * Offline distros never include or display interstitial ads.
    */
   public static evaluatePreGameplay(trigger: PreGameplayAdTrigger): InterstitialAdDecision {
+    if (isOfflineDistroMode()) {
+      return {
+        shouldShowAd: false,
+        levelTheme: 'Default',
+        targetAdLevel: 0,
+        reason: 'OFFLINE_DISTRO_EXEMPT',
+      };
+    }
+
     return {
       shouldShowAd: true,
       levelTheme: 'Level0',
@@ -347,6 +359,7 @@ export class InterstitialAdPolicyEngine {
    * Evaluates whether an area/level transition should display a between-level interstitial ad.
    *
    * Rules:
+   * - Offline distros: NEVER include or display interstitial ads.
    * - Arena-based game mode (East of Selector House): NEVER show ads.
    * - Course / segment / break transitions: NEVER show ads.
    * - Intra-level room transitions (same Main Game level): NEVER show ads.
@@ -355,6 +368,15 @@ export class InterstitialAdPolicyEngine {
    *   or explicit Main Game level completion): SHOW between-level interstitial ad.
    */
   public static evaluateAreaTransition(ctx: InterstitialTransitionContext): InterstitialAdDecision {
+    if (isOfflineDistroMode()) {
+      return {
+        shouldShowAd: false,
+        levelTheme: 'Default',
+        targetAdLevel: 0,
+        reason: 'OFFLINE_DISTRO_EXEMPT',
+      };
+    }
+
     const {
       fromArea,
       toArea,

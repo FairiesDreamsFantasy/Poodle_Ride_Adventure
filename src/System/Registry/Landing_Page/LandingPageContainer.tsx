@@ -18,6 +18,7 @@ import {
   LandingPageFooter
 } from './index';
 import { isPhoneOrTabletViewport } from '../../AI/In-Game/Category/UI/Play_Area/Mobile_Portrait';
+import { CentralizedTTS } from '../../AI/In-Game/Category/Sound/TTS';
 
 const CreditsModal = lazy(() =>
   import('../../Modal/Credits').then((m) => ({ default: m.CreditsModal }))
@@ -69,19 +70,9 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
 
     const channels = ["Front Left", "Front Center", "Front Right", "Back Left", "Back Right", "Back Center"];
     
-    if ('speechSynthesis' in window) {
-      for (const channel of channels) {
-        const utterance = new SpeechSynthesisUtterance(channel);
-        const voices = window.speechSynthesis.getVoices();
-        const preferredVoice = voices.find(v => v.name.includes('Female')) || voices[0];
-        if (preferredVoice) {
-          utterance.voice = preferredVoice;
-        }
-        utterance.rate = 0.8;
-
-        window.speechSynthesis.speak(utterance);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-      }
+    for (const channel of channels) {
+      await CentralizedTTS.speak(channel);
+      await new Promise(resolve => setTimeout(resolve, 450));
     }
     audioCtx.close();
   };

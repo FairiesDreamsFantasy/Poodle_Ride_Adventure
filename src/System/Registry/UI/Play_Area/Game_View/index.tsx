@@ -2,11 +2,15 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Pause, Play, X } from 'lucide-react';
 import { GameState } from '../../../../AI/In-Game/Logic/GameLogic';
+import { DIRECTIONS } from '../../../../Engine/Core/Constants';
+import { getMeasurementDescription, getSpeedDescription } from '../../../../Engine/Science/Physics/Measurements';
+import { CourseGraphEngine } from '../../../../Engine/Computer_Science/Course_Graph';
 import FloorFoyerGrid from '../../../../Engine/Mathematics/Grid/Floor_Foyer_Grid';
+import { isOfflineDistroMode } from '../../../../Utilities/offlineDistro';
 
 interface GameViewProps {
   canvasRef: React.RefObject<HTMLCanvasElement>;
@@ -33,8 +37,35 @@ export const GameView: React.FC<GameViewProps> = ({
   gameWidth,
   gameHeight
 }) => {
+  const offlineDistro = isOfflineDistroMode();
+
+  const canvasAriaLabel = useMemo(() => {
+    const heading = DIRECTIONS[Math.round(gameState.rotation / 45) % 8] || 'North';
+    const speed = getSpeedDescription(gameState.speed, gameState.measurementSystem);
+    const position = CourseGraphEngine.hasDistanceSpine(gameState.area)
+      ? `${getMeasurementDescription(Math.round(gameState.pathDistanceFeet ?? 0), gameState.measurementSystem, 'distance')} along track`
+      : `${getMeasurementDescription(Math.round(gameState.gridX), gameState.measurementSystem, 'distance')}, ${getMeasurementDescription(Math.round(gameState.gridY), gameState.measurementSystem, 'distance')}`;
+    const stateLabel = gameState.isPaused ? 'Paused' : `${gameState.movementMode}, ${speed}`;
+    return `${gameState.area}, ${position}, facing ${heading}, ${stateLabel}, riding ${gameState.ridingAnimal}`;
+  }, [
+    gameState.area,
+    gameState.gridX,
+    gameState.gridY,
+    gameState.pathDistanceFeet,
+    gameState.rotation,
+    gameState.speed,
+    gameState.measurementSystem,
+    gameState.isPaused,
+    gameState.movementMode,
+    gameState.ridingAnimal,
+  ]);
+
+  const wrapperClass = offlineDistro
+    ? 'w-full h-full flex-1 min-h-0 bg-black relative flex items-center justify-center overflow-hidden'
+    : `${isEmbedded ? 'w-full h-full' : 'rounded-2xl overflow-hidden border-4 border-pink-900 bg-black aspect-[4/3] shadow-[0_0_50px_rgba(236,72,153,0.1)]'} relative flex items-center justify-center`;
+
   return (
-    <div role="application" aria-label="Poodle Ride Adventure Game Content" className={`${isEmbedded ? 'w-full h-full' : 'rounded-2xl overflow-hidden border-4 border-pink-900 bg-black aspect-[4/3] shadow-[0_0_50px_rgba(236,72,153,0.1)]'} relative flex items-center justify-center`}>
+    <div role="application" aria-label="Poodle Ride Adventure" className={wrapperClass}>
       <canvas 
         id="game-canvas"
         ref={canvasRef} 
@@ -48,7 +79,7 @@ export const GameView: React.FC<GameViewProps> = ({
             : undefined
         }}
         tabIndex={0}
-        aria-label="Poodle Ride Adventure Play Area" 
+        aria-label={canvasAriaLabel} 
       />
 
       {gameState.isPaused && (

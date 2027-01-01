@@ -1,0 +1,206 @@
+name: Distro — Individualized Debian Live & Linux Mint MATE / LMDE ISO
+
+on:
+  push:
+    branches:
+      - Stable
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-live-iso:
+    name: Build & Verify Individualized Live ISO (${{ matrix.edition_label }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition_id: 'debian-live'
+            edition_label: 'Debian Live'
+            distro_target: 'linux-debian-iso'
+            volume_id: 'PRA_DEBIAN_LIVE'
+            canonical_iso_name: 'Poodle_Ride_Adventure_Debian_Live.iso'
+          - edition_id: 'linux-mint-mate'
+            edition_label: 'Linux Mint (MATE Edition) Live'
+            distro_target: 'linux-mint-mate-iso'
+            volume_id: 'PRA_MINT_MATE'
+            canonical_iso_name: 'Poodle_Ride_Adventure_Linux_Mint_MATE.iso'
+          - edition_id: 'linux-mint-lmde'
+            edition_label: 'Linux Mint Debian Edition (LMDE) Live'
+            distro_target: 'linux-mint-lmde-iso'
+            volume_id: 'PRA_MINT_LMDE'
+            canonical_iso_name: 'Poodle_Ride_Adventure_Linux_Mint_LMDE.iso'
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies & Run Strict TypeCheck
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+          npx tsc --noEmit
+
+      - name: Build Offline Distro Payload (${{ matrix.edition_id }})
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: '${{ matrix.distro_target }}'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline'
+        run: |
+          npm run build:offline
+          npm run test:offline
+
+      - name: Install Verified ISO & Native C/C++ Tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common squashfs-tools dosfstools mtools desktop-file-utils gcc g++ make file
+
+      - name: Compile & Verify Native C11/C++17 Linux Host Binary (x86_64)
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH=x86_64 all
+          file linux/build/poodle-ride-adventure-x86_64
+          ./linux/build/poodle-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
+
+      - name: Stage Individualized Live Disc Tree (Native C/C++ Binary + Orca + English RP Female 1)
+        run: |
+          set -euo pipefail
+          ISO_ROOT="iso-stage-${{ matrix.edition_id }}"
+          rm -rf "${ISO_ROOT}" release-artifacts
+          mkdir -p "${ISO_ROOT}/Poodle_Ride_Adventure/bin" "${ISO_ROOT}/live-config/autostart" "${ISO_ROOT}/live-config/hooks"
+          cp -r dist-offline/* "${ISO_ROOT}/Poodle_Ride_Adventure/"
+          install -m 0755 linux/build/poodle-ride-adventure-x86_64 "${ISO_ROOT}/Poodle_Ride_Adventure/bin/poodle-ride-adventure"
+
+          cat > "${ISO_ROOT}/autorun.sh" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DISC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          NATIVE_BIN="${DISC_DIR}/Poodle_Ride_Adventure/bin/poodle-ride-adventure"
+          export ACCESSIBILITY_ENABLED=1
+          export GTK_MODULES=gail:atk-bridge
+          export QT_ACCESSIBILITY=1
+          if [ -x "${NATIVE_BIN}" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${NATIVE_BIN}" --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
+          fi
+          for candidate in firefox firefox-esr chromium chromium-browser google-chrome; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              if [[ "$candidate" == *chrom* ]]; then
+                exec "$candidate" \
+                  --app="file://${DISC_DIR}/Poodle_Ride_Adventure/index.html" \
+                  --force-renderer-accessibility \
+                  --autoplay-policy=no-user-gesture-required \
+                  --lang=en-GB \
+                  --start-maximized
+              else
+                exec "$candidate" "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
+              fi
+            fi
+          done
+          echo "Install firefox or chromium to launch directly from a running desktop." >&2
+          exit 1
+          EOF
+          chmod 0755 "${ISO_ROOT}/autorun.sh"
+          bash -n "${ISO_ROOT}/autorun.sh"
+
+          cat > "${ISO_ROOT}/Poodle_Ride_Adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Play Poodle Ride Adventure (Live Disc)
+          Comment=Launch DRM-Free, Ad-Free Poodle Ride Adventure directly from disc (Alt+Shift+F menu, Shift-Z-Z TTS)
+          Exec=./autorun.sh
+          Icon=./Poodle_Ride_Adventure/Assets/Images/AI_Gold_Poodle.png
+          Terminal=false
+          Categories=Game;AdventureGame;
+          EOF
+          chmod 0755 "${ISO_ROOT}/Poodle_Ride_Adventure.desktop"
+
+          cat > "${ISO_ROOT}/live-config/autostart/poodle-live-session.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Poodle Ride Adventure Live Session
+          Exec=/usr/bin/poodle-ride-adventure
+          X-GNOME-Autostart-enabled=true
+          EOF
+
+          cat > "${ISO_ROOT}/live-config/packages.list.chroot" << 'EOF'
+          mate-desktop-environment-core
+          orca
+          speech-dispatcher
+          speech-dispatcher-espeak-ng
+          espeak-ng
+          espeak-ng-data
+          pipewire
+          pipewire-pulse
+          wireplumber
+          chromium
+          firefox-esr
+          alsa-utils
+          EOF
+
+          # Debian Live & Linux Mint MATE / LMDE speech-dispatcher hook for English RP Female 1
+          cat > "${ISO_ROOT}/live-config/hooks/0100-poodle-english-rp-speech.hook.chroot" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          SPEECHD_CONF="/etc/speech-dispatcher/speechd.conf"
+          mkdir -p /etc/speech-dispatcher
+          if [ -f "${SPEECHD_CONF}" ]; then
+            sed -i \
+              -e 's/^[#[:space:]]*DefaultLanguage.*/DefaultLanguage "en-gb-x-rp"/' \
+              -e 's/^[#[:space:]]*DefaultVoiceType.*/DefaultVoiceType "FEMALE1"/' \
+              -e 's/^[#[:space:]]*DefaultModule.*/DefaultModule espeak-ng/' \
+              -e 's/^[#[:space:]]*AudioOutputMethod.*/AudioOutputMethod "pulse"/' \
+              "${SPEECHD_CONF}"
+          else
+            cat > "${SPEECHD_CONF}" << 'CONFEOF'
+          # Poodle Ride Adventure Live ISO — English RP Female 1 Speech Configuration
+          DefaultLanguage "en-gb-x-rp"
+          DefaultVoiceType "FEMALE1"
+          DefaultModule espeak-ng
+          AudioOutputMethod "pulse"
+          AddModule "espeak-ng" "sd_espeak-ng" "espeak-ng.conf"
+          CONFEOF
+          fi
+          grep -q '^DefaultLanguage "en-gb-x-rp"' "${SPEECHD_CONF}" || echo 'DefaultLanguage "en-gb-x-rp"' >> "${SPEECHD_CONF}"
+          grep -q '^DefaultVoiceType "FEMALE1"' "${SPEECHD_CONF}" || echo 'DefaultVoiceType "FEMALE1"' >> "${SPEECHD_CONF}"
+          grep -q '^DefaultModule espeak-ng' "${SPEECHD_CONF}" || echo 'DefaultModule espeak-ng' >> "${SPEECHD_CONF}"
+          grep -q '^AudioOutputMethod "pulse"' "${SPEECHD_CONF}" || echo 'AudioOutputMethod "pulse"' >> "${SPEECHD_CONF}"
+          EOF
+          chmod 0755 "${ISO_ROOT}/live-config/hooks/0100-poodle-english-rp-speech.hook.chroot"
+          bash -n "${ISO_ROOT}/live-config/hooks/0100-poodle-english-rp-speech.hook.chroot"
+
+          mkdir -p release-artifacts
+          ISO_OUT="release-artifacts/${{ matrix.canonical_iso_name }}"
+          xorriso -as mkisofs \
+            -iso-level 3 \
+            -full-iso9660-filenames \
+            -volid "${{ matrix.volume_id }}" \
+            -rock -joliet \
+            -output "${ISO_OUT}" \
+            "${ISO_ROOT}"
+
+          test -s "${ISO_OUT}"
+          xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
+          (cd release-artifacts && sha256sum "$(basename "${ISO_OUT}")" > "SHA256SUMS_${{ matrix.edition_id }}.txt")
+          cat "release-artifacts/SHA256SUMS_${{ matrix.edition_id }}.txt"
+
+      - name: Upload Verified Individualized Linux Live ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ride-adventure-iso-${{ matrix.edition_id }}
+          path: release-artifacts/*
+          retention-days: 30

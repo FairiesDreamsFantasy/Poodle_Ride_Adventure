@@ -2,10 +2,15 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Accessibility } from 'lucide-react';
 import { GameState } from '../../../../../../System/AI/In-Game/Logic/GameLogic';
 import { NOTIFICATION_OPTIONS } from './General';
+import {
+  CentralizedTTS,
+  FEMALE_VOICE_VARIANT_LIST,
+  TTSFemaleVariantId,
+} from '../../../../../../System/AI/In-Game/Category/Sound/TTS';
 
 interface AccessibilityMenuProps {
   gameState: GameState;
@@ -22,6 +27,20 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
   isOpen,
   onToggleOpen
 }) => {
+  const [selectedVoiceVariant, setSelectedVoiceVariant] = useState<TTSFemaleVariantId>(
+    () => CentralizedTTS.getFemaleVariant()
+  );
+
+  const handleSelectFemaleVariant = (variantId: TTSFemaleVariantId, label: string) => {
+    CentralizedTTS.setFemaleVariant(variantId);
+    setSelectedVoiceVariant(variantId);
+    if (gameState.isTTSEnabled) {
+      void CentralizedTTS.speak(`${label} selected.`, {
+        localScreenReaderOnly: gameState.isLocalTTSEnabled,
+      });
+    }
+  };
+
   return (
     <div id="menu-accessibility-container" className="relative">
       <button
@@ -41,7 +60,7 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
       {isOpen && (
         <div id="menu-accessibility-dropdown" className="absolute top-[120%] left-0 w-72 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto">
           
-          <div className="px-3 py-1 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">TTS</div>
+          <div className="px-3 py-1 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">TTS (Shift-Z-Z)</div>
           
           <button
             onClick={() => onUpdateGameState && onUpdateGameState(prev => ({ ...prev, isTTSEnabled: true, isLocalTTSEnabled: false }))}
@@ -53,16 +72,22 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
             </span>
           </button>
           <button
-            onClick={() => onUpdateGameState && onUpdateGameState(prev => ({ ...prev, isTTSEnabled: true, isLocalTTSEnabled: true }))}
+            onClick={() => {
+              CentralizedTTS.stop();
+              onUpdateGameState && onUpdateGameState(prev => ({ ...prev, isTTSEnabled: true, isLocalTTSEnabled: true }));
+            }}
             className="w-full text-left px-3 py-2 hover:bg-zinc-900 text-xs font-mono flex justify-between items-center uppercase tracking-wide text-zinc-400 hover:text-zinc-200"
           >
-            <span>ON (as local TTS)</span>
+            <span>ON (as local TTS / Onboard SR)</span>
             <span className={gameState.isTTSEnabled && gameState.isLocalTTSEnabled ? 'text-emerald-500 font-bold' : 'text-zinc-600'}>
               {gameState.isTTSEnabled && gameState.isLocalTTSEnabled ? 'SELECTED' : ''}
             </span>
           </button>
           <button
-            onClick={() => onUpdateGameState && onUpdateGameState(prev => ({ ...prev, isTTSEnabled: false, isLocalTTSEnabled: false }))}
+            onClick={() => {
+              CentralizedTTS.stop();
+              onUpdateGameState && onUpdateGameState(prev => ({ ...prev, isTTSEnabled: false, isLocalTTSEnabled: false }));
+            }}
             className="w-full text-left px-3 py-2 hover:bg-zinc-900 text-xs font-mono flex justify-between items-center uppercase tracking-wide text-zinc-400 hover:text-zinc-200"
           >
             <span>OFF</span>
@@ -70,6 +95,21 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
               {!gameState.isTTSEnabled ? 'SELECTED' : ''}
             </span>
           </button>
+
+          <div className="px-3 py-1 mt-2 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">Female Voice Variants</div>
+          {FEMALE_VOICE_VARIANT_LIST.map((variant) => (
+            <button
+              key={variant.id}
+              id={`menu-tts-variant-${variant.id.toLowerCase()}`}
+              onClick={() => handleSelectFemaleVariant(variant.id, variant.displayName)}
+              className="w-full text-left px-3 py-1.5 hover:bg-zinc-900 text-xs font-mono flex justify-between items-center text-zinc-400 hover:text-zinc-200"
+            >
+              <span>{variant.displayName}</span>
+              <span className={selectedVoiceVariant === variant.id ? 'text-emerald-500 font-bold' : 'text-zinc-600'}>
+                {selectedVoiceVariant === variant.id ? 'ACTIVE' : ''}
+              </span>
+            </button>
+          ))}
 
           {gameState.isTTSEnabled && (
             <>

@@ -28,20 +28,26 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
   // 1. Common Inventory Handling
   if (handleCommonInventoryKeys(e, ctx)) return true;
 
-  // Key Z: Shift-Z-Z double-tap for TTS Engine Toggle
+  // Key Z: Shift-Z-Z double-tap for TTS Engine Toggle (also supports local onboard screen reader)
   if (e.code === 'KeyZ' && isShift) {
     const prevTime = lastKeyTime?.current ? lastKeyTime.current['KeyZ_Shift'] || 0 : 0;
     if (lastKeyTime?.current) {
       lastKeyTime.current['KeyZ_Shift'] = now;
     }
     if (now - prevTime < 400) {
-      setGameState(prev => {
-        const next = !prev.isTTSEnabled;
-        const msg = next ? "Speech synthesis enabled." : "Speech synthesis disabled.";
-        speak(msg);
-        announceToScreenReader(msg);
-        return { ...prev, isTTSEnabled: next };
-      });
+      const next = !state.isTTSEnabled;
+      const msg = next
+        ? "Speech synthesis enabled."
+        : "Speech synthesis disabled. Onboard screen reader active.";
+      if (!next) {
+        audio.stopSpeech();
+      }
+      setGameState(prev => ({ ...prev, isTTSEnabled: next }));
+      if (next) {
+        speak(msg, undefined, true);
+      } else {
+        announceToScreenReader(msg, true);
+      }
       if (lastKeyTime?.current) {
         lastKeyTime.current['KeyZ_Shift'] = 0; // Reset
       }
