@@ -19,6 +19,7 @@ import {
 } from './index';
 import { isPhoneOrTabletViewport } from '../../AI/In-Game/Category/UI/Play_Area/Mobile_Portrait';
 import { CentralizedTTS } from '../../AI/In-Game/Category/Sound/TTS';
+import { isOfflineDistroMode } from '../../Utilities/offlineDistro';
 
 const CreditsModal = lazy(() =>
   import('../../Modal/Credits').then((m) => ({ default: m.CreditsModal }))
@@ -46,6 +47,7 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
   onOpenDownloads,
   isExternalModalOpen
 }) => {
+  const offlineDistro = isOfflineDistroMode();
   const showTouchCommandsBtn =
     typeof isPhoneOrTablet === 'boolean' ? isPhoneOrTablet : isPhoneOrTabletViewport();
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
@@ -89,7 +91,7 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
         </h1>
       </header>
 
-      <LandingPageNavigation />
+      {!offlineDistro && <LandingPageNavigation />}
       
       <main className="max-w-4xl w-full space-y-12">
         <GraphicsDisplay viewMode={viewMode} onViewModeChange={setViewMode} />
@@ -129,7 +131,7 @@ export const LandingPageContainer: React.FC<PoodleLandingPageProps> = ({
         </div>
       </main>
 
-      <LandingPageFooter />
+      {!offlineDistro && <LandingPageFooter />}
       </div>
 
       {isCreditsOpen && (

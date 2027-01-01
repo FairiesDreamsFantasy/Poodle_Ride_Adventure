@@ -33,6 +33,10 @@ workflows:
         - 'actions/checkout@v4'
         - 'actions/setup-node@v4'
         - 'actions/upload-artifact@v4'
+    '.github/workflows/distro-ubuntu.yml':
+        - 'actions/checkout@v4'
+        - 'actions/setup-node@v4'
+        - 'actions/upload-artifact@v4'
 dependencies:
     'actions/checkout@v4':
         ref: 'v4'

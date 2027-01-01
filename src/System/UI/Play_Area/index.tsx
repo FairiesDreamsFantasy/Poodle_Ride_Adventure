@@ -7,7 +7,7 @@ import { AnimatePresence } from 'motion/react';
 import { InterstitialAdPolicyEngine } from '@/src/System/AI/In-Game/Category/UI/Ads/Policy';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
 import { CentralizedTTS, OnboardScreenReader } from '@/src/System/AI/In-Game/Category/Sound/TTS';
-import { isOfflineDistroMode } from '@/src/System/Utilities/offlineDistro';
+import { isInterstitialAdExemptDistro, isOfflineDistroMode } from '@/src/System/Utilities/offlineDistro';
 import { manageDoorProximity } from '@/src/System/UI/Play_Area/General/DoorManager';
 import {
   GameState,
@@ -161,6 +161,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
   }, [gameState]);
 
   const offlineDistro = isOfflineDistroMode();
+  const interstitialAdExempt = isInterstitialAdExemptDistro();
   const [srAnnouncement, setSrAnnouncement] = useState<{ message: string; priority: 'polite' | 'assertive' }>({
     message: '',
     priority: 'polite',
@@ -933,7 +934,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     speak(`Keyboard layout set to ${layout}`);
   };
 
-  if (showAd && !offlineDistro) {
+  if (showAd && !interstitialAdExempt) {
     const targetArea = pendingState?.nextArea || pendingState?.area;
     const adLevel =
       pendingState?.adLevelTheme ||

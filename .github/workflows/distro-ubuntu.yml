@@ -1,0 +1,364 @@
+name: Distro — Official Ubuntu Offline Edition (.deb Ad-Intact + Ad-Free Live ISO, Zero Nav Links)
+
+on:
+  push:
+    branches:
+      - Stable
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ubuntu-deb:
+    name: Build & Verify Ubuntu ${{ matrix.arch_label }} (.deb)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch_label: "x86_64 (AMD/Intel PC Ubuntu Desktop)"
+            deb_arch: amd64
+          - arch_label: "ARM64 (Ubuntu ARM64 / Raspberry Pi)"
+            deb_arch: arm64
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Enforce Strictly Zero-Snap Packaging Policy
+        run: |
+          if [ -f snapcraft.yaml ] || [ -d snap ]; then
+            echo "ERROR: Snap packaging is strictly forbidden for Poodle Ride Adventure." >&2
+            exit 1
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies (Lockfile-Safe)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+
+      - name: Strict TypeScript Type-Check
+        run: npx tsc --noEmit
+
+      - name: Build Ubuntu Offline Distro Payload (Interstitial Ad Retained, Zero Nav/Footer Links)
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "linux-ubuntu-deb"
+        run: npm run build:offline
+
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline
+
+      - name: Install Ubuntu Packaging & Native C/C++ Tooling
+        run: |
+          sudo apt-get update
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            sudo apt-get install -y --no-install-recommends \
+              file desktop-file-utils make dpkg-dev python3-pil \
+              gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          else
+            sudo apt-get install -y --no-install-recommends \
+              file desktop-file-utils make dpkg-dev python3-pil gcc g++
+          fi
+
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (${{ matrix.deb_arch }})
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH="${{ matrix.deb_arch }}" all
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/poodle-ride-adventure-arm64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "ARM aarch64"
+          else
+            NATIVE_BIN="linux/build/poodle-ride-adventure-x86_64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "x86-64"
+            "./${NATIVE_BIN}" --verify --payload-dir "./dist-offline"
+          fi
+          test -x "${NATIVE_BIN}"
+
+      - name: Build Canonical Ubuntu Debian Package (.deb)
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          DEB_ROOT="pkg-ubuntu/poodle-ride-adventure-ubuntu_${VERSION}_${{ matrix.deb_arch }}"
+          rm -rf "${DEB_ROOT}" release-artifacts
+          mkdir -p "${DEB_ROOT}/DEBIAN" \
+                   "${DEB_ROOT}/opt/poodle-ride-adventure" \
+                   "${DEB_ROOT}/usr/bin" \
+                   "${DEB_ROOT}/usr/share/applications" \
+                   "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps" \
+                   "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure"
+
+          cp -r dist-offline/* "${DEB_ROOT}/opt/poodle-ride-adventure/"
+          cp LICENSE "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure/copyright"
+          cp LICENSE-CC-BY-SA-4.0 "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure/LICENSE-CC-BY-SA-4.0"
+
+          mkdir -p build-icon
+          python3 - << 'PYEOF'
+          from PIL import Image, ImageDraw, UnidentifiedImageError
+          try:
+            src = Image.open("public/Assets/Images/AI_Gold_Poodle.png").convert("RGBA")
+            w, h = src.size
+            side = min(w, h)
+            icon = src.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
+          except (UnidentifiedImageError, OSError):
+            icon = Image.new("RGBA", (512, 512), (14, 18, 32, 255))
+            d = ImageDraw.Draw(icon)
+            d.ellipse((24, 24, 488, 488), fill=(24, 31, 56, 255), outline=(218, 165, 32, 255), width=14)
+            d.ellipse((46, 46, 466, 466), outline=(245, 210, 110, 255), width=4)
+            cream, gold, nose = (247, 224, 178, 255), (224, 178, 86, 255), (72, 46, 36, 255)
+            d.ellipse((178, 108, 334, 232), fill=cream, outline=gold, width=5)
+            d.ellipse((116, 176, 198, 332), fill=gold, outline=(186, 138, 52, 255), width=4)
+            d.ellipse((314, 176, 396, 332), fill=gold, outline=(186, 138, 52, 255), width=4)
+            d.ellipse((164, 152, 348, 344), fill=cream, outline=gold, width=5)
+            d.ellipse((196, 250, 316, 348), fill=(252, 236, 202, 255), outline=gold, width=4)
+            d.ellipse((208, 214, 230, 238), fill=(32, 24, 20, 255))
+            d.ellipse((282, 214, 304, 238), fill=(32, 24, 20, 255))
+            d.ellipse((236, 276, 276, 306), fill=nose)
+            d.ellipse((248, 282, 260, 290), fill=(195, 165, 150, 255))
+            d.rounded_rectangle((176, 356, 336, 388), radius=12, fill=(178, 34, 52, 255), outline=(245, 210, 110, 255), width=3)
+            d.polygon([(256, 380), (274, 396), (256, 412), (238, 396)], fill=(255, 238, 170, 255), outline=(218, 165, 32, 255))
+          icon.resize((256, 256), Image.Resampling.LANCZOS).save("build-icon/poodle-ride-adventure.png", format="PNG")
+          PYEOF
+          cp build-icon/poodle-ride-adventure.png \
+             "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/poodle-ride-adventure.png"
+
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/poodle-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/poodle-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${DEB_ROOT}/usr/bin/poodle-ride-adventure"
+          file "${DEB_ROOT}/usr/bin/poodle-ride-adventure"
+
+          cat > "${DEB_ROOT}/usr/share/applications/poodle-ride-adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Poodle Ride Adventure (Ubuntu)
+          Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (Official Ubuntu Edition)
+          Exec=/usr/bin/poodle-ride-adventure
+          Icon=poodle-ride-adventure
+          Terminal=false
+          Categories=Game;AdventureGame;
+          Keywords=poodle;adventure;ubuntu;accessibility;orca;tts;
+          EOF
+          desktop-file-validate "${DEB_ROOT}/usr/share/applications/poodle-ride-adventure.desktop"
+
+          INSTALLED_KB="$(du -sk "${DEB_ROOT}/opt" "${DEB_ROOT}/usr/bin" | awk '{s+=$1} END {print s}')"
+          cat > "${DEB_ROOT}/DEBIAN/control" << EOF
+          Package: poodle-ride-adventure
+          Version: ${VERSION}
+          Section: games
+          Priority: optional
+          Architecture: ${{ matrix.deb_arch }}
+          Installed-Size: ${INSTALLED_KB}
+          Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
+          Depends: libc6, xdg-utils
+          Recommends: firefox | chromium | google-chrome-stable, orca, speech-dispatcher, espeak-ng, pipewire | pulseaudio
+          Description: Poodle Ride Adventure (Official Offline Ubuntu Edition)
+           Accessible 2D/3D Babylon-Free adventure game featuring native C11/C++17 host,
+           HUD strictly above canvas (v0.9.9.7), Alt+Shift+F menu bar, Shift-Z-Z English RP
+           Female 1 TTS with Orca screen-reader parity, clean offline Landing Page without
+           navigation/footer links, and Ubuntu-exclusive interstitial ad retention.
+          EOF
+
+          mkdir -p release-artifacts
+          DEB_OUT="release-artifacts/Poodle_Ride_Adventure_Ubuntu_${{ matrix.deb_arch }}.deb"
+          dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_OUT}"
+          dpkg-deb --info "${DEB_OUT}"
+          dpkg-deb --contents "${DEB_OUT}" | awk 'NR<=30'
+          (cd release-artifacts && sha256sum *.deb > "SHA256SUMS_ubuntu_${{ matrix.deb_arch }}.txt")
+          cat "release-artifacts/SHA256SUMS_ubuntu_${{ matrix.deb_arch }}.txt"
+
+      - name: Upload Verified Ubuntu .deb Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ubuntu-${{ matrix.deb_arch }}-deb
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
+  build-ubuntu-iso:
+    name: Build & Verify Official Ubuntu Live ISO (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies & Run Strict TypeCheck
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+          npx tsc --noEmit
+
+      - name: Build Ubuntu Live ISO Offline Payload (Zero Interstitial Ads, Zero Nav/Footer Links)
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'linux-ubuntu-iso'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline'
+        run: |
+          npm run build:offline
+          npm run test:offline
+
+      - name: Install Verified ISO & Native C/C++ Tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common squashfs-tools dosfstools mtools desktop-file-utils gcc g++ make file
+
+      - name: Compile & Verify Native C11/C++17 Linux Host Binary (x86_64)
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH=x86_64 all
+          file linux/build/poodle-ride-adventure-x86_64
+          ./linux/build/poodle-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
+
+      - name: Stage Official Ubuntu Live Disc Tree (Ad-Free ISO + Orca + English RP Female 1)
+        run: |
+          set -euo pipefail
+          ISO_ROOT="iso-stage-ubuntu"
+          rm -rf "${ISO_ROOT}" release-artifacts
+          mkdir -p "${ISO_ROOT}/Poodle_Ride_Adventure/bin" "${ISO_ROOT}/live-config/autostart" "${ISO_ROOT}/live-config/hooks"
+          cp -r dist-offline/* "${ISO_ROOT}/Poodle_Ride_Adventure/"
+          install -m 0755 linux/build/poodle-ride-adventure-x86_64 "${ISO_ROOT}/Poodle_Ride_Adventure/bin/poodle-ride-adventure"
+
+          cat > "${ISO_ROOT}/autorun.sh" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DISC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          NATIVE_BIN="${DISC_DIR}/Poodle_Ride_Adventure/bin/poodle-ride-adventure"
+          export ACCESSIBILITY_ENABLED=1
+          export GTK_MODULES=gail:atk-bridge
+          export QT_ACCESSIBILITY=1
+          if [ -x "${NATIVE_BIN}" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${NATIVE_BIN}" --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
+          fi
+          for candidate in firefox chromium chromium-browser google-chrome; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              if [[ "$candidate" == *chrom* ]]; then
+                exec "$candidate" \
+                  --app="file://${DISC_DIR}/Poodle_Ride_Adventure/index.html" \
+                  --force-renderer-accessibility \
+                  --autoplay-policy=no-user-gesture-required \
+                  --lang=en-GB \
+                  --start-maximized
+              else
+                exec "$candidate" "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
+              fi
+            fi
+          done
+          echo "Install firefox or chromium to launch directly from a running Ubuntu desktop." >&2
+          exit 1
+          EOF
+          chmod 0755 "${ISO_ROOT}/autorun.sh"
+          bash -n "${ISO_ROOT}/autorun.sh"
+
+          cat > "${ISO_ROOT}/Poodle_Ride_Adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Play Poodle Ride Adventure (Ubuntu Live Disc)
+          Comment=Launch Poodle Ride Adventure directly from Ubuntu live disc (Alt+Shift+F menu, Shift-Z-Z TTS)
+          Exec=./autorun.sh
+          Icon=./Poodle_Ride_Adventure/Assets/Images/AI_Gold_Poodle.png
+          Terminal=false
+          Categories=Game;AdventureGame;
+          EOF
+          chmod 0755 "${ISO_ROOT}/Poodle_Ride_Adventure.desktop"
+
+          cat > "${ISO_ROOT}/live-config/autostart/poodle-live-session.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Poodle Ride Adventure Ubuntu Live Session
+          Exec=/usr/bin/poodle-ride-adventure
+          X-GNOME-Autostart-enabled=true
+          EOF
+
+          cat > "${ISO_ROOT}/live-config/packages.list.chroot" << 'EOF'
+          ubuntu-desktop-minimal
+          orca
+          speech-dispatcher
+          speech-dispatcher-espeak-ng
+          espeak-ng
+          espeak-ng-data
+          pipewire
+          pipewire-pulse
+          wireplumber
+          alsa-utils
+          EOF
+
+          cat > "${ISO_ROOT}/live-config/hooks/0100-poodle-english-rp-speech.hook.chroot" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          SPEECHD_CONF="/etc/speech-dispatcher/speechd.conf"
+          mkdir -p /etc/speech-dispatcher
+          if [ -f "${SPEECHD_CONF}" ]; then
+            sed -i \
+              -e 's/^[#[:space:]]*DefaultLanguage.*/DefaultLanguage "en-gb-x-rp"/' \
+              -e 's/^[#[:space:]]*DefaultVoiceType.*/DefaultVoiceType "FEMALE1"/' \
+              -e 's/^[#[:space:]]*DefaultModule.*/DefaultModule espeak-ng/' \
+              -e 's/^[#[:space:]]*AudioOutputMethod.*/AudioOutputMethod "pulse"/' \
+              "${SPEECHD_CONF}"
+          else
+            cat > "${SPEECHD_CONF}" << 'CONFEOF'
+          # Poodle Ride Adventure Ubuntu Live ISO — English RP Female 1 Speech Configuration
+          DefaultLanguage "en-gb-x-rp"
+          DefaultVoiceType "FEMALE1"
+          DefaultModule espeak-ng
+          AudioOutputMethod "pulse"
+          AddModule "espeak-ng" "sd_espeak-ng" "espeak-ng.conf"
+          CONFEOF
+          fi
+          grep -q '^DefaultLanguage "en-gb-x-rp"' "${SPEECHD_CONF}" || echo 'DefaultLanguage "en-gb-x-rp"' >> "${SPEECHD_CONF}"
+          grep -q '^DefaultVoiceType "FEMALE1"' "${SPEECHD_CONF}" || echo 'DefaultVoiceType "FEMALE1"' >> "${SPEECHD_CONF}"
+          grep -q '^DefaultModule espeak-ng' "${SPEECHD_CONF}" || echo 'DefaultModule espeak-ng' >> "${SPEECHD_CONF}"
+          grep -q '^AudioOutputMethod "pulse"' "${SPEECHD_CONF}" || echo 'AudioOutputMethod "pulse"' >> "${SPEECHD_CONF}"
+          EOF
+          chmod 0755 "${ISO_ROOT}/live-config/hooks/0100-poodle-english-rp-speech.hook.chroot"
+          bash -n "${ISO_ROOT}/live-config/hooks/0100-poodle-english-rp-speech.hook.chroot"
+
+          mkdir -p release-artifacts
+          ISO_OUT="release-artifacts/Poodle_Ride_Adventure_Ubuntu_Live.iso"
+          xorriso -as mkisofs \
+            -iso-level 3 \
+            -full-iso9660-filenames \
+            -volid "PRA_UBUNTU_LIVE" \
+            -rock -joliet \
+            -output "${ISO_OUT}" \
+            "${ISO_ROOT}"
+
+          test -s "${ISO_OUT}"
+          xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
+          (cd release-artifacts && sha256sum "$(basename "${ISO_OUT}")" > "SHA256SUMS_ubuntu_live.txt")
+          cat "release-artifacts/SHA256SUMS_ubuntu_live.txt"
+
+      - name: Upload Verified Ubuntu Live ISO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ubuntu-live-iso
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30
