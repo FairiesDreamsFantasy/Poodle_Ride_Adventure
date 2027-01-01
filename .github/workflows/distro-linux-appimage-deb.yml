@@ -185,7 +185,7 @@ jobs:
           DEB_OUT="release-artifacts/Poodle_Ride_Adventure_${{ matrix.deb_arch }}.deb"
           dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_OUT}"
           dpkg-deb --info "${DEB_OUT}"
-          dpkg-deb --contents "${DEB_OUT}" | head -n 30
+          dpkg-deb --contents "${DEB_OUT}" | awk 'NR<=30'
 
       - name: Build Canonical Portable AppImage with Compiled Native C/C++17 AppRun
         run: |
