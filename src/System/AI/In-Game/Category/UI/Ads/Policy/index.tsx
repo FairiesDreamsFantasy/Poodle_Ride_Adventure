@@ -27,7 +27,7 @@ import { getWorld1BlueprintByArea } from '@/src/World/1/Progression';
 import { SmartArenaConfig } from '@/src/System/AI/External/Gemini/Smart_Arenas/Types';
 import { SmartArenaRamDisk } from '@/src/System/AI/External/Gemini/Smart_Arenas/RamDisk';
 import { DynamicAIGeneratedAdTheme } from '@/src/System/Theme/Interstitial_Ad_Specific';
-import { isOfflineDistroMode } from '@/src/System/Utilities/offlineDistro';
+import { isInterstitialAdExemptDistro } from '@/src/System/Utilities/offlineDistro';
 
 export const AI_GENERATED_LEVEL_AD_INTERVAL = 8;
 
@@ -338,7 +338,7 @@ export class InterstitialAdPolicyEngine {
    * Offline distros never include or display interstitial ads.
    */
   public static evaluatePreGameplay(trigger: PreGameplayAdTrigger): InterstitialAdDecision {
-    if (isOfflineDistroMode()) {
+    if (isInterstitialAdExemptDistro()) {
       return {
         shouldShowAd: false,
         levelTheme: 'Default',
@@ -368,7 +368,7 @@ export class InterstitialAdPolicyEngine {
    *   or explicit Main Game level completion): SHOW between-level interstitial ad.
    */
   public static evaluateAreaTransition(ctx: InterstitialTransitionContext): InterstitialAdDecision {
-    if (isOfflineDistroMode()) {
+    if (isInterstitialAdExemptDistro()) {
       return {
         shouldShowAd: false,
         levelTheme: 'Default',

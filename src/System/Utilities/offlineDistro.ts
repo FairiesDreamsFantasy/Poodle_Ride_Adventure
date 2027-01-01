@@ -15,6 +15,8 @@ export type OfflineDistroTarget =
   | 'linux-debian-iso'
   | 'linux-mint-mate-iso'
   | 'linux-mint-lmde-iso'
+  | 'linux-ubuntu-deb'
+  | 'linux-ubuntu-iso'
   | 'freedos'
   | 'freedos-offline';
 
@@ -36,6 +38,8 @@ const KNOWN_OFFLINE_TARGETS: ReadonlySet<string> = new Set<OfflineDistroTarget>(
   'linux-debian-iso',
   'linux-mint-mate-iso',
   'linux-mint-lmde-iso',
+  'linux-ubuntu-deb',
+  'linux-ubuntu-iso',
   'freedos',
   'freedos-offline',
 ]);
@@ -84,11 +88,25 @@ export function isEverDriveDistro(): boolean {
   return getDistroTarget() === 'everdrive';
 }
 
+export function isUbuntuDistro(): boolean {
+  const target = getDistroTarget();
+  return target === 'linux-ubuntu-deb' || target === 'linux-ubuntu-iso';
+}
+
+/**
+ * True for offline distros that exclude interstitial ads (Offline HTML, Linux Mint MATE/LMDE,
+ * Debian Live, Ubuntu Live ISO, AppImage, FreeDOS, Chrome OS, and EverDrive).
+ * Exclusively false for online web AND Ubuntu .deb (`linux-ubuntu-deb`), where interstitial ads remain intact.
+ */
+export function isInterstitialAdExemptDistro(): boolean {
+  return isOfflineDistroMode() && getDistroTarget() !== 'linux-ubuntu-deb';
+}
+
 /**
  * True for native desktop/cartridge offline distros (Linux Mint MATE/LMDE, Debian Live ISO,
- * Linux AppImage, FreeDOS, Chrome OS, and EverDrive) that share identical menu bar ergonomics:
+ * Ubuntu, Linux AppImage, FreeDOS, Chrome OS, and EverDrive) that share identical menu bar ergonomics:
  * Alt+Shift+F toggle, omitted expand/collapse buttons, Return-to-Landing on the left,
- * zero interstitial ads, and full-viewport HUD strictly above canvas.
+ * and full-viewport HUD strictly above canvas.
  */
 export function isDesktopOfflineDistro(): boolean {
   return (

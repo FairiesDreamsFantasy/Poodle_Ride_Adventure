@@ -92,15 +92,25 @@ check(
   `VERSION.txt missing or does not contain version ${pkg.version}`
 );
 
-// Test 7: Offline ad-free policy & HUD-above-canvas contract present in source
+// Test 7: Offline ad-policy (ad-free for non-Ubuntu distros, intact for Ubuntu) & clean offline Landing Page
 const adPolicySrc = fs.readFileSync(
   path.join(process.cwd(), 'src/System/AI/In-Game/Category/UI/Ads/Policy/index.tsx'),
   'utf8'
 );
+const landingSrc = fs.readFileSync(
+  path.join(process.cwd(), 'src/System/Registry/Landing_Page/LandingPageContainer.tsx'),
+  'utf8'
+);
+const isUbuntuDebTarget = /window\.__POODLE_DISTRO_TARGET__=["']linux-ubuntu-deb["']/.test(indexHtml);
 check(
-  '7. Offline interstitial ad exclusion enforced',
-  adPolicySrc.includes('OFFLINE_DISTRO_EXEMPT') && adPolicySrc.includes('isOfflineDistroMode()'),
-  'InterstitialAdPolicyEngine is missing OFFLINE_DISTRO_EXEMPT guard'
+  isUbuntuDebTarget
+    ? '7. Ubuntu .deb interstitial ad retention & offline Landing Page link removal verified'
+    : '7. Offline interstitial ad exclusion & clean offline Landing Page verified',
+  adPolicySrc.includes('OFFLINE_DISTRO_EXEMPT') &&
+    adPolicySrc.includes('isInterstitialAdExemptDistro()') &&
+    landingSrc.includes('{!offlineDistro && <LandingPageNavigation />}') &&
+    landingSrc.includes('{!offlineDistro && <LandingPageFooter />}'),
+  'Missing isInterstitialAdExemptDistro() policy guard or offline Landing Page nav/footer removal'
 );
 
 // Test 8: Copyleft GPL-3.0-or-later & CC-BY-SA-4.0 integrity check
