@@ -72,12 +72,18 @@ jobs:
           VERSION="$(node -p "require('./package.json').version")"
           STAGE="everdrive-stage/Poodle_Ride_Adventure_EverDrive"
           rm -rf everdrive-stage release-artifacts
-          mkdir -p "${STAGE}/bin" "${STAGE}/c_core" "${STAGE}/web_offline"
+          mkdir -p "${STAGE}/bin" \
+                   "${STAGE}/c_core/freedos/src" \
+                   "${STAGE}/c_core/linux/src" \
+                   "${STAGE}/c_core/everdrive/src" \
+                   "${STAGE}/web_offline"
 
-          cp freedos/src/pra_dos_launcher.c freedos/Makefile \
-             linux/src/pra_compute_core.c linux/src/pra_compute_core.h linux/src/pra_linux_launcher.cpp linux/Makefile \
-             everdrive/src/pra_everdrive_core.c everdrive/Makefile everdrive/README.md \
-             "${STAGE}/c_core/"
+          cp freedos/src/pra_dos_launcher.c "${STAGE}/c_core/freedos/src/"
+          cp freedos/Makefile "${STAGE}/c_core/freedos/"
+          cp linux/src/pra_compute_core.c linux/src/pra_compute_core.h linux/src/pra_linux_launcher.cpp "${STAGE}/c_core/linux/src/"
+          cp linux/Makefile "${STAGE}/c_core/linux/"
+          cp everdrive/src/pra_everdrive_core.c "${STAGE}/c_core/everdrive/src/"
+          cp everdrive/Makefile everdrive/README.md "${STAGE}/c_core/everdrive/"
           cp -r dist-offline/* "${STAGE}/web_offline/"
           cp LICENSE LICENSE-CC-BY-SA-4.0 "${STAGE}/"
 
@@ -117,7 +123,7 @@ jobs:
           chmod 0755 "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
           bash -n "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
 
-          STAGE_DIR="${STAGE}" VERSION_STR="${VERSION}" node - << 'JSEOF'
+          STAGE_DIR="${STAGE}" VERSION_STR="${VERSION}" node --input-type=commonjs - << 'JSEOF'
           const fs = require('fs');
           const path = require('path');
           const stage = process.env.STAGE_DIR;
