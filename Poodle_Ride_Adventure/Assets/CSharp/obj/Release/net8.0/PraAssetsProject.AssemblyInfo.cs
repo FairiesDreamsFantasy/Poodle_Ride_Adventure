@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PraCSharpKernels")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3af2eeb43949cd505cddffa5d9c23e4d4741a9d4")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a6cf3b1ec34e1b27d664906a7ac8a0584f3d5a5f")]
 [assembly: System.Reflection.AssemblyProductAttribute("PraCSharpKernels")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PraCSharpKernels")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
