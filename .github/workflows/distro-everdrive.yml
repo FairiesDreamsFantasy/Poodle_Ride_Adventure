@@ -1,0 +1,118 @@
+name: Distro — Official EverDrive & Open Homebrew Cartridge Package
+
+on:
+  push:
+    branches:
+      - Stable
+      - Work-In-Progress
+    paths:
+      - 'src/**'
+      - 'freedos/**'
+      - 'linux/src/pra_compute_core.*'
+      - 'vite.offline.config.ts'
+      - 'scripts/verify_offline_distro.mjs'
+      - '.github/workflows/distro-everdrive.yml'
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-everdrive-package:
+    name: Build & Verify Official EverDrive Cartridge SDK & Data Bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies & Run Strict TypeCheck
+        run: |
+          npm ci
+          npx tsc --noEmit
+
+      - name: Build EverDrive Offline Distro & Run 8-Point Scientific Verification
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'everdrive'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline'
+        run: |
+          npm run build:offline
+          npm run test:offline
+
+      - name: Ensure C Compiler & Zip Available
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make zip
+
+      - name: Compile & Verify Shared C11 Cartridge/DOS Core Engine
+        run: |
+          make -C freedos clean
+          make -C freedos
+          ./freedos/build/pra-dos-host --verify --payload-dir dist-offline
+
+      - name: Assemble EverDrive & Open Homebrew Flash Cartridge Bundle
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          STAGE="everdrive-stage/Poodle_Ride_Adventure_EverDrive"
+          rm -rf everdrive-stage release-artifacts
+          mkdir -p "${STAGE}/c_core" "${STAGE}/web_offline"
+          cp freedos/src/pra_dos_launcher.c freedos/Makefile linux/src/pra_compute_core.c linux/src/pra_compute_core.h "${STAGE}/c_core/"
+          cp -r dist-offline/* "${STAGE}/web_offline/"
+          cp LICENSE LICENSE-CC-BY-SA-4.0 "${STAGE}/"
+
+          cat > "${STAGE}/EVERDRIVE_MANIFEST.json" << EOF
+          {
+            "title": "Poodle Ride Adventure",
+            "version": "${VERSION}",
+            "license": "GPL-3.0-or-later",
+            "artisticLicense": "CC-BY-SA-4.0",
+            "drmFree": true,
+            "supportedFlashCarts": [
+              "Krikzz EverDrive 64 (v2.5 / v3 / X7)",
+              "Mega EverDrive (X3 / X5 / X7 / PRO)",
+              "FXPak Pro / SD2SNES",
+              "EverDrive N8 / Pro",
+              "Custom x86 CF/SD-to-IDE Open Flash Cartridges"
+            ],
+            "playAreaContract": {
+              "interstitialAdsIncluded": false,
+              "gameHeaderOmitted": true,
+              "belowCanvasFooterOmitted": true,
+              "menuBarHiddenByDefault": true,
+              "menuBarToggleShortcut": "Alt+Shift+F",
+              "expandCollapseButtonsOmitted": true,
+              "returnToLandingPosition": "far-left",
+              "hudPlacement": "strictly-above-canvas-v0.9.9.7",
+              "pureGraphicsScreenshotDefault": true,
+              "hudInfoScreenshotOption": "Take Screenshot With HUD Info",
+              "internalTtsToggle": "Shift-Z-Z",
+              "defaultFemaleVoice": "Female_1",
+              "defaultLanguage": "EN_En-RP",
+              "onboardScreenReaderSupported": true
+            }
+          }
+          EOF
+
+          node -e "JSON.parse(require('fs').readFileSync('${STAGE}/EVERDRIVE_MANIFEST.json', 'utf8')); console.log('EVERDRIVE_MANIFEST.json valid JSON');"
+
+          mkdir -p release-artifacts
+          (cd everdrive-stage && zip -r "../release-artifacts/Poodle_Ride_Adventure_EverDrive.zip" "Poodle_Ride_Adventure_EverDrive")
+          (cd release-artifacts && sha256sum "Poodle_Ride_Adventure_EverDrive.zip" > SHA256SUMS_EVERDRIVE.txt)
+          cat release-artifacts/SHA256SUMS_EVERDRIVE.txt
+
+      - name: Upload Verified EverDrive Cartridge Distribution Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ride-adventure-everdrive-cartridge-bundle
+          path: release-artifacts/*
+          retention-days: 30

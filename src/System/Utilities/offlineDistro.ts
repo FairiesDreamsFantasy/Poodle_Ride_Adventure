@@ -6,10 +6,16 @@
 export type OfflineDistroTarget =
   | 'web-online'
   | 'offline-html'
+  | 'chromeos'
+  | 'everdrive'
   | 'linux-appimage'
   | 'linux-deb'
   | 'linux-mint-mate-deb'
-  | 'linux-mint-lmde-deb';
+  | 'linux-mint-lmde-deb'
+  | 'linux-debian-iso'
+  | 'linux-mint-mate-iso'
+  | 'freedos'
+  | 'freedos-offline';
 
 declare global {
   interface Window {
@@ -18,20 +24,28 @@ declare global {
   }
 }
 
+const KNOWN_OFFLINE_TARGETS: ReadonlySet<string> = new Set<OfflineDistroTarget>([
+  'offline-html',
+  'chromeos',
+  'everdrive',
+  'linux-appimage',
+  'linux-deb',
+  'linux-mint-mate-deb',
+  'linux-mint-lmde-deb',
+  'linux-debian-iso',
+  'linux-mint-mate-iso',
+  'freedos',
+  'freedos-offline',
+]);
+
 export function getDistroTarget(): OfflineDistroTarget {
   if (typeof window !== 'undefined' && window.__POODLE_DISTRO_TARGET__) {
     return window.__POODLE_DISTRO_TARGET__;
   }
   const envTarget = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env
     ?.VITE_DISTRO_TARGET;
-  if (
-    envTarget === 'offline-html' ||
-    envTarget === 'linux-appimage' ||
-    envTarget === 'linux-deb' ||
-    envTarget === 'linux-mint-mate-deb' ||
-    envTarget === 'linux-mint-lmde-deb'
-  ) {
-    return envTarget;
+  if (envTarget && KNOWN_OFFLINE_TARGETS.has(envTarget)) {
+    return envTarget as OfflineDistroTarget;
   }
   if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
     return 'offline-html';
@@ -53,4 +67,32 @@ export function isOfflineDistroMode(): boolean {
 export function isLinuxDistro(): boolean {
   const target = getDistroTarget();
   return target.startsWith('linux-');
+}
+
+export function isFreeDOSDistro(): boolean {
+  const target = getDistroTarget();
+  return target === 'freedos' || target.startsWith('freedos-');
+}
+
+export function isChromeOSDistro(): boolean {
+  return getDistroTarget() === 'chromeos';
+}
+
+export function isEverDriveDistro(): boolean {
+  return getDistroTarget() === 'everdrive';
+}
+
+/**
+ * True for native desktop/cartridge offline distros (Linux Mint MATE/LMDE, Debian Live ISO,
+ * Linux AppImage, FreeDOS, Chrome OS, and EverDrive) that share identical menu bar ergonomics:
+ * Alt+Shift+F toggle, omitted expand/collapse buttons, Return-to-Landing on the left,
+ * zero interstitial ads, and full-viewport HUD strictly above canvas.
+ */
+export function isDesktopOfflineDistro(): boolean {
+  return (
+    isLinuxDistro() ||
+    isFreeDOSDistro() ||
+    isChromeOSDistro() ||
+    isEverDriveDistro()
+  );
 }

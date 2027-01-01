@@ -1,0 +1,165 @@
+name: Distro — Official FreeDOS Live ISO, Floppy & Native EXE (Poodle_Ride_Adventure.exe / PRA.EXE)
+
+on:
+  push:
+    branches:
+      - Stable
+      - Work-In-Progress
+    paths:
+      - 'src/**'
+      - 'freedos/**'
+      - 'vite.offline.config.ts'
+      - 'scripts/verify_offline_distro.mjs'
+      - '.github/workflows/distro-freedos.yml'
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-freedos-distro:
+    name: Build & Verify Official FreeDOS Edition (PRA.EXE + LFN + Live ISO + Floppy)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies (Lockfile-Safe) & Type-Check
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+          npx tsc --noEmit
+
+      - name: Build Offline Distro & Run Non-Negotiable 8-Test Scientific Suite
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "freedos"
+        run: |
+          npm run build:offline
+          npm run test:offline
+
+      - name: Install DJGPP Build Dependencies & ISO/Floppy Tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make bzip2 zip file xorriso mtools dosfstools curl xz-utils
+
+      - name: Compile & Self-Test Native C FreeDOS Engine (Host CI Verification)
+        run: |
+          make -C freedos clean
+          make -C freedos host-test
+          ./freedos/build/pra-dos-host --verify --payload-dir ./dist-offline
+
+      - name: Install DJGPP Cross-Compiler Toolchain
+        run: |
+          set -euo pipefail
+          curl -fSL "https://github.com/andrewwutw/build-djgpp/releases/download/v3.4/djgpp-linux64-gcc1220.tar.bz2" -o djgpp.tar.bz2
+          sudo mkdir -p /opt/djgpp
+          sudo tar -xjf djgpp.tar.bz2 -C /opt/djgpp --strip-components=1
+          ls -la /opt/djgpp/bin
+          echo "/opt/djgpp/bin" >> "$GITHUB_PATH"
+
+      - name: Cross-Compile Authentic 32-Bit DPMI FreeDOS Executables (PRA.EXE + Poodle_Ride_Adventure.exe)
+        run: |
+          set -euo pipefail
+          DJGPP_CC="$(find /opt/djgpp/bin -maxdepth 1 \( -type f -o -type l \) -name '*msdosdjgpp-gcc' | head -n 1)"
+          if [ -z "${DJGPP_CC}" ]; then
+            echo "ERROR: DJGPP cross-compiler binary not found in /opt/djgpp/bin" >&2
+            exit 1
+          fi
+          echo "Using DJGPP cross-compiler: ${DJGPP_CC}"
+          make -C freedos djgpp CC_DJGPP="${DJGPP_CC}"
+          file freedos/build/freedos/PRA.EXE
+          test -s freedos/build/freedos/PRA.EXE
+          test -s freedos/build/freedos/Poodle_Ride_Adventure.exe
+          ls -lh freedos/build/freedos/PRA.EXE freedos/build/freedos/Poodle_Ride_Adventure.exe
+
+      - name: Assemble FreeDOS Live Disc Tree, 1.44 MB Floppy Image & FDNPKG Archive
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < dist-offline/VERSION.txt 2>/dev/null || node -p "require('./package.json').version")"
+          DOS_STAGE="freedos-stage"
+          rm -rf "${DOS_STAGE}" release-artifacts
+          mkdir -p "${DOS_STAGE}/POODLE" "${DOS_STAGE}/APPINFO" "${DOS_STAGE}/BOOT" "${DOS_STAGE}/DOC/POODLE"
+
+          cp freedos/build/freedos/PRA.EXE "${DOS_STAGE}/POODLE/PRA.EXE"
+          cp freedos/build/freedos/Poodle_Ride_Adventure.exe "${DOS_STAGE}/POODLE/Poodle_Ride_Adventure.exe"
+          cp freedos/PLAY.BAT "${DOS_STAGE}/POODLE/PLAY.BAT"
+          cp freedos/FDAUTO.BAT "${DOS_STAGE}/FDAUTO.BAT"
+          cp freedos/APPINFO/POODLE.LSM "${DOS_STAGE}/APPINFO/POODLE.LSM"
+          cp LICENSE "${DOS_STAGE}/POODLE/LICENSE.TXT"
+          cp LICENSE-CC-BY-SA-4.0 "${DOS_STAGE}/POODLE/CC-BY-SA.TXT"
+          cp LICENSE "${DOS_STAGE}/DOC/POODLE/LICENSE.TXT"
+          cp LICENSE-CC-BY-SA-4.0 "${DOS_STAGE}/DOC/POODLE/CC-BY-SA.TXT"
+
+          cat > "${DOS_STAGE}/DOC/POODLE/README.TXT" << EOF
+          Poodle Ride Adventure — Official FreeDOS Live ISO, Floppy & FDNPKG Edition (v${VERSION})
+          ========================================================================================
+          Canonical Executables:
+            - POODLE\\Poodle_Ride_Adventure.exe (Long File Name with DOSLFN.COM)
+            - POODLE\\PRA.EXE                   (8.3 Short-Name Fallback)
+          Live Boot & In-OS Play:
+            - Boot directly from Poodle_Ride_Adventure_FreeDOS.iso (El Torito) OR
+              mount the disc / install Poodle_Ride_Adventure_FreeDOS.zip via FDNPKG.
+            - FDAUTO.BAT automatically loads DOSLFN.COM, SBEMU.EXE /OPL3, and CWSDPMI.EXE -p,
+              then launches Poodle_Ride_Adventure.exe (falling back to PRA.EXE if LFN is absent).
+          Offline Craftsmanship & Accessibility:
+            - Zero interstitial ads
+            - Visual HUD strictly ABOVE play area (v0.9.9.7)
+            - Alt+Shift+F toggles the Play Area menu bar (far-left Return to Landing Page)
+            - Shift-Z-Z toggles TTS ON/OFF (Insert-S reserved for PROVOX/ASAP/BRLTTY)
+            - Ctrl+W cleanly exits back to the FreeDOS command prompt
+            - License: GPL-3.0-or-later (Code) | CC-BY-SA-4.0 (Artistic Assets)
+          EOF
+
+          mkdir -p release-artifacts
+
+          # 1. Build 1.44 MB 3.5" Floppy Disk Image (FAT12)
+          FLOPPY_IMG="release-artifacts/Poodle_Ride_Adventure_FreeDOS_1440K.img"
+          mkfs.fat -C -F 12 "${FLOPPY_IMG}" 1440
+          mmd -i "${FLOPPY_IMG}" ::/POODLE
+          mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/POODLE/PRA.EXE" ::/POODLE/PRA.EXE
+          mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/FDAUTO.BAT" ::/FDAUTO.BAT
+          mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/POODLE/LICENSE.TXT" ::/LICENSE.TXT
+          mdir -i "${FLOPPY_IMG}" ::/POODLE
+
+          # Embed 1.44 MB floppy image for El Torito floppy-emulation live disc image
+          cp "${FLOPPY_IMG}" "${DOS_STAGE}/BOOT/PRA1440.IMG"
+
+          # 2. Build FDNPKG-Compatible ZIP Package
+          (cd "${DOS_STAGE}" && zip -r "../release-artifacts/Poodle_Ride_Adventure_FreeDOS.zip" POODLE APPINFO DOC FDAUTO.BAT)
+
+          # 3. Build FreeDOS Live CD/DVD/BD ISO-9660 Image (El Torito floppy emulation + Joliet/Rock Ridge LFN + 8.3 fallback)
+          ISO_OUT="release-artifacts/Poodle_Ride_Adventure_FreeDOS.iso"
+          xorriso -as mkisofs \
+            -iso-level 3 \
+            -volid "PRA_FREEDOS" \
+            -joliet -rock \
+            -b BOOT/PRA1440.IMG \
+            -c BOOT/BOOT.CAT \
+            -output "${ISO_OUT}" \
+            "${DOS_STAGE}"
+          test -s "${ISO_OUT}"
+          xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
+
+          (cd release-artifacts && sha256sum * > SHA256SUMS_FREEDOS.txt)
+          cat release-artifacts/SHA256SUMS_FREEDOS.txt
+
+      - name: Upload Verified Official FreeDOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-freedos-iso-floppy-exe
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30

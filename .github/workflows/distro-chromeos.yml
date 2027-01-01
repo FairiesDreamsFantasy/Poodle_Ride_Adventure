@@ -1,0 +1,217 @@
+name: Distro — Official Chrome OS Offline & PWA Edition
+
+on:
+  push:
+    branches:
+      - Stable
+      - Work-In-Progress
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'vite.offline.config.ts'
+      - 'scripts/verify_offline_distro.mjs'
+      - '.github/workflows/distro-chromeos.yml'
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-chromeos-distro:
+    name: Build & Verify Official Chrome OS Offline & Installable PWA Bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies & Run Strict TypeCheck
+        run: |
+          npm ci
+          npx tsc --noEmit
+
+      - name: Build Chrome OS Offline Distro & Run 8-Point Scientific Verification
+        env:
+          VITE_OFFLINE_DISTRO: 'true'
+          VITE_DISTRO_TARGET: 'chromeos'
+          VITE_OFFLINE_OUT_DIR: 'dist-offline'
+        run: |
+          npm run build:offline
+          npm run test:offline
+
+      - name: Ensure Python Pillow & Zip Available
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-pil zip
+
+      - name: Stage Chrome OS Offline Bundle, Shelf Icons, Manifest & Offline Service Worker
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          STAGE="release-chromeos/Poodle_Ride_Adventure"
+          rm -rf release-chromeos release-artifacts
+          mkdir -p "${STAGE}/icons"
+          cp -r dist-offline/* "${STAGE}/"
+
+          # Generate 192x192, 512x512, and maskable 512x512 PNG icons for Chrome OS Shelf/Launcher
+          python3 - << 'PYEOF'
+          from PIL import Image
+          src = Image.open("public/Assets/Images/AI_Gold_Poodle.png").convert("RGBA")
+          w, h = src.size
+          side = min(w, h)
+          left = (w - side) // 2
+          top = (h - side) // 2
+          square = src.crop((left, top, left + side, top + side))
+          square.resize((192, 192), Image.Resampling.LANCZOS).save("release-chromeos/Poodle_Ride_Adventure/icons/icon-192.png")
+          square.resize((512, 512), Image.Resampling.LANCZOS).save("release-chromeos/Poodle_Ride_Adventure/icons/icon-512.png")
+          maskable = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
+          inner = square.resize((384, 384), Image.Resampling.LANCZOS)
+          maskable.paste(inner, (64, 64), inner)
+          maskable.save("release-chromeos/Poodle_Ride_Adventure/icons/icon-maskable-512.png")
+          print("Chrome OS PWA icons generated: 192x192, 512x512, maskable-512x512")
+          PYEOF
+
+          cat > "${STAGE}/manifest.webmanifest" << 'EOF'
+          {
+            "id": "./index.html",
+            "name": "Poodle Ride Adventure",
+            "short_name": "PoodleRide",
+            "description": "DRM-Free Accessible 2D/3D Poodle Riding Adventure for Chrome OS with ChromeVox & Natural English RP Female 1 TTS",
+            "start_url": "./index.html",
+            "scope": "./",
+            "display": "fullscreen",
+            "display_override": ["fullscreen", "standalone"],
+            "orientation": "landscape",
+            "background_color": "#000000",
+            "theme_color": "#000000",
+            "categories": ["games", "entertainment"],
+            "icons": [
+              {
+                "src": "./icons/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any"
+              },
+              {
+                "src": "./icons/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any"
+              },
+              {
+                "src": "./icons/icon-maskable-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable"
+              }
+            ]
+          }
+          EOF
+
+          node -e "const m = JSON.parse(require('fs').readFileSync('${STAGE}/manifest.webmanifest','utf8')); if (m.short_name.length > 12) throw new Error('short_name > 12'); console.log('Chrome OS manifest valid:', m.name);"
+
+          node - << 'NODEEOF'
+          const fs = require("fs");
+          const path = require("path");
+          const root = path.resolve("release-chromeos/Poodle_Ride_Adventure");
+          const assets = ["./", "./index.html", "./manifest.webmanifest"];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else {
+                const rel = "./" + path.relative(root, full).split(path.sep).join("/");
+                if (rel !== "./sw.js" && !assets.includes(rel)) {
+                  assets.push(rel);
+                }
+              }
+            }
+          }
+          walk(root);
+          const swCode = `/* Poodle Ride Adventure — Chrome OS Offline Service Worker (GPL-3.0-or-later) */
+          const CACHE_NAME = "poodle-ride-adventure-chromeos-v1";
+          const PRECACHE_ASSETS = ${JSON.stringify(assets, null, 2)};
+          self.addEventListener("install", (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS)).then(() => self.skipWaiting())
+            );
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+              ).then(() => self.clients.claim())
+            );
+          });
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            const url = new URL(event.request.url);
+            if (url.origin !== self.location.origin) return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => cached || fetch(event.request))
+            );
+          });
+          `;
+          fs.writeFileSync(path.join(root, "sw.js"), swCode, "utf8");
+          console.log("Generated sw.js precaching", assets.length, "local assets.");
+          NODEEOF
+
+          node - << 'NODEEOF'
+          const fs = require("fs");
+          const htmlPath = "release-chromeos/Poodle_Ride_Adventure/index.html";
+          let html = fs.readFileSync(htmlPath, "utf8");
+          const pwaTags = [
+            '<meta name="theme-color" content="#000000" />',
+            '<meta name="mobile-web-app-capable" content="yes" />',
+            '<link rel="manifest" href="./manifest.webmanifest" />',
+            '<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>'
+          ].join("\n    ");
+          html = html.replace(/<\/head>/i, `    ${pwaTags}\n  </head>`);
+          fs.writeFileSync(htmlPath, html, "utf8");
+          NODEEOF
+
+          node --check "${STAGE}/sw.js"
+
+          cat > "${STAGE}/README_CHROMEOS.txt" << EOF
+          Poodle Ride Adventure — Official Chrome OS Edition (v${VERSION})
+          License: GNU General Public License v3.0 or later (GPL-3.0-or-later) | Art: CC-BY-SA-4.0
+
+          Option 1 — Play Immediately Offline (Works on ALL Chromebooks, No Linux Needed):
+            1. Open the Chrome OS Files app and double-click Poodle_Ride_Adventure_ChromeOS.zip.
+            2. Copy the Poodle_Ride_Adventure folder into My Files -> Downloads.
+            3. Double-click index.html to launch full-viewport offline in Chrome.
+
+          Option 2 — Install to Chrome OS Shelf / App Launcher (Offline PWA):
+            - Serve the extracted Poodle_Ride_Adventure folder locally (or via HTTPS) and click
+              Chrome's Install App icon to pin Poodle Ride Adventure full-screen to your Shelf.
+
+          Option 3 — Native Linux Container (Crostini on Intel/AMD & ARM Chromebooks):
+            - Install the Linux Mint / Debian .deb package from the Linux release workflow.
+
+          Controls & Accessibility (ChromeVox Friendly, Zero Pitch Shifts, Zero Interstitial Ads):
+            - Interstitial Ads : Excluded in offline Chrome OS edition
+            - Alt+Shift+F      : Toggle Menu Bar (hidden by default; Return-to-Landing on far-left)
+            - Shift-Z-Z        : Toggle built-in English RP Female 1 TTS ON/OFF (zero overlap with ChromeVox)
+            - Ctrl+Alt+Z       : ChromeVox toggle (never intercepted by the game)
+          EOF
+
+          mkdir -p release-artifacts
+          (cd release-chromeos && zip -r "../release-artifacts/Poodle_Ride_Adventure_ChromeOS.zip" "Poodle_Ride_Adventure")
+          (cd release-artifacts && sha256sum "Poodle_Ride_Adventure_ChromeOS.zip" > SHA256SUMS_CHROMEOS.txt)
+          cat release-artifacts/SHA256SUMS_CHROMEOS.txt
+
+      - name: Upload Verified Chrome OS Offline & PWA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: poodle-ride-adventure-chromeos-offline-pwa
+          path: release-artifacts/*
+          retention-days: 30

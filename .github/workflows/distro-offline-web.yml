@@ -1,7 +1,6 @@
-name: Build Offline HTML Distribution
+name: Distro — Offline HTML/JS/CSS Archive (Zero Interstitial Ads, Canonical Packaging)
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - Stable
@@ -10,17 +9,22 @@ on:
       - 'src/**'
       - 'linux/**'
       - 'vite.offline.config.ts'
+      - 'scripts/verify_offline_distro.mjs'
       - '.github/workflows/distro-offline-web.yml'
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-offline-html:
-    name: Build Offline HTML Archive (Linux & Cross-Platform)
+  build-offline-html-zip:
+    name: Build & Verify Offline HTML/JS/CSS Distro (8-Test Gate)
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repository
+      - name: Checkout Source Code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
       - name: Setup Node.js 22
@@ -29,55 +33,111 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Dependencies (Lockfile-Safe)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
 
-      - name: Build offline HTML bundle
+      - name: Strict TypeScript Type-Check
+        run: npx tsc --noEmit
+
+      - name: Build Classic file://-Safe Offline HTML/JS/CSS Bundle
         env:
-          VITE_OFFLINE_DISTRO: 'true'
-          VITE_DISTRO_TARGET: 'offline-html'
-        run: npx vite build --config vite.offline.config.ts
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "offline-html"
+        run: npm run build:offline
 
-      - name: Compile native x86_64 Linux launcher
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline
+
+      - name: Ensure Packaging & Native C/C++ Tooling Available
         run: |
-          make -C linux
-          ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zip gcc g++ make file
 
-      - name: Assemble offline HTML distribution archive
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (x86_64)
         run: |
-          mkdir -p release-offline/Poodle-Ride-Adventure-Offline
-          cp -r dist-offline/* release-offline/Poodle-Ride-Adventure-Offline/
-          cp linux/build/poodle-ride-adventure release-offline/Poodle-Ride-Adventure-Offline/poodle-ride-adventure-linux-x86_64
-          chmod +x release-offline/Poodle-Ride-Adventure-Offline/poodle-ride-adventure-linux-x86_64
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH=x86_64 all
+          ./linux/build/poodle-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
 
-          cat <<'EOF' > release-offline/Poodle-Ride-Adventure-Offline/PLAY_LINUX.sh
+      - name: Assemble Canonical Offline Distro Folder (Poodle_Ride_Adventure.zip)
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < dist-offline/VERSION.txt 2>/dev/null || node -p "require('./package.json').version")"
+          STAGE="release-offline-html/Poodle_Ride_Adventure"
+          rm -rf release-offline-html release-artifacts
+          mkdir -p "${STAGE}/bin"
+          cp -r dist-offline/* "${STAGE}/"
+          install -m 0755 linux/build/poodle-ride-adventure-x86_64 "${STAGE}/bin/poodle-ride-adventure"
+
+          cat > "${STAGE}/PLAY_LINUX.sh" << 'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
           DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-          exec "$DIR/poodle-ride-adventure-linux-x86_64" --payload-dir "$DIR" "$@"
+          if [ -x "${DIR}/bin/poodle-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${DIR}/bin/poodle-ride-adventure" --payload-dir "${DIR}" "$@"
+          fi
+          export ACCESSIBILITY_ENABLED=1
+          export GTK_MODULES=gail:atk-bridge
+          export QT_ACCESSIBILITY=1
+          BROWSER=""
+          for candidate in firefox firefox-esr chromium chromium-browser google-chrome; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              BROWSER="$candidate"
+              break
+            fi
+          done
+          if [ -z "$BROWSER" ]; then
+            echo "No supported browser (firefox/chromium) found in PATH." >&2
+            exit 1
+          fi
+          if [[ "$BROWSER" == *chrom* ]]; then
+            exec "$BROWSER" \
+              --app="file://${DIR}/index.html" \
+              --force-renderer-accessibility \
+              --autoplay-policy=no-user-gesture-required \
+              --lang=en-GB \
+              --js-flags="--max-old-space-size=512" \
+              --window-size=1920,1080 \
+              --start-maximized
+          else
+            exec "$BROWSER" "file://${DIR}/index.html"
+          fi
           EOF
-          chmod +x release-offline/Poodle-Ride-Adventure-Offline/PLAY_LINUX.sh
+          chmod +x "${STAGE}/PLAY_LINUX.sh"
+          bash -n "${STAGE}/PLAY_LINUX.sh"
 
-          cat <<'EOF' > release-offline/Poodle-Ride-Adventure-Offline/README_OFFLINE.txt
-          Poodle Ride Adventure - Offline Distribution
-          ============================================
-          - Linux Mint (MATE Edition) & LMDE: Run ./PLAY_LINUX.sh
-          - Direct Browser: Open index.html directly (zero internet required)
-          - Press Alt+Shift+F to open/close the Play Area menu bar
-          - Press Shift-Z-Z to toggle built-in TTS ON/OFF (with onboard screen reader support)
-          - License: GPL-3.0-or-later (Code) | CC-BY-SA-4.0 (Artistic Assets)
+          cat > "${STAGE}/README_OFFLINE.txt" << EOF
+          Poodle Ride Adventure — Official DRM-Free Offline HTML/JS/CSS Edition (v${VERSION})
+          License: GPL-3.0-or-later (Code) | CC-BY-SA-4.0 (Artistic Assets)
+
+          Quick Start:
+            - Double-click index.html in Firefox, Chromium, Chrome, or Chrome OS Files (works directly via file://).
+            - On Linux Mint (MATE Edition) / LMDE / Debian: run ./PLAY_LINUX.sh for full-window native host mode with Orca & clean TTS.
+
+          Controls & Accessibility:
+            - Zero Interstitial Ads: Permanently disabled in all offline distros
+            - HUD Placement        : Visual HUD strictly ABOVE canvas (v0.9.9.7), expanded to full viewport with zero visual noise
+            - Alt+Shift+F          : Toggle the Play Area Menu Bar (hidden by default; Return to Landing Page at far left)
+            - Shift-Z-Z            : Toggle internal game TTS ON/OFF (English RP Female 1 default; Chrome OS zero pitch shift & anti-overlap)
+            - Insert+S             : Reserved 100% for Orca / OS screen reader (never intercepted by the game)
+            - Screenshots          : HUD-free scene screenshot by default + "Take Screenshot With HUD Info" button
           EOF
 
-          cd release-offline
-          zip -r Poodle-Ride-Adventure-Offline-HTML.zip Poodle-Ride-Adventure-Offline
-          sha256sum Poodle-Ride-Adventure-Offline-HTML.zip > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          mkdir -p release-artifacts
+          (cd release-offline-html && zip -r "../release-artifacts/Poodle_Ride_Adventure.zip" "Poodle_Ride_Adventure")
+          (cd release-artifacts && sha256sum "Poodle_Ride_Adventure.zip" > SHA256SUMS.txt)
+          cat release-artifacts/SHA256SUMS.txt
 
-      - name: Upload Offline HTML Distro Artifact
+      - name: Upload Verified Offline HTML/JS/CSS Distro Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: poodle-ride-adventure-offline-html
-          path: |
-            release-offline/Poodle-Ride-Adventure-Offline-HTML.zip
-            release-offline/SHA256SUMS.txt
+          name: poodle-offline-html-zip
+          path: release-artifacts/*
+          if-no-files-found: error
           retention-days: 30

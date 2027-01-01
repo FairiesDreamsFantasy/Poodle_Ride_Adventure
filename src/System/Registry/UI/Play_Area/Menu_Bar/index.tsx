@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { GameState } from '../../../../AI/In-Game/Logic/GameLogic';
 import { SynthMode } from '../../../../../types';
-import { isLinuxDistro, isOfflineDistroMode } from '../../../../Utilities/offlineDistro';
+import { isDesktopOfflineDistro, isOfflineDistroMode } from '../../../../Utilities/offlineDistro';
 
 // Import modular components
 import { LayoutsMenu } from '../../../../UI/Play_Area/Main/Menu_Bar/Layouts';
@@ -59,7 +59,7 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
   isHeaderVisible,
 }) => {
   const offlineDistro = isOfflineDistroMode();
-  const linuxDistro = isLinuxDistro();
+  const desktopOfflineDistro = isDesktopOfflineDistro();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState<boolean>(!offlineDistro);
 
@@ -94,8 +94,8 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
 
   if (!isExpanded) {
     // Offline distros keep the menu hidden without visual noise until Alt+Shift+F is pressed.
-    // Linux distros explicitly omit expand/collapse buttons.
-    if (offlineDistro || linuxDistro) {
+    // Linux and FreeDOS offline distros explicitly omit expand/collapse buttons.
+    if (offlineDistro || desktopOfflineDistro) {
       return null;
     }
     return (
@@ -138,8 +138,8 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
           </button>
         )}
 
-        {/* Collapse Toggle (omitted on Linux distros) */}
-        {!linuxDistro && (
+        {/* Collapse Toggle (omitted on Linux and FreeDOS offline distros) */}
+        {!desktopOfflineDistro && (
           <button 
             id="collapse-menu-btn"
             onClick={() => setIsExpanded(false)}

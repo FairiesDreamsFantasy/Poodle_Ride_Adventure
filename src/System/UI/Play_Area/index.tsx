@@ -933,7 +933,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     speak(`Keyboard layout set to ${layout}`);
   };
 
-  if (showAd) {
+  if (showAd && !offlineDistro) {
     const targetArea = pendingState?.nextArea || pendingState?.area;
     const adLevel =
       pendingState?.adLevelTheme ||

@@ -1,7 +1,6 @@
-name: Build Linux Mint (MATE & LMDE) .deb and .AppImage Distros
+name: Distro — Linux AppImage & Debian .deb (x86_64 + Raspberry Pi ARM64, Zero Snap)
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - Stable
@@ -10,35 +9,45 @@ on:
       - 'src/**'
       - 'linux/**'
       - 'vite.offline.config.ts'
+      - 'scripts/verify_offline_distro.mjs'
       - '.github/workflows/distro-linux-appimage-deb.yml'
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-linux-distros:
-    name: Build Linux Mint MATE / LMDE (.deb & .AppImage) (${{ matrix.arch }})
+  build-linux-packages:
+    name: Build & Verify ${{ matrix.arch_label }} (.deb + AppImage)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arch: amd64
+          - arch_label: "x86_64 (AMD/Intel PC, Linux Mint MATE, LMDE & Chrome OS Crostini)"
+            deb_arch: amd64
             appimage_arch: x86_64
-            cc: gcc
-            cxx: g++
-            cross_pkg: ''
-            can_exec: true
-          - arch: arm64
+            canonical_appimage_arch: x86_64
+            runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
+          - arch_label: "ARM64 (Raspberry Pi 3/4/5/400/500 & ARM Chromebooks)"
+            deb_arch: arm64
             appimage_arch: aarch64
-            cc: aarch64-linux-gnu-gcc
-            cxx: aarch64-linux-gnu-g++
-            cross_pkg: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-            can_exec: false
+            canonical_appimage_arch: arm64
+            runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64"
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Source Code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Enforce Strictly Zero-Snap Packaging Policy
+        run: |
+          if [ -f snapcraft.yaml ] || [ -d snap ]; then
+            echo "ERROR: Snap packaging is strictly forbidden for Poodle Ride Adventure." >&2
+            exit 1
+          fi
 
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -46,124 +55,170 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Install build tools
+      - name: Install Dependencies (Lockfile-Safe)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential dpkg-dev file curl ${{ matrix.cross_pkg }}
-
-      - name: Install Node dependencies
-        run: npm ci
-
-      - name: Build offline payload for AppImage
-        env:
-          VITE_OFFLINE_DISTRO: 'true'
-          VITE_DISTRO_TARGET: 'linux-appimage'
-          VITE_OFFLINE_OUT_DIR: 'dist-offline-appimage'
-        run: npx vite build --config vite.offline.config.ts
-
-      - name: Build offline payload for Linux Mint MATE (.deb)
-        env:
-          VITE_OFFLINE_DISTRO: 'true'
-          VITE_DISTRO_TARGET: 'linux-mint-mate-deb'
-          VITE_OFFLINE_OUT_DIR: 'dist-offline-mint-mate'
-        run: npx vite build --config vite.offline.config.ts
-
-      - name: Build offline payload for Linux Mint Debian Edition - LMDE (.deb)
-        env:
-          VITE_OFFLINE_DISTRO: 'true'
-          VITE_DISTRO_TARGET: 'linux-mint-lmde-deb'
-          VITE_OFFLINE_OUT_DIR: 'dist-offline-mint-lmde'
-        run: npx vite build --config vite.offline.config.ts
-
-      - name: Compile native C11/C++17 ELF host (${{ matrix.arch }})
-        run: |
-          make -C linux clean
-          make -C linux CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}
-          file linux/build/poodle-ride-adventure
-          if [ "${{ matrix.can_exec }}" = "true" ]; then
-            ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline-appimage
-            ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline-mint-mate
-            ./linux/build/poodle-ride-adventure --verify --payload-dir dist-offline-mint-lmde
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
           fi
 
-      - name: Package Linux Mint MATE Edition and LMDE .deb packages
+      - name: Strict TypeScript Type-Check
+        run: npx tsc --noEmit
+
+      - name: Build Offline Distro Payload for Linux
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "linux-appimage"
+        run: npm run build:offline
+
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline
+
+      - name: Install Linux Packaging & Native C/C++ Compilation Tooling
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          mkdir -p release-linux
+          sudo apt-get update
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            sudo apt-get install -y --no-install-recommends \
+              curl file desktop-file-utils squashfs-tools make dpkg-dev \
+              gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          else
+            sudo apt-get install -y --no-install-recommends \
+              curl file desktop-file-utils squashfs-tools make dpkg-dev gcc g++
+          fi
 
-          build_deb() {
-            local EDITION="$1"
-            local PAYLOAD_DIR="$2"
-            local RECOMMENDS="$3"
-            local STAGE="pkg-deb-${EDITION}"
-            rm -rf "$STAGE"
-            mkdir -p "$STAGE/DEBIAN" \
-              "$STAGE/usr/bin" \
-              "$STAGE/usr/share/poodle-ride-adventure/dist-offline" \
-              "$STAGE/usr/share/applications" \
-              "$STAGE/usr/share/pixmaps" \
-              "$STAGE/usr/share/doc/poodle-ride-adventure"
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (${{ matrix.deb_arch }})
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH="${{ matrix.deb_arch }}" all
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/poodle-ride-adventure-arm64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "ARM aarch64"
+          else
+            NATIVE_BIN="linux/build/poodle-ride-adventure-x86_64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "x86-64"
+            "./${NATIVE_BIN}" --verify --payload-dir "./dist-offline"
+          fi
+          test -x "${NATIVE_BIN}"
 
-            cp linux/build/poodle-ride-adventure "$STAGE/usr/bin/poodle-ride-adventure"
-            chmod 755 "$STAGE/usr/bin/poodle-ride-adventure"
-            cp -r "$PAYLOAD_DIR"/* "$STAGE/usr/share/poodle-ride-adventure/dist-offline/"
-            cp linux/poodle-ride-adventure.desktop "$STAGE/usr/share/applications/poodle-ride-adventure.desktop"
-            cp public/Assets/Images/AI_Gold_Poodle.png "$STAGE/usr/share/pixmaps/poodle-ride-adventure.png"
-            cp LICENSE LICENSE-CC-BY-SA-4.0 "$STAGE/usr/share/doc/poodle-ride-adventure/"
+      - name: Build Canonical Debian / Linux Mint MATE & LMDE Package (.deb)
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < dist-offline/VERSION.txt 2>/dev/null || node -p "require('./package.json').version")"
+          DEB_ROOT="pkg-deb/poodle-ride-adventure_${VERSION}_${{ matrix.deb_arch }}"
+          rm -rf "${DEB_ROOT}"
+          mkdir -p "${DEB_ROOT}/DEBIAN" \
+                   "${DEB_ROOT}/opt/poodle-ride-adventure" \
+                   "${DEB_ROOT}/usr/bin" \
+                   "${DEB_ROOT}/usr/share/applications" \
+                   "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps" \
+                   "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure"
 
-            cat <<EOF > "$STAGE/DEBIAN/control"
+          cp -r dist-offline/* "${DEB_ROOT}/opt/poodle-ride-adventure/"
+          cp LICENSE "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure/copyright"
+          cp LICENSE-CC-BY-SA-4.0 "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure/LICENSE-CC-BY-SA-4.0"
+          cp public/Assets/Images/AI_Gold_Poodle.png \
+             "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/poodle-ride-adventure.png"
+
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/poodle-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/poodle-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${DEB_ROOT}/usr/bin/poodle-ride-adventure"
+          file "${DEB_ROOT}/usr/bin/poodle-ride-adventure"
+
+          cat > "${DEB_ROOT}/usr/share/applications/poodle-ride-adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Poodle Ride Adventure
+          Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (DRM-Free Native Linux Edition)
+          Exec=/usr/bin/poodle-ride-adventure
+          Icon=poodle-ride-adventure
+          Terminal=false
+          Categories=Game;AdventureGame;
+          Keywords=poodle;adventure;accessibility;orca;tts;
+          EOF
+          desktop-file-validate "${DEB_ROOT}/usr/share/applications/poodle-ride-adventure.desktop"
+
+          INSTALLED_KB="$(du -sk "${DEB_ROOT}/opt" "${DEB_ROOT}/usr/bin" | awk '{s+=$1} END {print s}')"
+          cat > "${DEB_ROOT}/DEBIAN/control" << EOF
           Package: poodle-ride-adventure
           Version: ${VERSION}
           Section: games
           Priority: optional
-          Architecture: ${{ matrix.arch }}
+          Architecture: ${{ matrix.deb_arch }}
+          Installed-Size: ${INSTALLED_KB}
           Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
           Depends: libc6, xdg-utils
-          Recommends: ${RECOMMENDS}
-          Description: Poodle Ride Adventure (${EDITION})
-           Accessible 2D/3D Babylon-Free adventure game built with native C/C++ offline host,
-           Alt+Shift+F menu ergonomics, and Shift-Z-Z TTS / Orca screen-reader support.
+          Recommends: firefox | firefox-esr | chromium | google-chrome-stable, orca, speech-dispatcher, espeak-ng, pipewire | pulseaudio
+          Description: Poodle Ride Adventure (Official Offline Linux Mint MATE / LMDE / Debian Edition)
+           Accessible 2D/3D Babylon-Free adventure game featuring native C11/C++17 host,
+           zero interstitial ads, HUD strictly above canvas (v0.9.9.7), Alt+Shift+F menu bar,
+           Shift-Z-Z English RP Female 1 TTS with Orca screen-reader parity, and clean desktop exit.
           EOF
 
-            dpkg-deb --build --root-owner-group "$STAGE" \
-              "release-linux/poodle-ride-adventure_${VERSION}_${EDITION}_${{ matrix.arch }}.deb"
-          }
+          mkdir -p release-artifacts
+          DEB_OUT="release-artifacts/Poodle_Ride_Adventure_${{ matrix.deb_arch }}.deb"
+          dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_OUT}"
+          dpkg-deb --info "${DEB_OUT}"
+          dpkg-deb --contents "${DEB_OUT}" | head -n 30
 
-          build_deb "linux-mint-mate" "dist-offline-mint-mate" "firefox | chromium | google-chrome-stable, speech-dispatcher, orca"
-          build_deb "linux-mint-lmde" "dist-offline-mint-lmde" "firefox-esr | firefox | chromium, speech-dispatcher, orca"
-
-      - name: Package Portable .AppImage (${{ matrix.appimage_arch }})
+      - name: Build Canonical Portable AppImage with Compiled Native C/C++17 AppRun
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          APPDIR="PoodleRideAdventure.AppDir"
-          rm -rf "$APPDIR"
-          mkdir -p "$APPDIR/usr/bin" \
-            "$APPDIR/usr/share/poodle-ride-adventure/dist-offline" \
-            "$APPDIR/usr/share/applications"
+          set -euo pipefail
+          APPDIR="pkg-appimage/Poodle_Ride_Adventure.AppDir"
+          rm -rf "${APPDIR}"
+          mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/poodle-ride-adventure"
+          cp -r dist-offline/* "${APPDIR}/usr/share/poodle-ride-adventure/"
+          cp public/Assets/Images/AI_Gold_Poodle.png "${APPDIR}/poodle-ride-adventure.png"
+          cp public/Assets/Images/AI_Gold_Poodle.png "${APPDIR}/.DirIcon"
 
-          cp linux/build/poodle-ride-adventure "$APPDIR/AppRun"
-          cp linux/build/poodle-ride-adventure "$APPDIR/usr/bin/poodle-ride-adventure"
-          chmod 755 "$APPDIR/AppRun" "$APPDIR/usr/bin/poodle-ride-adventure"
-          cp -r dist-offline-appimage/* "$APPDIR/usr/share/poodle-ride-adventure/dist-offline/"
-          cp linux/poodle-ride-adventure.desktop "$APPDIR/poodle-ride-adventure.desktop"
-          cp linux/poodle-ride-adventure.desktop "$APPDIR/usr/share/applications/poodle-ride-adventure.desktop"
-          cp public/Assets/Images/AI_Gold_Poodle.png "$APPDIR/poodle-ride-adventure.png"
-          cp public/Assets/Images/AI_Gold_Poodle.png "$APPDIR/.DirIcon"
+          cat > "${APPDIR}/poodle-ride-adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Poodle Ride Adventure
+          Exec=AppRun
+          Icon=poodle-ride-adventure
+          Categories=Game;AdventureGame;
+          Terminal=false
+          EOF
+          desktop-file-validate "${APPDIR}/poodle-ride-adventure.desktop"
 
-          curl -fsSL -o appimagetool.AppImage \
-            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/poodle-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/poodle-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${APPDIR}/AppRun"
+          install -m 0755 "${NATIVE_BIN}" "${APPDIR}/usr/bin/poodle-ride-adventure"
+          file "${APPDIR}/AppRun"
+
+          curl -fSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o appimagetool.AppImage
           chmod +x appimagetool.AppImage
-          ARCH=${{ matrix.appimage_arch }} ./appimagetool.AppImage --appimage-extract-and-run \
-            "$APPDIR" \
-            "release-linux/Poodle-Ride-Adventure-${VERSION}-${{ matrix.appimage_arch }}.AppImage"
+          curl -fSL "${{ matrix.runtime_url }}" -o "runtime-${{ matrix.appimage_arch }}"
+          chmod +x "runtime-${{ matrix.appimage_arch }}"
 
-          cd release-linux
-          sha256sum *.deb *.AppImage > SHA256SUMS-${{ matrix.arch }}.txt
-          cat SHA256SUMS-${{ matrix.arch }}.txt
+          APPIMAGE_OUT="release-artifacts/Poodle_Ride_Adventure_${{ matrix.canonical_appimage_arch }}.AppImage"
+          ARCH="${{ matrix.appimage_arch }}" ./appimagetool.AppImage \
+            --appimage-extract-and-run \
+            --runtime-file "runtime-${{ matrix.appimage_arch }}" \
+            "${APPDIR}" \
+            "${APPIMAGE_OUT}"
+          chmod +x "${APPIMAGE_OUT}"
+          file "${APPIMAGE_OUT}"
+          test -s "${APPIMAGE_OUT}"
 
-      - name: Upload Linux Mint .deb and .AppImage Artifacts
+          (cd release-artifacts && sha256sum *.deb *.AppImage > "SHA256SUMS_${{ matrix.deb_arch }}.txt")
+          cat "release-artifacts/SHA256SUMS_${{ matrix.deb_arch }}.txt"
+
+      - name: Upload Verified Linux .deb & AppImage Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: poodle-ride-adventure-linux-${{ matrix.arch }}
-          path: release-linux/*
+          name: poodle-linux-${{ matrix.deb_arch }}-deb-appimage
+          path: release-artifacts/*
+          if-no-files-found: error
           retention-days: 30

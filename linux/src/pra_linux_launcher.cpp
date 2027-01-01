@@ -70,22 +70,33 @@ std::string get_executable_dir() {
 }
 
 std::string resolve_payload_dir(const std::string &cli_override) {
-  if (!cli_override.empty() && dir_exists(cli_override)) {
+  if (!cli_override.empty() && dir_exists(cli_override) &&
+      file_exists(cli_override + "/index.html")) {
     return cli_override;
   }
 
   const char *appdir = std::getenv("APPDIR");
   if (appdir && *appdir) {
-    std::string candidate = std::string(appdir) + "/usr/share/poodle-ride-adventure/dist-offline";
-    if (dir_exists(candidate)) return candidate;
+    const std::vector<std::string> appdir_candidates = {
+        std::string(appdir) + "/usr/share/poodle-ride-adventure",
+        std::string(appdir) + "/usr/share/poodle-ride-adventure/dist-offline",
+    };
+    for (const auto &c : appdir_candidates) {
+      if (dir_exists(c) && file_exists(c + "/index.html")) return c;
+    }
   }
 
   std::string exe_dir = get_executable_dir();
   const std::vector<std::string> candidates = {
+      exe_dir + "/..",
       exe_dir + "/dist-offline",
+      exe_dir + "/../share/poodle-ride-adventure",
       exe_dir + "/../share/poodle-ride-adventure/dist-offline",
+      "/opt/poodle-ride-adventure",
+      "/usr/share/poodle-ride-adventure",
       "/usr/share/poodle-ride-adventure/dist-offline",
       "./dist-offline",
+      ".",
   };
 
   for (const auto &c : candidates) {
@@ -235,6 +246,7 @@ bool command_in_path(const std::string &cmd) {
 pid_t launch_browser(const std::string &url) {
   // Ensure AT-SPI2 / Orca onboard screen reader compatibility on Linux Mint MATE & LMDE
   setenv("ACCESSIBILITY_ENABLED", "1", 0);
+  setenv("GTK_MODULES", "gail:atk-bridge", 0);
   setenv("QT_ACCESSIBILITY", "1", 0);
 
   const std::vector<std::string> browsers = {
@@ -253,7 +265,16 @@ pid_t launch_browser(const std::string &url) {
     if (pid == 0) {
       if (b == "chromium" || b == "chromium-browser" || b == "google-chrome" || b == "brave-browser") {
         std::string app_flag = "--app=" + url;
-        execlp(b.c_str(), b.c_str(), app_flag.c_str(), "--force-renderer-accessibility", nullptr);
+        execlp(b.c_str(),
+               b.c_str(),
+               app_flag.c_str(),
+               "--force-renderer-accessibility",
+               "--autoplay-policy=no-user-gesture-required",
+               "--lang=en-GB",
+               "--js-flags=--max-old-space-size=512",
+               "--window-size=1920,1080",
+               "--start-maximized",
+               nullptr);
       } else if (b == "firefox" || b == "firefox-esr") {
         execlp(b.c_str(), b.c_str(), "--new-window", url.c_str(), nullptr);
       } else {
