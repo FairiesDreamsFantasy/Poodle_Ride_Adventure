@@ -83,8 +83,8 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
     return false; // Allow key to pass through for movement (turning left)
   }
 
-  // W Key: Cedella Exclusive Scientific Adjustable Gait Settings
-  if (e.code === 'KeyW' && !isShift) {
+  // W Key: Cedella Exclusive Scientific Adjustable Gait Settings (never intercept Ctrl+W / Meta+W)
+  if (e.code === 'KeyW' && !isShift && !e.ctrlKey && !e.altKey && !e.metaKey) {
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
     const decision = cycleCedellaAdjustableGait(state.movementMode, state.ridingAnimal);
     if (!decision.allowed) {
@@ -102,8 +102,8 @@ export const handleCedellaKeyDown = (e: KeyboardEvent, ctx: InputContext): boole
     return true;
   }
 
-  // R Key: Describe Riding Mount
-  if (e.code === 'KeyR' && !isShift) {
+  // R Key: Describe Riding Mount (never intercept Ctrl+R / Meta+R reload)
+  if (e.code === 'KeyR' && !isShift && !e.ctrlKey && !e.altKey && !e.metaKey) {
     if (state.isInventoryOpen || state.isPoodleSelectionOpen) return true;
     const msg = MountNarrationEngine.compileMountProfile(state.ridingAnimal);
     speak(msg);

@@ -5,14 +5,26 @@
 /**
  * System/DOM/Engine/General/index.tsx
  * DOM Engine Core - Optimized DOM queries, event isolation, focus management,
- * frame batching, and accessibility controls for fast DOM performance.
+ * frame batching, and accessibility controls backed by In-Game DOM AI.
  */
+import type React from 'react';
+
+import {
+  DOMFocusMemoryAI,
+  collectDropdownFocusables,
+  collectMenubarTriggers,
+  evaluateMenubarKeyNavigation,
+  findActiveMenuDropdown,
+  isNativeWindowCloseShortcut,
+  isProtectedSystemShortcut,
+  MenubarKeyContext,
+  MenubarKeyDecision,
+} from '@/src/System/AI/In-Game/Category/DOM';
 
 export class DOMEngineGeneral {
   public static readonly TARGET_60_FPS = 60;
   public static readonly FRAME_BUDGET_MS = 1000 / 60;
   private static elementCache: Map<string, HTMLElement> = new Map();
-  private static interactiveTargetCache: WeakMap<HTMLElement, boolean> = new WeakMap();
   private static maxCacheSize = 256;
 
   private static readQueue: Array<() => void> = [];
@@ -44,27 +56,19 @@ export class DOMEngineGeneral {
   }
 
   /**
-   * Clears all cached DOM elements and target memoizations
+   * Clears all cached DOM elements
    */
   public static clearCache(): void {
     this.elementCache.clear();
-    this.interactiveTargetCache = new WeakMap();
   }
 
   /**
-   * High-performance WeakMap-memoized check if an event target is interactive.
-   * Eliminates querySelector/closest CPU overhead on rapid keydown events.
+   * Live, stale-free check whether an event target belongs to interactive UI
+   * (buttons, form fields, menubar, dropdown menus, dialogs, or tabs).
    */
   public static isMenuOrUIInteractive(target: EventTarget | null): boolean {
     if (!target || !(target instanceof HTMLElement)) return false;
-
-    if (this.interactiveTargetCache.has(target)) {
-      return this.interactiveTargetCache.get(target)!;
-    }
-
-    const result = this.computeIsInteractive(target);
-    this.interactiveTargetCache.set(target, result);
-    return result;
+    return this.computeIsInteractive(target);
   }
 
   private static computeIsInteractive(target: HTMLElement): boolean {
@@ -73,13 +77,28 @@ export class DOMEngineGeneral {
     if (target.isContentEditable) return true;
 
     const role = target.getAttribute('role');
-    if (role === 'button' || role === 'menuitem' || role === 'menu' || role === 'menubar' || role === 'option') {
+    if (
+      role === 'button' ||
+      role === 'menuitem' ||
+      role === 'menuitemcheckbox' ||
+      role === 'menuitemradio' ||
+      role === 'menu' ||
+      role === 'menubar' ||
+      role === 'option' ||
+      role === 'tab' ||
+      role === 'tabpanel' ||
+      role === 'dialog' ||
+      role === 'alertdialog'
+    ) {
       return true;
     }
 
     if (
+      target.closest('[data-pra-menu-dropdown]') !== null ||
       target.closest('[role="menu"]') !== null ||
       target.closest('[role="menubar"]') !== null ||
+      target.closest('[role="dialog"]') !== null ||
+      target.closest('[role="alertdialog"]') !== null ||
       target.closest('#play-area-menu-bar') !== null ||
       target.closest('#collapsed-menu-trigger') !== null ||
       target.closest('#cozy-floating-menu-wrapper') !== null ||
@@ -89,6 +108,48 @@ export class DOMEngineGeneral {
     }
 
     return false;
+  }
+
+  /**
+   * Delegates WAI-ARIA menubar arrow-key traversal to the In-Game DOM AI.
+   */
+  public static evaluateMenuKeyNavigation(ctx: MenubarKeyContext): MenubarKeyDecision {
+    return evaluateMenubarKeyNavigation(ctx);
+  }
+
+  public static collectMenubarTriggers(menubarEl: HTMLElement | null): HTMLElement[] {
+    return collectMenubarTriggers(menubarEl);
+  }
+
+  public static findActiveMenuDropdown(
+    menubarEl: HTMLElement | null,
+    openMenuKey: string | null
+  ): HTMLElement | null {
+    return findActiveMenuDropdown(menubarEl, openMenuKey);
+  }
+
+  public static collectDropdownFocusables(dropdownEl: HTMLElement | null): HTMLElement[] {
+    return collectDropdownFocusables(dropdownEl);
+  }
+
+  public static isNativeWindowCloseShortcut(e: KeyboardEvent | React.KeyboardEvent): boolean {
+    return isNativeWindowCloseShortcut(e);
+  }
+
+  public static isProtectedSystemShortcut(e: KeyboardEvent | React.KeyboardEvent): boolean {
+    return isProtectedSystemShortcut(e);
+  }
+
+  public static focusMenuBarWithMemory(menubarId: string = 'play-area-menu-bar'): boolean {
+    return DOMFocusMemoryAI.focusMenuBarWithMemory(menubarId);
+  }
+
+  public static rememberFocusedMenuControl(menubarId: string = 'play-area-menu-bar'): void {
+    DOMFocusMemoryAI.rememberFocusedMenuControl(menubarId);
+  }
+
+  public static cancelPendingCanvasFocus(): void {
+    DOMFocusMemoryAI.cancelPendingCanvasFocus();
   }
 
   /**

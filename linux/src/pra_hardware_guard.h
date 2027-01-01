@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure — Native Linux Hardware Anti-Spike RAM Guard
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  *
  * Probes real Linux /proc/cpuinfo, /proc/meminfo, and sysconf(_SC_NPROCESSORS_ONLN)
  * to compute a deterministic V8 heap ceiling (256..512 MB) for Chromium-family

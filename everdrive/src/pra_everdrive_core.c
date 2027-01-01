@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure — Native ANSI C11 EverDrive Binary Cartridge Core
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  *
  * Builds and cryptographically/mathematically verifies the binary cartridge
  * image `PRA_CART.BIN` for EverDrive SD/flash-cartridge offline archives.
@@ -11,7 +11,7 @@
  *   [0x00..0x3F]  64-byte Dual-Endian Cartridge Header
  *                 - Magic: "PRA!CART" (8 bytes)
  *                 - Format Version: u32 BE + u32 LE (8 bytes)
- *                 - ASCII Release Version: "0.9.9.9.2" zero-padded (16 bytes)
+ *                 - ASCII Release Version: "0.9.9.9.3" zero-padded (16 bytes)
  *                 - Sky Ramp Width Q16.16 (u32 LE, 19.5 ft = 0x00138000)
  *                 - Gallop Std A (u16 LE = 400ms) + Gallop Std AA (u16 LE = 300ms)
  *                 - Feature Flags (u32 LE):

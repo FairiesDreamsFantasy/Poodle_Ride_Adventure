@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure — Native C11/C++17 Linux Host Launcher
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  *
  * Standardized across ALL Linux distros (Linux Mint MATE, LMDE, Debian Live,
  * Ubuntu .deb & Live ISO, portable .AppImage, Offline HTML Linux bundles, and

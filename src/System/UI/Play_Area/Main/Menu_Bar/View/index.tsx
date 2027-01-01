@@ -36,12 +36,14 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
     <div id="menu-view-container" className="relative">
       <button
         id="menu-view-btn"
+        data-pra-menu-trigger="view"
         onClick={onToggleOpen}
         className={`px-3 py-1 text-xs font-mono rounded border transition-all uppercase flex items-center gap-1.5 ${
           isOpen
             ? 'bg-zinc-800 border-zinc-600 text-white'
             : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
         }`}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Eye size={12} id="menu-view-icon" />
@@ -49,7 +51,13 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-view-dropdown" className="absolute top-[120%] left-0 w-60 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100">
+        <div
+          id="menu-view-dropdown"
+          role="menu"
+          aria-label="View Menu"
+          data-pra-menu-dropdown="view"
+          className="absolute top-[120%] left-0 w-60 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100"
+        >
           <button
             id="menu-view-opt-keyboard"
             onClick={() => { onOpenKeyboardModal(); onToggleOpen(); }}

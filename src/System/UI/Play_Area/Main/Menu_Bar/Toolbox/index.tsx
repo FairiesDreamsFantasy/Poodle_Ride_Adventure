@@ -36,12 +36,14 @@ export const ToolboxMenu: React.FC<ToolboxMenuProps> = ({
     <div id="menu-toolbox-container" className="relative">
       <button
         id="menu-toolbox-btn"
+        data-pra-menu-trigger="toolbox"
         onClick={onToggleOpen}
         className={`px-3 py-1 text-xs font-mono rounded border transition-all uppercase flex items-center gap-1.5 ${
           isOpen
             ? 'bg-zinc-800 border-zinc-600 text-white shadow-[0_0_12px_rgba(255,255,255,0.05)]'
             : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
         }`}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Activity size={12} id="menu-toolbox-icon" />
@@ -49,7 +51,13 @@ export const ToolboxMenu: React.FC<ToolboxMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-toolbox-dropdown" className="absolute top-[120%] left-0 w-64 bg-black border border-zinc-800 shadow-2xl z-50 py-2 rounded-md animate-in fade-in duration-100 flex flex-col gap-1.5">
+        <div
+          id="menu-toolbox-dropdown"
+          role="menu"
+          aria-label="Toolbox Menu"
+          data-pra-menu-dropdown="toolbox"
+          className="absolute top-[120%] left-0 w-64 bg-black border border-zinc-800 shadow-2xl z-50 py-2 rounded-md animate-in fade-in duration-100 flex flex-col gap-1.5"
+        >
           <div id="toolbox-diagnostics-section" className="px-1 border-b border-zinc-900 pb-1.5">
             <button
               id="menu-toolbox-opt-diagnostics"

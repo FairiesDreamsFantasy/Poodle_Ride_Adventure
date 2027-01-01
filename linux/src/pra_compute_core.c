@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure - Native C11 Compute, Physics & Payload Integrity Core
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  */
 #include "pra_compute_core.h"
 

@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Poodle Ride Adventure — Native Speech-Dispatcher C ABI Bridge (dlopen)
- * Version 0.9.9.9.2
+ * Version 0.9.9.9.3
  *
  * Dynamically loads libspeechd.so.2 at runtime (zero compile-time dev header
  * coupling so x86_64 and ARM64 cross-compilation stay 100% self-contained).

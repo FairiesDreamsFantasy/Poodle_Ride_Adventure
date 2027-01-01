@@ -4,3 +4,4 @@
  */
 export * from '@/src/System/AI/In-Game/Category/General';
 export * from '@/src/System/AI/In-Game/Category/Accessibility';
+export * from '@/src/System/AI/In-Game/Category/DOM';

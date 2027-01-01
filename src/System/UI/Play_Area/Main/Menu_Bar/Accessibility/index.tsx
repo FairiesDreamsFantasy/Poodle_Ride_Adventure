@@ -73,12 +73,14 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
     <div id="menu-accessibility-container" className="relative">
       <button
         id="menu-accessibility-btn"
+        data-pra-menu-trigger="accessibility"
         onClick={onToggleOpen}
         className={`px-3 py-1 text-xs font-mono rounded border transition-all uppercase flex items-center gap-1.5 ${
           isOpen
             ? 'bg-zinc-800 border-zinc-600 text-white'
             : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
         }`}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Accessibility size={12} id="menu-accessibility-icon" />
@@ -86,7 +88,13 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-accessibility-dropdown" className="absolute top-[120%] left-0 w-80 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto">
+        <div
+          id="menu-accessibility-dropdown"
+          role="menu"
+          aria-label="Accessibility Menu"
+          data-pra-menu-dropdown="accessibility"
+          className="absolute top-[120%] left-0 w-80 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
+        >
           
           <div className="px-3 py-1 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">TTS (Shift-Z-Z)</div>
           
