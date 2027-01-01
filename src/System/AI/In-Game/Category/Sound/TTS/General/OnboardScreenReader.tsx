@@ -21,7 +21,11 @@ export const OnboardScreenReader: React.FC<OnboardScreenReaderProps> = ({
   const liveRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!liveRef.current || !message) return;
+    if (!liveRef.current) return;
+    if (!message) {
+      liveRef.current.textContent = '';
+      return;
+    }
     // Clear then set on next animation frame so identical consecutive messages still announce
     liveRef.current.textContent = '';
     const raf = requestAnimationFrame(() => {

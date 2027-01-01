@@ -166,6 +166,25 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     message: '',
     priority: 'polite',
   });
+  const lastSrAnnouncementRef = useRef<{ message: string; at: number }>({ message: '', at: 0 });
+
+  const emitSrAnnouncement = useCallback((text: string, priority: 'polite' | 'assertive' = 'polite') => {
+    const trimmed = (text || '').trim();
+    if (!trimmed) {
+      lastSrAnnouncementRef.current = { message: '', at: 0 };
+      setSrAnnouncement((prev) => (prev.message ? { message: '', priority: 'polite' } : prev));
+      return;
+    }
+    const now = Date.now();
+    if (
+      trimmed === lastSrAnnouncementRef.current.message &&
+      now - lastSrAnnouncementRef.current.at < 300
+    ) {
+      return;
+    }
+    lastSrAnnouncementRef.current = { message: trimmed, at: now };
+    setSrAnnouncement({ message: trimmed, priority });
+  }, []);
 
   useEffect(() => {
     if (gameState.ttsLanguage) {
@@ -175,34 +194,43 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
   useEffect(() => {
     return CentralizedTTS.subscribeScreenReader((message, priority) => {
-      setSrAnnouncement({ message, priority });
+      emitSrAnnouncement(message, priority);
     });
-  }, []);
+  }, [emitSrAnnouncement]);
 
   const announceToScreenReader = useCallback((text: string, force: boolean = false) => {
     const trimmed = (text || '').trim();
     if (!trimmed) return;
+    const state = gameStateRef.current;
     // Deliver to local onboard screen reader (e.g. Orca on Linux Mint MATE/LMDE or ChromeVox)
-    // when local TTS mode is active, built-in TTS is OFF, or explicitly forced — preventing overlap.
-    if (force || !gameStateRef.current.isTTSEnabled || gameStateRef.current.isLocalTTSEnabled) {
-      setSrAnnouncement({ message: trimmed, priority: 'polite' });
+    // ONLY when local TTS mode is active, built-in TTS is OFF, or explicitly forced after stopping Web Speech.
+    if (force || !state.isTTSEnabled || state.isLocalTTSEnabled) {
+      if (force) {
+        CentralizedTTS.stop();
+      }
+      emitSrAnnouncement(trimmed, 'polite');
     }
-  }, []);
+  }, [emitSrAnnouncement]);
 
   const speak = useCallback((text: string, lang?: any, force: boolean = false) => {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return;
     const state = gameStateRef.current;
     if (state.isLocalTTSEnabled && !force) {
       CentralizedTTS.stop();
-      setSrAnnouncement({ message: text, priority: 'polite' });
+      emitSrAnnouncement(trimmed, 'polite');
       return;
     }
     if (state.isTTSEnabled || force) {
+      // Strictly single-channel: clear onboard SR live region whenever built-in Web Speech speaks
+      emitSrAnnouncement('', 'polite');
       const targetLang = lang && lang !== 'EN_US' ? lang : (state.ttsLanguage || CentralizedTTS.getLanguage());
-      audio.speak(text, targetLang);
+      audio.speak(trimmed, targetLang);
     } else {
-      setSrAnnouncement({ message: text, priority: 'polite' });
+      CentralizedTTS.stop();
+      emitSrAnnouncement(trimmed, 'polite');
     }
-  }, []);
+  }, [emitSrAnnouncement]);
 
   const m = useCallback((value: number, type: 'distance' | 'longDistance' | 'smallDistance' | 'height') => {
     return getMeasurementDescription(value, gameStateRef.current.measurementSystem, type);
@@ -358,6 +386,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
 
   useEffect(() => {
     if (gameState.isPlaying) {
+      DOMEngine.ensureCanvasAccessibility('game-canvas', 'Poodle Ride Adventure Play Area');
       GeneralDOM.triggerFocusMode('game-canvas');
     }
   }, [gameState.isPlaying]);
@@ -944,7 +973,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
         <InterstitialAd
           levelTheme={adLevel}
           dynamicArenaTheme={pendingState?.dynamicArenaTheme}
-          isTTSEnabled={gameState.isTTSEnabled && !isMuted}
+          isTTSEnabled={gameState.isTTSEnabled && !gameState.isLocalTTSEnabled && !isMuted}
           onClose={() => {
             audio.unlock?.();
             if (pendingState) {

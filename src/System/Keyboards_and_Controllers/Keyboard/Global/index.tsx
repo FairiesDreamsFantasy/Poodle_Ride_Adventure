@@ -221,8 +221,12 @@ export const handleGlobalHotkeys = (e: KeyboardEvent, ctx: InputContext): boolea
       }
 
       setGameState(prev => ({ ...prev, isTTSEnabled: nextInternal, isLocalTTSEnabled: nextLocal }));
-      speak(msg, undefined, true);
-      announceToScreenReader(msg, true);
+      if (nextInternal && !nextLocal) {
+        speak(msg, undefined, true);
+      } else {
+        audio.stopSpeech();
+        announceToScreenReader(msg, true);
+      }
       ctx.lastKeyTime.current['ShiftKeyZ'] = 0; // Reset
       return true;
     }

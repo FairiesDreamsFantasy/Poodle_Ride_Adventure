@@ -73,6 +73,10 @@ class CentralizedAITTSEngine {
   private activeUtterances: Set<SpeechSynthesisUtterance> = new Set();
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   private speakEpoch: number = 0;
+  private lastDispatchAt: number = 0;
+  private lastSpokenText: string = '';
+  private lastSrText: string = '';
+  private lastSrAt: number = 0;
   private srListeners: Set<ScreenReaderListener> = new Set();
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private voicesListenerAttached: boolean = false;
@@ -169,12 +173,31 @@ class CentralizedAITTSEngine {
     };
   }
 
+  public clearOnboardScreenReader(): void {
+    if (!this.lastSrText) return;
+    this.lastSrText = '';
+    this.lastSrAt = 0;
+    for (const listener of this.srListeners) {
+      try {
+        listener('', 'polite');
+      } catch {
+        // Keep announcement bus resilient
+      }
+    }
+  }
+
   public announceToOnboardScreenReader(
     text: string,
     priority: 'polite' | 'assertive' = 'polite'
   ): void {
     const trimmed = (text || '').trim();
     if (!trimmed) return;
+    const now = Date.now();
+    if (trimmed === this.lastSrText && now - this.lastSrAt < 300) {
+      return;
+    }
+    this.lastSrText = trimmed;
+    this.lastSrAt = now;
     for (const listener of this.srListeners) {
       try {
         listener(trimmed, priority);
@@ -235,7 +258,7 @@ class CentralizedAITTSEngine {
     const synth = this.getSynth();
     if (synth) {
       try {
-        if (synth.speaking || synth.pending) {
+        if (synth.speaking || synth.pending || this.activeUtterances.size > 0) {
           synth.cancel();
         }
       } catch {
@@ -243,6 +266,8 @@ class CentralizedAITTSEngine {
       }
     }
     this.activeUtterances.clear();
+    this.lastSpokenText = '';
+    this.lastDispatchAt = 0;
   }
 
   public speak(text: string, options?: TTSSpeakOptions): Promise<void> {
@@ -265,7 +290,22 @@ class CentralizedAITTSEngine {
         return;
       }
 
+      const now = Date.now();
       const engine = detectTTSBrowserEngine();
+
+      // Suppress identical rapid double-fires while the exact same phrase is already queued/speaking
+      if (
+        trimmed === this.lastSpokenText &&
+        now - this.lastDispatchAt < 100 &&
+        (this.pendingTimer !== null || this.activeUtterances.size > 0)
+      ) {
+        resolve();
+        return;
+      }
+
+      // Single-channel guarantee: clear any onboard ARIA live region whenever Web Speech speaks
+      this.clearOnboardScreenReader();
+
       const myEpoch = ++this.speakEpoch;
 
       if (this.pendingTimer !== null) {
@@ -280,8 +320,10 @@ class CentralizedAITTSEngine {
         wasBusy = false;
       }
 
-      // Always cancel active/pending utterances to guarantee zero overlap (especially Chrome OS)
-      if (wasBusy || engine !== 'webkit') {
+      const recentlyDispatched = now - this.lastDispatchAt < 180;
+      const needsCancel = wasBusy || this.activeUtterances.size > 0 || recentlyDispatched;
+
+      if (needsCancel) {
         try {
           synth.cancel();
         } catch {
@@ -318,6 +360,8 @@ class CentralizedAITTSEngine {
       utterance.onend = finish;
       utterance.onerror = finish;
       this.activeUtterances.add(utterance);
+      this.lastSpokenText = trimmed;
+      this.lastDispatchAt = now;
 
       const dispatch = () => {
         this.pendingTimer = null;
@@ -326,15 +370,17 @@ class CentralizedAITTSEngine {
           return;
         }
         try {
+          this.lastDispatchAt = Date.now();
           synth.speak(utterance);
         } catch {
           finish();
         }
       };
 
-      // Chrome OS & iOS WebKit need a deterministic cancel-teardown tick when busy to avoid overlap/drops
-      if (wasBusy && (engine === 'chromeos' || engine === 'webkit')) {
-        const delayMs = engine === 'chromeos' ? 35 : 45;
+      // Universal deterministic cancel-teardown tick across ALL engines (Chrome, Linux speech-dispatcher,
+      // Firefox, Chrome OS, Edge, WebKit) so synth.cancel() finishes cleanly before the next utterance begins.
+      if (needsCancel) {
+        const delayMs = engine === 'webkit' ? 45 : 35;
         this.pendingTimer = setTimeout(dispatch, delayMs);
       } else {
         dispatch();

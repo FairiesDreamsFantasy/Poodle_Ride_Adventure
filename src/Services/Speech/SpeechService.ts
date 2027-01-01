@@ -10,7 +10,7 @@ export type VoiceLanguage = 'EN_En-RP' | 'EN_UK' | 'EN_US' | 'EN_GB' | 'JA_JP';
 export const useSpeechSynthesis = (isTTSEnabled: boolean) => {
   const speak = useCallback((text: string, lang?: VoiceLanguage) => {
     if (!isTTSEnabled) {
-      CentralizedTTS.announceToOnboardScreenReader(text, 'polite');
+      CentralizedTTS.stop();
       return;
     }
 
