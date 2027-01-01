@@ -155,12 +155,12 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Poodle Ride Adventure
-          Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (DRM-Free Native Fullscreen Linux Edition)
-          Exec=/usr/bin/poodle-ride-adventure --fullscreen
+          Comment=Accessible 2D/3D Babylon-Free Poodle Adventure (DRM-Free Native Linux Edition)
+          Exec=/usr/bin/poodle-ride-adventure
           Icon=poodle-ride-adventure
           Terminal=false
           Categories=Game;AdventureGame;
-          Keywords=poodle;adventure;accessibility;orca;tts;fullscreen;
+          Keywords=poodle;adventure;accessibility;orca;tts;
           EOF
           desktop-file-validate "${DEB_ROOT}/usr/share/applications/poodle-ride-adventure.desktop"
 
@@ -173,13 +173,14 @@ jobs:
           Architecture: ${{ matrix.deb_arch }}
           Installed-Size: ${INSTALLED_KB}
           Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
-          Depends: libc6, xdg-utils
-          Recommends: libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, libgtk-3-0, gstreamer1.0-plugins-good, gstreamer1.0-alsa, firefox | firefox-esr | chromium | google-chrome-stable, orca, speech-dispatcher, espeak-ng, pipewire | pulseaudio
+          Depends: libc6, speech-dispatcher
+          Recommends: chromium | chromium-browser | firefox | firefox-esr, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
           Description: Poodle Ride Adventure (Official Offline Linux Mint MATE / LMDE / Debian Edition)
-           Accessible 2D/3D Babylon-Free adventure game featuring native C11/C++17 fullscreen
-           GTK3/WebKitGTK host, live C11 kinematics/raycast/CRC-32 compute engine, zero
-           interstitial ads, HUD strictly above canvas (v0.9.9.7), F11 fullscreen toggle,
-           Alt+Shift+F menu bar, and Shift-Z-Z English RP Female 1 TTS with Orca parity.
+           Accessible 2D/3D Babylon-Free adventure game powered by a compiled native C11/C++17
+           Linux host linking the C11 compute engine, dynamic libspeechd English RP Female 1
+           bridge, hardware anti-spike RAM guard, Orca parity (Insert+S preserved & Arrow-key
+           Browse Mode), zero interstitial ads, HUD strictly above canvas (v0.9.9.7),
+           Alt+Shift+F menu bar, Shift-Z-Z TTS toggle, and Ctrl+W clean desktop exit.
           EOF
 
           mkdir -p release-artifacts
@@ -202,7 +203,7 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Poodle Ride Adventure
-          Exec=AppRun --fullscreen
+          Exec=AppRun
           Icon=poodle-ride-adventure
           Categories=Game;AdventureGame;
           Terminal=false

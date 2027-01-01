@@ -94,25 +94,26 @@ jobs:
           export ACCESSIBILITY_ENABLED=1
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
+          export NO_AT_BRIDGE=0
           if [ -x "${NATIVE_BIN}" ] && [ "$(uname -m)" = "x86_64" ]; then
-            exec "${NATIVE_BIN}" --fullscreen --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
+            exec "${NATIVE_BIN}" --payload-dir "${DISC_DIR}/Poodle_Ride_Adventure" "$@"
           fi
           for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
               if [[ "$candidate" == *chrom* ]]; then
                 exec "$candidate" \
                   --app="file://${DISC_DIR}/Poodle_Ride_Adventure/index.html" \
-                  --kiosk \
-                  --start-fullscreen \
                   --force-renderer-accessibility \
                   --autoplay-policy=no-user-gesture-required \
-                  --lang=en-GB
+                  --lang=en-GB \
+                  --window-size=1920,1080 \
+                  --start-maximized
               else
-                exec "$candidate" --kiosk "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
+                exec "$candidate" "file://${DISC_DIR}/Poodle_Ride_Adventure/index.html"
               fi
             fi
           done
-          echo "Install libwebkit2gtk-4.1-0, firefox, or chromium to launch directly from a running desktop." >&2
+          echo "Install chromium or firefox to launch directly from a running desktop." >&2
           exit 1
           EOF
           chmod 0755 "${ISO_ROOT}/autorun.sh"
@@ -122,7 +123,7 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Play Poodle Ride Adventure (Live Disc)
-          Comment=Launch DRM-Free, Ad-Free Poodle Ride Adventure fullscreen directly from disc (F11 fullscreen, Alt+Shift+F menu, Shift-Z-Z TTS)
+          Comment=Launch DRM-Free, Ad-Free Poodle Ride Adventure directly from disc (Ctrl+W exit, Alt+Shift+F menu, Shift-Z-Z TTS, Orca parity)
           Exec=./autorun.sh
           Icon=./Poodle_Ride_Adventure/Assets/Images/AI_Gold_Poodle.png
           Terminal=false
@@ -134,16 +135,12 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=Poodle Ride Adventure Live Session
-          Exec=/usr/bin/poodle-ride-adventure --fullscreen
+          Exec=/usr/bin/poodle-ride-adventure
           X-GNOME-Autostart-enabled=true
           EOF
 
           cat > "${ISO_ROOT}/live-config/packages.list.chroot" << 'EOF'
           mate-desktop-environment-core
-          libgtk-3-0
-          libwebkit2gtk-4.1-0
-          gstreamer1.0-plugins-good
-          gstreamer1.0-alsa
           orca
           speech-dispatcher
           speech-dispatcher-espeak-ng

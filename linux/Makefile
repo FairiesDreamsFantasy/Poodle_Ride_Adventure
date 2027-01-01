@@ -44,7 +44,7 @@ $(BUILD_DIR):
 $(BUILD_DIR)/pra_compute_core_$(ARCH).o: src/pra_compute_core.c src/pra_compute_core.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c src/pra_compute_core.c -o $@
 
-$(BUILD_DIR)/pra_linux_launcher_$(ARCH).o: src/pra_linux_launcher.cpp src/pra_compute_core.h | $(BUILD_DIR)
+$(BUILD_DIR)/pra_linux_launcher_$(ARCH).o: src/pra_linux_launcher.cpp src/pra_compute_core.h src/pra_hardware_guard.h src/pra_speech_bridge.h | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c src/pra_linux_launcher.cpp -o $@
 
 $(TARGET): $(BUILD_DIR)/pra_compute_core_$(ARCH).o $(BUILD_DIR)/pra_linux_launcher_$(ARCH).o
