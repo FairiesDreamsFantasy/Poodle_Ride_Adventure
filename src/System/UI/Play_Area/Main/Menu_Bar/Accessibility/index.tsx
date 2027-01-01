@@ -2,14 +2,14 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Accessibility } from 'lucide-react';
 import { GameState } from '../../../../../../System/AI/In-Game/Logic/GameLogic';
 import { NOTIFICATION_OPTIONS } from './General';
 import {
   CentralizedTTS,
-  FEMALE_VOICE_VARIANT_LIST,
   TTSFemaleVariantId,
+  TTSVerifiedFemaleVoiceSlot,
 } from '../../../../../../System/AI/In-Game/Category/Sound/TTS';
 
 interface AccessibilityMenuProps {
@@ -30,6 +30,34 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
   const [selectedVoiceVariant, setSelectedVoiceVariant] = useState<TTSFemaleVariantId>(
     () => CentralizedTTS.getFemaleVariant()
   );
+  const [verifiedVoiceSlots, setVerifiedVoiceSlots] = useState<TTSVerifiedFemaleVoiceSlot[]>(
+    () => CentralizedTTS.getVerifiedFemaleVoiceSlots(gameState.ttsLanguage)
+  );
+
+  useEffect(() => {
+    let active = true;
+    const refreshSlots = () => {
+      if (!active) return;
+      const slots = CentralizedTTS.getVerifiedFemaleVoiceSlots(gameState.ttsLanguage);
+      setVerifiedVoiceSlots(slots);
+      setSelectedVoiceVariant(CentralizedTTS.getFemaleVariant());
+    };
+
+    refreshSlots();
+    const unsubscribe = CentralizedTTS.subscribeVoices(refreshSlots);
+    void CentralizedTTS.waitForVoices(600).then(refreshSlots);
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [gameState.ttsLanguage, isOpen]);
+
+  const effectiveSelectedVariant: TTSFemaleVariantId = verifiedVoiceSlots.some(
+    (slot) => slot.id === selectedVoiceVariant
+  )
+    ? selectedVoiceVariant
+    : (verifiedVoiceSlots[0]?.id ?? selectedVoiceVariant);
 
   const handleSelectFemaleVariant = (variantId: TTSFemaleVariantId, label: string) => {
     CentralizedTTS.setFemaleVariant(variantId);
@@ -58,7 +86,7 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div id="menu-accessibility-dropdown" className="absolute top-[120%] left-0 w-72 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto">
+        <div id="menu-accessibility-dropdown" className="absolute top-[120%] left-0 w-80 bg-black border border-zinc-800 shadow-2xl z-50 py-1.5 rounded-md animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto">
           
           <div className="px-3 py-1 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">TTS (Shift-Z-Z)</div>
           
@@ -96,20 +124,29 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({
             </span>
           </button>
 
-          <div className="px-3 py-1 mt-2 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">Female Voice Variants</div>
-          {FEMALE_VOICE_VARIANT_LIST.map((variant) => (
-            <button
-              key={variant.id}
-              id={`menu-tts-variant-${variant.id.toLowerCase()}`}
-              onClick={() => handleSelectFemaleVariant(variant.id, variant.displayName)}
-              className="w-full text-left px-3 py-1.5 hover:bg-zinc-900 text-xs font-mono flex justify-between items-center text-zinc-400 hover:text-zinc-200"
-            >
-              <span>{variant.displayName}</span>
-              <span className={selectedVoiceVariant === variant.id ? 'text-emerald-500 font-bold' : 'text-zinc-600'}>
-                {selectedVoiceVariant === variant.id ? 'ACTIVE' : ''}
-              </span>
-            </button>
-          ))}
+          <div className="px-3 py-1 mt-2 text-[10px] uppercase text-zinc-500 font-bold tracking-widest border-b border-zinc-800/50 mb-1">
+            Verified Female Voices
+          </div>
+          {verifiedVoiceSlots.length > 0 ? (
+            verifiedVoiceSlots.map((slot) => (
+              <button
+                key={slot.id}
+                id={`menu-tts-variant-${slot.id.toLowerCase()}`}
+                onClick={() => handleSelectFemaleVariant(slot.id, slot.displayName)}
+                className="w-full text-left px-3 py-1.5 hover:bg-zinc-900 text-xs font-mono flex justify-between items-center gap-2 text-zinc-400 hover:text-zinc-200"
+                title={`${slot.voiceName} (${slot.voiceLang})`}
+              >
+                <span className="truncate">{slot.displayName}</span>
+                <span className={effectiveSelectedVariant === slot.id ? 'text-emerald-500 font-bold shrink-0' : 'text-zinc-600 shrink-0'}>
+                  {effectiveSelectedVariant === slot.id ? 'ACTIVE' : ''}
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="px-3 py-1.5 text-[11px] font-mono text-zinc-500">
+              Using system default voice (no separate verified female voices reported by this browser).
+            </div>
+          )}
 
           {gameState.isTTSEnabled && (
             <>

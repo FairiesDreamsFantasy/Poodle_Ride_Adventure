@@ -69,6 +69,17 @@ export interface TTSResolvedPlan {
   readonly voice: SpeechSynthesisVoice | null;
 }
 
+export type TTSVoiceGender = 'female' | 'male' | 'unknown';
+
+export interface TTSVerifiedFemaleVoiceSlot {
+  readonly id: TTSFemaleVariantId;
+  readonly index: 1 | 2 | 3 | 4 | 5;
+  readonly displayName: string;
+  readonly voiceName: string;
+  readonly voiceLang: string;
+  readonly voice: SpeechSynthesisVoice;
+}
+
 export interface TTSSpeakOptions {
   readonly language?: TTSLanguageId | string;
   readonly variant?: TTSFemaleVariantId;
