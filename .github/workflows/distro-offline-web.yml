@@ -61,7 +61,7 @@ jobs:
       - name: Assemble Canonical Offline Distro Folder (Poodle_Ride_Adventure.zip)
         run: |
           set -euo pipefail
-          VERSION="$(tr -d '[:space:]' < dist-offline/VERSION.txt 2>/dev/null || node -p "require('./package.json').version")"
+          VERSION="$(node -p "require('./package.json').version")"
           STAGE="release-offline-html/Poodle_Ride_Adventure"
           rm -rf release-offline-html release-artifacts
           mkdir -p "${STAGE}/bin"

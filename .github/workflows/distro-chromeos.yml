@@ -60,20 +60,56 @@ jobs:
 
           # Generate 192x192, 512x512, and maskable 512x512 PNG icons for Chrome OS Shelf/Launcher
           python3 - << 'PYEOF'
-          from PIL import Image
-          src = Image.open("public/Assets/Images/AI_Gold_Poodle.png").convert("RGBA")
-          w, h = src.size
-          side = min(w, h)
-          left = (w - side) // 2
-          top = (h - side) // 2
-          square = src.crop((left, top, left + side, top + side))
-          square.resize((192, 192), Image.Resampling.LANCZOS).save("release-chromeos/Poodle_Ride_Adventure/icons/icon-192.png")
-          square.resize((512, 512), Image.Resampling.LANCZOS).save("release-chromeos/Poodle_Ride_Adventure/icons/icon-512.png")
-          maskable = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
+          from PIL import Image, ImageDraw, UnidentifiedImageError
+
+          def load_or_render_emblem():
+            try:
+              src = Image.open("public/Assets/Images/AI_Gold_Poodle.png").convert("RGBA")
+              w, h = src.size
+              side = min(w, h)
+              left = (w - side) // 2
+              top = (h - side) // 2
+              return src.crop((left, top, left + side, top + side))
+            except (UnidentifiedImageError, OSError):
+              # Deterministic geometric golden/cream Poodle Ride Adventure emblem (valid RGBA PNG)
+              img = Image.new("RGBA", (512, 512), (14, 18, 32, 255))
+              d = ImageDraw.Draw(img)
+              # Gold medallion outer & inner rings
+              d.ellipse((24, 24, 488, 488), fill=(24, 31, 56, 255), outline=(218, 165, 32, 255), width=14)
+              d.ellipse((46, 46, 466, 466), outline=(245, 210, 110, 255), width=4)
+              # Crafted golden-cream poodle crown, head, ears, and warm dry nose
+              cream = (247, 224, 178, 255)
+              gold = (224, 178, 86, 255)
+              nose = (72, 46, 36, 255)
+              # Fluffy crown & ears
+              d.ellipse((178, 108, 334, 232), fill=cream, outline=gold, width=5)
+              d.ellipse((116, 176, 198, 332), fill=gold, outline=(186, 138, 52, 255), width=4)
+              d.ellipse((314, 176, 396, 332), fill=gold, outline=(186, 138, 52, 255), width=4)
+              # Head & muzzle
+              d.ellipse((164, 152, 348, 344), fill=cream, outline=gold, width=5)
+              d.ellipse((196, 250, 316, 348), fill=(252, 236, 202, 255), outline=gold, width=4)
+              # Eyes
+              d.ellipse((208, 214, 230, 238), fill=(32, 24, 20, 255))
+              d.ellipse((282, 214, 304, 238), fill=(32, 24, 20, 255))
+              # Warm dry nose with subtle mirror shine
+              d.ellipse((236, 276, 276, 306), fill=nose)
+              d.ellipse((248, 282, 260, 290), fill=(195, 165, 150, 255))
+              # Collar & diamond charm
+              d.rounded_rectangle((176, 356, 336, 388), radius=12, fill=(178, 34, 52, 255), outline=(245, 210, 110, 255), width=3)
+              d.polygon([(256, 380), (274, 396), (256, 412), (238, 396)], fill=(255, 238, 170, 255), outline=(218, 165, 32, 255))
+              return img
+
+          square = load_or_render_emblem()
+          square.resize((192, 192), Image.Resampling.LANCZOS).save("release-chromeos/Poodle_Ride_Adventure/icons/icon-192.png", format="PNG")
+          square.resize((512, 512), Image.Resampling.LANCZOS).save("release-chromeos/Poodle_Ride_Adventure/icons/icon-512.png", format="PNG")
+          maskable = Image.new("RGBA", (512, 512), (14, 18, 32, 255))
           inner = square.resize((384, 384), Image.Resampling.LANCZOS)
           maskable.paste(inner, (64, 64), inner)
-          maskable.save("release-chromeos/Poodle_Ride_Adventure/icons/icon-maskable-512.png")
-          print("Chrome OS PWA icons generated: 192x192, 512x512, maskable-512x512")
+          maskable.save("release-chromeos/Poodle_Ride_Adventure/icons/icon-maskable-512.png", format="PNG")
+          for icon in ("icon-192.png", "icon-512.png", "icon-maskable-512.png"):
+            verified = Image.open(f"release-chromeos/Poodle_Ride_Adventure/icons/{icon}")
+            assert verified.format == "PNG", f"Expected PNG for {icon}"
+          print("Chrome OS PWA icons generated & verified: 192x192, 512x512, maskable-512x512")
           PYEOF
 
           cat > "${STAGE}/manifest.webmanifest" << 'EOF'

@@ -81,7 +81,7 @@ jobs:
       - name: Assemble FreeDOS Live Disc Tree, 1.44 MB Floppy Image & FDNPKG Archive
         run: |
           set -euo pipefail
-          VERSION="$(tr -d '[:space:]' < dist-offline/VERSION.txt 2>/dev/null || node -p "require('./package.json').version")"
+          VERSION="$(node -p "require('./package.json').version")"
           DOS_STAGE="freedos-stage"
           rm -rf "${DOS_STAGE}" release-artifacts
           mkdir -p "${DOS_STAGE}/POODLE" "${DOS_STAGE}/APPINFO" "${DOS_STAGE}/BOOT" "${DOS_STAGE}/DOC/POODLE"

@@ -32,7 +32,7 @@
 #ifdef __DJGPP__
 #include <conio.h>
 #include <dos.h>
-#include <dpmi.h>
+#include <fcntl.h>
 #include <pc.h>
 #elif defined(__WATCOMC__) || defined(__MSDOS__)
 #include <conio.h>
@@ -102,12 +102,7 @@ typedef struct {
 
 static int detect_dos_lfn(void) {
 #ifdef __DJGPP__
-  __dpmi_regs r;
-  memset(&r, 0, sizeof(r));
-  r.x.ax = 0x71A0; /* INT 21h AX=71A0h: Get Volume Information (LFN check) */
-  r.x.cx = 0;
-  __dpmi_int(0x21, &r);
-  return ((r.x.flags & 1) == 0 && r.x.ax != 0x7100) ? 1 : 0;
+  return _use_lfn(".") ? 1 : 0;
 #else
   return 1;
 #endif

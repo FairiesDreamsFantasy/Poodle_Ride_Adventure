@@ -73,11 +73,11 @@ jobs:
           sudo apt-get update
           if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
             sudo apt-get install -y --no-install-recommends \
-              curl file desktop-file-utils squashfs-tools make dpkg-dev \
+              curl file desktop-file-utils squashfs-tools make dpkg-dev python3-pil \
               gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
           else
             sudo apt-get install -y --no-install-recommends \
-              curl file desktop-file-utils squashfs-tools make dpkg-dev gcc g++
+              curl file desktop-file-utils squashfs-tools make dpkg-dev python3-pil gcc g++
           fi
 
       - name: Compile & Verify Native C/C++17 Linux Host Binary (${{ matrix.deb_arch }})
@@ -100,7 +100,7 @@ jobs:
       - name: Build Canonical Debian / Linux Mint MATE & LMDE Package (.deb)
         run: |
           set -euo pipefail
-          VERSION="$(tr -d '[:space:]' < dist-offline/VERSION.txt 2>/dev/null || node -p "require('./package.json').version")"
+          VERSION="$(node -p "require('./package.json').version")"
           DEB_ROOT="pkg-deb/poodle-ride-adventure_${VERSION}_${{ matrix.deb_arch }}"
           rm -rf "${DEB_ROOT}"
           mkdir -p "${DEB_ROOT}/DEBIAN" \
@@ -113,7 +113,34 @@ jobs:
           cp -r dist-offline/* "${DEB_ROOT}/opt/poodle-ride-adventure/"
           cp LICENSE "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure/copyright"
           cp LICENSE-CC-BY-SA-4.0 "${DEB_ROOT}/usr/share/doc/poodle-ride-adventure/LICENSE-CC-BY-SA-4.0"
-          cp public/Assets/Images/AI_Gold_Poodle.png \
+          mkdir -p build-icon
+          python3 - << 'PYEOF'
+          from PIL import Image, ImageDraw, UnidentifiedImageError
+          try:
+            src = Image.open("public/Assets/Images/AI_Gold_Poodle.png").convert("RGBA")
+            w, h = src.size
+            side = min(w, h)
+            icon = src.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
+          except (UnidentifiedImageError, OSError):
+            icon = Image.new("RGBA", (512, 512), (14, 18, 32, 255))
+            d = ImageDraw.Draw(icon)
+            d.ellipse((24, 24, 488, 488), fill=(24, 31, 56, 255), outline=(218, 165, 32, 255), width=14)
+            d.ellipse((46, 46, 466, 466), outline=(245, 210, 110, 255), width=4)
+            cream, gold, nose = (247, 224, 178, 255), (224, 178, 86, 255), (72, 46, 36, 255)
+            d.ellipse((178, 108, 334, 232), fill=cream, outline=gold, width=5)
+            d.ellipse((116, 176, 198, 332), fill=gold, outline=(186, 138, 52, 255), width=4)
+            d.ellipse((314, 176, 396, 332), fill=gold, outline=(186, 138, 52, 255), width=4)
+            d.ellipse((164, 152, 348, 344), fill=cream, outline=gold, width=5)
+            d.ellipse((196, 250, 316, 348), fill=(252, 236, 202, 255), outline=gold, width=4)
+            d.ellipse((208, 214, 230, 238), fill=(32, 24, 20, 255))
+            d.ellipse((282, 214, 304, 238), fill=(32, 24, 20, 255))
+            d.ellipse((236, 276, 276, 306), fill=nose)
+            d.ellipse((248, 282, 260, 290), fill=(195, 165, 150, 255))
+            d.rounded_rectangle((176, 356, 336, 388), radius=12, fill=(178, 34, 52, 255), outline=(245, 210, 110, 255), width=3)
+            d.polygon([(256, 380), (274, 396), (256, 412), (238, 396)], fill=(255, 238, 170, 255), outline=(218, 165, 32, 255))
+          icon.resize((256, 256), Image.Resampling.LANCZOS).save("build-icon/poodle-ride-adventure.png", format="PNG")
+          PYEOF
+          cp build-icon/poodle-ride-adventure.png \
              "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/poodle-ride-adventure.png"
 
           if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
@@ -167,8 +194,8 @@ jobs:
           rm -rf "${APPDIR}"
           mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/poodle-ride-adventure"
           cp -r dist-offline/* "${APPDIR}/usr/share/poodle-ride-adventure/"
-          cp public/Assets/Images/AI_Gold_Poodle.png "${APPDIR}/poodle-ride-adventure.png"
-          cp public/Assets/Images/AI_Gold_Poodle.png "${APPDIR}/.DirIcon"
+          cp build-icon/poodle-ride-adventure.png "${APPDIR}/poodle-ride-adventure.png"
+          cp build-icon/poodle-ride-adventure.png "${APPDIR}/.DirIcon"
 
           cat > "${APPDIR}/poodle-ride-adventure.desktop" << 'EOF'
           [Desktop Entry]

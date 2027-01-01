@@ -31,7 +31,7 @@ verify: $(TARGET)
 
 djgpp: src/pra_dos_launcher.c
 	mkdir -p $(BUILD_DIR)/freedos
-	$(CC_DJGPP) -O2 -Wall -Wextra -std=c11 src/pra_dos_launcher.c -o $(BUILD_DIR)/freedos/PRA.EXE
+	$(CC_DJGPP) -O2 -Wall -Wextra src/pra_dos_launcher.c -o $(BUILD_DIR)/freedos/PRA.EXE
 	cp $(BUILD_DIR)/freedos/PRA.EXE $(BUILD_DIR)/freedos/Poodle_Ride_Adventure.exe
 
 ia16: src/pra_dos_launcher.c
