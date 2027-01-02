@@ -17,9 +17,9 @@ import {
   getObstaclesForArena,
   ArenaObstacle,
 } from '../Obstacles/General';
-import { SKY_RAMP_SPEC, CELLAR_RAMP_SPEC, RASTA_MANOR_RAMPS } from '../Ramps/General';
+import { SKY_RAMP_SPEC, CELLAR_RAMP_SPEC, RASTA_MANOR_RAMPS } from '../Ramps';
 import { DOORWAY_METRICS, CELLAR_DOORWAY_SPEC } from '../Doorways/General';
-import { CRAFTED_WALLS } from '../Walls_and_Barriers/Crafted';
+import { CRAFTED_WALLS } from '../Walls_and_Barriers';
 
 export interface BuildingBlocksCatalog {
   tilesCount: number;

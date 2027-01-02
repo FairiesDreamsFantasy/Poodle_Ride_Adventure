@@ -3,14 +3,16 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { playClassicMonophonicChime } from './Classic';
-import { playPolyphonicChimes } from './Garden_Tea_Party_Themed';
-import { drawWindChimes } from './Animations';
+import {
+  PolyphonicWindChime,
+  drawPolyphonicWindChime,
+  playPolyphonicChimes,
+} from './Garden_Tea_Party_Themed';
 
 /**
- * Wind Chimes Main Registry
+ * Canonical Wind Chimes Main Registry (Flattened Animations wrapper)
  */
-
-export { WindChimes } from './WindChimes';
+export { WindChimes, drawWindChimes } from './WindChimes';
 export * from './Classic';
-export { PolyphonicWindChime, drawPolyphonicWindChime, playPolyphonicChimes } from './Garden_Tea_Party_Themed';
-export * from './Animations';
+export { PolyphonicWindChime, drawPolyphonicWindChime, playPolyphonicChimes };
+export { playClassicMonophonicChime };

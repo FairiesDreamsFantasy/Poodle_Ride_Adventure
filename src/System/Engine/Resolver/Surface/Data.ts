@@ -178,6 +178,14 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
         shape: { kind: 'rect', xMin: 1580, xMax: 2000, yMin: 0, yMax: 1000 },
       },
       {
+        id: 'living_quarters_meditation_nook_rug',
+        label: 'Quiet Meditation Nook Prayer Rug',
+        topSurfaceId: 'rug',
+        substrateSurfaceId: 'ceramic_tile',
+        substrateCoupling: 0.22,
+        shape: { kind: 'circle', centerX: 910, centerY: 780, radius: 45 },
+      },
+      {
         id: 'living_quarters_oak_corridor',
         label: 'Red-Oak Corridor Hallway',
         topSurfaceId: 'hardwood',

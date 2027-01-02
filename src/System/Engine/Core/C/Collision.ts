@@ -32,7 +32,7 @@ import {
 import { handleCellarRampCollision } from '@/src/System/Engine/Core/C/Areas/C/CellarRampCollision';
 import { handleGardenCollision, handleCommunalSpaceCollision } from '@/src/System/Engine/Science/Physics/General';
 import { handleAnimalRideMeditationRoomCollision } from '@/src/System/Engine/Core/C/Areas/M/AnimalRideMeditationRoomCollision';
-import { handleLivingQuartersCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters/LivingQuartersCollision';
+import { handleLivingQuartersCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters';
 import { handleCommunalStoreCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store/CommunalStoreCollision';
 import { handleAdventureHouseCollision } from '@/src/System/Engine/Core/C/Areas/A/AdventureHouseCollision';
 import { handleAdventurePathCollision } from '@/src/System/Engine/Core/C/Areas/A/AdventurePathCollision';

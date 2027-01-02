@@ -11,15 +11,7 @@
  * procedural architectural drawing and zero raw emoji placeholders.
  */
 import React from 'react';
-import { GeneralWindows } from './General';
-import { WindowsAnimations } from './Animations';
-import { Windows2D } from './2-D';
-import { Windows3D } from './3-D';
-import { WindowsPolygons } from './Polygons';
-import { WindowsPixelations } from './Pixelations';
-import { WindowsGeometry } from './Geometry';
-import { WindowsColorPalette } from './Color_Palette';
-import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
+import type { GameState } from '@/src/System/Engine/Core/Types';
 import {
   BuildingBlockWindowAI,
   ScheduledWindowEvent,
@@ -207,16 +199,13 @@ export function drawWindowViews(
   drawFramedArchitecturalWindow(ctx, winX, winY, winW, winH, lighting, 3);
 }
 
-export const Windows: React.FC<any> = (props) => {
-  return (
-    <GeneralWindows {...props}>
-      <WindowsAnimations {...props} />
-      <Windows2D {...props} />
-      <Windows3D {...props} />
-      <WindowsPolygons {...props} />
-      <WindowsPixelations {...props} />
-      <WindowsGeometry {...props} />
-      <WindowsColorPalette {...props} />
-    </GeneralWindows>
-  );
+export const WINDOW_CRAFTED_METRICS = {
+  standardWidth: 4, // feet
+  standardHeight: 6, // feet
+  sillHeight: 3, // feet from floor
+  glassType: 'Reinforced Thermal Glass',
 };
+
+export const Windows: React.FC<any> = (props) => (
+  <div id="windows-general">{props.children}</div>
+);

@@ -31,6 +31,7 @@ import { RuggedPlayField3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor
 import { SimulatedGardenArea3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Simulated_Garden_Area/Animations/3-D/index';
 import { TheGrandGym3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym/Animations/3-D/index';
 import { TheGrandPlayground3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Playground/Animations/3-D/index';
+import { LivingQuarters3D } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters';
 import { DiningRoomMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Dining_Room_Mezzanine/Animations/3-D/index';
 import { EastCommunalSpaceMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/East_Communal_Space_Mezzanine/Animations/3-D/index';
 import { WestCommunalSpaceMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/West_Communal_Space_Mezzanine/Animations/3-D/index';
@@ -79,6 +80,7 @@ export function ensureAllManorVisualSuitesRegistered(): void {
   registerManorVisualSpec('SimulatedGardenArea', SimulatedGardenArea3D.spec);
   registerManorVisualSpec('TheGrandGym', TheGrandGym3D.spec);
   registerManorVisualSpec('TheGrandPlayground', TheGrandPlayground3D.spec);
+  registerManorVisualSpec('EmployeesLivingQuarters', LivingQuarters3D.spec);
 
   registerManorVisualSpec('DiningRoomMezzanine', DiningRoomMezzanine3D.spec);
   registerManorVisualSpec('EastCommunalSpaceMezzanine', EastCommunalSpaceMezzanine3D.spec);

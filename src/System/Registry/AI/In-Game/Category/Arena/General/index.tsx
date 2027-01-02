@@ -14,7 +14,7 @@ import {
   SKY_RAMP_SPEC,
   CELLAR_RAMP_SPEC,
   RASTA_MANOR_RAMPS
-} from '@/src/System/Building_Blocks/Ramps/General';
+} from '@/src/System/Building_Blocks/Ramps';
 import { WORLD_1_ARENA_BLUEPRINTS } from '@/src/World/1/Progression';
 
 export { SKY_RAMP_SPEC, CELLAR_RAMP_SPEC, RASTA_MANOR_RAMPS };

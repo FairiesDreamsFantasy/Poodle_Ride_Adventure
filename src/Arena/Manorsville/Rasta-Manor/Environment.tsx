@@ -27,7 +27,7 @@ import { drawDressageGym } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/N
 import { drawWestCommunalSpace } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Spaces/WestCommunalSpaceRenderer';
 import { drawEastCommunalSpace } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Spaces/EastCommunalSpaceRenderer';
 import { drawCommunalStore } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store/CommunalStoreRenderer';
-import { drawLivingQuarters } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters/LivingQuartersRenderer';
+import { drawLivingQuarters } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters';
 import { drawRastaManor2ndFloor } from '@/src/Arena/Manorsville/Rasta-Manor/2nd_Floor/RastaManor2ndFloorRenderer';
 import { drawRastaManor3rdFloor } from '@/src/Arena/Manorsville/Rasta-Manor/3rd_Floor/RastaManor3rdFloorRenderer';
 import { drawMezzanineStairwayAndRamps } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/MezzanineRenderer';

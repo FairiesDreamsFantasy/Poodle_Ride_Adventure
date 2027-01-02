@@ -158,7 +158,7 @@ const EXACT_AREA_BUILDERS: Readonly<Record<string, ArenaDescriptionBuilder>> = {
   NarrowDressageGym: ({ width, height }) =>
     `You are in the Narrow Dressage Gym (${width} by ${height} feet), a hardwood arena tailored for crisp poodle trotting and canter precision drills, with a viewing gallery to the South and a side door West to the brick West Manor Path.`,
   EmployeesLivingQuarters: ({ width, height }) =>
-    `You are in the Employees' Living Quarters (${width} by ${height} feet), a quiet residential wing featuring a red-oak corridor, an East marble reception foyer with a circular Rasta medallion rug, and carpeted private suites.`,
+    `You are in the Employees' Living Quarters (${width} by ${height} feet), featuring a central red-oak corridor, an East marble reception foyer with a circular Rasta medallion rug and staff reception desk, North chambers for the Arcade Recreation Lounge, Quiet Meditation Nook, and Elevator Lobby, and South chambers for the Staff Dining Kitchen, Supervisor Quarters, and Laundry Room.`,
   DiningRoomMezzanine: ({ width, height }) =>
     `You are on the Dining Room Mezzanine (${width} by ${height} feet), a hardwood-floored upper balcony with brass railings overlooking the Grand Dining Room banquet hall below.`,
   EastCommunalSpaceMezzanine: ({ width, height }) =>

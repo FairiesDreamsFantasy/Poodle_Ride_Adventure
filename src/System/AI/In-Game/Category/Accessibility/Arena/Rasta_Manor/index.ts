@@ -192,10 +192,10 @@ const RASTA_MANOR_WALL_PROFILES: Readonly<Record<string, WallSetDescription>> = 
     West: 'West stone gallery wall with acoustic paneling',
   },
   EmployeesLivingQuarters: {
-    North: 'North residential corridor wall with private suite doors and framed manor art',
-    South: 'South hallway wall with warm sconces along the red-oak corridor',
-    East: 'East marble reception foyer centered by a circular Rasta medallion rug',
-    West: 'West residential wing wall with quiet reading nooks',
+    North: 'North wing with tall sunlit windows housing the Arcade Staff Recreation Lounge, Quiet Meditation Nook and Library, and Utility Lobby with steel elevator doors and wooden stairway',
+    South: 'South wing with Rasta-accented brick walls housing the Chef and Staff Dining Kitchen with insulated hot-water pipes and red supply valve, Supervisor Quarters, and Laundry and Linen Room',
+    East: 'East marble reception foyer centered by a circular Rasta medallion rug with a five-point black star, staff reception desk, sunlit floor-to-ceiling windows, and 8-foot double sliding glass doors',
+    West: 'West mahogany wall with 8-foot Rastafari-themed sliding wooden doors connecting to the Grand Ballroom',
   },
   DiningRoomMezzanine: {
     North: 'North elevated gallery wall with wood paneling and chandeliers',

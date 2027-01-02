@@ -10,14 +10,6 @@
  * (such as Rasta-Manor Floor Foyer's 75 skylights) and 2-D blueprint skylight guides.
  */
 import React from 'react';
-import { GeneralSkylights } from './General';
-import { SkylightsAnimations } from './Animations';
-import { Skylights2D } from './2-D';
-import { Skylights3D } from './3-D';
-import { SkylightsPolygons } from './Polygons';
-import { SkylightsPixelations } from './Pixelations';
-import { SkylightsGeometry } from './Geometry';
-import { SkylightsColorPalette } from './Color_Palette';
 import {
   BuildingBlockSkylightAI,
   CANONICAL_SKYLIGHT_SPECS,
@@ -139,16 +131,6 @@ export function draw2DSkylightGuides(
   ctx.restore();
 }
 
-export const Skylights: React.FC<any> = (props) => {
-  return (
-    <GeneralSkylights {...props}>
-      <SkylightsAnimations {...props} />
-      <Skylights2D {...props} />
-      <Skylights3D {...props} />
-      <SkylightsPolygons {...props} />
-      <SkylightsPixelations {...props} />
-      <SkylightsGeometry {...props} />
-      <SkylightsColorPalette {...props} />
-    </GeneralSkylights>
-  );
-};
+export const Skylights: React.FC<any> = (props) => (
+  <div id="skylights-general">{props.children}</div>
+);

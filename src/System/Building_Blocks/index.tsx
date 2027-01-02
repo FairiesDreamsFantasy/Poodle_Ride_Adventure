@@ -11,6 +11,7 @@ export * from './BlocksConstants';
 export * from './Bricks';
 export * from './Tiles';
 export * from './Walls_and_Barriers';
+export type { WallSegment2D } from './Walls_and_Barriers';
 export * from './Doors';
 export * from './Ramps';
 export * from './Doorways';
