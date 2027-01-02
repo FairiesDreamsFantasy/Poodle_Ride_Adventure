@@ -1,184 +1,188 @@
-name: Distro — Official EverDrive & Open Homebrew Cartridge Package
+name: Distro — EverDrive Multi-Console Hardware ROMs (NES / SNES / Mega Drive / N64)
 
 on:
+  workflow_dispatch:
   push:
     branches:
-      - Stable
-  pull_request:
-    branches:
-      - Stable
-  workflow_dispatch:
+      - main
+    paths:
+      - 'everdrive/**'
+      - 'linux/src/pra_compute_core.*'
+      - '.github/workflows/distro-everdrive.yml'
+      - 'package.json'
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
+concurrency:
+  group: distro-everdrive-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-everdrive-package:
-    name: Build & Verify Official EverDrive Cartridge SDK & Data Bundle
+  build-everdrive:
+    name: Build & Verify Native EverDrive ROMs (NES 6502, SNES 65C816, MD 68K, N64 MIPS)
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout Source Code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Set up Node.js 22 (Workspace integrity verification)
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
-      - name: Install Dependencies & Run Strict TypeCheck
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci || npm install
-          else
-            npm install
-          fi
-          npx tsc --noEmit
+      - name: Verify repository & SPDX GPL v3.0-or-later integrity
+        run: node scripts/ensure_workspace_integrity.mjs
 
-      - name: Build EverDrive Offline Distro & Run 8-Point Scientific Verification
-        env:
-          VITE_OFFLINE_DISTRO: 'true'
-          VITE_DISTRO_TARGET: 'everdrive'
-          VITE_OFFLINE_OUT_DIR: 'dist-offline'
-        run: |
-          npm run build:offline
-          npm run test:offline
-
-      - name: Ensure C/C++ Compilers & Zip Available
+      - name: Install multi-console native cross-compilers & speech tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc g++ make zip file
+          sudo apt-get install -y --no-install-recommends \
+            gcc g++ make python3 zip file \
+            cc65 \
+            gcc-m68k-linux-gnu binutils-m68k-linux-gnu \
+            espeak-ng espeak-ng-data sox
 
-      - name: Compile & Verify C11 Cartridge Core, DOS Core & Native Fullscreen Linux Host
+      - name: Compile & Self-Test ANSI C11 EverDrive Hardware ROM Verifier
         run: |
-          set -euo pipefail
-          make -C freedos clean
-          make -C freedos
-          ./freedos/build/pra-dos-host --verify --payload-dir dist-offline
+          make -C everdrive clean all selftest
 
-          make -C linux clean
-          make -C linux ARCH=x86_64 all
-          file linux/build/poodle-ride-adventure-x86_64
-          ./linux/build/poodle-ride-adventure-x86_64 --verify --selftest --payload-dir dist-offline
-
-          make -C everdrive clean
-          make -C everdrive all
-          file everdrive/build/pra-everdrive-tool
-          ./everdrive/build/pra-everdrive-tool --selftest
-
-      - name: Assemble EverDrive Binary Cartridge (PRA_CART.BIN) & Native Fullscreen Linux Bundle
+      - name: Build & Verify NES ROM (Ricoh 2A03 6502 — EverDrive N8 / Pro)
         run: |
-          set -euo pipefail
-          VERSION="$(node -p "require('./package.json').version")"
-          STAGE="everdrive-stage/Poodle_Ride_Adventure_EverDrive"
-          rm -rf everdrive-stage release-artifacts
-          mkdir -p "${STAGE}/bin" \
-                   "${STAGE}/c_core/freedos/src" \
-                   "${STAGE}/c_core/linux/src" \
-                   "${STAGE}/c_core/everdrive/src" \
-                   "${STAGE}/web_offline"
+          make -C everdrive/consoles/nes clean all
+          ./everdrive/build/pra-everdrive-tool --verify-nes \
+            everdrive/consoles/nes/Poodle_Ride_Adventure_NES.nes
 
-          cp freedos/src/pra_dos_launcher.c "${STAGE}/c_core/freedos/src/"
-          cp freedos/Makefile "${STAGE}/c_core/freedos/"
-          cp linux/src/pra_compute_core.c linux/src/pra_compute_core.h linux/src/pra_hardware_guard.h linux/src/pra_speech_bridge.h linux/src/pra_linux_launcher.cpp "${STAGE}/c_core/linux/src/"
-          cp linux/Makefile "${STAGE}/c_core/linux/"
-          cp everdrive/src/pra_everdrive_core.c "${STAGE}/c_core/everdrive/src/"
-          cp everdrive/Makefile everdrive/README.md "${STAGE}/c_core/everdrive/"
-          cp -r dist-offline/* "${STAGE}/web_offline/"
+      - name: Build, Patch & Verify SNES LoROM (Ricoh 5A22 65C816 + SPC700 — FXPak Pro)
+        run: |
+          make -C everdrive/consoles/snes clean all
+          ./everdrive/build/pra-everdrive-tool \
+            --patch-snes everdrive/consoles/snes/Poodle_Ride_Adventure_SNES.sfc \
+            --verify-snes everdrive/consoles/snes/Poodle_Ride_Adventure_SNES.sfc
+
+      - name: Build, Patch & Verify Sega Mega Drive ROM (Motorola 68000 + YM2612 DAC — Mega EverDrive)
+        run: |
+          make -C everdrive/consoles/megadrive clean all
+          ./everdrive/build/pra-everdrive-tool \
+            --patch-md everdrive/consoles/megadrive/Poodle_Ride_Adventure_MegaDrive.bin \
+            --verify-md everdrive/consoles/megadrive/Poodle_Ride_Adventure_MegaDrive.bin
+
+      - name: Build & Verify Nintendo 64 ROM (MIPS R4300i libdragon + WAV64 Self-Voicing — EverDrive 64)
+        run: |
+          bash everdrive/consoles/n64/gen_n64_voices.sh everdrive/consoles/n64/assets_wav
+          docker run --rm \
+            -v "${PWD}:/work" \
+            -w /work/everdrive/consoles/n64 \
+            ghcr.io/dragonminded/libdragon:latest \
+            make clean all
+          ./everdrive/build/pra-everdrive-tool --verify-n64 \
+            everdrive/consoles/n64/Poodle_Ride_Adventure_N64.z64
+
+      - name: Stage Zero-HTML / Zero-JS EverDrive Multi-Console SD Archive
+        run: |
+          rm -rf build-everdrive
+          STAGE="build-everdrive/POODLE_RIDE_ADVENTURE"
+          mkdir -p \
+            "${STAGE}/NES" \
+            "${STAGE}/SNES" \
+            "${STAGE}/MegaDrive" \
+            "${STAGE}/N64" \
+            "${STAGE}/src"
+
+          cp everdrive/consoles/nes/Poodle_Ride_Adventure_NES.nes "${STAGE}/NES/"
+          cp everdrive/consoles/snes/Poodle_Ride_Adventure_SNES.sfc "${STAGE}/SNES/"
+          cp everdrive/consoles/megadrive/Poodle_Ride_Adventure_MegaDrive.bin "${STAGE}/MegaDrive/"
+          cp everdrive/consoles/n64/Poodle_Ride_Adventure_N64.z64 "${STAGE}/N64/"
+
+          ./everdrive/build/pra-everdrive-tool --manifest-json \
+            "${STAGE}/NES/Poodle_Ride_Adventure_NES.nes" \
+            "${STAGE}/SNES/Poodle_Ride_Adventure_SNES.sfc" \
+            "${STAGE}/MegaDrive/Poodle_Ride_Adventure_MegaDrive.bin" \
+            "${STAGE}/N64/Poodle_Ride_Adventure_N64.z64" \
+            "${STAGE}/EVERDRIVE_MANIFEST.json"
+
+          # Bundle pure C / Assembly source (GNU GPL v3.0-or-later compliance)
+          cp -r everdrive/consoles "${STAGE}/src/"
+          rm -rf \
+            "${STAGE}/src/nes/chr_data.bin" \
+            "${STAGE}/src/nes/"*.o "${STAGE}/src/nes/"*.nes \
+            "${STAGE}/src/snes/snes_tiles.bin" \
+            "${STAGE}/src/snes/"*.o "${STAGE}/src/snes/"*.sfc \
+            "${STAGE}/src/megadrive/voice_pcm.h" \
+            "${STAGE}/src/megadrive/"*.o "${STAGE}/src/megadrive/"*.elf "${STAGE}/src/megadrive/"*.bin \
+            "${STAGE}/src/n64/build" "${STAGE}/src/n64/filesystem" \
+            "${STAGE}/src/n64/assets_wav" "${STAGE}/src/n64/"*.z64
+          cp everdrive/src/pra_everdrive_core.c "${STAGE}/src/"
+          cp everdrive/Makefile "${STAGE}/src/"
           cp LICENSE LICENSE-CC-BY-SA-4.0 "${STAGE}/"
 
-          install -m 0755 linux/build/poodle-ride-adventure-x86_64 "${STAGE}/bin/poodle-ride-adventure"
-          install -m 0755 everdrive/build/pra-everdrive-tool "${STAGE}/bin/pra-everdrive-tool"
+          cat > "${STAGE}/README_EVERDRIVE.txt" <<'EOF'
+          POODLE RIDE ADVENTURE — EVERDRIVE MULTI-CONSOLE NATIVE HARDWARE ROM SUITE
+          Version 0.9.9.9.3 | License: GNU GPL v3.0-or-later & CC BY-SA 4.0
+          ZERO HTML | ZERO JAVASCRIPT | ZERO WEB BROWSERS | PURE CONSOLE CPU MACHINE CODE
 
-          # Build and cryptographically/mathematically verify real binary cartridge PRA_CART.BIN
-          ./everdrive/build/pra-everdrive-tool --build dist-offline "${STAGE}/PRA_CART.BIN"
-          ./everdrive/build/pra-everdrive-tool --verify "${STAGE}/PRA_CART.BIN"
-          ./everdrive/build/pra-everdrive-tool --manifest-json "${STAGE}/PRA_CART.BIN" "${STAGE}/EVERDRIVE_CART_VERIFIED.json"
+          Copy the ROM for your flash cartridge directly onto your FAT32/exFAT SD card:
 
-          cat > "${STAGE}/PLAY_EVERDRIVE_LINUX.sh" << 'EOF'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-          export ACCESSIBILITY_ENABLED=1
-          export GTK_MODULES=gail:atk-bridge
-          export QT_ACCESSIBILITY=1
-          export NO_AT_BRIDGE=0
-          if [ -x "${DIR}/bin/pra-everdrive-tool" ] && [ -f "${DIR}/PRA_CART.BIN" ] && [ "$(uname -m)" = "x86_64" ]; then
-            "${DIR}/bin/pra-everdrive-tool" --verify "${DIR}/PRA_CART.BIN"
-          fi
-          if [ -x "${DIR}/bin/poodle-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
-            exec "${DIR}/bin/poodle-ride-adventure" --payload-dir "${DIR}/web_offline" "$@"
-          fi
-          for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
-            if command -v "$candidate" >/dev/null 2>&1; then
-              if [[ "$candidate" == *chrom* ]]; then
-                exec "$candidate" \
-                  --app="file://${DIR}/web_offline/index.html" \
-                  --force-renderer-accessibility \
-                  --autoplay-policy=no-user-gesture-required \
-                  --lang=en-GB \
-                  --window-size=1920,1080 \
-                  --start-maximized
-              else
-                exec "$candidate" "file://${DIR}/web_offline/index.html"
-              fi
-            fi
-          done
-          echo "Install chromium or firefox to launch directly on Linux." >&2
-          exit 1
+          1. NES (EverDrive N8 / EverDrive N8 Pro) — Ricoh 2A03 (6502):
+             NES/Poodle_Ride_Adventure_NES.nes
+             Controls: D-Pad=Ride (400ms/300ms 1-2-3 Gallop), A=BOW Bark + Echo,
+                       B=Pet, SELECT=Cycle 4 Crafted Poodles, START=Cycle Level 0 Rooms.
+
+          2. SNES (FXPak Pro / SD2SNES) — Ricoh 5A22 (65C816) + Sony SPC700 DSP:
+             SNES/Poodle_Ride_Adventure_SNES.sfc
+             Controls: D-Pad=Ride, A/B=BOW Bark + Echo, Y/X=Pet,
+                       SELECT=Cycle 4 Crafted Poodles, START=Cycle Level 0 Rooms.
+
+          3. Sega Mega Drive / Genesis (Mega EverDrive X3/X5/X7/PRO) — Motorola 68000:
+             MegaDrive/Poodle_Ride_Adventure_MegaDrive.bin
+             Audio Accessibility: Real spoken English self-voicing directly through
+             Yamaha YM2612 Channel 6 DAC + SN76489 PSG Gallop & BOW Barks!
+             Controls: D-Pad=Ride, A=BOW Bark + Echo, B=Pet (Spoken),
+                       C=Cycle & Speak 4 Crafted Poodles, START=Cycle & Speak Level 0 Rooms.
+
+          4. Nintendo 64 (EverDrive 64 v2.5 / v3 / X7) — MIPS R4300i (libdragon):
+             N64/Poodle_Ride_Adventure_N64.z64
+             Audio & Haptic Accessibility: Pre-rendered English RP Female 1 WAV64
+             self-voicing narration from DragonFS rom:/ + Stereo Echo + Rumble Pak!
+             Controls: Stick/D-Pad=Ride, A=BOW Bark + Echo, B=Pet (Spoken),
+                       R=Cycle & Speak 4 Crafted Poodles, START=Cycle & Speak Rooms,
+                       C-Left/C-Right=Compass Turn (Spoken), Z/L=Speak Status.
+
+          Protected Craftsmanship:
+          - Visual HUD strictly ABOVE playfield canvas (v0.9.9.7) on all 4 consoles.
+          - Level 0 Rasta-Manor starting point (Floor Foyer pink/white ceramic tiles,
+            19.5 ft Sky Ramp, Garden North Wind Chimes / South Subway, Dishwasher Room
+            "Hot water supply: ON" red valve).
+          - All 4 crafted poodles with explicit Zero-Fallback entries & head stability.
           EOF
-          chmod 0755 "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
-          bash -n "${STAGE}/PLAY_EVERDRIVE_LINUX.sh"
 
-          STAGE_DIR="${STAGE}" VERSION_STR="${VERSION}" node --input-type=commonjs - << 'JSEOF'
-          const fs = require('fs');
-          const path = require('path');
-          const stage = process.env.STAGE_DIR;
-          const verified = JSON.parse(fs.readFileSync(path.join(stage, 'EVERDRIVE_CART_VERIFIED.json'), 'utf8'));
-          const manifest = {
-            ...verified,
-            version: process.env.VERSION_STR,
-            license: 'GPL-3.0-or-later',
-            artisticLicense: 'CC-BY-SA-4.0',
-            drmFree: true,
-            supportedFlashCarts: [
-              'Krikzz EverDrive 64 (v2.5 / v3 / X7)',
-              'Mega EverDrive (X3 / X5 / X7 / PRO)',
-              'FXPak Pro / SD2SNES',
-              'EverDrive N8 / Pro',
-              'Custom x86 CF/SD-to-IDE Open Flash Cartridges'
-            ],
-            playAreaContract: {
-              interstitialAdsIncluded: false,
-              gameHeaderOmitted: true,
-              belowCanvasFooterOmitted: true,
-              menuBarHiddenByDefault: true,
-              menuBarToggleShortcut: 'Alt+Shift+F',
-              cleanExitShortcut: 'Ctrl+W',
-              expandCollapseButtonsOmitted: true,
-              returnToLandingPosition: 'far-left',
-              hudPlacement: 'strictly-above-canvas-v0.9.9.7',
-              pureGraphicsScreenshotDefault: true,
-              hudInfoScreenshotOption: 'Take Screenshot With HUD Info',
-              internalTtsToggle: 'Shift-Z-Z',
-              defaultFemaleVoice: 'Female_1',
-              defaultLanguage: 'EN_En-RP',
-              onboardScreenReaderSupported: true
-            }
-          };
-          fs.writeFileSync(path.join(stage, 'EVERDRIVE_MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n');
-          fs.unlinkSync(path.join(stage, 'EVERDRIVE_CART_VERIFIED.json'));
-          console.log('EVERDRIVE_MANIFEST.json verified with PRA_CART.BIN CRC-32:', manifest.imageCrc32);
-          JSEOF
+          # Strict Zero-HTML / Zero-JavaScript Audit on EverDrive Cartridge Archive
+          BAD_FILES="$(find "${STAGE}" -type f \( -iname '*.html' -o -iname '*.htm' -o -iname '*.js' -o -iname '*.mjs' -o -iname '*.css' \))"
+          if [ -n "${BAD_FILES}" ]; then
+            echo "ERROR: Forbidden HTML/JS/CSS files detected in EverDrive archive:" >&2
+            echo "${BAD_FILES}" >&2
+            exit 1
+          fi
 
-          mkdir -p release-artifacts
-          (cd everdrive-stage && zip -r "../release-artifacts/Poodle_Ride_Adventure_EverDrive.zip" "Poodle_Ride_Adventure_EverDrive")
-          (cd release-artifacts && sha256sum "Poodle_Ride_Adventure_EverDrive.zip" > SHA256SUMS_EVERDRIVE.txt)
-          cat release-artifacts/SHA256SUMS_EVERDRIVE.txt
+          (cd build-everdrive && zip -r -9 "../Poodle_Ride_Adventure_EverDrive.zip" "POODLE_RIDE_ADVENTURE")
+          sha256sum \
+            Poodle_Ride_Adventure_EverDrive.zip \
+            "${STAGE}/NES/Poodle_Ride_Adventure_NES.nes" \
+            "${STAGE}/SNES/Poodle_Ride_Adventure_SNES.sfc" \
+            "${STAGE}/MegaDrive/Poodle_Ride_Adventure_MegaDrive.bin" \
+            "${STAGE}/N64/Poodle_Ride_Adventure_N64.z64" \
+            > SHA256SUMS_EVERDRIVE.txt
+          cat SHA256SUMS_EVERDRIVE.txt
+          cat "${STAGE}/EVERDRIVE_MANIFEST.json"
 
-      - name: Upload Verified EverDrive Cartridge Distribution Bundle
+      - name: Upload EverDrive Multi-Console Hardware ROM Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: poodle-ride-adventure-everdrive-cartridge-bundle
-          path: release-artifacts/*
+          name: poodle-ride-adventure-everdrive
+          path: |
+            Poodle_Ride_Adventure_EverDrive.zip
+            SHA256SUMS_EVERDRIVE.txt
+          if-no-files-found: error
           retention-days: 30

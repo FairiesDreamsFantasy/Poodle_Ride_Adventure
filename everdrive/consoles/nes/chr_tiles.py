@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+# @license SPDX-License-Identifier: GPL-3.0-or-later
+# Deterministic 8 KiB NES 2bpp CHR-ROM generator for Poodle Ride Adventure.
+# Generates crisp 8x8 ASCII glyphs ($20..$5F) plus Rasta-Manor tiles & poodle sprites.
+
+import sys
+
+FONT_8X8 = {
+    ' ': [0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00],
+    '!': [0x18,0x18,0x18,0x18,0x18,0x00,0x18,0x00],
+    '-': [0x00,0x00,0x00,0x7E,0x00,0x00,0x00,0x00],
+    '.': [0x00,0x00,0x00,0x00,0x00,0x18,0x18,0x00],
+    '/': [0x02,0x04,0x08,0x10,0x20,0x40,0x00,0x00],
+    ':': [0x00,0x18,0x18,0x00,0x18,0x18,0x00,0x00],
+    '0': [0x3C,0x66,0x6E,0x76,0x66,0x66,0x3C,0x00],
+    '1': [0x18,0x38,0x18,0x18,0x18,0x18,0x7E,0x00],
+    '2': [0x3C,0x66,0x06,0x1C,0x30,0x60,0x7E,0x00],
+    '3': [0x3C,0x66,0x06,0x1C,0x06,0x66,0x3C,0x00],
+    '4': [0x0C,0x1C,0x3C,0x6C,0x7E,0x0C,0x0C,0x00],
+    '5': [0x7E,0x60,0x7C,0x06,0x06,0x66,0x3C,0x00],
+    '6': [0x3C,0x60,0x7C,0x66,0x66,0x66,0x3C,0x00],
+    '7': [0x7E,0x06,0x0C,0x18,0x30,0x30,0x30,0x00],
+    '8': [0x3C,0x66,0x66,0x3C,0x66,0x66,0x3C,0x00],
+    '9': [0x3C,0x66,0x66,0x3E,0x06,0x0C,0x38,0x00],
+    'A': [0x18,0x3C,0x66,0x66,0x7E,0x66,0x66,0x00],
+    'B': [0x7C,0x66,0x66,0x7C,0x66,0x66,0x7C,0x00],
+    'C': [0x3C,0x66,0x60,0x60,0x60,0x66,0x3C,0x00],
+    'D': [0x78,0x6C,0x66,0x66,0x66,0x6C,0x78,0x00],
+    'E': [0x7E,0x60,0x60,0x7C,0x60,0x60,0x7E,0x00],
+    'F': [0x7E,0x60,0x60,0x7C,0x60,0x60,0x60,0x00],
+    'G': [0x3C,0x66,0x60,0x6E,0x66,0x66,0x3E,0x00],
+    'H': [0x66,0x66,0x66,0x7E,0x66,0x66,0x66,0x00],
+    'I': [0x3C,0x18,0x18,0x18,0x18,0x18,0x3C,0x00],
+    'J': [0x1E,0x0C,0x0C,0x0C,0x6C,0x6C,0x38,0x00],
+    'K': [0x66,0x6C,0x78,0x70,0x78,0x6C,0x66,0x00],
+    'L': [0x60,0x60,0x60,0x60,0x60,0x60,0x7E,0x00],
+    'M': [0x63,0x77,0x7F,0x6B,0x63,0x63,0x63,0x00],
+    'N': [0x66,0x76,0x7E,0x7E,0x6E,0x66,0x66,0x00],
+    'O': [0x3C,0x66,0x66,0x66,0x66,0x66,0x3C,0x00],
+    'P': [0x7C,0x66,0x66,0x7C,0x60,0x60,0x60,0x00],
+    'Q': [0x3C,0x66,0x66,0x66,0x6A,0x6C,0x36,0x00],
+    'R': [0x7C,0x66,0x66,0x7C,0x6C,0x66,0x66,0x00],
+    'S': [0x3C,0x66,0x60,0x3C,0x06,0x66,0x3C,0x00],
+    'T': [0x7E,0x18,0x18,0x18,0x18,0x18,0x18,0x00],
+    'U': [0x66,0x66,0x66,0x66,0x66,0x66,0x3C,0x00],
+    'V': [0x66,0x66,0x66,0x66,0x66,0x3C,0x18,0x00],
+    'W': [0x63,0x63,0x63,0x6B,0x7F,0x77,0x63,0x00],
+    'X': [0x66,0x66,0x3C,0x18,0x3C,0x66,0x66,0x00],
+    'Y': [0x66,0x66,0x66,0x3C,0x18,0x18,0x18,0x00],
+    'Z': [0x7E,0x06,0x0C,0x18,0x30,0x60,0x7E,0x00],
+}
+
+def encode_2bpp_tile(rows_2bit):
+    plane0 = bytearray(8)
+    plane1 = bytearray(8)
+    for y in range(8):
+        p0 = 0
+        p1 = 0
+        for x in range(8):
+            c = rows_2bit[y][x] & 3
+            p0 = (p0 << 1) | (c & 1)
+            p1 = (p1 << 1) | ((c >> 1) & 1)
+        plane0[y] = p0
+        plane1[y] = p1
+    return bytes(plane0) + bytes(plane1)
+
+def encode_1bpp_glyph(bitmap, color=3):
+    rows = []
+    for byte in bitmap:
+        row = []
+        for bit in range(7, -1, -1):
+            row.append(color if ((byte >> bit) & 1) else 0)
+        rows.append(row)
+    return encode_2bpp_tile(rows)
+
+def set_tile(chr_buf, bank, idx, tile_bytes):
+    off = bank * 4096 + idx * 16
+    chr_buf[off:off+16] = tile_bytes
+
+def main():
+    out_path = sys.argv[1] if len(sys.argv) > 1 else "chr_data.bin"
+    chr_buf = bytearray(8192)
+
+    # Bank 0: Background tiles (HUD font + Rasta-Manor architecture)
+    for ch, bmp in FONT_8X8.items():
+        set_tile(chr_buf, 0, ord(ch), encode_1bpp_glyph(bmp, 3))
+
+    # $01: HUD Divider Bar (bright gold line separating HUD ABOVE from Play Canvas)
+    set_tile(chr_buf, 0, 0x01, encode_2bpp_tile([
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [2,2,2,2,2,2,2,2],
+        [3,3,3,3,3,3,3,3],
+        [2,2,2,2,2,2,2,2],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+    ]))
+
+    # $02: Floor Foyer Ceramic Tile A (Pink ceramic with subtle bevel)
+    set_tile(chr_buf, 0, 0x02, encode_2bpp_tile([
+        [2,2,2,2,2,2,2,1],
+        [2,1,1,1,1,1,1,1],
+        [2,1,1,1,1,1,1,1],
+        [2,1,1,1,1,1,1,1],
+        [2,1,1,1,1,1,1,1],
+        [2,1,1,1,1,1,1,1],
+        [2,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1],
+    ]))
+
+    # $03: Floor Foyer Ceramic Tile B (White ceramic with crisp grout)
+    set_tile(chr_buf, 0, 0x03, encode_2bpp_tile([
+        [3,3,3,3,3,3,3,2],
+        [3,3,3,3,3,3,3,2],
+        [3,3,3,3,3,3,3,2],
+        [3,3,3,3,3,3,3,2],
+        [3,3,3,3,3,3,3,2],
+        [3,3,3,3,3,3,3,2],
+        [3,3,3,3,3,3,3,2],
+        [2,2,2,2,2,2,2,2],
+    ]))
+
+    # $04: Manor Wall Block
+    set_tile(chr_buf, 0, 0x04, encode_2bpp_tile([
+        [2,2,2,2,2,2,2,2],
+        [2,1,1,1,2,1,1,1],
+        [2,1,1,1,2,1,1,1],
+        [2,2,2,2,2,2,2,2],
+        [1,1,2,1,1,1,2,1],
+        [1,1,2,1,1,1,2,1],
+        [2,2,2,2,2,2,2,2],
+        [1,1,1,1,1,1,1,1],
+    ]))
+
+    # $05: 19.5 ft Sky Ramp Chevron Tile
+    set_tile(chr_buf, 0, 0x05, encode_2bpp_tile([
+        [1,1,1,3,3,1,1,1],
+        [1,1,3,2,2,3,1,1],
+        [1,3,2,1,1,2,3,1],
+        [3,2,1,1,1,1,2,3],
+        [1,1,1,3,3,1,1,1],
+        [1,1,3,2,2,3,1,1],
+        [1,3,2,1,1,2,3,1],
+        [3,2,1,1,1,1,2,3],
+    ]))
+
+    # $06: Dishwasher Insulated Pipe + Hot Water Valve Tile
+    set_tile(chr_buf, 0, 0x06, encode_2bpp_tile([
+        [0,0,2,3,3,2,0,0],
+        [0,0,2,3,3,2,0,0],
+        [0,1,1,1,1,1,1,0],
+        [1,1,3,1,1,3,1,1],
+        [0,1,1,1,1,1,1,0],
+        [0,0,2,3,3,2,0,0],
+        [0,0,2,3,3,2,0,0],
+        [0,0,2,3,3,2,0,0],
+    ]))
+
+    # Bank 1: Sprites (Poodle head with warm dry nose mirror shine, body, legs, rider)
+    # $01: Poodle Head (locked to poodle rhythm - independent of rider lean)
+    set_tile(chr_buf, 1, 0x01, encode_2bpp_tile([
+        [0,0,1,1,1,0,0,0],
+        [0,1,1,2,1,1,0,0],
+        [0,1,2,1,1,1,1,0],
+        [0,1,1,3,1,1,3,1],  # warm dry nose w/ mirror-shine pixel (color 3)
+        [0,1,1,1,1,1,1,0],
+        [0,0,1,1,1,0,0,0],
+        [0,0,0,2,2,0,0,0],  # collar charm
+        [0,0,0,0,0,0,0,0],
+    ]))
+    # $02: Poodle Body + Tail (45-deg proud tail)
+    set_tile(chr_buf, 1, 0x02, encode_2bpp_tile([
+        [2,0,0,0,0,0,0,0],
+        [1,2,0,0,0,0,0,0],
+        [0,1,1,1,1,1,1,0],
+        [0,1,1,2,1,1,1,1],
+        [0,1,1,1,1,1,1,1],
+        [0,0,1,1,1,1,1,0],
+        [0,0,1,0,0,0,1,0],
+        [0,0,2,0,0,0,2,0],
+    ]))
+    # $03: Rider Sprite (leans forward smoothly while poodle head stays stable)
+    set_tile(chr_buf, 1, 0x03, encode_2bpp_tile([
+        [0,0,0,2,2,0,0,0],
+        [0,0,2,3,3,2,0,0],
+        [0,0,0,2,2,0,0,0],
+        [0,0,1,1,1,1,0,0],
+        [0,0,1,2,2,1,0,0],
+        [0,0,1,1,1,1,0,0],
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0],
+    ]))
+
+    with open(out_path, "wb") as f:
+        f.write(chr_buf)
+
+if __name__ == "__main__":
+    main()
