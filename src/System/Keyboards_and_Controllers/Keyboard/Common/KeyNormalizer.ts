@@ -151,54 +151,52 @@ export function isMetaModifierCode(code: string, e?: KeyboardEvent): boolean {
 }
 
 /**
- * Repeat-aware anti-drift watchdog.
- * Detects dropped Bluetooth/OS `keyup` packets on iPadOS, Android, Android TV, and macOS
- * ONLY for keys that have already demonstrated active OS key-repeat (`e.repeat === true`),
- * ensuring zero false cutoffs for accessibility users who disable OS key repeat.
+ * Passive held-key state tracker (legacy export preserved for zero-break compatibility).
+ *
+ * SCIENTIFIC NOTE:
+ * Operating systems (Linux X11/Wayland, Windows, macOS, Chrome OS) only auto-repeat
+ * a single key at a time — the most recently pressed key. Pressing Space (Jump), S (Bark),
+ * L (Lean), or ArrowLeft/ArrowRight while holding ArrowUp permanently terminates OS repeat
+ * events for ArrowUp even though ArrowUp remains physically held down.
+ * Therefore, timeout-based repeat eviction is mathematically invalid for multi-key gameplay
+ * and MUST NEVER erase held movement keys; real key-release cleanup is strictly event-driven
+ * via keyup, Meta-release flush, blur, pagehide, contextmenu, and visibilitychange.
  */
 export class KeyboardDriftWatchdog {
-  private readonly lastSeenMs = new Map<string, number>();
-  private readonly repeatConfirmed = new Set<string>();
+  private readonly activeCodes = new Set<string>();
   private readonly staleTimeoutMs: number;
 
-  constructor(staleTimeoutMs: number = 480) {
+  constructor(staleTimeoutMs: number = 0) {
     this.staleTimeoutMs = staleTimeoutMs;
   }
 
-  public recordKeyDown(code: string, isRepeat: boolean, nowMs: number): void {
+  public recordKeyDown(code: string, _isRepeat: boolean, _nowMs: number): void {
     if (!ALL_HELD_MOTION_CODES.has(code)) return;
-    this.lastSeenMs.set(code, nowMs);
-    if (isRepeat) {
-      this.repeatConfirmed.add(code);
-    }
+    this.activeCodes.add(code);
   }
 
   public recordKeyUp(code: string): void {
-    this.lastSeenMs.delete(code);
-    this.repeatConfirmed.delete(code);
+    this.activeCodes.delete(code);
   }
 
   public clear(): void {
-    this.lastSeenMs.clear();
-    this.repeatConfirmed.clear();
+    this.activeCodes.clear();
+  }
+
+  public getStaleTimeoutMs(): number {
+    return this.staleTimeoutMs;
+  }
+
+  public hasActiveCode(code: string): boolean {
+    return this.activeCodes.has(code);
   }
 
   /**
-   * Returns any motion key codes whose OS key-repeat stream went silent without a `keyup`.
+   * Always returns an empty array so physically held movement keys are never
+   * falsely evicted when another key (such as Space for jumping) interrupts OS auto-repeat.
    */
-  public collectStaleCodes(nowMs: number): string[] {
-    const stale: string[] = [];
-    for (const code of this.repeatConfirmed) {
-      const last = this.lastSeenMs.get(code);
-      if (last !== undefined && nowMs - last > this.staleTimeoutMs) {
-        stale.push(code);
-      }
-    }
-    for (const code of stale) {
-      this.lastSeenMs.delete(code);
-      this.repeatConfirmed.delete(code);
-    }
-    return stale;
+  public collectStaleCodes(_nowMs: number): string[] {
+    return [];
   }
 }
 

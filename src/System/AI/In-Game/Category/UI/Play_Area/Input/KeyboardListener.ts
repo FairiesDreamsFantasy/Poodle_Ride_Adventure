@@ -29,7 +29,6 @@ import {
 import {
   ALL_HELD_MOTION_CODES,
   DirectionalInputArbiter,
-  KeyboardDriftWatchdog,
   MOVEMENT_RELEASE_CODES,
   isMetaModifierCode,
   resolveCanonicalKeyCode,
@@ -82,8 +81,6 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
     aShiftTapTimeout
   } = params;
 
-  const driftWatchdog = new KeyboardDriftWatchdog(480);
-
   const stopIfNoMoveHeld = () => {
     const state = gameStateRef.current;
     if (state.targetSpeed) return;
@@ -102,7 +99,6 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
 
   const releaseKeyboardCode = (code: string) => {
     if (!code) return;
-    driftWatchdog.recordKeyUp(code);
     if (inputArbiter) {
       inputArbiter.current.setChannelCode('keyboard', code, false, keysPressed.current);
     } else {
@@ -111,7 +107,6 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
   };
 
   const clearHeldKeysAndStop = () => {
-    driftWatchdog.clear();
     if (inputArbiter) {
       inputArbiter.current.clearChannel('keyboard', keysPressed.current);
     } else {
@@ -155,9 +150,8 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
       audio.unlock?.();
     }
 
-    // Register canonical key press for the kinematic movement loop and anti-drift watchdog
+    // Register canonical key press for the kinematic movement loop (pure event-driven, zero repeat-timeout cutoffs)
     if (code) {
-      driftWatchdog.recordKeyDown(code, Boolean(e.repeat), now);
       if (inputArbiter) {
         inputArbiter.current.setChannelCode('keyboard', code, true, keysPressed.current);
       } else {
@@ -314,31 +308,12 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
   };
 
   const handleFocusOut = (e: FocusEvent) => {
-    // Clear held keys if focus moves into a text input, menu button, or leaves the document
-    if (!e.relatedTarget || DOMEngine.isMenuOrUIInteractive(e.relatedTarget as HTMLElement)) {
+    // Only clear held keys when focus genuinely moves into an interactive UI/menu/input control.
+    // Real window/tab focus loss is already handled cleanly by blur, pagehide, and visibilitychange.
+    if (e.relatedTarget && DOMEngine.isMenuOrUIInteractive(e.relatedTarget as HTMLElement)) {
       clearHeldKeysAndStop();
     }
   };
-
-  // Lightweight 120ms Bluetooth/OS dropped-keyup recovery watchdog (only acts on keys whose repeat stream went silent)
-  const driftWatchdogInterval = window.setInterval(() => {
-    const staleCodes = driftWatchdog.collectStaleCodes(Date.now());
-    if (staleCodes.length === 0) return;
-    let releasedMovement = false;
-    for (const staleCode of staleCodes) {
-      if (inputArbiter) {
-        inputArbiter.current.setChannelCode('keyboard', staleCode, false, keysPressed.current);
-      } else {
-        keysPressed.current.delete(staleCode);
-      }
-      if (MOVEMENT_RELEASE_CODES.has(staleCode)) {
-        releasedMovement = true;
-      }
-    }
-    if (releasedMovement) {
-      stopIfNoMoveHeld();
-    }
-  }, 120);
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
@@ -349,7 +324,6 @@ export function attachGameKeyboardListeners(params: KeyboardListenerParams): () 
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
   return () => {
-    window.clearInterval(driftWatchdogInterval);
     window.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('keyup', handleKeyUp);
     window.removeEventListener('blur', clearHeldKeysAndStop);

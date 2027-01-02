@@ -360,5 +360,10 @@ All six offline distributions of Poodle Ride Adventure follow the standardized c
   - Enforced universal native `Ctrl+W` / `Meta+W` pass-through without `e.preventDefault()` across `src/app.tsx`, `src/System/Utilities/offlineDistro.ts` (`triggerCleanOsExit`), `KeyboardListener.ts`, `Cedella/index.tsx`, `Poodle_Selection`, `Animal_Selection`, and `Inventory/Manager.tsx`, while restoring `.github/workflows/distro-chromeos.yml` `manifest.webmanifest` to `"display": "fullscreen"` and `"display_override": ["fullscreen", "standalone"]`.
 - **Version `0.9.9.9.3` Release Synchronization (2027-01-01)**:
   - Synchronized game version to **`0.9.9.9.3`** across `package.json`, `package-lock.json`, `public/sw.js`, `vite.offline.config.ts`, UI footers/landing page, `Version_Check`, `nativeHostBridge.ts`, `linux/` (`PRA_VERSION_STRING`), `everdrive/`, and `freedos/` (`PRA_VERSION`, `PRA.LSM`, `POODLE.LSM`).
+- **Drift-Free `ArrowUp` + `Space` Jump Continuity, Hardware Controller Precision & Offline Procedural Graphics/Audio Calibration (2027-01-01)**:
+  - Retired the 480 ms `KeyboardDriftWatchdog` repeat-timeout eviction loop (`KeyNormalizer.ts`, `KeyboardListener.ts`) and tightened `handleFocusOut` to prevent OS single-key auto-repeat shifts from falsely erasing held `ArrowUp` during single jumps or running jumps across Web and ALL offline distros; synchronized `gameStateRef.current` in `JumpAction.ts` on takeoff and landing.
+  - Upgraded `GamepadHandler.ts` with dual-threshold Schmitt-trigger analog hysteresis (`0.28` engage / `0.20` disengage) and scaled radial deadzone math for physical game controllers.
+  - Calibrated offline desktop procedural graphics (`HardwareOptimization/index.tsx`, `CanvasRenderer.ts`: bounded HiDPI supersampling `<= 2560x1920`, high-quality smoothing on non-pixelated modes) and offline procedural Web Audio mastering (`SoundManager.ts`: native 48 kHz clock alignment, transparent `-1.5 dB` master headroom limiter, room-coupled `1.37x` prime-ratio diffusion auto-silenced in dry areas, and desktop `HRTF` 3D panning) without touching protected character artwork/audio constants or adding any bottom status bars.
+
 
 
