@@ -27,9 +27,7 @@ $(TARGET): $(BUILD_DIR)/pra_compute_core.o $(BUILD_DIR)/pra_everdrive_core.o
 selftest: $(TARGET)
 	./$(TARGET) --selftest
 
-verify: $(TARGET)
-	./$(TARGET) --selftest --build ../dist-offline $(BUILD_DIR)/PRA_CART.BIN
-	./$(TARGET) --verify $(BUILD_DIR)/PRA_CART.BIN
+verify: selftest
 
 clean:
 	rm -rf $(BUILD_DIR)

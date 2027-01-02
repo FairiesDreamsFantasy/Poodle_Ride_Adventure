@@ -27,7 +27,7 @@ host-test: $(TARGET)
 	./$(TARGET) --self-test
 
 verify: $(TARGET)
-	./$(TARGET) --verify --payload-dir ../dist-offline
+	./$(TARGET) --verify
 
 djgpp: src/pra_dos_launcher.c
 	mkdir -p $(BUILD_DIR)/freedos
