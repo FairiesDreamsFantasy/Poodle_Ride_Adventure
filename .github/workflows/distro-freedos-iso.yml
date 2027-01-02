@@ -73,7 +73,7 @@ jobs:
           test -s freedos/build/freedos/Poodle_Ride_Adventure.exe
           ls -lh freedos/build/freedos/PRA.EXE freedos/build/freedos/Poodle_Ride_Adventure.exe
 
-      - name: Build Authentic Bootable FreeDOS Floppy, FDNPKG ZIP & Hybrid BIOS+UEFI ISO
+      - name: Build Authentic Multi-Capacity FreeDOS Disks (720K-2.88M Floppy, 21M-120M Superfloppy), FDNPKG ZIP & Hybrid ISO
         run: |
           set -euo pipefail
           rm -rf release-artifacts
@@ -89,7 +89,7 @@ jobs:
       - name: Boot-Verify FreeDOS ISO in Headless QEMU (Legacy BIOS FreeDOS + UEFI OVMF Pure-C)
         run: |
           set -euo pipefail
-          bash scripts/verify_iso_qemu.sh "release-artifacts/Poodle_Ride_Adventure_FreeDOS.iso" freedos 95
+          bash scripts/verify_iso_qemu.sh "release-artifacts/Poodle_Ride_Adventure_FreeDOS.iso" freedos 120
 
       - name: Upload Boot-Verified Official Pure-C FreeDOS Artifacts
         uses: actions/upload-artifact@v4

@@ -64,6 +64,75 @@ static uint32_t rotl32(uint32_t v, uint32_t shift) {
 
 /* ---- File I/O ---- */
 
+/* Maximum safety read cap (actual per-cartridge capacity limits are enforced per console model below) */
+#define PRA_MAX_ROM_READ_BYTES (128UL * 1024UL * 1024UL)
+
+typedef struct {
+  const char *model;
+  uint32_t max_rom_bytes;
+} everdrive_cart_tier_t;
+
+static const everdrive_cart_tier_t NES_CART_TIERS[] = {
+  { "EverDrive N8 (Original)",  1U * 1024U * 1024U },   /* 1 MiB (512 KiB PRG + 512 KiB CHR) */
+  { "EverDrive N8 Pro",        16U * 1024U * 1024U }    /* 16 MiB (8 MiB PRG + 8 MiB CHR) */
+};
+
+static const everdrive_cart_tier_t SNES_CART_TIERS[] = {
+  { "Super EverDrive X5 / X6",  7U * 1024U * 1024U },   /* 7 MiB (56 Mbit) */
+  { "FXPak Pro / SD2SNES",     12U * 1024U * 1024U }    /* 12 MiB (96 Mbit) */
+};
+
+static const everdrive_cart_tier_t MD_CART_TIERS[] = {
+  { "Mega EverDrive X3 / X5",   7U * 1024U * 1024U },   /* 7 MiB (56 Mbit) */
+  { "Mega EverDrive X7",       10U * 1024U * 1024U },   /* 10 MiB (80 Mbit SSF2) */
+  { "Mega EverDrive PRO",      15U * 1024U * 1024U }    /* 15 MiB (120 Mbit) */
+};
+
+static const everdrive_cart_tier_t N64_CART_TIERS[] = {
+  { "EverDrive 64 v2.5 / v3 / X5 / X7", 64U * 1024U * 1024U } /* 64 MiB (512 Mbit SDRAM) */
+};
+
+static int validate_cart_capacity_tiers(const char *console_tag, uint32_t rom_bytes,
+                                        const everdrive_cart_tier_t *tiers, size_t tier_count,
+                                        char *out_summary, size_t out_summary_len) {
+  uint32_t highest_cap = 0U;
+  size_t fitting_count = 0U;
+  for (size_t i = 0; i < tier_count; ++i) {
+    if (tiers[i].max_rom_bytes > highest_cap) {
+      highest_cap = tiers[i].max_rom_bytes;
+    }
+    if (rom_bytes <= tiers[i].max_rom_bytes) {
+      fitting_count++;
+    }
+  }
+  if (rom_bytes == 0U || rom_bytes > highest_cap || fitting_count == 0U) {
+    fprintf(stderr, "[PRA EverDrive %s] ROM size (%u bytes) exceeds maximum supported cartridge capacity (%u bytes).\n",
+            console_tag, rom_bytes, highest_cap);
+    return 0;
+  }
+  if (out_summary && out_summary_len > 0U) {
+    snprintf(out_summary, out_summary_len,
+             "%u/%u cartridge capacity tiers supported (max %u MiB)",
+             (unsigned)fitting_count, (unsigned)tier_count, (unsigned)(highest_cap / (1024U * 1024U)));
+  }
+  return 1;
+}
+
+static void write_cart_tiers_json(FILE *fp, uint32_t rom_bytes,
+                                  const everdrive_cart_tier_t *tiers, size_t tier_count) {
+  fprintf(fp, "      \"cartridgeCapacityTiers\": [\n");
+  for (size_t i = 0; i < tier_count; ++i) {
+    int fits = (rom_bytes > 0U && rom_bytes <= tiers[i].max_rom_bytes) ? 1 : 0;
+    fprintf(fp,
+            "        { \"model\": \"%s\", \"maxRomBytes\": %u, \"fits\": %s }%s\n",
+            tiers[i].model,
+            tiers[i].max_rom_bytes,
+            fits ? "true" : "false",
+            (i + 1U < tier_count) ? "," : "");
+  }
+  fprintf(fp, "      ],\n");
+}
+
 static int read_entire_file(const char *path, uint8_t **out_buf, uint32_t *out_len) {
   FILE *fp = fopen(path, "rb");
   if (!fp) return 0;
@@ -72,7 +141,7 @@ static int read_entire_file(const char *path, uint8_t **out_buf, uint32_t *out_l
     return 0;
   }
   long sz = ftell(fp);
-  if (sz < 0 || (unsigned long)sz > 64UL * 1024UL * 1024UL) {
+  if (sz < 0 || (unsigned long)sz > PRA_MAX_ROM_READ_BYTES) {
     fclose(fp);
     return 0;
   }
@@ -163,6 +232,14 @@ static int verify_nes_rom(const char *path, rom_info_t *out_info) {
     return 0;
   }
 
+  char cap_note[96];
+  if (!validate_cart_capacity_tiers("NES", len, NES_CART_TIERS,
+                                    sizeof(NES_CART_TIERS) / sizeof(NES_CART_TIERS[0]),
+                                    cap_note, sizeof(cap_note))) {
+    free(buf);
+    return 0;
+  }
+
   rom_info_t info;
   memset(&info, 0, sizeof(info));
   info.bytes = len;
@@ -179,8 +256,8 @@ static int verify_nes_rom(const char *path, rom_info_t *out_info) {
   free(buf);
   if (out_info) *out_info = info;
 
-  printf("[PRA EverDrive NES]  VERIFIED %s | %u bytes | %s | CRC32=0x%08x\n",
-         path, info.bytes, info.detail, info.crc32);
+  printf("[PRA EverDrive NES]  VERIFIED %s | %u bytes | %s | %s | CRC32=0x%08x\n",
+         path, info.bytes, info.detail, cap_note, info.crc32);
   return 1;
 }
 
@@ -264,6 +341,14 @@ static int verify_snes_rom(const char *path, rom_info_t *out_info) {
     return 0;
   }
 
+  char cap_note[96];
+  if (!validate_cart_capacity_tiers("SNES", len, SNES_CART_TIERS,
+                                    sizeof(SNES_CART_TIERS) / sizeof(SNES_CART_TIERS[0]),
+                                    cap_note, sizeof(cap_note))) {
+    free(buf);
+    return 0;
+  }
+
   rom_info_t info;
   memset(&info, 0, sizeof(info));
   info.bytes = len;
@@ -281,8 +366,8 @@ static int verify_snes_rom(const char *path, rom_info_t *out_info) {
   free(buf);
   if (out_info) *out_info = info;
 
-  printf("[PRA EverDrive SNES] VERIFIED %s | %u bytes | %s | CRC32=0x%08x\n",
-         path, info.bytes, info.detail, info.crc32);
+  printf("[PRA EverDrive SNES] VERIFIED %s | %u bytes | %s | %s | CRC32=0x%08x\n",
+         path, info.bytes, info.detail, cap_note, info.crc32);
   return 1;
 }
 
@@ -366,6 +451,14 @@ static int verify_md_rom(const char *path, rom_info_t *out_info) {
     return 0;
   }
 
+  char cap_note[96];
+  if (!validate_cart_capacity_tiers("MD", len, MD_CART_TIERS,
+                                    sizeof(MD_CART_TIERS) / sizeof(MD_CART_TIERS[0]),
+                                    cap_note, sizeof(cap_note))) {
+    free(buf);
+    return 0;
+  }
+
   rom_info_t info;
   memset(&info, 0, sizeof(info));
   info.bytes = len;
@@ -383,8 +476,8 @@ static int verify_md_rom(const char *path, rom_info_t *out_info) {
   free(buf);
   if (out_info) *out_info = info;
 
-  printf("[PRA EverDrive MD]   VERIFIED %s | %u bytes | %s | CRC32=0x%08x\n",
-         path, info.bytes, info.detail, info.crc32);
+  printf("[PRA EverDrive MD]   VERIFIED %s | %u bytes | %s | %s | CRC32=0x%08x\n",
+         path, info.bytes, info.detail, cap_note, info.crc32);
   return 1;
 }
 
@@ -468,6 +561,14 @@ static int verify_n64_rom(const char *path, rom_info_t *out_info) {
     return 0;
   }
 
+  char cap_note[96];
+  if (!validate_cart_capacity_tiers("N64", len, N64_CART_TIERS,
+                                    sizeof(N64_CART_TIERS) / sizeof(N64_CART_TIERS[0]),
+                                    cap_note, sizeof(cap_note))) {
+    free(buf);
+    return 0;
+  }
+
   rom_info_t info;
   memset(&info, 0, sizeof(info));
   info.bytes = len;
@@ -485,8 +586,8 @@ static int verify_n64_rom(const char *path, rom_info_t *out_info) {
   free(buf);
   if (out_info) *out_info = info;
 
-  printf("[PRA EverDrive N64]  VERIFIED %s | %u bytes | %s | CRC32=0x%08x\n",
-         path, info.bytes, info.detail, info.crc32);
+  printf("[PRA EverDrive N64]  VERIFIED %s | %u bytes | %s | %s | CRC32=0x%08x\n",
+         path, info.bytes, info.detail, cap_note, info.crc32);
   return 1;
 }
 
@@ -537,7 +638,25 @@ static int run_everdrive_selftest(void) {
     return 0;
   }
 
-  printf("[PRA EverDrive C11] Selftest PASSED (%d/%d compute + NES/SNES/MD/N64 hardware ROM verification math)\n",
+  /* Test 4: Variable EverDrive cartridge capacity tier validation across all 4 console families */
+  char tier_summary[96];
+  if (!validate_cart_capacity_tiers("NES", 40976U, NES_CART_TIERS,
+                                    sizeof(NES_CART_TIERS) / sizeof(NES_CART_TIERS[0]),
+                                    tier_summary, sizeof(tier_summary)) ||
+      !validate_cart_capacity_tiers("SNES", 131072U, SNES_CART_TIERS,
+                                    sizeof(SNES_CART_TIERS) / sizeof(SNES_CART_TIERS[0]),
+                                    tier_summary, sizeof(tier_summary)) ||
+      !validate_cart_capacity_tiers("MD", 262144U, MD_CART_TIERS,
+                                    sizeof(MD_CART_TIERS) / sizeof(MD_CART_TIERS[0]),
+                                    tier_summary, sizeof(tier_summary)) ||
+      !validate_cart_capacity_tiers("N64", 1048576U, N64_CART_TIERS,
+                                    sizeof(N64_CART_TIERS) / sizeof(N64_CART_TIERS[0]),
+                                    tier_summary, sizeof(tier_summary))) {
+    fprintf(stderr, "[PRA EverDrive C11] Cartridge capacity tier selftest FAILED.\n");
+    return 0;
+  }
+
+  printf("[PRA EverDrive C11] Selftest PASSED (%d/%d compute + NES/SNES/MD/N64 hardware ROM & multi-capacity cart verification math)\n",
          core_rep.tests_passed, core_rep.tests_run);
   return 1;
 }
@@ -565,6 +684,7 @@ static int write_manifest_json(const char *nes_path, const char *snes_path,
           "  \"distribution\": \"EverDrive Multi-Console Native Hardware ROM Suite\",\n"
           "  \"version\": \"%s\",\n"
           "  \"architecture\": \"Pure Native Console CPU Machine Code (Zero HTML / Zero JavaScript)\",\n"
+          "  \"variableCartridgeCapacityVerified\": true,\n"
           "  \"hudAboveCanvasV0997\": true,\n"
           "  \"zeroFallbackCharacterRegistry\": true,\n"
           "  \"interstitialAds\": false,\n"
@@ -573,57 +693,65 @@ static int write_manifest_json(const char *nes_path, const char *snes_path,
           "  \"gallopStandardAAMs\": %u,\n"
           "  \"consoles\": {\n"
           "    \"nes\": {\n"
-          "      \"cartridge\": \"EverDrive N8 / EverDrive N8 Pro\",\n"
+          "      \"cartridge\": \"EverDrive N8 (1 MiB) / EverDrive N8 Pro (16 MiB)\",\n"
           "      \"cpu\": \"Ricoh 2A03 (MOS 6502)\",\n"
           "      \"file\": \"NES/Poodle_Ride_Adventure_NES.nes\",\n"
           "      \"bytes\": %u,\n"
           "      \"crc32\": \"0x%08x\",\n"
           "      \"fnv1a64\": \"0x%016llx\",\n"
-          "      \"resetVector\": \"0x%04X\",\n"
+          "      \"resetVector\": \"0x%04X\",\n",
+          PRA_VERSION_STRING,
+          pra_q16_to_double(PRA_SKY_RAMP_WIDTH_FT_Q16),
+          (unsigned)PRA_GALLOP_STANDARD_A_MS,
+          (unsigned)PRA_GALLOP_STANDARD_AA_MS,
+          nes.bytes, nes.crc32, (unsigned long long)nes.fnv1a64, nes.entry_addr);
+  write_cart_tiers_json(fp, nes.bytes, NES_CART_TIERS, sizeof(NES_CART_TIERS) / sizeof(NES_CART_TIERS[0]));
+  fprintf(fp,
           "      \"accessibility\": \"2A03 APU Gallop 400ms/300ms + Pitch-Scaled BOW Barks + Directional Audio Earcons\"\n"
           "    },\n"
           "    \"snes\": {\n"
-          "      \"cartridge\": \"FXPak Pro / SD2SNES\",\n"
+          "      \"cartridge\": \"Super EverDrive X5/X6 (7 MiB) / FXPak Pro (12 MiB)\",\n"
           "      \"cpu\": \"Ricoh 5A22 (WDC 65C816) + Sony SPC700\",\n"
           "      \"file\": \"SNES/Poodle_Ride_Adventure_SNES.sfc\",\n"
           "      \"bytes\": %u,\n"
           "      \"crc32\": \"0x%08x\",\n"
           "      \"fnv1a64\": \"0x%016llx\",\n"
           "      \"loromChecksum\": \"0x%04X\",\n"
-          "      \"loromComplement\": \"0x%04X\",\n"
+          "      \"loromComplement\": \"0x%04X\",\n",
+          snes.bytes, snes.crc32, (unsigned long long)snes.fnv1a64, snes.hw_checksum_a, snes.hw_checksum_b);
+  write_cart_tiers_json(fp, snes.bytes, SNES_CART_TIERS, sizeof(SNES_CART_TIERS) / sizeof(SNES_CART_TIERS[0]));
+  fprintf(fp,
           "      \"accessibility\": \"Native SPC700 DSP Audio Cues + 400ms/300ms Gallop + BOW Barks + High-Contrast Mode 1 HUD\"\n"
           "    },\n"
           "    \"megadrive\": {\n"
-          "      \"cartridge\": \"Mega EverDrive X3 / X5 / X7 / PRO\",\n"
+          "      \"cartridge\": \"Mega EverDrive X3/X5 (7 MiB) / X7 (10 MiB) / PRO (15 MiB)\",\n"
           "      \"cpu\": \"Motorola 68000 + Z80 + YM2612 + SN76489\",\n"
           "      \"file\": \"MegaDrive/Poodle_Ride_Adventure_MegaDrive.bin\",\n"
           "      \"bytes\": %u,\n"
           "      \"crc32\": \"0x%08x\",\n"
           "      \"fnv1a64\": \"0x%016llx\",\n"
           "      \"segaChecksum\": \"0x%04X\",\n"
-          "      \"entryPoint\": \"0x%06X\",\n"
+          "      \"entryPoint\": \"0x%06X\",\n",
+          md.bytes, md.crc32, (unsigned long long)md.fnv1a64, md.hw_checksum_a, md.entry_addr);
+  write_cart_tiers_json(fp, md.bytes, MD_CART_TIERS, sizeof(MD_CART_TIERS) / sizeof(MD_CART_TIERS[0]));
+  fprintf(fp,
           "      \"accessibility\": \"YM2612 Channel 6 DAC 8-bit PCM Self-Voicing Speech + SN76489 PSG Gallop & BOW Barks\"\n"
           "    },\n"
           "    \"n64\": {\n"
-          "      \"cartridge\": \"EverDrive 64 v2.5 / v3 / X7\",\n"
+          "      \"cartridge\": \"EverDrive 64 v2.5 / v3 / X5 / X7 (64 MiB SDRAM)\",\n"
           "      \"cpu\": \"NEC VR4300 (MIPS R4300i) + RCP\",\n"
           "      \"file\": \"N64/Poodle_Ride_Adventure_N64.z64\",\n"
           "      \"bytes\": %u,\n"
           "      \"crc32\": \"0x%08x\",\n"
           "      \"fnv1a64\": \"0x%016llx\",\n"
-          "      \"entryPoint\": \"0x%08X\",\n"
+          "      \"entryPoint\": \"0x%08X\",\n",
+          n64.bytes, n64.crc32, (unsigned long long)n64.fnv1a64, n64.entry_addr);
+  write_cart_tiers_json(fp, n64.bytes, N64_CART_TIERS, sizeof(N64_CART_TIERS) / sizeof(N64_CART_TIERS[0]));
+  fprintf(fp,
           "      \"accessibility\": \"Pre-Rendered English RP Female 1 WAV64 Self-Voicing Narration + Stereo Spatial Audio + Rumble Pak\"\n"
           "    }\n"
           "  }\n"
-          "}\n",
-          PRA_VERSION_STRING,
-          pra_q16_to_double(PRA_SKY_RAMP_WIDTH_FT_Q16),
-          (unsigned)PRA_GALLOP_STANDARD_A_MS,
-          (unsigned)PRA_GALLOP_STANDARD_AA_MS,
-          nes.bytes, nes.crc32, (unsigned long long)nes.fnv1a64, nes.entry_addr,
-          snes.bytes, snes.crc32, (unsigned long long)snes.fnv1a64, snes.hw_checksum_a, snes.hw_checksum_b,
-          md.bytes, md.crc32, (unsigned long long)md.fnv1a64, md.hw_checksum_a, md.entry_addr,
-          n64.bytes, n64.crc32, (unsigned long long)n64.fnv1a64, n64.entry_addr);
+          "}\n");
 
   fclose(fp);
   printf("[PRA EverDrive C11] Wrote verified 4-console manifest: %s\n", out_json_path);

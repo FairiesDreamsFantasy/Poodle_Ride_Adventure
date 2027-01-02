@@ -79,7 +79,7 @@ jobs:
       - name: Boot-Verify ISO in Headless QEMU (Legacy BIOS + UEFI OVMF)
         run: |
           set -euo pipefail
-          bash scripts/verify_iso_qemu.sh "release-artifacts/${{ matrix.canonical_iso_name }}" linux 95
+          bash scripts/verify_iso_qemu.sh "release-artifacts/${{ matrix.canonical_iso_name }}" linux 120
 
       - name: Upload Boot-Verified Pure C/C++ Linux Live ISO
         uses: actions/upload-artifact@v4

@@ -40,8 +40,15 @@ run_qemu_boot_check() {
   log_file="$(mktemp "${TMPDIR:-/tmp}/pra-qemu-${mode}.XXXXXX.log")"
   err_file="$(mktemp "${TMPDIR:-/tmp}/pra-qemu-${mode}.XXXXXX.err")"
 
+  local accel_label="TCG"
+  local accel_args=(-accel tcg)
+  if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+    accel_label="KVM+TCG"
+    accel_args=(-accel kvm -accel tcg)
+  fi
+
   local qemu_args=(
-    -accel kvm:tcg
+    "${accel_args[@]}"
     -m 1024
     -smp 2
     -cdrom "${ISO_PATH}"
@@ -70,7 +77,7 @@ run_qemu_boot_check() {
     fi
   fi
 
-  echo "=== Booting $(basename "${ISO_PATH}") in QEMU (${mode^^}) expecting '${expected_marker}' (timeout ${TIMEOUT_SEC}s) ==="
+  echo "=== Booting $(basename "${ISO_PATH}") in QEMU (${mode^^}, accel=${accel_label}) expecting '${expected_marker}' (timeout ${TIMEOUT_SEC}s) ==="
   qemu-system-x86_64 "${qemu_args[@]}" >/dev/null 2>"${err_file}" &
   local qpid=$!
 

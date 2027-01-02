@@ -4,12 +4,17 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - Stable
       - main
     paths:
       - 'everdrive/**'
       - 'linux/src/pra_compute_core.*'
       - '.github/workflows/distro-everdrive.yml'
       - 'package.json'
+  pull_request:
+    branches:
+      - Stable
+      - main
   release:
     types: [published]
 
@@ -40,7 +45,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            gcc g++ make python3 zip file \
+            gcc g++ make python3 zip file curl git ca-certificates \
+            zlib1g-dev libpng-dev \
             cc65 \
             gcc-m68k-linux-gnu binutils-m68k-linux-gnu \
             espeak-ng espeak-ng-data sox
@@ -55,7 +61,7 @@ jobs:
           ./everdrive/build/pra-everdrive-tool --verify-nes \
             everdrive/consoles/nes/Poodle_Ride_Adventure_NES.nes
 
-      - name: Build, Patch & Verify SNES LoROM (Ricoh 5A22 65C816 + SPC700 — FXPak Pro)
+      - name: Build, Patch & Verify SNES LoROM (Ricoh 5A22 65C816 + SPC700 — Super EverDrive / FXPak Pro)
         run: |
           make -C everdrive/consoles/snes clean all
           ./everdrive/build/pra-everdrive-tool \
@@ -69,15 +75,32 @@ jobs:
             --patch-md everdrive/consoles/megadrive/Poodle_Ride_Adventure_MegaDrive.bin \
             --verify-md everdrive/consoles/megadrive/Poodle_Ride_Adventure_MegaDrive.bin
 
+      - name: Install Official DragonMinded libdragon MIPS64 Toolchain & SDK (No Docker Registry Auth Required)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/DragonMinded/libdragon/releases/download/toolchain-continuous-prerelease/gcc-toolchain-mips64-amd64.deb" \
+            -o /tmp/gcc-toolchain-mips64-amd64.deb
+          sudo dpkg -i /tmp/gcc-toolchain-mips64-amd64.deb || sudo apt-get install -f -y
+          MIPS64_GCC="$(command -v mips64-elf-gcc || find /opt /usr -maxdepth 4 -name 'mips64-elf-gcc' 2>/dev/null | head -n 1)"
+          if [ -z "${MIPS64_GCC}" ]; then
+            echo "ERROR: mips64-elf-gcc not found after installing gcc-toolchain-mips64-amd64.deb!" >&2
+            exit 1
+          fi
+          N64_INST_DIR="$(dirname "$(dirname "${MIPS64_GCC}")")"
+          echo "Detected official libdragon N64_INST=${N64_INST_DIR}"
+          echo "N64_INST=${N64_INST_DIR}" >> "$GITHUB_ENV"
+          echo "${N64_INST_DIR}/bin" >> "$GITHUB_PATH"
+          rm -rf /tmp/libdragon
+          git clone --depth 1 https://github.com/DragonMinded/libdragon.git /tmp/libdragon
+          sudo -E env "N64_INST=${N64_INST_DIR}" "PATH=${N64_INST_DIR}/bin:${PATH}" \
+            bash -euo pipefail -c 'cd /tmp/libdragon && make -j"$(nproc)" install-mk libdragon tools && make install tools-install'
+          ls -la "${N64_INST_DIR}/bin" "${N64_INST_DIR}/include/n64.mk"
+
       - name: Build & Verify Nintendo 64 ROM (MIPS R4300i libdragon + WAV64 Self-Voicing — EverDrive 64)
         run: |
+          set -euo pipefail
           bash everdrive/consoles/n64/gen_n64_voices.sh everdrive/consoles/n64/assets_wav
-          docker run --rm \
-            -u "$(id -u):$(id -g)" \
-            -v "${PWD}:/work" \
-            -w /work/everdrive/consoles/n64 \
-            ghcr.io/dragonminded/libdragon:latest \
-            sh -c 'make clean && make all'
+          make -C everdrive/consoles/n64 clean all
           ./everdrive/build/pra-everdrive-tool --verify-n64 \
             everdrive/consoles/n64/Poodle_Ride_Adventure_N64.z64
 
@@ -107,14 +130,14 @@ jobs:
           # Bundle pure C / Assembly source (GNU GPL v3.0-or-later compliance)
           cp -r everdrive/consoles "${STAGE}/src/"
           rm -rf \
-            "${STAGE}/src/nes/chr_data.bin" \
-            "${STAGE}/src/nes/"*.o "${STAGE}/src/nes/"*.nes \
-            "${STAGE}/src/snes/snes_tiles.bin" \
-            "${STAGE}/src/snes/"*.o "${STAGE}/src/snes/"*.sfc \
-            "${STAGE}/src/megadrive/voice_pcm.h" \
-            "${STAGE}/src/megadrive/"*.o "${STAGE}/src/megadrive/"*.elf "${STAGE}/src/megadrive/"*.bin \
-            "${STAGE}/src/n64/build" "${STAGE}/src/n64/filesystem" \
-            "${STAGE}/src/n64/assets_wav" "${STAGE}/src/n64/"*.z64
+            "${STAGE}/src/consoles/nes/chr_data.bin" \
+            "${STAGE}/src/consoles/nes/"*.o "${STAGE}/src/consoles/nes/"*.nes \
+            "${STAGE}/src/consoles/snes/snes_tiles.bin" \
+            "${STAGE}/src/consoles/snes/"*.o "${STAGE}/src/consoles/snes/"*.sfc \
+            "${STAGE}/src/consoles/megadrive/voice_pcm.h" \
+            "${STAGE}/src/consoles/megadrive/"*.o "${STAGE}/src/consoles/megadrive/"*.elf "${STAGE}/src/consoles/megadrive/"*.bin \
+            "${STAGE}/src/consoles/n64/build" "${STAGE}/src/consoles/n64/filesystem" \
+            "${STAGE}/src/consoles/n64/assets_wav" "${STAGE}/src/consoles/n64/"*.z64
           cp everdrive/src/pra_everdrive_core.c "${STAGE}/src/"
           cp everdrive/Makefile "${STAGE}/src/"
           cp LICENSE LICENSE-CC-BY-SA-4.0 "${STAGE}/"
@@ -124,26 +147,28 @@ jobs:
           Version 0.9.9.9.3 | License: GNU GPL v3.0-or-later & CC BY-SA 4.0
           ZERO HTML | ZERO JAVASCRIPT | ZERO WEB BROWSERS | PURE CONSOLE CPU MACHINE CODE
 
-          Copy the ROM for your flash cartridge directly onto your FAT32/exFAT SD card:
+          Cartridge Capacity Compatibility (EverDrive carts vary by model & capacity):
+          Each ROM is sized and verified dynamically in EVERDRIVE_MANIFEST.json against
+          the real flash/SDRAM limits of entry-level AND pro EverDrive cartridges:
 
-          1. NES (EverDrive N8 / EverDrive N8 Pro) — Ricoh 2A03 (6502):
+          1. NES (EverDrive N8 1 MiB / EverDrive N8 Pro 16 MiB) — Ricoh 2A03 (6502):
              NES/Poodle_Ride_Adventure_NES.nes
              Controls: D-Pad=Ride (400ms/300ms 1-2-3 Gallop), A=BOW Bark + Echo,
                        B=Pet, SELECT=Cycle 4 Crafted Poodles, START=Cycle Level 0 Rooms.
 
-          2. SNES (FXPak Pro / SD2SNES) — Ricoh 5A22 (65C816) + Sony SPC700 DSP:
+          2. SNES (Super EverDrive X5/X6 7 MiB / FXPak Pro 12 MiB) — Ricoh 5A22 (65C816) + SPC700:
              SNES/Poodle_Ride_Adventure_SNES.sfc
              Controls: D-Pad=Ride, A/B=BOW Bark + Echo, Y/X=Pet,
                        SELECT=Cycle 4 Crafted Poodles, START=Cycle Level 0 Rooms.
 
-          3. Sega Mega Drive / Genesis (Mega EverDrive X3/X5/X7/PRO) — Motorola 68000:
+          3. Sega Mega Drive / Genesis (Mega EverDrive X3/X5 7 MiB / X7 10 MiB / PRO 15 MiB) — 68000:
              MegaDrive/Poodle_Ride_Adventure_MegaDrive.bin
              Audio Accessibility: Real spoken English self-voicing directly through
              Yamaha YM2612 Channel 6 DAC + SN76489 PSG Gallop & BOW Barks!
              Controls: D-Pad=Ride, A=BOW Bark + Echo, B=Pet (Spoken),
                        C=Cycle & Speak 4 Crafted Poodles, START=Cycle & Speak Level 0 Rooms.
 
-          4. Nintendo 64 (EverDrive 64 v2.5 / v3 / X7) — MIPS R4300i (libdragon):
+          4. Nintendo 64 (EverDrive 64 v2.5 / v3 / X5 / X7 64 MiB SDRAM) — MIPS R4300i (libdragon):
              N64/Poodle_Ride_Adventure_N64.z64
              Audio & Haptic Accessibility: Pre-rendered English RP Female 1 WAV64
              self-voicing narration from DragonFS rom:/ + Stereo Echo + Rumble Pak!

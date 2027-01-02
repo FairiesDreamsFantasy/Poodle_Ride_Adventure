@@ -18,11 +18,14 @@ all: Poodle_Ride_Adventure_N64.z64
 $(FS_DIR):
 	mkdir -p $(FS_DIR)
 
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
 $(FS_DIR)/%.wav64: $(WAV_SRC_DIR)/%.wav | $(FS_DIR)
 	@echo "    [AUDIO] $@"
-	$(AUDIOCONV64) --wav-compress 1 -o $(FS_DIR) $<
+	$(AUDIOCONV64) --wav-compress 0 -o $(FS_DIR) $<
 
-$(BUILD_DIR)/Poodle_Ride_Adventure_N64.dfs: $(WAV64_FILES)
+$(BUILD_DIR)/Poodle_Ride_Adventure_N64.dfs: $(WAV64_FILES) | $(BUILD_DIR)
 $(BUILD_DIR)/Poodle_Ride_Adventure_N64.elf: $(BUILD_DIR)/main.o
 
 Poodle_Ride_Adventure_N64.z64: N64_ROM_TITLE = "POODLE RIDE ADV"

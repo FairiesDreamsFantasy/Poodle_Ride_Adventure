@@ -101,7 +101,18 @@ copy_elf_with_deps() {
     if [ ! -e "${dest_root}${lib}" ]; then
       cp -f "${real_lib}" "${dest_root}${lib}"
     fi
-  done < <(ldd "${real_src}" 2>/dev/null | awk '/=> \// {print $3} /^\t\// {print $1}' || true)
+  done < <(ldd "${real_src}" 2>/dev/null | awk '/=> \// {print $3} /^[[:space:]]*\// {print $1}' || true)
+}
+
+# Guarantee x86_64 dynamic linker is present in target root
+ensure_dynamic_linker() {
+  local dest_root="$1"
+  local ld_so="/lib64/ld-linux-x86-64.so.2"
+  if [ -e "${ld_so}" ]; then
+    mkdir -p "${dest_root}/lib64"
+    cp -f "$(readlink -f "${ld_so}")" "${dest_root}${ld_so}"
+    chmod 0755 "${dest_root}${ld_so}" || true
+  fi
 }
 
 # Helper: copy selected kernel module subtrees safely (Ubuntu 24.04 usrmerge compatible!)
@@ -147,6 +158,7 @@ for applet in sh ash ls cat cp mv rm mkdir rmdir mount umount sleep echo printf 
 done
 
 # Install real kmod modprobe (supports Ubuntu .ko.zst compressed modules)
+ensure_dynamic_linker "${ROOTFS_DIR}"
 copy_elf_with_deps "${KMOD_BIN}" "${ROOTFS_DIR}" "/sbin/kmod"
 ln -sf /sbin/kmod "${ROOTFS_DIR}/sbin/modprobe"
 ln -sf /sbin/kmod "${ROOTFS_DIR}/sbin/insmod"
@@ -285,7 +297,7 @@ chmod 0755 "${ROOTFS_DIR}/sbin/init"
 bash -n "${ROOTFS_DIR}/sbin/init"
 
 # Pack SquashFS live root filesystem
-mksquashfs "${ROOTFS_DIR}" "${ISO_ROOT}/live/filesystem.squashfs" -comp gzip -noappend -quiet
+mksquashfs "${ROOTFS_DIR}" "${ISO_ROOT}/live/filesystem.squashfs" -comp gzip -no-xattrs -noappend -quiet
 
 # 3. Construct Real Live initrd.img
 mkdir -p "${INITRD_DIR}"/{bin,sbin,lib,lib64,usr/lib,proc,sys,dev,mnt/cdrom,mnt/squash,mnt/rw,mnt/newroot}
@@ -295,6 +307,7 @@ for applet in sh mount umount mkdir sleep echo cat ls switch_root poweroff; do
   ln -sf busybox "${INITRD_DIR}/bin/${applet}"
 done
 
+ensure_dynamic_linker "${INITRD_DIR}"
 copy_elf_with_deps "${KMOD_BIN}" "${INITRD_DIR}" "/sbin/kmod"
 ln -sf /sbin/kmod "${INITRD_DIR}/sbin/modprobe"
 ln -sf /sbin/kmod "${INITRD_DIR}/sbin/insmod"
@@ -308,7 +321,8 @@ copy_mod_tree "${INITRD_DIR}" \
   kernel/fs/isofs \
   kernel/fs/squashfs \
   kernel/fs/overlayfs \
-  kernel/fs/nls
+  kernel/fs/nls \
+  kernel/lib
 
 cat > "${INITRD_DIR}/init" << 'INITRDEOF'
 #!/bin/sh
@@ -371,6 +385,8 @@ set timeout=2
 set default=0
 
 insmod all_video
+insmod part_gpt
+insmod part_msdos
 insmod iso9660
 insmod search_fs_file
 search --no-floppy --set=root --file /boot/vmlinuz
@@ -439,13 +455,13 @@ grub-mkrescue \
   "${ISO_ROOT}" \
   -- \
   -volid "${VOLUME_ID}" \
-  -iso-level 3 \
-  -rock -joliet
+  -joliet on \
+  -compliance iso_9660_level=3
 
 test -s "${ISO_OUT}"
 
 # 7. Strict Scientific Verification: ZERO HTML & ZERO JavaScript anywhere on the ISO!
-if xorriso -indev "${ISO_OUT}" -find / 2>/dev/null | grep -iE '\.(html?|js|mjs|cjs|jsx|tsx)$'; then
+if xorriso -indev "${ISO_OUT}" -find / 2>/dev/null | sed "s/^'//; s/'$//" | grep -iE '\.(html?|js|mjs|cjs|jsx|tsx)$'; then
   echo "ERROR: Forbidden HTML/JavaScript file detected inside pure C/C++ Live ISO!" >&2
   exit 1
 fi
