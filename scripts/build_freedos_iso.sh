@@ -29,6 +29,7 @@ LINUX_ISO_BIN="${3:?Missing compiled pure-C/C++ UEFI fallback binary}"
 OUT_DIR="${4:?Missing output directory}"
 
 mkdir -p "${OUT_DIR}"
+OUT_DIR="$(cd "${OUT_DIR}" && pwd)"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pra-freedos-iso.XXXXXX")"
 trap 'rm -rf "${WORK_DIR}"' EXIT
 
