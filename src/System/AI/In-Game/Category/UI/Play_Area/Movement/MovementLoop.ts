@@ -445,9 +445,9 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
   const nextAreaMetrics = formulateAreaMetrics(collision.nextArea);
   const nextDims = { width: nextAreaMetrics.width, height: nextAreaMetrics.height };
   if (collision.nextArea === 'Garden') {
-    if (currentDir === 'South' && collision.nextY < Math.floor(nextDims.height * 0.2)) {
+    if (currentDir === 'North' && collision.nextY > Math.floor(nextDims.height * 0.8)) {
       if (announcementUpdates.hasAnnouncedWindChimes) {
-        speak('The wind chimes from the south of the garden are hanging here, tinkling softly in the breeze.', 'EN_US');
+        speak('The wind chimes at the north of the garden are hanging here, tinkling softly in the breeze.', 'EN_US');
       }
     }
   } else if (collision.nextArea === 'Foyer') {
@@ -455,9 +455,9 @@ export function runPreciseMovementFrame(time: number, ctx: MovementLoopContext, 
       speak('The street sounds grow louder to the North.', 'EN_US');
     }
   } else if (collision.nextArea === 'MeditationHall') {
-    if (collision.nextY === Math.floor(nextDims.height * 0.2) && currentDir === 'South') {
+    if (collision.nextY <= Math.floor(nextDims.height * 0.25) && currentDir === 'South') {
       if (announcementUpdates.hasAnnouncedWindChimes) {
-        speak('The wind chimes from the garden are clearer now.', 'EN_US');
+        speak('The wind chimes at the north of the garden are clearer through the southern doors.', 'EN_US');
       }
     }
   }

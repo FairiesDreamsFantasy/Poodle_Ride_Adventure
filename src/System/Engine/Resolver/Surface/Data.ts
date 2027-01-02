@@ -207,8 +207,8 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   },
   CellarRamp: { areaId: 'CellarRamp', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: false },
   BoilerRoom: { areaId: 'BoilerRoom', primarySurfaceId: 'stone', isOutdoor: false },
-  Kitchen: { areaId: 'Kitchen', primarySurfaceId: 'stone', isOutdoor: false },
-  DishWasherArea: { areaId: 'DishWasherArea', primarySurfaceId: 'stone', isOutdoor: false },
+  Kitchen: { areaId: 'Kitchen', primarySurfaceId: 'kitchen_ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: false },
+  DishWasherArea: { areaId: 'DishWasherArea', primarySurfaceId: 'dishwasher_ceramic_tile', substrateSurfaceId: 'concrete', substrateCoupling: 0.22, isOutdoor: false },
   LobbyStairwayAndRamps: { areaId: 'LobbyStairwayAndRamps', primarySurfaceId: 'stone', isOutdoor: false },
   SouthwestMezzanineStairwayAndRamps: {
     areaId: 'SouthwestMezzanineStairwayAndRamps',

@@ -80,9 +80,9 @@ const MANORSVILLE_WALL_PROFILES: Readonly<Record<string, WallSetDescription>> = 
   },
   Garden: {
     North:
-      'North manor boundary with the magnificent rainbow glass doors of the Meditation Hall and the brass-railed Back Porch veranda',
+      'North manor boundary lined with gentle hanging wind chimes beside the magnificent rainbow glass doors of the Meditation Hall and the brass-railed Back Porch veranda',
     South:
-      '40-foot South safety barrier lined with soft wind chimes overlooking the distant railway tracks and valley',
+      '40-foot South safety barrier overlooking the running subterranean subway tracks and valley below',
     East:
       'East garden boundary bordered by trimmed shrubs and flowering hedges',
     West:
@@ -250,13 +250,13 @@ export function inspectManorsvilleExterior(state: GameState): ArenaInspectionRes
     if (facing === 'South' && dists.South <= 45) {
       return {
         tier: 'room_feature',
-        text: `${GARDEN_DESCRIPTIONS.SOUTH_BARRIER} Gentle wind chimes ring softly along the southern breeze.`,
+        text: `${GARDEN_DESCRIPTIONS.SOUTH_BARRIER} The deep rumble of the running subway reverberates steadily from the tracks far below.`,
       };
     }
     if (facing === 'North' && gridX >= 3940 && gridX <= 4060) {
       return {
         tier: 'room_feature',
-        text: 'Ahead to the North stand the magnificent rainbow glass doors of the Meditation Hall and the brass-railed Back Porch of Rasta-Manor.',
+        text: 'Ahead to the North hang the gentle wind chimes beside the magnificent rainbow glass doors of the Meditation Hall and the brass-railed Back Porch of Rasta-Manor.',
       };
     }
     return {

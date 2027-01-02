@@ -13,8 +13,8 @@ import { drawGarden } from '@/src/Arena/Manorsville/Rasta-Manor/Garden/GardenRen
 import { drawWindowViews } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/Windows/WindowRenderer';
 import { drawFrontPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Front_Porch/FrontPorchRenderer';
 import { drawBackPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Back_Porch/BackPorchRenderer';
-import { drawKitchen } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen/KitchenRenderer';
-import { drawDishWasher } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Dish_Washer_Area_4_1st_Floor_Kitchen/DishWasherRenderer';
+import { drawKitchen } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen';
+import { drawDishWasher } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Dish_Washer_Area_4_1st_Floor_Kitchen';
 import { drawGrandBallroom } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Ballroom/GrandBallroomRenderer';
 import { drawGrandPlayground } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Playground/GrandPlaygroundRenderer';
 import { drawGrandDiningRoom } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Dining_Room/GrandDiningRoomRenderer';

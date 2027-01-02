@@ -5,7 +5,8 @@
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
 import { SoundManager } from '@/src/System/Sound/SoundManager';
 import {
-  resolveSouthChimeSpatialParams,
+  resolveGardenNorthChimeSpatialParams,
+  resolveGardenSouthSubwaySpatialParams,
   resolveChimesVolume,
   resolveNorthStreetSoundParams,
   orchestrateAreaAmbience,
@@ -17,13 +18,20 @@ import {
  * under System/AI/In-Game/Category/Audio/Ambience/.
  */
 
-export function computeSouthChimeSpatialParams(gameState: GameState): {
+export function computeGardenNorthChimeSpatialParams(gameState: GameState): {
   x: number;
   y: number;
   z: number;
   volume: number;
 } {
-  return resolveSouthChimeSpatialParams(gameState);
+  return resolveGardenNorthChimeSpatialParams(gameState);
+}
+
+/** Backwards-compatible alias for older imports. */
+export const computeSouthChimeSpatialParams = computeGardenNorthChimeSpatialParams;
+
+export function computeGardenSouthSubwaySpatialParams(gameState: GameState) {
+  return resolveGardenSouthSubwaySpatialParams(gameState);
 }
 
 export function getChimesVolume(gameState: GameState): number {

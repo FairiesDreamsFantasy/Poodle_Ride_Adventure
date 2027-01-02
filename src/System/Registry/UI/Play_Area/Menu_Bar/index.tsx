@@ -26,6 +26,7 @@ interface PlayAreaMenuBarProps {
   onUpdateSynth: (synth: SynthMode) => void;
   onUpdateNotifications: (notifs: GameState['notifications']) => void;
   onUpdateVisualPrefs: (pref: GameState['visualPrefs']) => void;
+  onUpdateResolutionPref?: (res: GameState['resolutionPref']) => void;
   onUpdateKeyboardLayout: (layout: GameState['keyboardLayout']) => void;
   onToggleCoordinates: () => void;
   onToggleDiagnostics: () => void;
@@ -47,6 +48,7 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
   onUpdateSynth,
   onUpdateNotifications,
   onUpdateVisualPrefs,
+  onUpdateResolutionPref,
   onUpdateKeyboardLayout,
   onToggleCoordinates,
   onToggleDiagnostics,
@@ -339,6 +341,7 @@ export const PlayAreaMenuBar: React.FC<PlayAreaMenuBarProps> = ({
         <VisualsMenu 
           gameState={gameState}
           onUpdateVisualPrefs={onUpdateVisualPrefs}
+          onUpdateResolutionPref={onUpdateResolutionPref}
           isOpen={openMenu === 'visuals'}
           onToggleOpen={() => toggleMenu('visuals')}
         />

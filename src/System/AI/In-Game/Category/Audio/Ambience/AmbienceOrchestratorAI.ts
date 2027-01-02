@@ -6,8 +6,11 @@
  * src/System/AI/In-Game/Category/Audio/Ambience/AmbienceOrchestratorAI.ts
  *
  * Scientific Ambience Orchestrator (Category/Audio/Ambience).
- * Evaluates spatial emitters, nocturnal CST schedules, and declarative area/world
- * profiles without hardcoded room if/else chains.
+ * Evaluates spatial emitters for:
+ *  - North of Rasta-Manor street/sidewalk acoustics
+ *  - North of Garden hanging wind chimes (and true spatial projection into Back Porch / Meditation Hall)
+ *  - South barrier of Rasta-Manor's Garden running subterranean subway (NEVER Simulated Garden)
+ *  - Nocturnal CST schedules & World 1 declarative theme matrix
  */
 
 import { GameState, getCSTTime } from '@/src/System/AI/In-Game/Logic/GameLogic';
@@ -22,7 +25,8 @@ import {
 import {
   STREET_ISOLATED_AREAS,
   NORTH_STREET_ACOUSTIC_PROFILES,
-  SOUTH_CHIME_ACOUSTIC_PROFILES,
+  GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES,
+  GARDEN_SOUTH_SUBWAY_ACOUSTIC_PROFILES,
   AREA_AMBIENCE_PROFILES,
   WORLD_1_AMBIENCE_THEME_MATRIX,
   AmbienceLayerRule,
@@ -34,16 +38,16 @@ function resolveProfileKey(area: string): string {
 }
 
 /**
- * Resolves true 3-D listener-relative spatial parameters for South wind chimes.
+ * Resolves true 3-D listener-relative spatial parameters for the Garden's North wind chimes.
  */
-export function resolveSouthChimeSpatialParams(gameState: GameState): {
+export function resolveGardenNorthChimeSpatialParams(gameState: GameState): {
   x: number;
   y: number;
   z: number;
   volume: number;
 } {
   const key = resolveProfileKey(gameState.area);
-  const profile = SOUTH_CHIME_ACOUSTIC_PROFILES[key];
+  const profile = GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES[key];
   if (!profile) {
     return { x: 0, y: 0, z: -1, volume: resolveChimesVolume(gameState) };
   }
@@ -51,12 +55,30 @@ export function resolveSouthChimeSpatialParams(gameState: GameState): {
   return { x: sol.x, y: sol.y, z: sol.z, volume: sol.volume };
 }
 
+/** Backwards-compatible alias preserving legacy callers cleanly. */
+export const resolveSouthChimeSpatialParams = resolveGardenNorthChimeSpatialParams;
+
 /**
- * Resolves calibrated wind chime volume for Rasta-Manor South zones and World 1 levels.
+ * Resolves true 3-D listener-relative spatial parameters for the running subway
+ * beneath Rasta-Manor's Garden South barrier (strictly null outside Garden).
+ */
+export function resolveGardenSouthSubwaySpatialParams(gameState: GameState): SpatialEmitterSolution | null {
+  const profile = GARDEN_SOUTH_SUBWAY_ACOUSTIC_PROFILES[gameState.area];
+  if (!profile) return null;
+  const sol = computeDirectionalEmitterSpatialParams(gameState, profile);
+  // Subway tracks run underground beneath the 40-foot South safety barrier (y = -0.55 below grade)
+  return {
+    ...sol,
+    y: -0.55,
+  };
+}
+
+/**
+ * Resolves calibrated wind chime volume for Rasta-Manor Garden/Meditation Wing and World 1 levels.
  */
 export function resolveChimesVolume(gameState: GameState): number {
   const key = resolveProfileKey(gameState.area);
-  const profile = SOUTH_CHIME_ACOUSTIC_PROFILES[key];
+  const profile = GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES[key];
   if (profile) {
     return computeDirectionalEmitterSpatialParams(gameState, profile).volume;
   }
@@ -76,8 +98,7 @@ export function resolveChimesVolume(gameState: GameState): number {
 }
 
 /**
- * Resolves true 3-D listener-relative North Street/Sidewalk acoustic parameters
- * (volume, smooth directional occlusion filterFreq, and 3-D stereo pan x/y/z).
+ * Resolves true 3-D listener-relative North Street/Sidewalk acoustic parameters.
  * Strictly returns null in South-isolated sanctuary areas (Garden, BackPorch, etc.).
  */
 export function resolveNorthStreetSoundParams(gameState: GameState): SpatialEmitterSolution | null {
@@ -110,6 +131,8 @@ function evaluateZoneCondition(
   switch (rule.zoneCondition) {
     case 'south_edge_20pct':
       return gameState.gridY < dims.height * 0.2;
+    case 'south_edge_35pct':
+      return gameState.gridY < dims.height * 0.35;
     case 'near_east_archway_reverb': {
       const isNearEastArchway = gameState.gridX >= dims.width - 20 && gameState.gridY <= 20;
       const isFacingReverbDir = gameState.direction === 'South' || gameState.direction === 'West';
@@ -142,16 +165,25 @@ export function orchestrateAreaAmbience(gameState: GameState, audio: SoundManage
 
   if (areaProfile) {
     const isSouthZone = gridY <= dims.height * 0.6;
-    const chimeSol = SOUTH_CHIME_ACOUSTIC_PROFILES[profileKey]
-      ? resolveSouthChimeSpatialParams(gameState)
+    const chimeSol = GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES[profileKey]
+      ? resolveGardenNorthChimeSpatialParams(gameState)
+      : null;
+    const subwaySol = GARDEN_SOUTH_SUBWAY_ACOUSTIC_PROFILES[profileKey]
+      ? resolveGardenSouthSubwaySpatialParams(gameState)
       : null;
 
     for (const rule of areaProfile.layers) {
       if (!evaluateZoneCondition(rule, gameState, dims, cstDate)) continue;
 
-      const prob = isSouthZone && rule.southZoneProbability !== undefined
-        ? rule.southZoneProbability
-        : rule.probability;
+      let prob =
+        isSouthZone && rule.southZoneProbability !== undefined
+          ? rule.southZoneProbability
+          : rule.probability;
+
+      // Subway service runs day & night beneath the Garden South barrier (slightly more frequent in daytime)
+      if (rule.kind === 'subway_pass' && isNocturnalWindow(cstDate)) {
+        prob *= 0.62;
+      }
 
       if (prob < 1.0 && Math.random() >= prob) continue;
 
@@ -161,30 +193,47 @@ export function orchestrateAreaAmbience(gameState: GameState, audio: SoundManage
       if (rule.spatial === 'random') {
         px = Math.random() * 2 - 1;
         pz = Math.random() * 2 - 1;
-      } else if (rule.spatial === 'emitter' && chimeSol) {
-        px = chimeSol.x;
-        py = chimeSol.y;
-        pz = chimeSol.z;
+      } else if (rule.spatial === 'emitter') {
+        if ((rule.kind === 'railway_rumble' || rule.kind === 'subway_pass') && subwaySol) {
+          px = subwaySol.x;
+          py = subwaySol.y;
+          pz = subwaySol.z;
+        } else if (chimeSol) {
+          px = chimeSol.x;
+          py = chimeSol.y;
+          pz = chimeSol.z;
+        }
       } else if (rule.fixedPan) {
         [px, py, pz] = rule.fixedPan;
       }
 
       switch (rule.kind) {
         case 'wind_in_bushes':
-          // Avoid overlapping wind bushes during active South railway rumble in Garden
+          // Avoid masking the underground subway when standing right at the Garden South barrier
           if (area === 'Garden' && gridY < dims.height * 0.2) break;
           audio.playWindInBushes(px, py, pz);
           break;
         case 'ambient_garden':
           audio.playAmbientGarden(px, py, pz, rule.volume ?? 0.035);
           break;
+        case 'garden_north_chimes':
         case 'south_chimes':
           if (chimeSol) {
             audio.playAmbientChimes(chimeSol.x, chimeSol.y, chimeSol.z, chimeSol.volume);
           }
           break;
         case 'railway_rumble':
-          audio.playRailwayRumble(px, 0, pz);
+          if (subwaySol) {
+            audio.playRailwayRumble(subwaySol.x, subwaySol.y, subwaySol.z, subwaySol.volume * 0.65, subwaySol.filterFreq);
+          } else {
+            audio.playRailwayRumble(px, -0.5, pz);
+          }
+          break;
+        case 'subway_pass':
+          if (subwaySol) {
+            const intensity = Math.max(0.25, Math.min(1.25, subwaySol.volume / 0.14));
+            audio.playSubwayPass(subwaySol.x, subwaySol.y, subwaySol.z, intensity, subwaySol.filterFreq);
+          }
           break;
         case 'opossum_hunt':
           audio.playOpossumHunt(px, py, pz);

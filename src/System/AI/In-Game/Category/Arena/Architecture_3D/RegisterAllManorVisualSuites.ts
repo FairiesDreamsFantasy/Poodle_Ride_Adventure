@@ -23,7 +23,8 @@ import { EastGrandArcade3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor
 import { WestGrandArcade3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/West_Grand_Arcade/Animations/3-D/index';
 import { GrandBallroom3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Ballroom/Animations/3-D/index';
 import { GrandDiningRoom3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Dining_Room/Animations/3-D/index';
-import { Kitchen3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen/Animations/3-D/index';
+import { Kitchen3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen';
+import { DishWasher3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Dish_Washer_Area_4_1st_Floor_Kitchen';
 import { MeditationHallsLibrary3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Halls_Library/Animations/3-D/index';
 import { NarrowDressageGym3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym/Animations/3-D/index';
 import { RuggedPlayField3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Rugged_Play_Field/Animations/3-D/index';
@@ -71,6 +72,7 @@ export function ensureAllManorVisualSuitesRegistered(): void {
   registerManorVisualSpec('GrandDiningRoomExtra', GrandDiningRoom3D.spec);
   registerManorVisualSpec('GrandDiningRoomEast', GrandDiningRoom3D.spec);
   registerManorVisualSpec('Kitchen', Kitchen3D.spec);
+  registerManorVisualSpec('DishWasherArea', DishWasher3D.spec);
   registerManorVisualSpec('MeditationHallLibrary', MeditationHallsLibrary3D.spec);
   registerManorVisualSpec('NarrowDressageGym', NarrowDressageGym3D.spec);
   registerManorVisualSpec('RuggedPlayField', RuggedPlayField3D.spec);

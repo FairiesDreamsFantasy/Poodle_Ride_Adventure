@@ -81,6 +81,7 @@ export interface GameState {
     turningGranularity: '4-Direction' | '8-Direction' | '16-Direction' | 'Full';
   };
   visualPrefs: 'Auto' | '2D' | 'Simulated3D' | 'Vintage3D' | '3D' | 'Hybrid' | '3DPlus' | 'Super3D' | 'Active3D';
+  resolutionPref: 'SD' | 'HD' | 'UHD';
   // Look around state
   isLookingAround: boolean;
   lookRotation: number; // offset in degrees

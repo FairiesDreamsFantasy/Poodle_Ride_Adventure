@@ -97,8 +97,10 @@ export const FEET_TO_METERS = 0.3048;
  */
 const MATERIAL_CONSTITUTIVE_TABLE: Readonly<Record<string, MaterialConstitutiveData>> = {
   // Crystalline & Glazed Tile / Stone
-  ceramic_tile: { densityKgM3: 2350, youngsModulusMPa: 42000, lossFactor: 0.068, acousticAbsorption: 0.02, kineticFriction: 0.72, grainSizeMm: 0.04, category: 'crystalline' },
-  ceramic:      { densityKgM3: 2350, youngsModulusMPa: 41000, lossFactor: 0.070, acousticAbsorption: 0.02, kineticFriction: 0.72, grainSizeMm: 0.05, category: 'crystalline' },
+  ceramic_tile:            { densityKgM3: 2350, youngsModulusMPa: 42000, lossFactor: 0.068, acousticAbsorption: 0.020, kineticFriction: 0.72, grainSizeMm: 0.04, category: 'crystalline' },
+  kitchen_ceramic_tile:    { densityKgM3: 2380, youngsModulusMPa: 39500, lossFactor: 0.082, acousticAbsorption: 0.032, kineticFriction: 0.84, grainSizeMm: 0.14, category: 'crystalline' },
+  dishwasher_ceramic_tile: { densityKgM3: 2440, youngsModulusMPa: 48500, lossFactor: 0.052, acousticAbsorption: 0.015, kineticFriction: 0.69, grainSizeMm: 0.03, category: 'crystalline' },
+  ceramic:                 { densityKgM3: 2350, youngsModulusMPa: 41000, lossFactor: 0.070, acousticAbsorption: 0.020, kineticFriction: 0.72, grainSizeMm: 0.05, category: 'crystalline' },
   tile:         { densityKgM3: 2280, youngsModulusMPa: 38000, lossFactor: 0.074, acousticAbsorption: 0.03, kineticFriction: 0.73, grainSizeMm: 0.06, category: 'crystalline' },
   marble:       { densityKgM3: 2710, youngsModulusMPa: 58000, lossFactor: 0.048, acousticAbsorption: 0.01, kineticFriction: 0.68, grainSizeMm: 0.02, category: 'crystalline' },
   granite:      { densityKgM3: 2750, youngsModulusMPa: 52000, lossFactor: 0.052, acousticAbsorption: 0.015, kineticFriction: 0.79, grainSizeMm: 0.12, category: 'crystalline' },

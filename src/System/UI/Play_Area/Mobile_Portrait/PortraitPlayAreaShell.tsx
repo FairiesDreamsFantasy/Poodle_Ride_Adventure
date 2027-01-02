@@ -83,6 +83,7 @@ export interface MobilePortraitPlayAreaProps {
   onToggleSurroundSound: () => void;
   onUpdateNotifications: (notifs: GameState['notifications']) => void;
   onUpdateVisualPrefs: (pref: GameState['visualPrefs']) => void;
+  onUpdateResolutionPref?: (res: GameState['resolutionPref']) => void;
   onUpdateKeyboardLayout: (layout: GameState['keyboardLayout']) => void;
   onToggleCoordinates: () => void;
   onToggleDiagnostics: () => void;
@@ -134,6 +135,7 @@ export const PortraitPlayAreaShell: React.FC<MobilePortraitPlayAreaProps> = ({
   onToggleSurroundSound,
   onUpdateNotifications,
   onUpdateVisualPrefs,
+  onUpdateResolutionPref,
   onUpdateKeyboardLayout,
   onToggleCoordinates,
   onToggleDiagnostics,
@@ -380,6 +382,7 @@ export const PortraitPlayAreaShell: React.FC<MobilePortraitPlayAreaProps> = ({
             <VisualsMenu
               gameState={gameState}
               onUpdateVisualPrefs={onUpdateVisualPrefs}
+              onUpdateResolutionPref={onUpdateResolutionPref}
               isOpen={openMenu === 'visuals'}
               onToggleOpen={() => toggleMenu('visuals')}
             />

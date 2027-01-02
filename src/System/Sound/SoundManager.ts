@@ -888,9 +888,9 @@ export class SoundManager {
     await AmbienceRegistry.Garden.playAmbientGarden(this as any, x, y, z, volume);
   }
 
-  async playSubwayPass(x: number = 0, y: number = 0, z: number = 0) {
+  async playSubwayPass(x: number = 0, y: number = -0.5, z: number = 0, intensity: number = 1.0, filterFreq: number = 280) {
     this.init();
-    await VehiclesSFX.playSubwayPass(this as any, x, y, z);
+    await VehiclesSFX.playSubwayPass(this as any, x, y, z, intensity, filterFreq);
   }
 
   async playWindInBushes(x: number = 0, y: number = 0, z: number = 0) {
@@ -968,8 +968,8 @@ export class SoundManager {
     await PoodleSFX.playPetSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
-  async playRailwayRumble(x: number = 0, y: number = 0, z: number = 0) {
-    await VehiclesSFX.playRailwayRumble(this as any, x, y, z);
+  async playRailwayRumble(x: number = 0, y: number = -0.5, z: number = 0, volume: number = 0.045, filterFreq: number = 190) {
+    await VehiclesSFX.playRailwayRumble(this as any, x, y, z, volume, filterFreq);
   }
 
   async playCollarGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = '') {

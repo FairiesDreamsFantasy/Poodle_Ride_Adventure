@@ -7,13 +7,11 @@
  * Centralized entry point for the refined visuals system.
  */
 
-import { PixelRenderer, PixelGrid } from './Animations/Pixelations';
+import { PixelRenderer, PixelGrid } from './Animations';
 
 export * from './Resolution';
 export * from './Engine';
-export * from './Animations/2-D';
-export * from './Animations/3-D';
-export * from './Animations/Pixelations';
+export * from './Animations';
 
 // Central visual logic
 export const Visuals = {

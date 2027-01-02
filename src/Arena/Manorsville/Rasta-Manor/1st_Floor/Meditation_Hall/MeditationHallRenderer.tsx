@@ -41,7 +41,7 @@ export function drawMeditationHall(ctx: CanvasRenderingContext2D, width: number,
   // Rainbow Stripes on Walls (Consistency with Foyer)
   ctx.save();
   ctx.globalAlpha = isNight ? 0.2 : (isEvening ? 0.5 : 0.8);
-  const stripeLimit = state.pixelRatio < 1 ? 3 : RAINBOW_COLORS.length;
+  const stripeLimit = RAINBOW_COLORS.length;
   const stripeWidth = (width * 0.1) / stripeLimit;
   for (let i = 0; i < stripeLimit; i++) {
     const color = RAINBOW_COLORS[i % RAINBOW_COLORS.length];

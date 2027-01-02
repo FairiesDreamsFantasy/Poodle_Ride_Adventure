@@ -6,9 +6,14 @@
  * src/System/AI/In-Game/Category/Audio/Ambience/AmbienceProfileRegistryAI.ts
  *
  * Declarative, Zero-Hardcode Ambience Registry for the entire game.
- * Replaces scattered if/else ambience trees with structured acoustic profiles
- * for North of Rasta-Manor, South of Rasta-Manor, Adventure House, Allison's
- * Manor, Warp Houses, Courses, and all World 1 ambience themes.
+ *
+ * Canonical Acoustic Geography of Rasta-Manor:
+ * - North of Rasta-Manor: Car-free Street, Sidewalk, Front Porch.
+ * - North of Garden (adjacent to Back Porch & South of Meditation Hall):
+ *     Hanging Wind Chimes (`GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES`).
+ * - South Barrier of Garden ONLY (NOT Simulated Garden):
+ *     40-foot safety barrier overlooking the running subterranean subway
+ *     (`GARDEN_SOUTH_SUBWAY_ACOUSTIC_PROFILES`).
  */
 
 import { DirectionalEmitterProfile } from './AmbienceSpatialAcousticsAI';
@@ -16,8 +21,10 @@ import { DirectionalEmitterProfile } from './AmbienceSpatialAcousticsAI';
 export type AmbienceSoundActionKind =
   | 'wind_in_bushes'
   | 'ambient_garden'
+  | 'garden_north_chimes'
   | 'south_chimes'
   | 'railway_rumble'
+  | 'subway_pass'
   | 'opossum_hunt'
   | 'archway_reverb'
   | 'ambient_street'
@@ -32,18 +39,29 @@ export interface AmbienceLayerRule {
   readonly kind: AmbienceSoundActionKind;
   /** Base probability [0..1] per ambient tick; 1 = continuous/always. */
   readonly probability: number;
-  /** Optional probability when in the South 60% of the room. */
+  /** Optional probability when near the room's acoustic approach zone (South 60% for Meditation Wing). */
   readonly southZoneProbability?: number;
   readonly volume?: number;
   /** Spatial mode: 'random' scatters panX/panZ, 'emitter' uses spatial acoustic vector, 'fixed' uses fixedPan. */
   readonly spatial?: 'random' | 'emitter' | 'fixed';
   readonly fixedPan?: readonly [number, number, number];
   /** Optional spatial trigger condition. */
-  readonly zoneCondition?: 'south_edge_20pct' | 'near_east_archway_reverb' | 'nocturnal_cst';
+  readonly zoneCondition?:
+    | 'south_edge_20pct'
+    | 'south_edge_35pct'
+    | 'near_east_archway_reverb'
+    | 'nocturnal_cst';
 }
 
 export interface AreaAmbienceProfile {
-  readonly domain: 'NorthOfRastaManor' | 'SouthOfRastaManor' | 'RastaManorInterior' | 'AdventureHouse' | 'AllisonsManor' | 'WarpHouse' | 'Course';
+  readonly domain:
+    | 'NorthOfRastaManor'
+    | 'SouthOfRastaManor'
+    | 'RastaManorInterior'
+    | 'AdventureHouse'
+    | 'AllisonsManor'
+    | 'WarpHouse'
+    | 'Course';
   readonly layers: ReadonlyArray<AmbienceLayerRule>;
 }
 
@@ -61,10 +79,8 @@ export const STREET_ISOLATED_AREAS: ReadonlySet<string> = new Set([
 
 /**
  * Declarative North-of-Rasta-Manor Street & Sidewalk acoustic emitters.
- * Replaces hardcoded area-name if/else checks with real distance & directional occlusion physics.
  */
 export const NORTH_STREET_ACOUSTIC_PROFILES: Readonly<Record<string, DirectionalEmitterProfile>> = {
-  // Directly on or facing Manorsville's peaceful car-free street North of Rasta-Manor
   Street: { anchor: 'North', boundaryOffsetY: 0, baseVolume: 0.055, minVolume: 0.045, refDistance: 1200, openFilterHz: 420, occludedFilterHz: 360, constantField: true },
   MiniStreet: { anchor: 'North', boundaryOffsetY: 0, baseVolume: 0.055, minVolume: 0.045, refDistance: 1200, openFilterHz: 420, occludedFilterHz: 360, constantField: true },
   Sidewalk: { anchor: 'North', boundaryOffsetY: 20, baseVolume: 0.055, minVolume: 0.04, refDistance: 900, openFilterHz: 410, occludedFilterHz: 340, constantField: true },
@@ -90,17 +106,39 @@ export const NORTH_STREET_ACOUSTIC_PROFILES: Readonly<Record<string, Directional
 };
 
 /**
- * Declarative South-aligned Wind Chime acoustic emitters (preserved scientific alignments).
+ * Declarative Wind Chime acoustic emitters anchored strictly to the NORTH of Rasta-Manor's Garden.
+ * - Inside Garden / MiniGarden: anchor is 'North' (y = height, bordering Back Porch).
+ * - Inside BackPorch, MeditationHall, Kitchen, DishWasherArea (which sit North of the Garden):
+ *   the Garden's North wind chimes lie to their South, attenuating naturally with real physical distance.
  */
-export const SOUTH_CHIME_ACOUSTIC_PROFILES: Readonly<Record<string, DirectionalEmitterProfile>> = {
-  Garden: { anchor: 'South', boundaryOffsetY: 0, baseVolume: 0.055, minVolume: 0.006, refDistance: 500 },
-  MiniGarden: { anchor: 'South', boundaryOffsetY: 0, baseVolume: 0.055, minVolume: 0.006, refDistance: 500 },
-  BackPorch: { anchor: 'South', boundaryOffsetY: -180, baseVolume: 0.048, minVolume: 0.012, refDistance: 350 },
-  MiniBackPorch: { anchor: 'South', boundaryOffsetY: -180, baseVolume: 0.048, minVolume: 0.012, refDistance: 350 },
-  MeditationHall: { anchor: 'South', boundaryOffsetY: -250, baseVolume: 0.042, minVolume: 0.003, refDistance: 240, doorwayBoostVolume: 0.075 },
-  MeditationHallLibrary: { anchor: 'South', boundaryOffsetY: -300, baseVolume: 0.036, minVolume: 0.002, refDistance: 240 },
-  Kitchen: { anchor: 'South', boundaryOffsetY: -260, baseVolume: 0.028, minVolume: 0.003, refDistance: 320 },
-  DishWasherArea: { anchor: 'South', boundaryOffsetY: -500, baseVolume: 0.022, minVolume: 0.002, refDistance: 380 },
+export const GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES: Readonly<Record<string, DirectionalEmitterProfile>> = {
+  Garden: { anchor: 'North', boundaryOffsetY: 0, baseVolume: 0.058, minVolume: 0.005, refDistance: 520, openFilterHz: 4800, occludedFilterHz: 2400 },
+  MiniGarden: { anchor: 'North', boundaryOffsetY: 0, baseVolume: 0.055, minVolume: 0.006, refDistance: 500, openFilterHz: 4600, occludedFilterHz: 2400 },
+  BackPorch: { anchor: 'South', boundaryOffsetY: -20, baseVolume: 0.052, minVolume: 0.014, refDistance: 360, openFilterHz: 4200, occludedFilterHz: 2200 },
+  MiniBackPorch: { anchor: 'South', boundaryOffsetY: -20, baseVolume: 0.050, minVolume: 0.012, refDistance: 350, openFilterHz: 4200, occludedFilterHz: 2200 },
+  MeditationHall: { anchor: 'South', boundaryOffsetY: -160, baseVolume: 0.044, minVolume: 0.003, refDistance: 260, doorwayBoostVolume: 0.075, openFilterHz: 3200, occludedFilterHz: 1600 },
+  MeditationHallLibrary: { anchor: 'South', boundaryOffsetY: -260, baseVolume: 0.032, minVolume: 0.002, refDistance: 250, openFilterHz: 2400, occludedFilterHz: 1200 },
+  Kitchen: { anchor: 'South', boundaryOffsetY: -180, baseVolume: 0.026, minVolume: 0.003, refDistance: 320, openFilterHz: 2200, occludedFilterHz: 1100 },
+  DishWasherArea: { anchor: 'South', boundaryOffsetY: -340, baseVolume: 0.018, minVolume: 0.002, refDistance: 380, openFilterHz: 1800, occludedFilterHz: 950 },
+};
+
+/** Backwards-compatible alias preserving older imports cleanly. */
+export const SOUTH_CHIME_ACOUSTIC_PROFILES = GARDEN_NORTH_CHIME_ACOUSTIC_PROFILES;
+
+/**
+ * Declarative Subterranean Subway acoustic emitter anchored strictly to the SOUTH barrier
+ * of Rasta-Manor's Garden (NEVER SimulatedGardenArea).
+ */
+export const GARDEN_SOUTH_SUBWAY_ACOUSTIC_PROFILES: Readonly<Record<string, DirectionalEmitterProfile>> = {
+  Garden: {
+    anchor: 'South',
+    boundaryOffsetY: -40,
+    baseVolume: 0.16,
+    minVolume: 0.012,
+    refDistance: 260,
+    openFilterHz: 320,
+    occludedFilterHz: 145,
+  },
 };
 
 /**
@@ -165,9 +203,10 @@ export const AREA_AMBIENCE_PROFILES: Readonly<Record<string, AreaAmbienceProfile
   Garden: {
     domain: 'SouthOfRastaManor',
     layers: [
-      { kind: 'south_chimes', probability: 1.0, spatial: 'emitter' },
+      { kind: 'garden_north_chimes', probability: 1.0, spatial: 'emitter' },
       { kind: 'ambient_garden', probability: 1.0, volume: 0.045, spatial: 'fixed', fixedPan: [0, 0, -1] },
-      { kind: 'railway_rumble', probability: 1.0, spatial: 'emitter', zoneCondition: 'south_edge_20pct' },
+      { kind: 'railway_rumble', probability: 1.0, spatial: 'emitter', zoneCondition: 'south_edge_35pct' },
+      { kind: 'subway_pass', probability: 0.32, spatial: 'emitter', zoneCondition: 'south_edge_35pct' },
       { kind: 'wind_in_bushes', probability: 0.25, spatial: 'random' },
       { kind: 'opossum_hunt', probability: 0.10, spatial: 'random', zoneCondition: 'nocturnal_cst' },
     ],
@@ -175,7 +214,7 @@ export const AREA_AMBIENCE_PROFILES: Readonly<Record<string, AreaAmbienceProfile
   MiniGarden: {
     domain: 'SouthOfRastaManor',
     layers: [
-      { kind: 'south_chimes', probability: 1.0, spatial: 'emitter' },
+      { kind: 'garden_north_chimes', probability: 1.0, spatial: 'emitter' },
       { kind: 'ambient_garden', probability: 1.0, volume: 0.04, spatial: 'fixed', fixedPan: [0, 0, -1] },
       { kind: 'wind_in_bushes', probability: 0.22, spatial: 'random' },
     ],
@@ -184,7 +223,7 @@ export const AREA_AMBIENCE_PROFILES: Readonly<Record<string, AreaAmbienceProfile
     domain: 'SouthOfRastaManor',
     layers: [
       { kind: 'ambient_garden', probability: 0.30, volume: 0.035, spatial: 'fixed', fixedPan: [0, 0, 0] },
-      { kind: 'south_chimes', probability: 0.50, spatial: 'emitter' },
+      { kind: 'garden_north_chimes', probability: 0.55, spatial: 'emitter' },
       { kind: 'wind_in_bushes', probability: 0.20, spatial: 'random' },
     ],
   },
@@ -192,28 +231,28 @@ export const AREA_AMBIENCE_PROFILES: Readonly<Record<string, AreaAmbienceProfile
     domain: 'SouthOfRastaManor',
     layers: [
       { kind: 'ambient_garden', probability: 0.30, volume: 0.035, spatial: 'fixed', fixedPan: [0, 0, 0] },
-      { kind: 'south_chimes', probability: 0.50, spatial: 'emitter' },
+      { kind: 'garden_north_chimes', probability: 0.50, spatial: 'emitter' },
     ],
   },
   MeditationHall: {
     domain: 'SouthOfRastaManor',
-    layers: [{ kind: 'south_chimes', probability: 0.20, southZoneProbability: 0.50, spatial: 'emitter' }],
+    layers: [{ kind: 'garden_north_chimes', probability: 0.20, southZoneProbability: 0.50, spatial: 'emitter' }],
   },
   MeditationHallLibrary: {
     domain: 'SouthOfRastaManor',
     layers: [
-      { kind: 'south_chimes', probability: 0.15, southZoneProbability: 0.35, spatial: 'emitter' },
+      { kind: 'garden_north_chimes', probability: 0.15, southZoneProbability: 0.35, spatial: 'emitter' },
       { kind: 'wind_in_bushes', probability: 0.10, spatial: 'fixed', fixedPan: [0, 0, 0] },
       { kind: 'archway_reverb', probability: 0.30, spatial: 'fixed', fixedPan: [1, 0, 0], zoneCondition: 'near_east_archway_reverb' },
     ],
   },
   Kitchen: {
     domain: 'SouthOfRastaManor',
-    layers: [{ kind: 'south_chimes', probability: 0.30, spatial: 'emitter' }],
+    layers: [{ kind: 'garden_north_chimes', probability: 0.25, spatial: 'emitter' }],
   },
   DishWasherArea: {
     domain: 'SouthOfRastaManor',
-    layers: [{ kind: 'south_chimes', probability: 0.30, spatial: 'emitter' }],
+    layers: [{ kind: 'garden_north_chimes', probability: 0.20, spatial: 'emitter' }],
   },
 
   // === ADVENTURE HOUSE ===
@@ -252,9 +291,6 @@ export const AREA_AMBIENCE_PROFILES: Readonly<Record<string, AreaAmbienceProfile
   },
 };
 
-/**
- * Declarative World 1 Ambience Theme Matrix (zero switch-sprawl).
- */
 export interface World1ThemeRule {
   readonly windProb?: number;
   readonly gardenProb?: number;

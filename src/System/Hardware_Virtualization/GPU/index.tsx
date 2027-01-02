@@ -4,14 +4,16 @@
  */
 /**
  * System/Hardware_Virtualization/GPU/index.tsx
- * 
+ *
  * Imprint: Fairies Dreams & Fantasy
- * Ultra-Scientific GPU Virtualization & Compute Subsystem.
- * 
- * Treats graphics processing units as tools for high-capacity, lag-free vintage 3D craftsmanship:
- * 1. Parallel compute shader dispatch emulator.
- * 2. Polygon rasterization throughput calculations (M-polys/sec).
- * 3. 3D spherical projection transform hardware acceleration telemetry.
+ * Purely Functional GPU Capability & Backing-Store Safety Governor.
+ *
+ * Replaces vanity core/clock claims with real host graphics probing and math:
+ * 1. Probes actual WebGL availability, MAX_TEXTURE_SIZE, and renderer identification once,
+ *    immediately releasing the temporary probe context so zero WebGL slots are held.
+ * 2. Computes safe maximum canvas backing-store dimensions (`clampBackingStoreDimensions`)
+ *    so SD, HD, and UHD procedural framebuffers never exceed hardware texture limits.
+ * 3. Runs fixed-point vector scaling through the canonical `pra_vector_physics` WASM kernel.
  */
 
 import {
@@ -21,25 +23,19 @@ import {
 
 export interface GPUMetrics {
   status: string;
-  coreCount: number;
-  clockSpeed: string;
-  fillRateMPixelsPerSec: number;
-  triangleRateMTrianglesPerSec: number;
-  memoryBandwidthGBps: number;
-  webglSupported?: boolean;
-  maxTextureSize?: number;
-  processedVectorBatches?: number;
+  rendererLabel: string;
+  webglSupported: boolean;
+  maxTextureSize: number;
+  safeMaxBackingEdge: number;
+  processedVectorBatches: number;
 }
 
 export class GPULogic {
   private static instance: GPULogic;
-  private coreCount: number = 1048576; // Over one million virtual cores
-  private clockSpeedGHz: number = 5.0;
-  private memoryBandwidthGBps: number = 2048.0;
   private webglProbed: boolean = false;
   private webglSupported: boolean = false;
   private maxTextureSize: number = 4096;
-  private rendererLabel: string = 'Software/2D Canvas';
+  private rendererLabel: string = '2D Canvas Rasterizer';
   private processedVectorBatches: number = 0;
   private lastVectorChecksum: number = 0;
 
@@ -66,14 +62,13 @@ export class GPULogic {
       if (gl) {
         this.webglSupported = true;
         const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-        if (typeof maxTex === 'number' && maxTex > 0) {
+        if (typeof maxTex === 'number' && Number.isFinite(maxTex) && maxTex >= 1024) {
           this.maxTextureSize = maxTex;
         }
         const renderer = gl.getParameter(gl.RENDERER);
         if (typeof renderer === 'string' && renderer.length > 0) {
           this.rendererLabel = renderer;
         }
-        // Explicitly release the temporary probe context so we never hold a WebGL context slot
         const loseCtx = gl.getExtension('WEBGL_lose_context');
         if (loseCtx) {
           loseCtx.loseContext();
@@ -84,9 +79,39 @@ export class GPULogic {
     }
   }
 
+  /**
+   * Returns a conservative safe backing-store edge cap grounded in real hardware texture limits.
+   */
+  public getSafeMaxBackingEdge(): number {
+    this.ensureWebGLProbe();
+    return Math.min(this.maxTextureSize, 4096);
+  }
+
+  /**
+   * Clamps requested backing-store dimensions proportionally to fit within host hardware texture limits.
+   */
+  public clampBackingStoreDimensions(
+    width: number,
+    height: number
+  ): { width: number; height: number; clamped: boolean } {
+    const safeEdge = this.getSafeMaxBackingEdge();
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    const largest = Math.max(w, h);
+    if (largest <= safeEdge) {
+      return { width: w, height: h, clamped: false };
+    }
+    const factor = safeEdge / largest;
+    return {
+      width: Math.max(1, Math.round(w * factor)),
+      height: Math.max(1, Math.round(h * factor)),
+      clamped: true,
+    };
+  }
+
   public getStatus(): string {
     this.ensureWebGLProbe();
-    return `GPU Status: Virtualized with ${this.coreCount.toLocaleString()} cores (${this.rendererLabel}, maxTex ${this.maxTextureSize}px) operating at ${this.clockSpeedGHz.toFixed(1)} GHz.`;
+    return `GPU Tool: ${this.rendererLabel} (WebGL: ${this.webglSupported ? 'yes' : 'no'}, maxTex: ${this.maxTextureSize}px, safeCap: ${this.getSafeMaxBackingEdge()}px).`;
   }
 
   /**
@@ -107,31 +132,14 @@ export class GPULogic {
     return this.lastVectorChecksum;
   }
 
-  /**
-   * Calculates theoretical pixel fill rate in Megapixels/sec.
-   */
-  public calculatePixelFillRate(ropCount: number = 128): number {
-    return Number((ropCount * this.clockSpeedGHz * 1000).toFixed(1));
-  }
-
-  /**
-   * Calculates theoretical triangle rasterization rate in Million Triangles/sec.
-   */
-  public calculateTriangleRate(primitiveEngines: number = 8): number {
-    return Number((primitiveEngines * this.clockSpeedGHz * 1000).toFixed(1));
-  }
-
   public getTelemetry(): GPUMetrics {
     this.ensureWebGLProbe();
     return {
       status: this.getStatus(),
-      coreCount: this.coreCount,
-      clockSpeed: `${this.clockSpeedGHz.toFixed(1)} GHz`,
-      fillRateMPixelsPerSec: this.calculatePixelFillRate(),
-      triangleRateMTrianglesPerSec: this.calculateTriangleRate(),
-      memoryBandwidthGBps: this.memoryBandwidthGBps,
+      rendererLabel: this.rendererLabel,
       webglSupported: this.webglSupported,
       maxTextureSize: this.maxTextureSize,
+      safeMaxBackingEdge: this.getSafeMaxBackingEdge(),
       processedVectorBatches: this.processedVectorBatches,
     };
   }

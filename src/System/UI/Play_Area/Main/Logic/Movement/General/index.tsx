@@ -339,9 +339,13 @@ export function handleMoveForward(
       const hour = getCSTTime().getHours();
       if (hour >= 17 || hour < 7) audio.playGoatMunch(1, 0, 0);
     }
-    if (moveDirection === 'South' && collision.nextY < Math.floor(nextDims.height * 0.2)) {
+    if (moveDirection === 'South' && collision.nextY < Math.floor(nextDims.height * 0.25)) {
       const hour = getCSTTime().getHours();
-      if ((hour >= 18 || hour < 6) && Math.random() < 0.05) audio.playSubwayPass(0, 0, 1);
+      const passChance = hour >= 6 && hour < 22 ? 0.14 : 0.08;
+      if (Math.random() < passChance) {
+        const proximity = 1 - collision.nextY / Math.max(1, nextDims.height * 0.25);
+        audio.playSubwayPass(0, -0.55, -0.85, 0.45 + proximity * 0.65, 290);
+      }
     }
   } else if (collision.nextArea === 'Foyer') {
     if (announcementUpdates.hasAnnouncedStreetSounds && moveDirection === 'North') announceEnv("The street sounds grow louder to the North.");
