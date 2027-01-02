@@ -23,37 +23,30 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
     ctx.fillStyle = '#000011';
     ctx.fillRect(0, 0, width, horizon);
     
-    // Stars (Batched single fill path for zero-hitch frame pacing)
-    const starCount = state.pixelRatio < 1 ? 30 : 100;
+    // Stars (Batched single fill path for zero-hitch frame pacing — identical artwork across SD/HD/UHD)
+    const starCount = 100;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     for (let i = 0; i < starCount; i++) {
       const x = (Math.sin(i * 123.45) * 0.5 + 0.5) * width;
       const y = (Math.cos(i * 678.90) * 0.5 + 0.5) * horizon;
-      const size = state.pixelRatio < 1 ? 1 : (Math.sin(time / 1000 + i) * 1 + 1);
+      const size = Math.sin(time / 1000 + i) * 1 + 1;
       ctx.moveTo(x + size, y);
       ctx.arc(x, y, size, 0, Math.PI * 2);
     }
     ctx.fill();
     
-    // Moon (zero-blur soft radial glow via CanvasCache)
-    if (state.pixelRatio >= 1) {
-      drawSoftGlowCircle(
-        ctx,
-        width * 0.8,
-        horizon * 0.3,
-        30,
-        52,
-        '#ffffcc',
-        'rgba(255, 255, 204, 0.36)',
-        'rgba(255, 255, 204, 0)'
-      );
-    } else {
-      ctx.fillStyle = '#ffffcc';
-      ctx.beginPath();
-      ctx.arc(width * 0.8, horizon * 0.3, 30, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Moon (zero-blur soft radial glow via CanvasCache — identical artwork across SD/HD/UHD)
+    drawSoftGlowCircle(
+      ctx,
+      width * 0.8,
+      horizon * 0.3,
+      30,
+      52,
+      '#ffffcc',
+      'rgba(255, 255, 204, 0.36)',
+      'rgba(255, 255, 204, 0)'
+    );
   } else if (isEvening) {
     // Cached 2D gradient for evening sky
     ctx.fillStyle = getCachedLocalLinearGradient(
@@ -85,23 +78,21 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
     );
     ctx.fillRect(0, 0, width, horizon);
     
-    // Sun Rays (Reduced for performance)
-    if (state.pixelRatio >= 0.5) {
-      ctx.save();
-      ctx.translate(width * 0.2, horizon * 0.2);
-      ctx.rotate(time / 5000);
-      ctx.strokeStyle = 'rgba(255, 255, 200, 0.3)';
-      ctx.lineWidth = 2;
-      const rayCount = state.pixelRatio < 1 ? 6 : 12;
-      for (let i = 0; i < rayCount; i++) {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, 100);
-        ctx.stroke();
-        ctx.rotate((Math.PI * 2) / rayCount);
-      }
-      ctx.restore();
+    // Sun Rays (identical procedural craftsmanship across SD/HD/UHD)
+    ctx.save();
+    ctx.translate(width * 0.2, horizon * 0.2);
+    ctx.rotate(time / 5000);
+    ctx.strokeStyle = 'rgba(255, 255, 200, 0.3)';
+    ctx.lineWidth = 2;
+    const rayCount = 12;
+    for (let i = 0; i < rayCount; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 100);
+      ctx.stroke();
+      ctx.rotate((Math.PI * 2) / rayCount);
     }
+    ctx.restore();
   }
 
   // Ground (Grass with centralized treatment - using ceramic tiles with grass overlay)
@@ -123,7 +114,7 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
   ctx.stroke();
   ctx.restore();
 
-  // Wind Chimes (Aligned to the South of the Garden)
+  // Wind Chimes (Always placed at the North of the Garden bordering the Back Porch)
   const drawWindChime = (x: number, y: number, flicker: number) => {
     ctx.save();
     ctx.translate(x, y);
@@ -143,7 +134,7 @@ export function drawGarden(ctx: CanvasRenderingContext2D, width: number, height:
     ctx.restore();
   };
 
-  if (state.gridY <= 300) {
+  if (state.gridY >= currentDims.height - 300) {
     drawWindChime(width * 0.2, horizon - 100, 1.0);
     drawWindChime(width * 0.8, horizon - 100, 0.8);
   }

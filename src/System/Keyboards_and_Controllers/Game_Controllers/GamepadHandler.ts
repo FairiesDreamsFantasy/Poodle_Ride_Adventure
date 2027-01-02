@@ -69,6 +69,7 @@ export interface GamepadRuntimeCallbacks {
 }
 
 export const ANALOG_DEADZONE = 0.28;
+export const ANALOG_RELEASE_DEADZONE = 0.20;
 
 export function detectControllerBrand(gamepadId: string): ControllerBrand {
   const id = (gamepadId || '').toLowerCase();
@@ -206,7 +207,8 @@ export function selectActiveGamepad(pads: readonly Gamepad[]): Gamepad | null {
 
 export function readGamepadSnapshot(
   gp: Gamepad,
-  restBias: { x: number; y: number } = { x: 0, y: 0 }
+  restBias: { x: number; y: number } = { x: 0, y: 0 },
+  prevActiveAxes?: { x: boolean; y: boolean }
 ): GamepadButtonSnapshot {
   const brand = detectControllerBrand(gp.id);
   const buttons = gp.buttons || [];
@@ -222,8 +224,27 @@ export function readGamepadSnapshot(
   const calibratedX = rawAxisX - restBias.x;
   const calibratedY = rawAxisY - restBias.y;
   const radialMagnitude = Math.hypot(calibratedX, calibratedY);
-  const axisX = radialMagnitude >= ANALOG_DEADZONE && Math.abs(calibratedX) >= ANALOG_DEADZONE * 0.72 ? calibratedX : 0;
-  const axisY = radialMagnitude >= ANALOG_DEADZONE && Math.abs(calibratedY) >= ANALOG_DEADZONE * 0.72 ? calibratedY : 0;
+
+  // Dual-threshold Schmitt-trigger hysteresis + scaled radial deadzone:
+  // Prevents analog potentiometer chatter at deadzone boundaries and keeps forward
+  // stick deflection locked solid while pressing A to jump or running-jump.
+  const radialThreshold =
+    prevActiveAxes?.x || prevActiveAxes?.y ? ANALOG_RELEASE_DEADZONE : ANALOG_DEADZONE;
+  const axisXThreshold = (prevActiveAxes?.x ? ANALOG_RELEASE_DEADZONE : ANALOG_DEADZONE) * 0.72;
+  const axisYThreshold = (prevActiveAxes?.y ? ANALOG_RELEASE_DEADZONE : ANALOG_DEADZONE) * 0.72;
+
+  let axisX = 0;
+  let axisY = 0;
+  if (radialMagnitude >= radialThreshold) {
+    const scaledMag = Math.min(1, (radialMagnitude - radialThreshold) / Math.max(0.01, 1 - radialThreshold));
+    const normScale = scaledMag / radialMagnitude;
+    if (Math.abs(calibratedX) >= axisXThreshold) {
+      axisX = calibratedX * normScale;
+    }
+    if (Math.abs(calibratedY) >= axisYThreshold) {
+      axisY = calibratedY * normScale;
+    }
+  }
 
   const altDpad = decodeNonStandardDpad(gp);
 
@@ -387,8 +408,11 @@ export class GameControllerManager {
 
     if (activePad && !(typeof document !== 'undefined' && document.hidden)) {
       const bias = this.resolveRestBias(activePad);
-      const snap = readGamepadSnapshot(activePad, bias);
       const prev = this.prevSnapshot;
+      const snap = readGamepadSnapshot(activePad, bias, {
+        x: Boolean(prev && prev.axisX !== 0),
+        y: Boolean(prev && prev.axisY !== 0),
+      });
       const state = this.callbacks.getGameState();
 
       // Start/Pause works even while paused so players can resume via controller

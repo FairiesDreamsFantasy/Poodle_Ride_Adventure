@@ -52,10 +52,12 @@ import { CaribbeanRegistry } from './BGM/Caribbean';
 import { soundCard } from '../Hardware_Virtualization/Sound_Card';
 import { hdmiCard } from '../Hardware_Virtualization/HDMI_Card';
 import { warmAllCanonicalKernels } from '../Polyglot/CanonicalKernelHub';
+import { isOfflineDistroMode } from '../Utilities/offlineDistro';
 
 export class SoundManager {
   private ctx!: AudioContext;
   private masterGain!: GainNode;
+  private masterLimiter: DynamicsCompressorNode | null = null;
   private musicGain!: GainNode;
   private sfxGain!: GainNode;
   private ttsGain!: GainNode;
@@ -63,6 +65,10 @@ export class SoundManager {
   private reverbDelay!: DelayNode;
   private reverbFilter!: BiquadFilterNode;
   private reverbFeedback!: GainNode;
+  private reverbDiffusionDelay: DelayNode | null = null;
+  private reverbDiffusionFilter: BiquadFilterNode | null = null;
+  private reverbDiffusionFeedback: GainNode | null = null;
+  private reverbDiffusionGain: GainNode | null = null;
   private listener!: AudioListener;
   private musicInterval: any = null;
   private currentBitMode: BitMode = '64-bit';
@@ -200,10 +206,24 @@ export class SoundManager {
     if (!this.ctx) {
       const AudioCtxCtor = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtxCtor) return;
-      try {
-        this.ctx = new AudioCtxCtor({ latencyHint: 'interactive' });
-      } catch {
-        this.ctx = new AudioCtxCtor();
+      const offlineDistro = isOfflineDistroMode();
+      if (offlineDistro && !this.isIOSWebKit()) {
+        // Offline desktop builds align directly to native 48 kHz PipeWire/ALSA/CoreAudio hardware clocks
+        try {
+          this.ctx = new AudioCtxCtor({ latencyHint: 'interactive', sampleRate: 48000 });
+        } catch {
+          try {
+            this.ctx = new AudioCtxCtor({ latencyHint: 'interactive' });
+          } catch {
+            this.ctx = new AudioCtxCtor();
+          }
+        }
+      } else {
+        try {
+          this.ctx = new AudioCtxCtor({ latencyHint: 'interactive' });
+        } catch {
+          this.ctx = new AudioCtxCtor();
+        }
       }
       this.masterGain = this.ctx.createGain();
       
@@ -221,9 +241,10 @@ export class SoundManager {
       
       // Reverb Chain: SFX -> Reverb Delay -> Reverb Filter -> Reverb Gain -> Master
       // Feedback loop: Filter -> Feedback Gain -> Delay (strictly BIBO-stable < 0.8)
+      const nyquistCap = (this.ctx.sampleRate || 44100) * 0.45;
       this.reverbDelay.delayTime.value = 0.1; 
       this.reverbFilter.type = 'lowpass';
-      this.reverbFilter.frequency.value = Math.min(2000, (this.ctx.sampleRate || 44100) * 0.45);
+      this.reverbFilter.frequency.value = Math.min(2000, nyquistCap);
       this.reverbFeedback.gain.value = 0.2;
       this.reverbGain.gain.value = 0.33; // Amplified 10% for ambient depth
 
@@ -234,8 +255,55 @@ export class SoundManager {
       // Feedback loop
       this.reverbFilter.connect(this.reverbFeedback);
       this.reverbFeedback.connect(this.reverbDelay);
-      
-      this.masterGain.connect(this.ctx.destination);
+
+      // Offline Desktop Acoustic Calibration: prime-ratio secondary early-reflection diffusion tap
+      // (strictly BIBO-stable <= 0.14 feedback, preserves all native character echo delays untouched)
+      if (offlineDistro && !this.isIOSWebKit()) {
+        try {
+          this.reverbDiffusionDelay = this.ctx.createDelay(2.0);
+          this.reverbDiffusionFilter = this.ctx.createBiquadFilter();
+          this.reverbDiffusionFeedback = this.ctx.createGain();
+          this.reverbDiffusionGain = this.ctx.createGain();
+
+          this.reverbDiffusionDelay.delayTime.value = 0.137;
+          this.reverbDiffusionFilter.type = 'lowpass';
+          this.reverbDiffusionFilter.frequency.value = Math.min(2800, nyquistCap);
+          this.reverbDiffusionFeedback.gain.value = 0.14;
+          this.reverbDiffusionGain.gain.value = 0.13;
+
+          this.reverbDelay.connect(this.reverbDiffusionDelay);
+          this.reverbDiffusionDelay.connect(this.reverbDiffusionFilter);
+          this.reverbDiffusionFilter.connect(this.reverbDiffusionFeedback);
+          this.reverbDiffusionFeedback.connect(this.reverbDiffusionDelay);
+          this.reverbDiffusionFilter.connect(this.reverbDiffusionGain);
+          this.reverbDiffusionGain.connect(this.masterGain);
+        } catch {
+          this.reverbDiffusionDelay = null;
+        }
+      }
+
+      // Scientific Transparent Master Headroom Limiter:
+      // Unity gain for all normal signals (preserves every character's exact calibrated amplitudes),
+      // preventing harsh > 0 dBFS digital clipping during dense multi-voice procedural synthesis.
+      if (typeof this.ctx.createDynamicsCompressor === 'function') {
+        try {
+          const limiter = this.ctx.createDynamicsCompressor();
+          const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+          limiter.threshold.setValueAtTime(-1.5, now);
+          limiter.knee.setValueAtTime(6.0, now);
+          limiter.ratio.setValueAtTime(12.0, now);
+          limiter.attack.setValueAtTime(0.002, now);
+          limiter.release.setValueAtTime(0.08, now);
+          this.masterLimiter = limiter;
+          this.masterGain.connect(limiter);
+          limiter.connect(this.ctx.destination);
+        } catch {
+          this.masterLimiter = null;
+          this.masterGain.connect(this.ctx.destination);
+        }
+      } else {
+        this.masterGain.connect(this.ctx.destination);
+      }
 
       // Spatial Audio: Listener (guarded for strict WebKit/iPadOS AudioParam compliance)
       this.listener = this.ctx.listener;
@@ -324,7 +392,15 @@ export class SoundManager {
 
   private createPanner(x: number, y: number, z: number): PannerNode {
     const panner = this.ctx.createPanner();
-    panner.panningModel = CANONICAL_PANNER_CONFIG.panningModel;
+    if (isOfflineDistroMode() && !this.isIOSWebKit()) {
+      try {
+        panner.panningModel = 'HRTF';
+      } catch {
+        panner.panningModel = CANONICAL_PANNER_CONFIG.panningModel;
+      }
+    } else {
+      panner.panningModel = CANONICAL_PANNER_CONFIG.panningModel;
+    }
     panner.distanceModel = CANONICAL_PANNER_CONFIG.distanceModel;
     panner.refDistance = CANONICAL_PANNER_CONFIG.refDistance;
     panner.maxDistance = CANONICAL_PANNER_CONFIG.maxDistance;
@@ -367,6 +443,28 @@ export class SoundManager {
 
   setReverbProfile(profile: any | null) {
     UISystemSFX.setReverbProfile(this as any, profile);
+    if (
+      this.ctx &&
+      this.reverbDiffusionDelay &&
+      this.reverbDiffusionGain &&
+      this.reverbDiffusionFeedback
+    ) {
+      const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+      const tau = 0.03;
+      if (!profile || !Number.isFinite(profile.gain) || profile.gain <= 0) {
+        this.reverbDiffusionGain.gain.setTargetAtTime(0, now, tau);
+        this.reverbDiffusionFeedback.gain.setTargetAtTime(0, now, tau);
+      } else {
+        const baseDelay = Number.isFinite(profile.delayTime) ? profile.delayTime : 0.1;
+        const baseFeedback = Number.isFinite(profile.feedback) ? profile.feedback : 0.2;
+        const diffDelay = Math.max(0.02, Math.min(1.9, baseDelay * 1.37));
+        const diffGain = Math.max(0, Math.min(0.22, profile.gain * 0.36));
+        const diffFeedback = Math.max(0, Math.min(0.18, baseFeedback * 0.55));
+        this.reverbDiffusionDelay.delayTime.setTargetAtTime(diffDelay, now, tau);
+        this.reverbDiffusionGain.gain.setTargetAtTime(diffGain, now, tau);
+        this.reverbDiffusionFeedback.gain.setTargetAtTime(diffFeedback, now, tau);
+      }
+    }
   }
 
   /**
@@ -790,9 +888,9 @@ export class SoundManager {
     await AmbienceRegistry.Garden.playAmbientGarden(this as any, x, y, z, volume);
   }
 
-  async playSubwayPass(x: number = 0, y: number = 0, z: number = 0) {
+  async playSubwayPass(x: number = 0, y: number = -0.5, z: number = 0, intensity: number = 1.0, filterFreq: number = 280) {
     this.init();
-    await VehiclesSFX.playSubwayPass(this as any, x, y, z);
+    await VehiclesSFX.playSubwayPass(this as any, x, y, z, intensity, filterFreq);
   }
 
   async playWindInBushes(x: number = 0, y: number = 0, z: number = 0) {
@@ -870,8 +968,8 @@ export class SoundManager {
     await PoodleSFX.playPetSound(this as any, x, y, z, volumeMultiplier, animal);
   }
 
-  async playRailwayRumble(x: number = 0, y: number = 0, z: number = 0) {
-    await VehiclesSFX.playRailwayRumble(this as any, x, y, z);
+  async playRailwayRumble(x: number = 0, y: number = -0.5, z: number = 0, volume: number = 0.045, filterFreq: number = 190) {
+    await VehiclesSFX.playRailwayRumble(this as any, x, y, z, volume, filterFreq);
   }
 
   async playCollarGraspSound(x: number = 0, y: number = 0, z: number = 0, volumeMultiplier: number = 1.0, animal: string = '') {

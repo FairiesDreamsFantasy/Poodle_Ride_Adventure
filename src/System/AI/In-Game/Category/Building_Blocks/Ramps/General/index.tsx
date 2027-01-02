@@ -7,7 +7,7 @@ import {
   SKY_RAMP_SPEC,
   CELLAR_RAMP_SPEC,
   TarcistRampSpec,
-} from '@/src/System/Building_Blocks/Ramps/General';
+} from '@/src/System/Building_Blocks/Ramps';
 
 export interface TarcistRampAIStatus {
   area: string;

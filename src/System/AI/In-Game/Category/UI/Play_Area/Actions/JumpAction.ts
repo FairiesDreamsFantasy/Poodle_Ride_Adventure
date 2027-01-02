@@ -85,8 +85,10 @@ export function executePoodleJump(context: JumpActionContext): void {
   if (isInsideElevator) {
     audio.playElevatorButtonIntersection(0, 0, -1);
     speak('Elevator button clicked.', 'EN_US');
+    gameStateRef.current = { ...state, isJumping: true };
     setGameState(prev => ({ ...prev, isJumping: true }));
     setTimeout(() => {
+      gameStateRef.current = { ...gameStateRef.current, isJumping: false };
       setGameState(prev => ({ ...prev, isJumping: false }));
     }, 500);
     return;
@@ -132,6 +134,17 @@ export function executePoodleJump(context: JumpActionContext): void {
         state
       );
 
+      const nextOlgaState: GameState = {
+        ...state,
+        ...nonCraftedJumpState,
+        gridX: collision.nextX,
+        gridY: collision.nextY,
+        area: collision.nextArea as any,
+        level: collision.nextLevel as any,
+        doorwayStep: collision.nextDoorwayStep,
+        isLevelComplete: collision.isLevelComplete || false,
+      };
+      gameStateRef.current = nextOlgaState;
       setGameState((prev) => ({
         ...prev,
         ...nonCraftedJumpState,
@@ -149,6 +162,7 @@ export function executePoodleJump(context: JumpActionContext): void {
         audio.playWallHit(area);
       }
     } else {
+      gameStateRef.current = { ...state, ...nonCraftedJumpState };
       setGameState((prev) => ({ ...prev, ...nonCraftedJumpState }));
       audio.playOlgaOrdinaryJump(area, gridX, gridY, 0);
       if (state.notifications.jump) {
@@ -160,6 +174,7 @@ export function executePoodleJump(context: JumpActionContext): void {
     setTimeout(() => {
       const latest = gameStateRef.current;
       audio.playOlgaOrdinaryLandingThump(latest.area || area, latest.gridX ?? gridX, latest.gridY ?? gridY, 0);
+      gameStateRef.current = { ...latest, isJumping: false, isRunningJump: false };
       setGameState((prev) => ({ ...prev, isJumping: false, isRunningJump: false }));
     }, ordinaryJumpDuration);
     return;
@@ -287,17 +302,54 @@ export function executePoodleJump(context: JumpActionContext): void {
       bark(collision.barkMsg, true, collision.barkCount, collision.barkArea);
     }
 
-    setGameState(prev => {
-      let nextObstacles = prev.obstacles;
-      if (jumpObstacleResult.obstacle) {
-        audio.playPointEarned();
-        nextObstacles = prev.obstacles.map(o =>
-          o.id === jumpObstacleResult.obstacle!.id ? { ...o, isJumped: true } : o
-        );
-        speak(`You jumped over a ${jumpObstacleResult.obstacle.type}! +10 points.`, 'EN_US');
-      }
+    let clearedObstacles = state.obstacles;
+    if (jumpObstacleResult.obstacle) {
+      audio.playPointEarned();
+      clearedObstacles = state.obstacles.map(o =>
+        o.id === jumpObstacleResult.obstacle!.id ? { ...o, isJumped: true } : o
+      );
+      speak(`You jumped over a ${jumpObstacleResult.obstacle.type}! +10 points.`, 'EN_US');
+    }
 
+    const didChangeAreaSync = collision.nextArea !== state.area;
+    const syncJumpPatch: Partial<GameState> = {
+      ...jumpingStateProps,
+      gridX: collision.nextX,
+      gridY: collision.nextY,
+      pathDistanceFeet: didChangeAreaSync
+        ? (collision.nextPathDistanceFeet ?? 0)
+        : CourseGraphEngine.hasDistanceSpine(collision.nextArea)
+        ? nextPathDistanceFeet
+        : state.pathDistanceFeet,
+      rotation: didChangeAreaSync
+        ? (collision.nextRotation ?? state.rotation)
+        : CourseGraphEngine.hasDistanceSpine(collision.nextArea)
+        ? nextRotation
+        : state.rotation,
+      direction: didChangeAreaSync
+        ? (collision.nextDirection || state.direction)
+        : CourseGraphEngine.hasDistanceSpine(collision.nextArea)
+        ? nextDirection
+        : state.direction,
+      area: collision.nextArea as any,
+      level: collision.nextLevel as any,
+      doorwayStep: collision.nextDoorwayStep,
+      isLevelComplete: collision.isLevelComplete || false,
+      score: jumpObstacleResult.obstacle ? state.score + 10 : state.score,
+      obstaclesJumped: jumpObstacleResult.obstacle
+        ? state.obstaclesJumped + 1
+        : state.obstaclesJumped,
+      obstacles: clearedObstacles
+    };
+    gameStateRef.current = { ...state, ...syncJumpPatch };
+
+    setGameState(prev => {
       const didChangeArea = collision.nextArea !== prev.area;
+      const nextObstacles = jumpObstacleResult.obstacle
+        ? prev.obstacles.map(o =>
+            o.id === jumpObstacleResult.obstacle!.id ? { ...o, isJumped: true } : o
+          )
+        : prev.obstacles;
       return {
         ...prev,
         ...jumpingStateProps,
@@ -344,6 +396,7 @@ export function executePoodleJump(context: JumpActionContext): void {
       audio.playWallHit(area);
     }
   } else {
+    gameStateRef.current = { ...state, ...jumpingStateProps };
     setGameState(prev => ({ ...prev, ...jumpingStateProps }));
     audio.playJumpSound(area, gridX, gridY, 0, state.ridingAnimal);
     if (state.notifications.jump) {
@@ -386,6 +439,7 @@ export function executePoodleJump(context: JumpActionContext): void {
         landingKinematics
       );
     }
+    gameStateRef.current = { ...gameStateRef.current, isJumping: false, isRunningJump: false };
     setGameState(prev => ({ ...prev, isJumping: false, isRunningJump: false }));
   }, jumpDuration);
 }

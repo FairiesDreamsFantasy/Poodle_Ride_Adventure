@@ -50,10 +50,10 @@ import { handleDishWasherTransitions } from './Handlers/Service_And_Fitness/Dish
 import { handlePlaceholderTransitions } from './Handlers/Service_And_Fitness/PlaceholderTransitions';
 
 // Specialized Rasta-Manor Sub-Arena Transition Handlers
-import { handleMezzanineTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/MezzanineTransitions';
-import { handleSpectatorAreaTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Spectator_Area/SpectatorAreaTransitions';
+import { handleMezzanineTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine';
+import { handleSpectatorAreaTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Spectator_Area';
 import { handleBoilerRoomTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B2/Boiler_Room/BoilerRoomTransitions';
-import { handleCommunalStoreTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store/CommunalStoreTransitions';
+import { handleCommunalStoreTransitions } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store';
 
 export const handleRastaManorTransitions = (
   area: string,

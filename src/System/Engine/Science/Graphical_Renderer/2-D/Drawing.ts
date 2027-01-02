@@ -8,12 +8,15 @@ import { drawOlgaOlivia } from '@/src/Characters/Poodles/Olga-Olivia_Jospehs/Ani
 import { resolveManorVisualSuite } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D/ManorVisualSuiteRegistry';
 import { ensureAllManorVisualSuitesRegistered } from '@/src/System/AI/In-Game/Category/Arena/Architecture_3D/RegisterAllManorVisualSuites';
 import { drawSimulatedGardenArea2D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Simulated_Garden_Area/Animations/2-D/index';
-import { drawSkyFoyer2D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer/Animations/2-D/index';
+import { drawFloorFoyer2D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
+import { drawSkyFoyer2D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer';
+import { drawLivingQuarters2D } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters';
 
 /**
  * 2D Canvas rendering utilities (Engine/Science/Graphical_Renderer/2-D/Drawing).
  * Renders each area's fortified scientific 2-D architectural blueprint while
- * preserving Simulated Garden Area, Sky Foyer, and Olga-Olivia's isolated 2-D art.
+ * preserving Floor Foyer, Simulated Garden Area, Sky Foyer, Employees' Living Quarters,
+ * and Olga-Olivia's isolated 2-D art.
  */
 export function draw2DView(
   ctx: CanvasRenderingContext2D,
@@ -31,7 +34,11 @@ export function draw2DView(
   if (state.area === 'SimulatedGardenArea') {
     drawSimulatedGardenArea2D(ctx, width, height, Math.min(width, height) / 600, time);
   } else if (state.area === 'Foyer' && state.level === 'Sky') {
-    drawSkyFoyer2D(ctx, width, height, Math.min(width, height) / 600, time);
+    drawSkyFoyer2D(ctx, width, height, Math.min(width, height) / 600, time, state);
+  } else if (state.area === 'Foyer') {
+    drawFloorFoyer2D(ctx, width, height, state, time);
+  } else if (state.area === 'EmployeesLivingQuarters') {
+    drawLivingQuarters2D(ctx, width, height, state, time);
   } else {
     suite.twoD.render(ctx, width, height, state, time);
   }

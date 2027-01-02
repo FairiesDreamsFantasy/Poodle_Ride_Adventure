@@ -11,4 +11,4 @@ export * from './Plants';
 export * from './Movement';
 export * from './State';
 
-export * from '../../../../Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+export * from '../../../Registry/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';

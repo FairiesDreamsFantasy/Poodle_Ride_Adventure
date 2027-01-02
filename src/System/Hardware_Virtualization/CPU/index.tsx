@@ -4,14 +4,18 @@
  */
 /**
  * System/Hardware_Virtualization/CPU/index.tsx
- * 
+ *
  * Imprint: Fairies Dreams & Fantasy
- * Ultra-Scientific CPU Virtualization & Execution Subsystem.
- * 
- * Enforces hardware virtualization support as a gamer tool (Section 1 of AGENTS.md):
- * 1. Multi-core frequency scaling and thermal load simulation.
- * 2. Cycles-Per-Instruction (CPI) and FLOPS throughput telemetry.
- * 3. L1 / L2 / L3 cache hit-rate mathematical estimators.
+ * Purely Functional Single-Core Cooperative CPU Pacer & Frame-Budget Scheduler.
+ *
+ * Treats the processor as a disciplined tool rather than a multi-core vanity burden:
+ * 1. Intentionally caps active game-loop execution to 1 cooperative execution thread/core
+ *    (procedural graphics & physics run cleanly inside a bounded 16.67ms frame slice
+ *    without arbitrarily spawning background worker threads or hogging host cores).
+ * 2. Measures real frame-delta exponential moving average (EMA), frame jitter variance,
+ *    and remaining millisecond headroom via the canonical WASM 60 FPS pacer.
+ * 3. Exposes real cooperative task-slice budgeting (`canRunOptionalTask`, `getRemainingBudgetMs`)
+ *    so optional procedural refinements yield cleanly when frame headroom tightens.
  */
 
 import {
@@ -24,38 +28,40 @@ import {
 export interface CPUMetrics {
   modelName: string;
   architecture: string;
+  /** Always 1: procedural engine intentionally respects a single cooperative core budget. */
+  allocatedCores: number;
+  /** Host-reported logical core count (advisory only; never arbitrarily saturated). */
+  hostLogicalCores: number;
+  /** Backwards-compatible alias for allocatedCores (1). */
   virtualCores: number;
-  baseClockGHz: number;
-  boostClockGHz: number;
-  currentClockGHz: number;
-  estimatedFLOPS: number;
-  l1CacheKB: number;
-  l2CacheMB: number;
-  l3CacheMB: number;
-  cpi: number;
-  lastFrameDeltaMs?: number;
-  frameLoadPermille?: number;
-  dispatchSlot?: number;
+  targetFrameBudgetMs: number;
+  emaFrameDeltaMs: number;
+  frameJitterMs: number;
+  remainingBudgetMs: number;
+  loadRatio: number;
+  frameLoadPermille: number;
+  dispatchSlot: number;
+  thermalThrottleRecommended: boolean;
+  /** Backwards-compatible telemetry fields computed from measured frame pacing. */
+  lastFrameDeltaMs: number;
 }
 
 export class CPULogic {
   private static instance: CPULogic;
-  private virtualCores: number = 4;
-  private baseClockGHz: number = 3.2;
-  private boostClockGHz: number = 5.2;
-  private currentClockGHz: number = 3.2;
-  private l1CacheKB: number = 512;
-  private l2CacheMB: number = 16;
-  private l3CacheMB: number = 64;
+  /** Strictly 1 active execution core budget — never arbitrarily hogs multi-core CPUs. */
+  private readonly allocatedCores: number = 1;
+  private hostLogicalCores: number = 1;
   private emaFrameDeltaMs: number = FRAME_BUDGET_MS;
+  private emaJitterMs: number = 0;
+  private lastRawDeltaMs: number = FRAME_BUDGET_MS;
+  private lastBudgetMs: number = FRAME_BUDGET_MS;
   private lastLoadPermille: number = 1000;
   private dispatchSecondIndex: number = 0;
   private dispatchFrameInSecond: number = 0;
   private lastDispatchSlot: number = 0;
-  private currentCPI: number = 0.85;
 
   private constructor() {
-    this.detectHardwareConcurrency();
+    this.detectHostLogicalCores();
     void warmCanonicalKernel('pra_60fps_pacer');
     void warmCanonicalKernel('pra_kernel_dispatch');
   }
@@ -67,24 +73,35 @@ export class CPULogic {
     return CPULogic.instance;
   }
 
-  private detectHardwareConcurrency(): void {
-    if (typeof navigator !== 'undefined' && typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency > 0) {
-      this.virtualCores = Math.max(1, Math.trunc(navigator.hardwareConcurrency));
+  private detectHostLogicalCores(): void {
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.hardwareConcurrency === 'number' &&
+      Number.isFinite(navigator.hardwareConcurrency) &&
+      navigator.hardwareConcurrency >= 1
+    ) {
+      this.hostLogicalCores = Math.max(1, Math.trunc(navigator.hardwareConcurrency));
     }
   }
 
   /**
    * Feeds a live frame delta into the WASM 60 FPS pacer and kernel dispatch scheduler,
-   * dynamically calibrating active virtual clock frequency and CPI under load.
+   * updating real EMA frame duration, jitter variance, and cooperative headroom.
    */
   public recordFrameDeltaMs(
     deltaMs: number,
     budgetMs: number = FRAME_BUDGET_MS
   ): { loadPermille: number; dispatchSlot: number } {
-    const safeDelta = Number.isFinite(deltaMs) ? Math.min(Math.max(deltaMs, 0.5), 100.0) : FRAME_BUDGET_MS;
-    this.emaFrameDeltaMs = 0.2 * safeDelta + 0.8 * this.emaFrameDeltaMs;
+    const safeBudget = Number.isFinite(budgetMs) && budgetMs > 1 ? budgetMs : FRAME_BUDGET_MS;
+    const safeDelta = Number.isFinite(deltaMs) ? Math.min(Math.max(deltaMs, 0.5), 100.0) : safeBudget;
 
-    const loadPermille = computeWasmFrameLoadPermille(this.emaFrameDeltaMs, budgetMs);
+    const instantaneousJitter = Math.abs(safeDelta - this.lastRawDeltaMs);
+    this.lastRawDeltaMs = safeDelta;
+    this.lastBudgetMs = safeBudget;
+    this.emaFrameDeltaMs = 0.2 * safeDelta + 0.8 * this.emaFrameDeltaMs;
+    this.emaJitterMs = 0.15 * instantaneousJitter + 0.85 * this.emaJitterMs;
+
+    const loadPermille = computeWasmFrameLoadPermille(this.emaFrameDeltaMs, safeBudget);
     this.lastLoadPermille = loadPermille;
 
     const dispatchSlot = computeWasmFrameDispatchSlot(this.dispatchSecondIndex, this.dispatchFrameInSecond);
@@ -95,64 +112,81 @@ export class CPULogic {
       this.dispatchSecondIndex = (this.dispatchSecondIndex + 1) & 0x00ffffff;
     }
 
-    // Scale virtual clock frequency smoothly between baseClockGHz and boostClockGHz based on measured frame pressure
-    const loadNormalized = Math.min(1.0, Math.max(0.0, (loadPermille - 500) / 1000));
-    this.currentClockGHz = Number(
-      (this.baseClockGHz + (this.boostClockGHz - this.baseClockGHz) * loadNormalized).toFixed(2)
-    );
-    this.currentCPI = Number((0.72 + loadNormalized * 0.48).toFixed(2));
-
     return { loadPermille, dispatchSlot };
   }
 
+  /**
+   * Returns remaining cooperative CPU time in the current frame budget (ms).
+   */
+  public getRemainingBudgetMs(elapsedInFrameMs: number = this.emaFrameDeltaMs): number {
+    const used = Number.isFinite(elapsedInFrameMs) ? Math.max(0, elapsedInFrameMs) : this.emaFrameDeltaMs;
+    return Number(Math.max(0, this.lastBudgetMs - used).toFixed(3));
+  }
+
+  /**
+   * Decides cleanly whether an optional background procedural refinement (e.g., cache pre-warm
+   * or non-critical ambient calculation) fits inside our single-core frame budget.
+   */
+  public canRunOptionalTask(estimatedCostMs: number = 1.5, reserveMs: number = 2.0): boolean {
+    return this.emaFrameDeltaMs + estimatedCostMs + reserveMs <= this.lastBudgetMs;
+  }
+
+  public getAllocatedCoreCount(): number {
+    return this.allocatedCores;
+  }
+
+  public getHostLogicalCoreCount(): number {
+    return this.hostLogicalCores;
+  }
+
   public getModelName(): string {
-    return "Ultra-Scientific Virtual Multi-Core Processor";
+    return 'Cooperative Single-Core Frame-Budget Engine';
   }
 
   public getClockSpeed(): string {
-    return `${this.currentClockGHz.toFixed(2)} GHz`;
+    const hz = this.emaFrameDeltaMs > 0 ? Math.round(1000 / this.emaFrameDeltaMs) : 60;
+    return `${hz} Hz paced (${this.allocatedCores}/${this.hostLogicalCores} core budget)`;
   }
 
   /**
-   * Dynamically calculates FLOPS (Floating Point Operations Per Second) capacity.
+   * Returns measured frame throughput in frames/sec based on real EMA frame time.
    */
-  public calculateFLOPS(fmaUnitsPerCore: number = 2, vectorWidthFloat32: number = 8): number {
-    // FLOPS = Cores * Clock(Hz) * FMA * VectorWidth * 2 (MUL+ADD)
-    const clockHz = this.currentClockGHz * 1e9;
-    const flops = this.virtualCores * clockHz * fmaUnitsPerCore * vectorWidthFloat32 * 2;
-    return Math.round(flops);
+  public getMeasuredFPS(): number {
+    if (this.emaFrameDeltaMs <= 0) return 60;
+    return Number((1000 / this.emaFrameDeltaMs).toFixed(1));
   }
 
   /**
-   * Computes estimated cache hit rate based on memory access stride.
+   * Estimates spatial cache locality efficiency for sequential vs. strided canvas/typed-array reads.
    */
   public estimateCacheHitRate(strideBytes: number): { l1HitRate: number; l2HitRate: number; l3HitRate: number } {
-    if (strideBytes <= 64) {
+    const safeStride = Math.max(1, Math.abs(strideBytes));
+    if (safeStride <= 64) {
       return { l1HitRate: 0.98, l2HitRate: 0.99, l3HitRate: 0.999 };
-    } else if (strideBytes <= 512) {
-      return { l1HitRate: 0.85, l2HitRate: 0.95, l3HitRate: 0.99 };
-    } else {
-      return { l1HitRate: 0.60, l2HitRate: 0.80, l3HitRate: 0.92 };
     }
+    if (safeStride <= 512) {
+      return { l1HitRate: 0.85, l2HitRate: 0.95, l3HitRate: 0.99 };
+    }
+    return { l1HitRate: 0.60, l2HitRate: 0.80, l3HitRate: 0.92 };
   }
 
   public getTelemetry(): CPUMetrics {
-    const flops = this.calculateFLOPS();
+    const loadRatio = Number((this.emaFrameDeltaMs / Math.max(1, this.lastBudgetMs)).toFixed(3));
     return {
       modelName: this.getModelName(),
-      architecture: "x86_64 / ARM64 Virtual Hybrid",
-      virtualCores: this.virtualCores,
-      baseClockGHz: this.baseClockGHz,
-      boostClockGHz: this.boostClockGHz,
-      currentClockGHz: this.currentClockGHz,
-      estimatedFLOPS: flops,
-      l1CacheKB: this.l1CacheKB,
-      l2CacheMB: this.l2CacheMB,
-      l3CacheMB: this.l3CacheMB,
-      cpi: this.currentCPI,
-      lastFrameDeltaMs: Number(this.emaFrameDeltaMs.toFixed(3)),
+      architecture: 'Single-Core Cooperative WASM/JS Pacer',
+      allocatedCores: this.allocatedCores,
+      hostLogicalCores: this.hostLogicalCores,
+      virtualCores: this.allocatedCores,
+      targetFrameBudgetMs: Number(this.lastBudgetMs.toFixed(3)),
+      emaFrameDeltaMs: Number(this.emaFrameDeltaMs.toFixed(3)),
+      frameJitterMs: Number(this.emaJitterMs.toFixed(3)),
+      remainingBudgetMs: this.getRemainingBudgetMs(),
+      loadRatio,
       frameLoadPermille: this.lastLoadPermille,
       dispatchSlot: this.lastDispatchSlot,
+      thermalThrottleRecommended: loadRatio > 1.08,
+      lastFrameDeltaMs: Number(this.emaFrameDeltaMs.toFixed(3)),
     };
   }
 }

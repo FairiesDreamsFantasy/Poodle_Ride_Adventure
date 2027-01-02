@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/Engine/Core/Types';
-import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerRenderer';
+import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 import { drawCellarRamp, drawCellar } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B1/CellarRenderer';
 import { drawGarden } from '@/src/Arena/Manorsville/Rasta-Manor/Garden/GardenRenderer';
-import { drawWindowViews } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/Windows/WindowRenderer';
-import { drawFrontPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Front_Porch/FrontPorchRenderer';
-import { drawBackPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Back_Porch/BackPorchRenderer';
+import { drawWindowViews } from '@/src/System/Building_Blocks/Windows';
+import { drawFrontPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Front_Porch';
+import { drawBackPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Back_Porch';
 import { drawSidewalk } from '@/src/System/Building_Blocks/World/Cities/City_parts/Sidewalk/SidewalkRenderer';
 import { drawStreet } from '@/src/System/Building_Blocks/World/Cities/City_parts/Street/StreetRenderer';
 import { drawAdventureHouse } from '@/src/Arena/Manorsville/Adventure_House/AdventureHouseRenderer';

@@ -21,7 +21,7 @@ export const ART_DESCRIPTIONS = {
 
 export const FOYER_DESCRIPTIONS = {
   START:
-    'You are at the entrance of the Floor Foyer (2000x2000), facing South. The ceilings are exceptionally high, soaring nearly 45 feet above.',
+    'You are at the entrance of the Floor Foyer (2000x2000), facing South across its pink-and-white checked ceramic tile floor. The solid white ceilings soar 45 feet above with 75 skylights, framed by seven-band rainbow horizontal striped walls.',
   NORTH_DOOR:
     'Massive high blue doors lead North to the street. They are 20 feet wide and 20 feet tall, with intricate silver carvings of African wildlife, and are closed shut.',
   SOUTH_DOOR:
@@ -35,13 +35,13 @@ export const FOYER_DESCRIPTIONS = {
   EAST_WINDOWS:
     'Tall, slender windows hidden behind the grand tapestry in the Sky Foyer, catching the morning sun and casting long, golden rays across the checked floor.',
   RAMP:
-    'The Sky Ramp is a 10-degree angled ramp with a solid blue pattern of flowers and green leaves, thickened by 2 inches for realism. It features a clear glass barrier at x20, y1848 to y1980, and a silver mirrored chain link fence design on the inside of its rails. The ramp is 20 feet wide and located at the Northwest corner (x1-20, y1848-1980). A decorative wall with embossed light-blue and black triangles connects the side of the ramp below the perimeter walkway. At x20 y1848, a spiral post features a brass globe with Africa facing East, topped with red, gold, and green lights that pulse with a gentle rhythm. At x20 y1980, a hexagonal starting post features a statue of a Black boy in a yellow onesie and hat riding an orange rabbit carrying a pink heart, a symbol of joy and adventure.',
+    'The Sky Ramp is a 10-degree angled ramp with a solid blue pattern of flowers and green leaves, thickened by 2 inches for realism. It features a clear glass barrier at x20, y1848 to y1980, and a silver mirrored chain link fence design on the inside of its rails. The ramp is strictly 19.5 feet wide and located at the Northwest corner (x0.5-20, y1848-1980). A decorative wall with embossed light-blue and black triangles connects the side of the ramp below the perimeter walkway. At x20 y1848, a spiral post features a brass globe with Africa facing East, topped with red, gold, and green lights that pulse with a gentle rhythm. At x20 y1980, a hexagonal starting post features a statue of a Black boy in a yellow onesie and hat riding an orange rabbit carrying a pink heart, a symbol of joy and adventure.',
   CELLAR_RAMP:
     "The Cellar Ramp is located at the Northwest corner (x1-20), directly beneath the Sky Foyer's ramp. It is 19.5 feet wide with a deepened 50-foot horizontal North-South Tarcist warp zone on both the Floor Foyer (y1340-1390) and Cellar B1 (y1930-1980) ends, leading smoothly down into the cellar. A landing square at the main foyer floor (y1300-1340) provides access through the cellar doorway, and a square mirror is mounted on the cellar ramp wall featuring a blue and black triangular design.",
   CELLAR_RAMP_EXTERIOR_MIRROR:
     'A framed square mirror mounted cleanly on the cellar ramp exterior wall featuring a blue and black triangular design (X20, Y1340-1360), reflecting the pink-and-white checked foyer floor and rainbow wall stripes.',
   UPPER_FOYER:
-    'The Sky Foyer is a 90-foot wide perimeter walkway with a glass barrier and shiny brass rail. It is elevated 25 feet high, offering a view of the entire foyer below, including the intricate pink and white checked floor. The ceiling above the walkway is still another 20 feet up (45 feet total), providing ample room for high-flying jumps. Relocated artwork from the floor level is now displayed on the North wall here.',
+    'The Sky Foyer is a 90-foot wide perimeter walkway with a 7-foot glass safety barrier and shiny brass rail. It is elevated 25 feet high, blending directly with the Floor Foyer below and offering a clear view of the intricate pink-and-white checked ceramic tile floor. The 75-skylight white ceiling above the walkway rises another 20 feet up (45 feet total), providing ample room for high-flying jumps. Relocated artwork from the floor level is displayed on the North wall here.',
   LIONS_PICTURE: ART_DESCRIPTIONS.LIONS_PICTURE,
   RABBIT_CARVINGS: ART_DESCRIPTIONS.RABBIT_CARVINGS,
   RHINO_BARRIER:

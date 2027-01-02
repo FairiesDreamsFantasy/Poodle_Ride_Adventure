@@ -8,7 +8,7 @@
  */
 
 export * from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Rugged_Play_Field';
-export * from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer';
+export * from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export const FIRST_FLOOR_CONFIG = {
   name: '1st Floor',

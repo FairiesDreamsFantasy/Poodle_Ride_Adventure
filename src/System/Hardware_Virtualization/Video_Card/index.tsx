@@ -4,36 +4,36 @@
  */
 /**
  * System/Hardware_Virtualization/Video_Card/index.tsx
- * 
+ *
  * Imprint: Fairies Dreams & Fantasy
- * Ultra-Scientific Video Card Framebuffer & Timing Subsystem.
- * 
- * Manages rendering pipeline as a tool for extreme future resolutions:
- * 1. VRAM framebuffer allocator and timing generator (pixel clock Hz, H-sync, V-sync).
- * 2. High dynamic range (HDR) color channel bit-depth configuration (10-bit / 12-bit / 16-bit float).
- * 3. 3D spherical projection display layout coordinate space transform.
+ * Purely Functional Video Framebuffer & Scanout Timing Subsystem.
+ *
+ * Measures actual display capabilities, active backing-store dimensions, pixel clock (MHz),
+ * and rolling frame-delta EMA to supply real adaptive DPR guidance without fake VRAM claims.
  */
 
 export interface VideoCardMetrics {
   status: string;
-  vramLimit: string;
+  activeWidth: number;
+  activeHeight: number;
   pixelClockMHz: number;
+  framebufferMB: number;
   colorDepthBits: number;
   hdrSupport: boolean;
-  framesRendered?: number;
-  avgFrameDeltaMs?: number;
+  framesRendered: number;
+  avgFrameDeltaMs: number;
+  recommendedDPRScale: number;
 }
 
 export class VideoCardLogic {
   private static instance: VideoCardLogic;
-  private vramLimit: string = "200,000,000 TB"; // Future-proof capacity support for high-capacity VGA
-  private pixelClockMHz: number = 148.5; // Calibrated dynamically from active framebuffer dimensions
+  private pixelClockMHz: number = 148.5;
   private colorDepthBits: number = 8;
   private hdrSupport: boolean = false;
   private framesRendered: number = 0;
   private avgFrameDeltaMs: number = 1000 / 60;
-  private lastWidth: number = 0;
-  private lastHeight: number = 0;
+  private lastWidth: number = 1280;
+  private lastHeight: number = 720;
 
   private constructor() {
     this.syncDisplayCapabilities();
@@ -55,13 +55,14 @@ export class VideoCardLogic {
         ? window.matchMedia('(dynamic-range: high)').matches
         : this.colorDepthBits >= 10;
     const dpr = window.devicePixelRatio || 1;
-    const w = Math.round((window.screen.width || 1920) * dpr);
-    const h = Math.round((window.screen.height || 1080) * dpr);
-    this.pixelClockMHz = this.calculatePixelClockMHz(w, h, 60);
+    this.lastWidth = Math.max(1, Math.round((window.screen.width || 1280) * dpr));
+    this.lastHeight = Math.max(1, Math.round((window.screen.height || 720) * dpr));
+    this.pixelClockMHz = this.calculatePixelClockMHz(this.lastWidth, this.lastHeight, 60);
   }
 
   public getStatus(): string {
-    return `Video Card: Virtualized with support for ${this.vramLimit}. Pixel clock ${this.pixelClockMHz.toFixed(1)} MHz (${this.framesRendered} frames).`;
+    const fbMB = this.calculateFramebufferMB(this.lastWidth, this.lastHeight);
+    return `Video Tool: ${this.lastWidth}x${this.lastHeight} (${fbMB}MB double-buffer, ${this.pixelClockMHz.toFixed(1)} MHz, ${this.colorDepthBits}-bit).`;
   }
 
   public renderFrame(frameDeltaMs?: number, width?: number, height?: number, refreshRateHz: number = 60): void {
@@ -77,9 +78,9 @@ export class VideoCardLogic {
       height > 0 &&
       (width !== this.lastWidth || height !== this.lastHeight)
     ) {
-      this.lastWidth = width;
-      this.lastHeight = height;
-      this.pixelClockMHz = this.calculatePixelClockMHz(width, height, refreshRateHz);
+      this.lastWidth = Math.round(width);
+      this.lastHeight = Math.round(height);
+      this.pixelClockMHz = this.calculatePixelClockMHz(this.lastWidth, this.lastHeight, refreshRateHz);
     }
   }
 
@@ -93,13 +94,20 @@ export class VideoCardLogic {
   }
 
   /**
-   * Calculates required pixel clock frequency in MHz for a given resolution and refresh rate.
+   * Computes real RGBA double-buffer footprint in MB for the active backing store.
+   */
+  public calculateFramebufferMB(width: number, height: number, buffers: number = 2): number {
+    return Number(((Math.max(1, width) * Math.max(1, height) * 4 * buffers) / (1024 * 1024)).toFixed(2));
+  }
+
+  /**
+   * Calculates required pixel clock frequency in MHz for a given resolution and refresh rate (CVT-RB blanking).
    */
   public calculatePixelClockMHz(
     width: number,
     height: number,
     refreshRateHz: number = 60,
-    blankingFactor: number = 1.15
+    blankingFactor: number = 1.12
   ): number {
     const totalPixels = width * height * blankingFactor;
     return Number(((totalPixels * refreshRateHz) / 1e6).toFixed(2));
@@ -108,12 +116,15 @@ export class VideoCardLogic {
   public getTelemetry(): VideoCardMetrics {
     return {
       status: this.getStatus(),
-      vramLimit: this.vramLimit,
+      activeWidth: this.lastWidth,
+      activeHeight: this.lastHeight,
       pixelClockMHz: this.pixelClockMHz,
+      framebufferMB: this.calculateFramebufferMB(this.lastWidth, this.lastHeight),
       colorDepthBits: this.colorDepthBits,
       hdrSupport: this.hdrSupport,
       framesRendered: this.framesRendered,
       avgFrameDeltaMs: Number(this.avgFrameDeltaMs.toFixed(3)),
+      recommendedDPRScale: this.getRecommendedDPRScale(),
     };
   }
 }

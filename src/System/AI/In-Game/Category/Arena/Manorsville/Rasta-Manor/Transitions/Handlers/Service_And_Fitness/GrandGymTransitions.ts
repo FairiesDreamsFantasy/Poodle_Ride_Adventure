@@ -10,7 +10,7 @@ import {
   TO_ARCADE_X_MAX,
   TO_DRESSAGE_Y_MIN,
   TO_DRESSAGE_Y_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym/GymConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym';
 import {
   evaluateDoorwayCadenceStep,
   isNorthwardApproach,

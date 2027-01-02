@@ -59,6 +59,8 @@ import { ram } from '@/src/System/Hardware_Virtualization/RAM';
 import { gpu } from '@/src/System/Hardware_Virtualization/GPU';
 import { videoCard } from '@/src/System/Hardware_Virtualization/Video_Card';
 import { hdmiCard } from '@/src/System/Hardware_Virtualization/HDMI_Card';
+import { resolveResolutionBackingStore } from '@/src/System/AI/In-Game/Category/Visuals/Resolution/ResolutionEngine';
+import { resolveProceduralSurfaceCalibration } from '@/src/System/Visuals/Animations';
 
 let lastCanvasRenderedArea: string | null = null;
 let canvasFramesSinceRamTrim: number = 0;
@@ -297,8 +299,12 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
 
   const nowSeconds = getMonotonicEpochSeconds(time);
 
-  // Determine native device pixel density (DPR), restricted by mathematically-backed hardware capability caps
-  const dpr = Math.min(hw.maxDPR, window.devicePixelRatio || 1);
+  // Determine native device pixel density (DPR) and resolve SD / HD (default) / UHD backing store
+  // through ResolutionEngine + real GPU texture bounds so identical procedural artwork renders cleanly
+  // across offline desktop, web, and offline HTML builds.
+  const nativeDpr = window.devicePixelRatio || 1;
+  const resolutionPref = state.resolutionPref || 'HD';
+  const gpuSafeMaxEdge = gpu.getSafeMaxBackingEdge();
 
   ensureAllManorVisualSuitesRegistered();
 
@@ -308,20 +314,40 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     maxDPR: hw?.maxDPR || 2,
   });
 
+  const surfaceCalibration = resolveProceduralSurfaceCalibration(
+    resolutionPref,
+    Boolean(hw?.isOfflineDesktop),
+    pipeline.enablePixelationPass
+  );
+
   // Visual Preference: 2D Mode
   if (pipeline.effectivePipeline === '2D') {
-    const physicalWidth = Math.max(1, Math.round(GAME_WIDTH * dpr));
-    const physicalHeight = Math.max(1, Math.round(GAME_HEIGHT * dpr));
-    if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
-      canvas.width = physicalWidth;
-      canvas.height = physicalHeight;
+    const resolved2D = resolveResolutionBackingStore({
+      logicalWidth: GAME_WIDTH,
+      logicalHeight: GAME_HEIGHT,
+      resolutionPref,
+      nativeDpr,
+      maxDpr: hw?.maxDPR || 2,
+      pipelinePixelRatio: 1,
+      isOfflineDesktop: Boolean(hw?.isOfflineDesktop),
+      offlineSupersampleFloor: hw?.offlineSupersampleFloor,
+      isiPad: Boolean(hw?.isiPad),
+      gpuSafeMaxEdge,
+    });
+    if (canvas.width !== resolved2D.physicalWidth || canvas.height !== resolved2D.physicalHeight) {
+      canvas.width = resolved2D.physicalWidth;
+      canvas.height = resolved2D.physicalHeight;
     }
 
     resetCanvasFrameState(ctx, canvas.width, canvas.height);
     applyLegacyConstraints(ctx);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) {
+      ctx.imageSmoothingQuality = surfaceCalibration.smoothingQuality;
+    }
     ctx.save();
     try {
-      ctx.scale(dpr, dpr);
+      ctx.scale(resolved2D.physicalScale, resolved2D.physicalScale);
       draw2DView(ctx, GAME_WIDTH, GAME_HEIGHT, state, nowSeconds);
     } finally {
       ctx.restore();
@@ -331,18 +357,23 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
     return;
   }
 
-  // Calibrated pixelation & quality scaling derived from VisualSettingsAI
+  // Calibrated pixelation & resolution backing store derived from VisualSettingsAI + ResolutionEngine
   const pixelRatio = pipeline.pixelRatio;
-
-  // Compute total physical scaling (DPR mapped alongside visual quality multiplier)
-  // On iPadOS WebKit, cap physical backing-store scale to <= 1.0x logical resolution (<= 1200x800)
-  // so IOSurface VRAM cannot trigger Jetsam termination even on older/refurbished iPads.
-  const rawPhysicalScale = dpr * pixelRatio;
-  const physicalScale = hw?.isiPad
-    ? Math.min(rawPhysicalScale, 1200 / GAME_WIDTH, 800 / GAME_HEIGHT)
-    : rawPhysicalScale;
-  const physicalWidth = Math.max(1, Math.round(GAME_WIDTH * physicalScale));
-  const physicalHeight = Math.max(1, Math.round(GAME_HEIGHT * physicalScale));
+  const resolvedBacking = resolveResolutionBackingStore({
+    logicalWidth: GAME_WIDTH,
+    logicalHeight: GAME_HEIGHT,
+    resolutionPref,
+    nativeDpr,
+    maxDpr: hw?.maxDPR || 2,
+    pipelinePixelRatio: pixelRatio,
+    isOfflineDesktop: Boolean(hw?.isOfflineDesktop),
+    offlineSupersampleFloor: hw?.offlineSupersampleFloor,
+    isiPad: Boolean(hw?.isiPad),
+    gpuSafeMaxEdge,
+  });
+  const physicalScale = resolvedBacking.physicalScale;
+  const physicalWidth = resolvedBacking.physicalWidth;
+  const physicalHeight = resolvedBacking.physicalHeight;
 
   // Dynamically size backing store only on changes to protect physical VRAM layout
   if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
@@ -354,6 +385,12 @@ export function renderCanvasFrame(params: CanvasRenderParams, requestNextFrame: 
   // leaked transforms, stale alpha/composite modes, and clipped residue.
   resetCanvasFrameState(ctx, canvas.width, canvas.height);
   applyLegacyConstraints(ctx);
+  if (!pipeline.enablePixelationPass) {
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) {
+      ctx.imageSmoothingQuality = surfaceCalibration.smoothingQuality;
+    }
+  }
 
   ctx.save();
   try {

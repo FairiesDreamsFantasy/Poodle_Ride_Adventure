@@ -35,7 +35,7 @@ import {
   CELLAR_B1_WARP_Y_MAX,
   FOYER_FLOOR_WARP_Y_MIN,
   FOYER_FLOOR_WARP_Y_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export type RadarHorizon = 'Immediate' | 'Near' | 'Mid-Range' | 'Far';
 

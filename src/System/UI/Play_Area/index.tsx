@@ -958,6 +958,12 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
     speak(`Visual preference set to ${pref}`);
   };
 
+  const handleUpdateResolutionPref = (res: GameState['resolutionPref']) => {
+    setGameState(prev => ({ ...prev, resolutionPref: res }));
+    const label = res === 'SD' ? 'Standard Definition' : res === 'UHD' ? 'Ultra High Definition' : 'High Definition';
+    speak(`Resolution preference set to ${label}`);
+  };
+
   const handleUpdateKeyboardLayout = (layout: GameState['keyboardLayout']) => {
     setGameState(prev => ({ ...prev, keyboardLayout: layout }));
     speak(`Keyboard layout set to ${layout}`);
@@ -1250,6 +1256,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             onToggleSurroundSound={handleToggleSurroundSound}
             onUpdateNotifications={handleUpdateNotifications}
             onUpdateVisualPrefs={handleUpdateVisualPrefs}
+            onUpdateResolutionPref={handleUpdateResolutionPref}
             onUpdateKeyboardLayout={handleUpdateKeyboardLayout}
             onToggleCoordinates={() =>
               setGameState(prev => ({ ...prev, useCoordinates: !prev.useCoordinates }))
@@ -1367,6 +1374,7 @@ export default function PoodleRideAdventure({ isEmbedded = false, onBack, onOpen
             onUpdateSynth={handleSetSynth}
             onUpdateNotifications={handleUpdateNotifications}
             onUpdateVisualPrefs={handleUpdateVisualPrefs}
+            onUpdateResolutionPref={handleUpdateResolutionPref}
             onUpdateKeyboardLayout={handleUpdateKeyboardLayout}
             onToggleCoordinates={() => setGameState(prev => ({ ...prev, useCoordinates: !prev.useCoordinates }))}
             onToggleDiagnostics={() => setGameState(prev => ({ ...prev, showDiagnostics: !prev.showDiagnostics }))}

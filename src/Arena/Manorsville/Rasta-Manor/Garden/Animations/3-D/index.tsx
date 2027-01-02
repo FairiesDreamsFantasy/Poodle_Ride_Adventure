@@ -28,7 +28,7 @@ export const Garden3D = createScientificManor3DModule({
     skylightCount: 0,
   },
   features: [
-    { wall: 'North', kind: 'double_door', label: 'Meditation Hall Rainbow Glass Doors', primaryColor: '#ec4899', accentColor: '#facc15' },
-    { wall: 'South', kind: 'balcony_overlook', label: '40-Foot South Safety Barrier with Wind Chimes', primaryColor: '#d4af37' },
+    { wall: 'North', kind: 'double_door', label: 'Meditation Hall Rainbow Glass Doors & North Garden Wind Chimes', primaryColor: '#ec4899', accentColor: '#facc15' },
+    { wall: 'South', kind: 'balcony_overlook', label: '40-Foot South Safety Barrier Overlooking Running Subway Below', primaryColor: '#d4af37' },
   ],
 });

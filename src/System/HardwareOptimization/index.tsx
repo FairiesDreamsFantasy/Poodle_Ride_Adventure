@@ -2,11 +2,15 @@
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+import { isOfflineDistroMode } from '@/src/System/Utilities/offlineDistro';
+
 export interface HardwareProfile {
   isLegacy: boolean;
   isMobile: boolean;
   isiPad: boolean;
   isAndroid: boolean;
+  isOfflineDesktop: boolean;
+  offlineSupersampleFloor: number;
   targetFPS: number;
   targetFrameBudgetMs: number;
   useGPU: boolean;
@@ -32,6 +36,7 @@ export function detectHardwareProfile(): HardwareProfile {
     ((nav.platform === 'MacIntel' || /Macintosh/i.test(ua)) && (nav.maxTouchPoints || 0) > 1);
   const isAndroid = /Android/i.test(ua);
   const isMobile = isiPad || isAndroid || /Mobi/i.test(ua);
+  const isOfflineDesktop = isOfflineDistroMode() && !isMobile && !isiPad;
 
   // Firefox and desktop Safari omit navigator.deviceMemory by privacy design.
   // Never penalize modern multi-core desktops as legacy when deviceMemory is unavailable.
@@ -48,7 +53,14 @@ export function detectHardwareProfile(): HardwareProfile {
 
   // iPadOS WebKit strictly enforces IOSurface + Jetsam limits across Safari, CriOS, and FxiOS;
   // capping DPR at 1.0 reduces canvas backing-store VRAM by 36%+ with zero gameplay/HUD changes.
-  const maxDPR = isiPad ? 1.0 : (isLegacy ? 1.25 : (isMobile ? 1.5 : 2.0));
+  // On offline desktop distributions (local CPU/GPU without network/tab contention), allow
+  // calibrated HiDPI procedural supersampling (up to 2.5x, bounded safely in CanvasRenderer).
+  const maxDPR = isiPad
+    ? 1.0
+    : isOfflineDesktop
+      ? (isLegacy ? 1.5 : 2.5)
+      : (isLegacy ? 1.25 : (isMobile ? 1.5 : 2.0));
+  const offlineSupersampleFloor = isOfflineDesktop ? (isLegacy ? 1.25 : 1.5) : 1.0;
   const targetFPS = 60;
 
   return {
@@ -56,6 +68,8 @@ export function detectHardwareProfile(): HardwareProfile {
     isMobile,
     isiPad,
     isAndroid,
+    isOfflineDesktop,
+    offlineSupersampleFloor,
     targetFPS,
     targetFrameBudgetMs: 1000 / targetFPS,
     useGPU: !isLegacy,

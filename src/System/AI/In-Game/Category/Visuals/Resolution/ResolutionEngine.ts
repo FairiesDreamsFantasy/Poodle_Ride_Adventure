@@ -383,3 +383,121 @@ export function classifyViewportResolution(viewportWidth: number, viewportHeight
 
   return closestProfile;
 }
+
+/**
+ * Player-selectable Resolution Preferences exposed in Visuals -> Resolution Preferences.
+ * HD is the canonical default; SD and UHD render 100% identical procedural artwork at
+ * distinct mathematical sampling densities.
+ */
+export type ResolutionPreference = 'SD' | 'HD' | 'UHD';
+
+export interface ResolutionPreferenceSpec {
+  readonly id: ResolutionPreference;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly targetMaxWidth: number;
+  readonly targetMaxHeight: number;
+  readonly profileKey: 'SD' | 'HD' | '4K';
+}
+
+export const DEFAULT_RESOLUTION_PREFERENCE: ResolutionPreference = 'HD';
+
+export const RESOLUTION_PREFERENCE_SPECS: Readonly<Record<ResolutionPreference, ResolutionPreferenceSpec>> = {
+  SD: {
+    id: 'SD',
+    label: 'SD (720x480)',
+    shortLabel: 'SD',
+    targetMaxWidth: 720,
+    targetMaxHeight: 480,
+    profileKey: 'SD',
+  },
+  HD: {
+    id: 'HD',
+    label: 'HD (1920x1080)',
+    shortLabel: 'HD',
+    targetMaxWidth: 1920,
+    targetMaxHeight: 1080,
+    profileKey: 'HD',
+  },
+  UHD: {
+    id: 'UHD',
+    label: 'UHD (3840x2160)',
+    shortLabel: 'UHD',
+    targetMaxWidth: 3840,
+    targetMaxHeight: 2160,
+    profileKey: '4K',
+  },
+};
+
+export interface BackingStoreResolutionResult {
+  readonly preference: ResolutionPreference;
+  readonly physicalWidth: number;
+  readonly physicalHeight: number;
+  readonly physicalScale: number;
+  readonly vramDoubleBufferMB: number;
+}
+
+/**
+ * Solves exact physical canvas backing-store dimensions for SD, HD (default), or UHD
+ * while honoring visual pipeline pixelation scales, offline desktop supersampling,
+ * iPadOS Jetsam memory caps, and real GPU MAX_TEXTURE_SIZE bounds.
+ */
+export function resolveResolutionBackingStore(params: {
+  logicalWidth: number;
+  logicalHeight: number;
+  resolutionPref?: ResolutionPreference;
+  nativeDpr: number;
+  maxDpr: number;
+  pipelinePixelRatio: number;
+  isOfflineDesktop: boolean;
+  offlineSupersampleFloor?: number;
+  isiPad: boolean;
+  gpuSafeMaxEdge: number;
+}): BackingStoreResolutionResult {
+  const pref: ResolutionPreference =
+    params.resolutionPref === 'SD' || params.resolutionPref === 'UHD' ? params.resolutionPref : 'HD';
+  const spec = RESOLUTION_PREFERENCE_SPECS[pref];
+  const safeLogicalW = Math.max(1, params.logicalWidth);
+  const safeLogicalH = Math.max(1, params.logicalHeight);
+
+  // Target aspect-preserving scale that fits the requested SD / HD / UHD envelope
+  const tierScale = Math.min(spec.targetMaxWidth / safeLogicalW, spec.targetMaxHeight / safeLogicalH);
+
+  // Respect explicit retro pixelation modes (pipelinePixelRatio < 1) without downgrading SD/HD/UHD artwork
+  const retroFactor = params.pipelinePixelRatio < 1 ? params.pipelinePixelRatio : 1.0;
+
+  let desiredScale: number;
+  if (pref === 'SD') {
+    desiredScale = tierScale * retroFactor;
+  } else if (pref === 'UHD') {
+    const hostCeiling = params.isOfflineDesktop
+      ? Math.min(tierScale, params.gpuSafeMaxEdge / Math.max(safeLogicalW, safeLogicalH))
+      : Math.min(tierScale, Math.max(params.nativeDpr * 1.5, 2.0));
+    desiredScale = hostCeiling * retroFactor;
+  } else {
+    // HD (Default): crisp HD envelope respecting offline supersampling & web DPR
+    const baseDpr = params.isOfflineDesktop
+      ? Math.min(params.maxDpr, Math.max(params.nativeDpr, params.offlineSupersampleFloor || 1.5))
+      : Math.min(params.maxDpr, Math.max(1.0, params.nativeDpr));
+    const hdScale = Math.min(tierScale, Math.max(baseDpr, params.pipelinePixelRatio >= 1 ? params.pipelinePixelRatio : 1));
+    desiredScale = hdScale * retroFactor;
+  }
+
+  // Enforce safe hardware caps (iPadOS Jetsam ceiling & GPU safe texture edge)
+  const iPadCapScale = params.isiPad ? Math.min(1200 / safeLogicalW, 800 / safeLogicalH) : Infinity;
+  const gpuCapScale = Math.max(0.25, params.gpuSafeMaxEdge / Math.max(safeLogicalW, safeLogicalH));
+  const physicalScale = Math.max(0.25, Math.min(desiredScale, iPadCapScale, gpuCapScale));
+
+  const physicalWidth = Math.max(1, Math.round(safeLogicalW * physicalScale));
+  const physicalHeight = Math.max(1, Math.round(safeLogicalH * physicalScale));
+  const vramDoubleBufferMB = calculateVRAMEstimateMB(physicalWidth, physicalHeight, 4, 2);
+
+  return {
+    preference: pref,
+    physicalWidth,
+    physicalHeight,
+    physicalScale,
+    vramDoubleBufferMB,
+  };
+}
+

@@ -71,6 +71,7 @@ export const INITIAL_STATE: GameState = {
     turningGranularity: '4-Direction',
   },
   visualPrefs: 'Auto',
+  resolutionPref: 'HD',
   isLookingAround: false,
   lookRotation: 0,
   isStrafingEnabled: false,

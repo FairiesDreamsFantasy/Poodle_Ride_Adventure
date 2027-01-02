@@ -3,40 +3,40 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '@/src/System/AI/In-Game/Logic/GameLogic';
-import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerRenderer';
+import { drawFoyer } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 import { drawRuggedPlayField } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Rugged_Play_Field/RuggedPlayFieldRenderer';
 import { drawSimulatedGardenArea } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Simulated_Garden_Area/SimulatedGardenAreaRenderer';
 import { drawMeditationHall } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Hall/MeditationHallRenderer';
 import { drawAnimalRideMeditationRoom } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Hall/Animal_Ride_Meditation_Room/AnimalRideRenderer';
 import { drawCellarRamp, drawCellar } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B1/CellarRenderer';
 import { drawGarden } from '@/src/Arena/Manorsville/Rasta-Manor/Garden/GardenRenderer';
-import { drawWindowViews } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/Windows/WindowRenderer';
-import { drawFrontPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Front_Porch/FrontPorchRenderer';
-import { drawBackPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Back_Porch/BackPorchRenderer';
-import { drawKitchen } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen/KitchenRenderer';
-import { drawDishWasher } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Dish_Washer_Area_4_1st_Floor_Kitchen/DishWasherRenderer';
+import { drawWindowViews } from '@/src/System/Building_Blocks/Windows';
+import { drawFrontPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Front_Porch';
+import { drawBackPorch } from '@/src/Arena/Manorsville/Rasta-Manor/Back_Porch';
+import { drawKitchen } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Kitchen';
+import { drawDishWasher } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Dish_Washer_Area_4_1st_Floor_Kitchen';
 import { drawGrandBallroom } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Ballroom/GrandBallroomRenderer';
-import { drawGrandPlayground } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Playground/GrandPlaygroundRenderer';
-import { drawGrandDiningRoom } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Dining_Room/GrandDiningRoomRenderer';
-import { drawWestGrandArcade } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/West_Grand_Arcade/WestGrandArcadeRenderer';
-import { drawEastGrandArcade } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/East_Grand_Arcade/EastGrandArcadeRenderer';
+import { drawGrandPlayground } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Playground';
+import { drawGrandDiningRoom } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Grand_Dining_Room';
+import { drawWestGrandArcade } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/West_Grand_Arcade';
+import { drawEastGrandArcade } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/East_Grand_Arcade';
 import { drawLobbyStairwayAndRamps } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Lobby_Stairway_and_Ramps_Level/LobbyRenderer';
 import { drawManorPath } from '@/src/Arena/Manorsville/Rasta-Manor/Exterior/ManorPathRenderer';
-import { drawGrandGym } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym/GrandGymRenderer';
-import { drawDressageGym } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym/DressageGymRenderer';
-import { drawWestCommunalSpace } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Spaces/WestCommunalSpaceRenderer';
-import { drawEastCommunalSpace } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Spaces/EastCommunalSpaceRenderer';
-import { drawCommunalStore } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store/CommunalStoreRenderer';
-import { drawLivingQuarters } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters/LivingQuartersRenderer';
+import { drawGrandGym } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/The_Grand_Gym';
+import { drawDressageGym } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym';
+import { drawWestCommunalSpace, drawEastCommunalSpace } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Spaces';
+import { drawCommunalStore } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store';
+import { drawMeditationHallLibrary } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Halls_Library';
+import { drawLivingQuarters } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters';
 import { drawRastaManor2ndFloor } from '@/src/Arena/Manorsville/Rasta-Manor/2nd_Floor/RastaManor2ndFloorRenderer';
 import { drawRastaManor3rdFloor } from '@/src/Arena/Manorsville/Rasta-Manor/3rd_Floor/RastaManor3rdFloorRenderer';
-import { drawMezzanineStairwayAndRamps } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/MezzanineRenderer';
-import { drawSpectatorArea } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Spectator_Area/SpectatorAreaRenderer';
-import { drawDiningRoomMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Dining_Room_Mezzanine/DiningRoomMezzanineRenderer';
-import { drawEastCommunalMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/East_Communal_Space_Mezzanine/EastCommunalMezzanineRenderer';
-import { drawWestCommunalMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/West_Communal_Space_Mezzanine/WestCommunalMezzanineRenderer';
+import { drawMezzanineStairwayAndRamps } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine';
+import { drawSpectatorArea } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Spectator_Area';
+import { drawDiningRoomMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Dining_Room_Mezzanine';
+import { drawEastCommunalMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/East_Communal_Space_Mezzanine';
+import { drawWestCommunalMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/West_Communal_Space_Mezzanine';
 import { drawGrandBallroomsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Ballrooms_Mezzanine/GrandBallroomsMezzanineRenderer';
-import { drawGrandPlaygroundsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Playgrounds_Mezzanine/GrandPlaygroundsMezzanineRenderer';
+import { drawGrandPlaygroundsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Playgrounds_Mezzanine';
 import { drawMeditationHallsMezzanine } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Meditation_Halls_Mezzanine/MeditationHallsMezzanineRenderer';
 import { drawBoilerRoom } from '@/src/Arena/Manorsville/Rasta-Manor/Cellar/B2/Boiler_Room/BoilerRoomRenderer';
 import { drawSidewalk } from '@/src/System/Building_Blocks/World/Cities/City_parts/Sidewalk/SidewalkRenderer';
@@ -125,6 +125,9 @@ export function drawEnvironment(ctx: CanvasRenderingContext2D, width: number, he
     case 'MeditationHallWest':
     case 'MeditationHallEast':
       drawMeditationHall(ctx, width, height, Math.floor(height * 0.6), state);
+      break;
+    case 'MeditationHallLibrary':
+      drawMeditationHallLibrary(ctx, width, height, state, time);
       break;
     case 'AnimalRideMeditationRoom':
       drawAnimalRideMeditationRoom(ctx, width, height, Math.floor(height * 0.6), state);

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 import { GameState } from '../../../Types';
+import { PlaceResolverGeneralEngine } from '../../../../Resolver/Place';
 
 // Session-wide absolute singleton tracker to guarantee announcements are made exactly once per game session.
 export const sessionAnnouncedKeys = new Set<string>();
@@ -61,9 +62,10 @@ export const checkAnnouncementFlags = (state: GameState, area: string, x: number
     }
   }
 
-  // Wind Chimes - Scientifically aligned to the South of the Garden & South of Meditation Hall
-  const inGardenChimes = area === 'Garden' && y <= 400;
-  const inMeditationChimes = area === 'MeditationHall' && y < 400;
+  // Wind Chimes - Always placed at the North of the Garden (bordering Back Porch & South of Meditation Hall)
+  const gardenHeight = PlaceResolverGeneralEngine.getDimensions('Garden').height;
+  const inGardenChimes = area === 'Garden' && y >= Math.max(0, gardenHeight - 400);
+  const inMeditationChimes = area === 'MeditationHall' && y <= 400;
   if ((inGardenChimes || inMeditationChimes) && !state.hasAnnouncedWindChimes && !sessionAnnouncedKeys.has('wind_chimes')) {
     updates.hasAnnouncedWindChimes = true;
     sessionAnnouncedKeys.add('wind_chimes');

@@ -29,7 +29,7 @@ import {
   SW_RECT_X_MAX,
   SW_RECT_Y_MAX,
   RAMP_Y_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 import {
   CourseGraphEngine,
   LANE_WIDTH_FEET,

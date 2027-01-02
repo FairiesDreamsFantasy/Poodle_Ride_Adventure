@@ -178,6 +178,14 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
         shape: { kind: 'rect', xMin: 1580, xMax: 2000, yMin: 0, yMax: 1000 },
       },
       {
+        id: 'living_quarters_meditation_nook_rug',
+        label: 'Quiet Meditation Nook Prayer Rug',
+        topSurfaceId: 'rug',
+        substrateSurfaceId: 'ceramic_tile',
+        substrateCoupling: 0.22,
+        shape: { kind: 'circle', centerX: 910, centerY: 780, radius: 45 },
+      },
+      {
         id: 'living_quarters_oak_corridor',
         label: 'Red-Oak Corridor Hallway',
         topSurfaceId: 'hardwood',
@@ -207,8 +215,8 @@ export const AREA_SURFACE_BLUEPRINTS: Readonly<Record<string, AreaSurfaceBluepri
   },
   CellarRamp: { areaId: 'CellarRamp', primarySurfaceId: 'ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.22, isOutdoor: false },
   BoilerRoom: { areaId: 'BoilerRoom', primarySurfaceId: 'stone', isOutdoor: false },
-  Kitchen: { areaId: 'Kitchen', primarySurfaceId: 'stone', isOutdoor: false },
-  DishWasherArea: { areaId: 'DishWasherArea', primarySurfaceId: 'stone', isOutdoor: false },
+  Kitchen: { areaId: 'Kitchen', primarySurfaceId: 'kitchen_ceramic_tile', substrateSurfaceId: 'stone', substrateCoupling: 0.18, isOutdoor: false },
+  DishWasherArea: { areaId: 'DishWasherArea', primarySurfaceId: 'dishwasher_ceramic_tile', substrateSurfaceId: 'concrete', substrateCoupling: 0.22, isOutdoor: false },
   LobbyStairwayAndRamps: { areaId: 'LobbyStairwayAndRamps', primarySurfaceId: 'stone', isOutdoor: false },
   SouthwestMezzanineStairwayAndRamps: {
     areaId: 'SouthwestMezzanineStairwayAndRamps',
