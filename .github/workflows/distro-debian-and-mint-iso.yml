@@ -45,8 +45,8 @@ jobs:
       - name: Install Real PC Kernel, Hybrid BIOS+UEFI Bootloader, Audio/TTS & QEMU Tooling
         run: |
           sudo apt-get update
+          sudo apt-get install -y linux-image-generic
           sudo apt-get install -y --no-install-recommends \
-            linux-image-generic \
             grub-pc-bin grub-efi-amd64-bin grub-common \
             xorriso squashfs-tools dosfstools mtools cpio gzip \
             busybox-static kmod \

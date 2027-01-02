@@ -14,6 +14,7 @@
 #     autorun.sh + .desktop) so mounting the ISO in a running desktop also launches the pure C++ game.
 
 set -euo pipefail
+export PATH="/usr/sbin:/sbin:${PATH}"
 
 EDITION_ID="${1:?Usage: $0 <edition_id> <edition_label> <volume_id> <iso_out_path> <native_bin_path>}"
 EDITION_LABEL="${2:?Missing edition_label}"
@@ -36,16 +37,33 @@ ISO_ROOT="${WORK_DIR}/iso_root"
 mkdir -p "${ROOTFS_DIR}" "${INITRD_DIR}" "${ISO_ROOT}/boot/grub" "${ISO_ROOT}/live" \
          "${ISO_ROOT}/Poodle_Ride_Adventure/bin"
 
-# 1. Locate generic PC/VM kernel (prefer linux-image-generic over cloud-stripped azure kernel)
-KVER="$(ls -1 /lib/modules | grep -E 'generic$' | sort -V | tail -n 1 || true)"
+# 1. Locate generic PC/VM kernel strictly matching an installed /boot/vmlinuz-* and module tree
+KVER=""
+for kv in $(ls -1 /boot/vmlinuz-* 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -Vr); do
+  if echo "${kv}" | grep -qE 'generic$' && { [ -d "/usr/lib/modules/${kv}" ] || [ -d "/lib/modules/${kv}" ]; }; then
+    KVER="${kv}"
+    break
+  fi
+done
 if [ -z "${KVER}" ]; then
-  KVER="$(ls -1 /lib/modules | sort -V | tail -n 1)"
+  for kv in $(ls -1 /boot/vmlinuz-* 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -Vr); do
+    if [ -d "/usr/lib/modules/${kv}" ] || [ -d "/lib/modules/${kv}" ]; then
+      KVER="${kv}"
+      break
+    fi
+  done
 fi
-KERNEL_SRC="/boot/vmlinuz-${KVER}"
-MODULES_SRC="/lib/modules/${KVER}"
 
-if [ ! -e "${KERNEL_SRC}" ] || [ ! -d "${MODULES_SRC}" ]; then
+KERNEL_SRC="/boot/vmlinuz-${KVER}"
+if [ -d "/usr/lib/modules/${KVER}" ]; then
+  MODULES_SRC="/usr/lib/modules/${KVER}"
+else
+  MODULES_SRC="/lib/modules/${KVER}"
+fi
+
+if [ -z "${KVER}" ] || [ ! -e "${KERNEL_SRC}" ] || [ ! -d "${MODULES_SRC}" ]; then
   echo "ERROR: Linux kernel or modules not found for KVER=${KVER}" >&2
+  ls -la /boot /lib/modules /usr/lib/modules 2>&1 || true
   exit 1
 fi
 echo "Using real Linux kernel: ${KERNEL_SRC} (modules: ${MODULES_SRC})"
@@ -83,23 +101,30 @@ copy_elf_with_deps() {
     if [ ! -e "${dest_root}${lib}" ]; then
       cp -f "${real_lib}" "${dest_root}${lib}"
     fi
-  done < <(ldd "${real_src}" 2>/dev/null | awk '/=> \// {print $3} /^\t\// {print $1}')
+  done < <(ldd "${real_src}" 2>/dev/null | awk '/=> \// {print $3} /^\t\// {print $1}' || true)
 }
 
-# Helper: copy selected kernel module subtrees safely
+# Helper: copy selected kernel module subtrees safely (Ubuntu 24.04 usrmerge compatible!)
+# kmod/depmod on Ubuntu 24.04 resolves /usr/lib/modules/<KVER>; symlink /lib/modules -> ../usr/lib/modules
+# so both /usr/lib/modules and /lib/modules resolve identically at build time and boot time.
 copy_mod_tree() {
   local dest_root="$1"
   shift
+  local mod_dest="${dest_root}/usr/lib/modules/${KVER}"
+  mkdir -p "${mod_dest}" "${dest_root}/lib"
+  rm -rf "${dest_root}/lib/modules"
+  ln -s ../usr/lib/modules "${dest_root}/lib/modules"
+
   local rel
   for rel in "$@"; do
     if [ -e "${MODULES_SRC}/${rel}" ]; then
-      mkdir -p "${dest_root}/lib/modules/${KVER}/$(dirname "${rel}")"
-      cp -a "${MODULES_SRC}/${rel}" "${dest_root}/lib/modules/${KVER}/${rel}"
+      mkdir -p "${mod_dest}/$(dirname "${rel}")"
+      cp -a "${MODULES_SRC}/${rel}" "${mod_dest}/${rel}"
     fi
   done
   for meta in modules.order modules.builtin modules.builtin.modinfo; do
     if [ -f "${MODULES_SRC}/${meta}" ]; then
-      cp -f "${MODULES_SRC}/${meta}" "${dest_root}/lib/modules/${KVER}/${meta}"
+      cp -f "${MODULES_SRC}/${meta}" "${mod_dest}/${meta}"
     fi
   done
   depmod -b "${dest_root}" "${KVER}"

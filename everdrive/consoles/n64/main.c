@@ -90,7 +90,7 @@ static void draw_hud_above_canvas(surface_t *disp, int poodle_id, int room_id, i
   graphics_draw_box(disp, 0, 0, 320, HUD_HEIGHT_PX, c_hud_bg);
   graphics_draw_box(disp, 0, HUD_HEIGHT_PX - 2, 320, 2, c_gold);
 
-  char line1[64], line2[64], line3[64], line4[64];
+  char line1[96], line2[96], line3[96], line4[96];
   snprintf(line1, sizeof(line1), "POODLE RIDE ADVENTURE N64 | LVL 0");
   snprintf(line2, sizeof(line2), "POODLE: %s", POODLES[poodle_id].name);
   snprintf(line3, sizeof(line3), "AREA: %s", ROOM_NAMES[room_id]);

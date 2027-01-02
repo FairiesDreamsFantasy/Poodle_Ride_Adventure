@@ -37,7 +37,9 @@ for entry in "${SPEECH_CLIPS[@]}"; do
   wav_out="${OUT_DIR}/${name}.wav"
   if [ "${HAVE_ESPEAK}" -eq 1 ]; then
     tmp_wav="${OUT_DIR}/.${name}_raw.wav"
-    espeak-ng -v en-gb-x-rp+f1 -s 160 -w "${tmp_wav}" "${text}"
+    espeak-ng -v en-gb-x-rp+f1 -s 160 -w "${tmp_wav}" "${text}" 2>/dev/null \
+      || espeak-ng -v en-gb+f1 -s 160 -w "${tmp_wav}" "${text}" 2>/dev/null \
+      || espeak-ng -v en -s 160 -w "${tmp_wav}" "${text}"
     if command -v sox >/dev/null 2>&1; then
       sox "${tmp_wav}" -r 22050 -c 1 -b 16 "${wav_out}" norm -1
       rm -f "${tmp_wav}"

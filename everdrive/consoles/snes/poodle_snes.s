@@ -40,6 +40,8 @@ tmp1:           .res 2
 .segment "BSS"
 oam_buf:        .res 544    ; 512 bytes low OAM + 32 bytes high OAM
 
+SPC_DRIVER_LEN = 108        ; Exact byte length of spc_driver_code (verified by .assert below)
+
 .segment "CODE"
 
 reset:
@@ -121,9 +123,9 @@ clear_oam_hi:
     sta $4300               ; 2-reg write once ($2118/$2119)
     lda #$18
     sta $4301               ; Target $2118 (VMDATAL)
-    ldx #.loword(snes_tiles_data)
+    ldx #$8000              ; TILES segment starts at LoROM Bank $01:$8000
     stx $4302
-    lda #^snes_tiles_data
+    lda #$01
     sta $4304
     ldx #$2000              ; 8,192 bytes
     stx $4305
@@ -324,9 +326,11 @@ gallop_logic:
     rts
 
 fire_gallop:
-    ldx #$0000
+    rep #$20
     lda poodle_id
+    and #$00FF
     tax
+    sep #$20
     lda gallop_step_frames, x
     sta gallop_timer
     lda gallop_beat
@@ -432,7 +436,7 @@ wait_b3_byte:
     cmp $2140
     bne wait_b3_byte
     iny
-    cpy #spc_driver_end - spc_driver_code
+    cpy #SPC_DRIVER_LEN
     bne send_b3
 
     ; Start execution at $0200
@@ -466,19 +470,22 @@ send_seq:
     rts
 
 play_poodle_bark:
-    ldx #$0000
+    rep #$20
     lda poodle_id
+    and #$00FF
     tax
+    sep #$20
     lda bark_pitch_lo, x
     sta echo_pitch_lo
     lda bark_pitch_hi, x
     sta echo_pitch_hi
     lda bark_echo_frames, x
     sta echo_timer
-    lda echo_pitch_lo
-    ldx #$0000
+    rep #$20
     lda echo_pitch_hi
+    and #$00FF
     tax
+    sep #$20
     lda echo_pitch_lo
     ldy #$0074              ; Crisp BOW bark volume
     jsr spc_trigger_note
@@ -489,9 +496,11 @@ update_audio_echo:
     beq spc_echo_done
     dec echo_timer
     bne spc_echo_done
-    ldx #$0000
+    rep #$20
     lda echo_pitch_hi
+    and #$00FF
     tax
+    sep #$20
     lda echo_pitch_lo
     ldy #$0034              ; Acoustic echo reflection volume
     jsr spc_trigger_note
@@ -499,9 +508,11 @@ spc_echo_done:
     rts
 
 play_gallop_beat:
-    ldx #$0000
+    rep #$20
     lda gallop_beat
+    and #$00FF
     tax
+    sep #$20
     lda gallop_pitch_lo, x
     ldx #$0004
     ldy #$0050
@@ -516,14 +527,20 @@ play_petting_sound:
     rts
 
 play_room_earcon:
+    rep #$20
     lda room_id
+    and #$00FF
     tax
+    sep #$20
     lda room_pitch_hi, x
     sta tmp0
     lda room_pitch_lo, x
     sta tmp1
+    rep #$20
     lda tmp0
+    and #$00FF
     tax
+    sep #$20
     lda tmp1
     ldy #$0060
     jsr spc_trigger_note
@@ -589,7 +606,7 @@ dma_oam_to_ppu:
     sta $4300
     lda #$04
     sta $4301               ; $2104 OAMDATA
-    ldx #.loword(oam_buf)
+    ldx #oam_buf
     stx $4302
     lda #$00
     sta $4304
@@ -749,8 +766,12 @@ write_hud_row2:
     adc poodle_id
     adc poodle_id
     adc poodle_id           ; * 12
-    ldx #$0000
+    sta tmp0
+    rep #$20
+    lda tmp0
+    and #$00FF
     tax
+    sep #$20
     ldy #$000C
 hud_p_loop:
     lda poodle_names, x
@@ -784,8 +805,12 @@ hud_p_loop:
     adc room_id
     adc room_id
     adc room_id             ; * 12
-    ldx #$0000
+    sta tmp0
+    rep #$20
+    lda tmp0
+    and #$00FF
     tax
+    sep #$20
     ldy #$000C
 hud_r_loop:
     lda room_names, x
@@ -943,6 +968,7 @@ spc_driver_code:
     ; Branch back to loop_wait (-63 bytes = $C1)
     .byte $2F, $C1
 spc_driver_end:
+.assert (spc_driver_end - spc_driver_code) = SPC_DRIVER_LEN, error, "SPC driver length mismatch"
 
 .segment "SNESHEADER"
     .byte "POODLE RIDE ADVENTURE"   ; $FFC0..$FFD4 (21 bytes exact)

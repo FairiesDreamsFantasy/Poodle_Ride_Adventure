@@ -40,4 +40,11 @@ SECTIONS {
         . = ALIGN(4);
         _ebss = .;
     } > RAM
+
+    /DISCARD/ : {
+        *(.comment)
+        *(.note*)
+        *(.eh_frame*)
+        *(.gnu*)
+    }
 }

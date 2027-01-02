@@ -327,9 +327,10 @@ static void vdp_init_all(void) {
       (7U<<16)|(7U<<12),
       0UL
     };
-    upload_4bpp_tile((uint16_t)(0x80U + p * 3U + 0U), head);
-    upload_4bpp_tile((uint16_t)(0x80U + p * 3U + 1U), body);
-    upload_4bpp_tile((uint16_t)(0x80U + p * 3U + 2U), rider);
+    uint16_t p_base = (uint16_t)(0x80U + (uint16_t)((p << 1) + p));
+    upload_4bpp_tile((uint16_t)(p_base + 0U), head);
+    upload_4bpp_tile((uint16_t)(p_base + 1U), body);
+    upload_4bpp_tile((uint16_t)(p_base + 2U), rider);
   }
 }
 
@@ -418,7 +419,7 @@ static void draw_playfield_below_hud(uint8_t room_id) {
 
 static void update_vdp_sprites(uint8_t poodle_id, int16_t px, int16_t py,
                                int16_t poodle_bob, int16_t rider_lean) {
-  uint16_t base_tile = (uint16_t)(0x80U + poodle_id * 3U);
+  uint16_t base_tile = (uint16_t)(0x80U + (uint16_t)(((uint16_t)poodle_id << 1) + poodle_id));
   vdp_set_vram_write(VRAM_SAT);
 
   /* Sprite 0: Poodle Head (locked strictly to poodle_bob, independent of rider_lean!) */

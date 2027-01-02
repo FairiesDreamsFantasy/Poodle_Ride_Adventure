@@ -42,7 +42,9 @@ for entry in "${CLIPS[@]}"; do
 
   if [ "${HAVE_SPEECH}" -eq 1 ]; then
     wav_file="${TMP_DIR}/${name}.wav"
-    espeak-ng -v en-gb-x-rp+f1 -s 165 -w "${wav_file}" "${text}"
+    espeak-ng -v en-gb-x-rp+f1 -s 165 -w "${wav_file}" "${text}" 2>/dev/null \
+      || espeak-ng -v en-gb+f1 -s 165 -w "${wav_file}" "${text}" 2>/dev/null \
+      || espeak-ng -v en -s 165 -w "${wav_file}" "${text}"
     sox "${wav_file}" -r 8000 -c 1 -b 8 -e unsigned-integer -t raw "${raw_file}" norm -1
   else
     # Pure deterministic tonal fallback if host lacks espeak-ng/sox

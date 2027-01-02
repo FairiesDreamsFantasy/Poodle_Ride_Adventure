@@ -73,10 +73,11 @@ jobs:
         run: |
           bash everdrive/consoles/n64/gen_n64_voices.sh everdrive/consoles/n64/assets_wav
           docker run --rm \
+            -u "$(id -u):$(id -g)" \
             -v "${PWD}:/work" \
             -w /work/everdrive/consoles/n64 \
             ghcr.io/dragonminded/libdragon:latest \
-            make clean all
+            sh -c 'make clean && make all'
           ./everdrive/build/pra-everdrive-tool --verify-n64 \
             everdrive/consoles/n64/Poodle_Ride_Adventure_N64.z64
 

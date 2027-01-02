@@ -257,9 +257,26 @@ static int run_self_test(void) {
   return 0;
 }
 
+#if defined(__DJGPP__)
+static void pra_serial_init_com1(void) {
+  outportb(0x3F9, 0x00); /* Disable COM1 interrupts */
+  outportb(0x3FB, 0x80); /* Enable DLAB (set baud rate divisor) */
+  outportb(0x3F8, 0x01); /* 115200 baud lo */
+  outportb(0x3F9, 0x00); /* 115200 baud hi */
+  outportb(0x3FB, 0x03); /* 8 bits, no parity, one stop bit (8N1) */
+  outportb(0x3FA, 0xC7); /* Enable & clear FIFO */
+  outportb(0x3FC, 0x03); /* DTR + RTS enabled */
+}
+#endif
+
 static void pra_serial_write_com1(const char *msg) {
 #if defined(__DJGPP__)
+  static int initialized = 0;
   if (!msg) return;
+  if (!initialized) {
+    pra_serial_init_com1();
+    initialized = 1;
+  }
   while (*msg) {
     int guard = 0;
     while ((inportb(0x3FD) & 0x20) == 0 && guard++ < 50000) {}

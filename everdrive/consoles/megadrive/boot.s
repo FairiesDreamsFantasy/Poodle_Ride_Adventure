@@ -106,7 +106,7 @@ vblank_isr:
 ignore_isr:
     rte
 
-    .section .bss
+    .section .bss, "aw", @nobits
     .align 4
 vblank_counter:
-    .long 0
+    .space 4

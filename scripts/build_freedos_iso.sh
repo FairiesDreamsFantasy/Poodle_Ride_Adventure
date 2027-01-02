@@ -44,6 +44,7 @@ download_with_mirrors() {
 FD_ZIP="${WORK_DIR}/FD-FloppyEdition.zip"
 download_with_mirrors "${FD_ZIP}" \
   "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.3/official/FD13-FloppyEdition.zip" \
+  "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/official/FD14-FloppyEdition.zip" \
   "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FloppyEdition.zip" \
   "https://mirror.math.princeton.edu/pub/freeware/freedos/files/distributions/1.3/official/FD13-FloppyEdition.zip"
 
@@ -134,7 +135,7 @@ grub-mkstandalone \
   "boot/grub/grub.cfg=${DOS_STAGE}/boot/grub/grub.cfg"
 
 EFI_IMG="${DOS_STAGE}/BOOT/EFI.IMG"
-dd if=/dev/zero of="${EFI_IMG}" bs=1M count=8 status=none
+dd if=/dev/zero of="${EFI_IMG}" bs=1M count=16 status=none
 mkfs.vfat "${EFI_IMG}" >/dev/null
 mmd -i "${EFI_IMG}" ::/EFI ::/EFI/BOOT
 mcopy -i "${EFI_IMG}" "${WORK_DIR}/efi_tree/EFI/BOOT/BOOTX64.EFI" ::/EFI/BOOT/BOOTX64.EFI
@@ -181,7 +182,6 @@ xorriso -as mkisofs \
   -eltorito-alt-boot \
   -e BOOT/EFI.IMG \
   -no-emul-boot \
-  -isohybrid-gpt-basdat \
   -output "${ISO_OUT}" \
   "${DOS_STAGE}"
 

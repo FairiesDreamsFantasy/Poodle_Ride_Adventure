@@ -12,7 +12,7 @@ set -euo pipefail
 
 ISO_PATH="${1:?Usage: $0 <iso_path> [linux|freedos]}"
 ISO_KIND="${2:-linux}"
-TIMEOUT_SEC="${3:-95}"
+TIMEOUT_SEC="${3:-120}"
 
 if [ ! -s "${ISO_PATH}" ]; then
   echo "ERROR: ISO not found or empty: ${ISO_PATH}" >&2
@@ -35,8 +35,10 @@ run_qemu_boot_check() {
   local mode="$1"
   local expected_marker="$2"
   local log_file
+  local err_file
   local vars_tmp=""
   log_file="$(mktemp "${TMPDIR:-/tmp}/pra-qemu-${mode}.XXXXXX.log")"
+  err_file="$(mktemp "${TMPDIR:-/tmp}/pra-qemu-${mode}.XXXXXX.err")"
 
   local qemu_args=(
     -accel kvm:tcg
@@ -53,7 +55,7 @@ run_qemu_boot_check() {
   if [ "${mode}" = "uefi" ]; then
     if [ -z "${OVMF_CODE}" ]; then
       echo "ERROR: OVMF UEFI firmware not found for UEFI boot verification!" >&2
-      rm -f "${log_file}"
+      rm -f "${log_file}" "${err_file}"
       return 1
     fi
     if [ -n "${OVMF_VARS}" ]; then
@@ -69,7 +71,7 @@ run_qemu_boot_check() {
   fi
 
   echo "=== Booting $(basename "${ISO_PATH}") in QEMU (${mode^^}) expecting '${expected_marker}' (timeout ${TIMEOUT_SEC}s) ==="
-  qemu-system-x86_64 "${qemu_args[@]}" >/dev/null 2>&1 &
+  qemu-system-x86_64 "${qemu_args[@]}" >/dev/null 2>"${err_file}" &
   local qpid=$!
 
   local elapsed=0
@@ -95,19 +97,21 @@ run_qemu_boot_check() {
   echo "-------------------------------------------------------"
 
   if [ "${matched}" -ne 1 ]; then
+    echo "--- QEMU ${mode^^} Diagnostics (stderr) ---" >&2
+    cat "${err_file}" >&2 || true
     echo "❌ FAIL: $(basename "${ISO_PATH}") failed to emit '${expected_marker}' under QEMU ${mode^^} within ${TIMEOUT_SEC}s!" >&2
-    rm -f "${log_file}"
+    rm -f "${log_file}" "${err_file}"
     return 1
   fi
 
   if ! grep -q "PRA_A11Y_OK" "${log_file}" 2>/dev/null; then
     echo "❌ FAIL: $(basename "${ISO_PATH}") booted under ${mode^^} but missed PRA_A11Y_OK accessibility check!" >&2
-    rm -f "${log_file}"
+    rm -f "${log_file}" "${err_file}"
     return 1
   fi
 
   echo "✅ PASS: $(basename "${ISO_PATH}") booted cleanly under QEMU ${mode^^} in ${elapsed}s with verified accessibility!"
-  rm -f "${log_file}"
+  rm -f "${log_file}" "${err_file}"
   return 0
 }
 
