@@ -29,3 +29,4 @@ export const WallsAndBarriers: React.FC<any> = (props) => {
 };
 
 export { Wall };
+export * from './Barriers';

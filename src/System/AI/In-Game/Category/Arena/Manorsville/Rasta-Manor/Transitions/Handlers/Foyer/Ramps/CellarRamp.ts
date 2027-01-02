@@ -18,7 +18,7 @@ import {
   CELLAR_DOOR_X_MAX,
   CELLAR_TARCIST_X_MIN,
   CELLAR_TARCIST_X_MAX
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export const handleCellarRampTransitions = (
   direction: Direction,

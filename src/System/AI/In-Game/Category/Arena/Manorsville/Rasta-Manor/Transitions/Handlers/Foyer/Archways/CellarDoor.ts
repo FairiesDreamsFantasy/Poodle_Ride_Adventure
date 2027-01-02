@@ -9,7 +9,7 @@ import {
   CELLAR_DOOR_Y,
   CELLAR_DOOR_X_MIN,
   CELLAR_DOOR_X_MAX
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export const handleCellarDoorTransition = (
   direction: Direction,

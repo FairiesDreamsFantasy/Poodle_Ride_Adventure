@@ -19,7 +19,7 @@ import {
   CELLAR_EXTERIOR_MIRROR_X,
   CELLAR_EXTERIOR_MIRROR_Y_MIN,
   CELLAR_EXTERIOR_MIRROR_Y_MAX,
-} from '../../../../../../../../../../Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/System/Registry/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export const CellarRampDimensions = {
   width: CELLAR_RAMP_X_MAX - CELLAR_RAMP_X_MIN,

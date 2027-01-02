@@ -7,7 +7,7 @@ import {
   CELLAR_TARCIST_WIDTH,
   CELLAR_B1_WARP_Y_MIN,
   CELLAR_B1_WARP_Y_MAX
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export const handleCellarCollision = (
   _gridX: number,

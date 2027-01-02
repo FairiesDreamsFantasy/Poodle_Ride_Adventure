@@ -1,0 +1,2 @@
+# PROTECTION NOTICE: System/Building_Blocks/Walls_and_Barriers/Barriers (22000% Ultra-Broad Protections)
+Protected canonical Barriers & Crafted Feature Walls module (`RHINO_BARRIER`, `GLASS_BARRIER`, `isCollidingWithRampBarrier`, `isCollidingWithGlassBarrier`, `drawRhinoBarrier`, `drawRhinoBarrierPerspective`, `drawGlassBarrier`, `drawPerimeterGlassBarriers`, `drawRainbowStripedWalls`, `drawCellarExteriorMirrorWall`). Do NOT prune, stub, or revert to raw emoji placeholders.

@@ -11,7 +11,7 @@ import {
   FOYER_SKY_WARP_Y_MIN,
   FOYER_SKY_WARP_Y_MAX,
   SKY_TARCIST_WIDTH as TARCIST_WIDTH
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export const handleSkyRampTransitions = (
   direction: Direction,

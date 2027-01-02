@@ -37,8 +37,12 @@ export const WALL_PANELS: BuildingBlock[] = [
 export const TILES: BuildingBlock[] = [
   { type: 'Tile', id: 'ceramic_tile_pink', dimensions: { width: 2, height: 2, depth: 0.05 }, material: 'Ceramic', color: '#ffb7c5' },
   { type: 'Tile', id: 'ceramic_tile_white', dimensions: { width: 2, height: 2, depth: 0.05 }, material: 'Ceramic', color: '#ffffff' },
-  { type: 'Tile', id: 'ceramic_tile_forest', dimensions: { width: 2, height: 2, depth: 0.1 }, material: 'Ceramic', color: '#228B22' },
-  { type: 'Tile', id: 'ceramic_tile_checkered', dimensions: { width: 2, height: 2, depth: 0.05 }, material: 'Ceramic', color: '#000000' },
+  { type: 'Tile', id: 'ceramic_tile_forest', dimensions: { width: 2, height: 2, depth: 0.1 }, material: 'Ceramic', color: '#228b22' },
+  { type: 'Tile', id: 'ceramic_tile_checkered', dimensions: { width: 2, height: 2, depth: 0.05 }, material: 'Ceramic', color: '#18181b' },
+  { type: 'Tile', id: 'ceramic_tile_kitchen', dimensions: { width: 2, height: 2, depth: 0.08 }, material: 'Ceramic', color: '#9ca3af' },
+  { type: 'Tile', id: 'ceramic_tile_dishwasher', dimensions: { width: 2, height: 2, depth: 0.1 }, material: 'Porcelain', color: '#64748b' },
+  { type: 'Tile', id: 'ceramic_tile_cream', dimensions: { width: 2, height: 2, depth: 0.06 }, material: 'Ceramic', color: '#f5efe6' },
+  { type: 'Tile', id: 'ceramic_tile_gold', dimensions: { width: 2, height: 2, depth: 0.06 }, material: 'Ceramic', color: '#eab308' },
   { type: 'Tile', id: 'hardwood_plank', dimensions: { width: 1, height: 8, depth: 0.1 }, material: 'Polished Hardwood', color: '#5d3a1a' },
-  { type: 'Tile', id: 'marble_tile', dimensions: { width: 4, height: 4, depth: 0.1 }, material: 'Marble', color: '#e0e0e0' },
+  { type: 'Tile', id: 'marble_tile', dimensions: { width: 4, height: 4, depth: 0.1 }, material: 'Marble', color: '#e5e7eb' },
 ];

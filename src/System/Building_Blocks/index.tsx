@@ -16,6 +16,7 @@ export * from './Ramps';
 export * from './Doorways';
 export * from './Windows';
 export * from './Skylights';
+export * from './Lighting';
 export * from './Elevators';
 export * from './Stairways';
 export * from './Assembly';

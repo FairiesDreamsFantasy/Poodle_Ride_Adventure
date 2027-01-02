@@ -32,7 +32,7 @@ import {
   RAMP_Y_MIN,
   SW_RECT_X_MAX,
   SW_RECT_Y_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 import { computeBoundaryDistances } from '@/src/System/AI/In-Game/Category/Arena/General';
 import {
   normalizeCardinalDirection,
@@ -42,16 +42,16 @@ import {
 
 const RASTA_MANOR_WALL_PROFILES: Readonly<Record<string, WallSetDescription>> = {
   Foyer: {
-    North: `North wall of the Floor Foyer featuring ${FOYER_DESCRIPTIONS.NORTH_DOOR} and tall windows overlooking the Front Porch`,
-    South: `South wall of the Floor Foyer featuring the green-and-gold striped archway to the Rugged Play Field, ${FOYER_DESCRIPTIONS.SOUTH_DOOR}, and ${FOYER_DESCRIPTIONS.SOUTH_WINDOWS}`,
-    East: 'East wall of the Floor Foyer finished in smooth manor plaster with grand doorway access toward the east wing',
-    West: 'West wall of the Floor Foyer featuring the massive mirror, the brass-railed Sky Ramp ascent, the Rhino Barrier, and the Cellar Ramp entrance with its 20-foot square mirror mounted on a blue-and-black triangular exterior wall',
+    North: `North wall of the Floor Foyer featuring rainbow horizontal stripes, ${FOYER_DESCRIPTIONS.NORTH_DOOR}, and framed architectural windows overlooking the Front Porch beneath the 45-foot 75-skylight white ceiling`,
+    South: `South wall of the Floor Foyer featuring rainbow horizontal stripes, the green-and-gold striped archway to the Rugged Play Field, ${FOYER_DESCRIPTIONS.SOUTH_DOOR}, and ${FOYER_DESCRIPTIONS.SOUTH_WINDOWS}`,
+    East: 'East wall of the Floor Foyer finished in vibrant seven-band rainbow horizontal stripes with warm architectural LED lighting and grand doorway access toward the east wing above the pink-and-white ceramic tile floor',
+    West: 'West wall of the Floor Foyer featuring rainbow horizontal stripes, the massive mirror, the 19.5-foot brass-railed Sky Ramp ascent, the diamond-patterned Rhino Safety Barrier, and the Cellar Ramp entrance with its 20-foot square mirror mounted on a blue-and-black triangular exterior wall',
   },
   SkyFoyer: {
-    North: 'North wall of the Sky Foyer displaying grand upper windows, the relocated Lions Picture, and the Rabbit Carvings',
-    South: 'South perimeter of the Sky Foyer with a solid upper wall and glass safety barrier overlooking the checkered Floor Foyer 25 feet below',
-    East: 'East wall of the Sky Foyer adorned with the grand woven tapestry beside the glass overlook barrier',
-    West: 'West perimeter walkway of the Sky Foyer featuring the 19.5-foot Sky Ramp landing, glass safety barriers, and the archway to the Grand Playground perimeter',
+    North: 'North wall of the Sky Foyer displaying grand upper architectural windows, the relocated Lions Picture, and the Rabbit Carvings beneath the 75-skylight white ceiling',
+    South: 'South perimeter of the Sky Foyer with a solid upper wall and 7-foot brass-railed glass safety barrier overlooking the pink-and-white ceramic tile Floor Foyer 25 feet below',
+    East: 'East wall of the Sky Foyer adorned with the grand woven tapestry beside the 7-foot brass-railed glass overlook barrier',
+    West: 'West perimeter walkway of the Sky Foyer featuring the 19.5-foot Sky Ramp landing, 7-foot brass-railed perimeter glass safety barriers, and the archway to the Grand Playground perimeter',
   },
   RuggedPlayField: {
     North: 'North wall with the green-and-gold striped archway leading back into the Floor Foyer',

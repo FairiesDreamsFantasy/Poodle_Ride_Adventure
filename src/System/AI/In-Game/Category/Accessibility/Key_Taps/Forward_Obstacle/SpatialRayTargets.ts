@@ -27,7 +27,7 @@ import {
   CELLAR_EXTERIOR_MIRROR_Y_MAX,
   RAMP_Y_MIN,
   RAMP_Y_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 export type SpatialFeatureKind =
   | 'barrier'

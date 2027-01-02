@@ -13,7 +13,7 @@
 
 import { registerManorVisualSpec } from './ManorVisualSuiteRegistry';
 
-import { Manor3D } from '@/src/Arena/Manorsville/Rasta-Manor/Animations/3-D/index';
+import { FloorFoyer3D } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 import { Porch3D } from '@/src/Arena/Manorsville/Rasta-Manor/Front_Porch/Animations/3d/index';
 import { BackPorch3D } from '@/src/Arena/Manorsville/Rasta-Manor/Back_Porch/Animations/3-D/index';
 import { Garden3D } from '@/src/Arena/Manorsville/Rasta-Manor/Garden/Animations/3-D/index';
@@ -37,7 +37,7 @@ import { WestCommunalSpaceMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Mano
 import { GrandBallroomsMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Ballrooms_Mezzanine/Animations/3-D/index';
 import { GrandPlaygroundsMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Grand_Playgrounds_Mezzanine/Animations/3-D/index';
 import { MeditationHallsMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Meditation_Halls_Mezzanine/Animations/3-D/index';
-import { SkyFoyer3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer/Animations/3-D/index';
+import { SkyFoyer3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Sky_Foyer';
 import { SouthwestStairwayAndRampsMezzanine3D } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/Animations/3-D/index';
 import { ThreeDAnimations as AdventureHouse3D } from '@/src/Arena/Manorsville/Adventure_House/Animations/3-D/index';
 import { ThreeDAnimations as WandasWarpHouse3D } from '@/src/Warp_Houses/Wandas_Warp_House/Animations/3-D/index';
@@ -50,11 +50,11 @@ export function ensureAllManorVisualSuitesRegistered(): void {
   if (isInitialized) return;
   isInitialized = true;
 
-  registerManorVisualSpec('Foyer', Manor3D.spec);
-  registerManorVisualSpec('FoyerWest1', Manor3D.spec);
-  registerManorVisualSpec('FoyerWest2', Manor3D.spec);
-  registerManorVisualSpec('FoyerEast1', Manor3D.spec);
-  registerManorVisualSpec('FoyerEast2', Manor3D.spec);
+  registerManorVisualSpec('Foyer', FloorFoyer3D.spec);
+  registerManorVisualSpec('FoyerWest1', FloorFoyer3D.spec);
+  registerManorVisualSpec('FoyerWest2', FloorFoyer3D.spec);
+  registerManorVisualSpec('FoyerEast1', FloorFoyer3D.spec);
+  registerManorVisualSpec('FoyerEast2', FloorFoyer3D.spec);
 
   registerManorVisualSpec('FrontPorch', Porch3D.spec);
   registerManorVisualSpec('MiniFrontPorch', Porch3D.spec);

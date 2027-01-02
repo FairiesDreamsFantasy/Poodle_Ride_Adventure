@@ -14,7 +14,7 @@ import {
   FOYER_FLOOR_WARP_Y_MIN, FOYER_FLOOR_WARP_Y_MAX,
   CELLAR_FLOOR_WARP_Y_MIN, CELLAR_FLOOR_WARP_Y_MAX,
   CELLAR_B1_WARP_Y_MIN, CELLAR_B1_WARP_Y_MAX
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 import { FOYER_DESCRIPTIONS } from '@/src/System/AI/In-Game/Category/Accessibility/Narration/Rooms';
 import { FOYER_OBSTACLES } from '@/src/System/Engine/Core/O/Obstacles';
 

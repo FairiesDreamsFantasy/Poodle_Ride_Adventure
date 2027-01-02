@@ -10,7 +10,7 @@ import {
   PLAYGROUND_WARP_Y_LOW_MAX,
   PLAYGROUND_WARP_Y_HIGH_MIN,
   PLAYGROUND_WARP_Y_HIGH_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Foyer/FoyerConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Floor_Foyer';
 
 const PLAYGROUND_SPEC = {
   skyPerimeterWidth: 90,
