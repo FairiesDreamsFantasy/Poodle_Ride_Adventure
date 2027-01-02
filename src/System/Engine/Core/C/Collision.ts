@@ -33,7 +33,7 @@ import { handleCellarRampCollision } from '@/src/System/Engine/Core/C/Areas/C/Ce
 import { handleGardenCollision, handleCommunalSpaceCollision } from '@/src/System/Engine/Science/Physics/General';
 import { handleAnimalRideMeditationRoomCollision } from '@/src/System/Engine/Core/C/Areas/M/AnimalRideMeditationRoomCollision';
 import { handleLivingQuartersCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Employees_Living_Quarters';
-import { handleCommunalStoreCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store/CommunalStoreCollision';
+import { handleCommunalStoreCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Communal_Store';
 import { handleAdventureHouseCollision } from '@/src/System/Engine/Core/C/Areas/A/AdventureHouseCollision';
 import { handleAdventurePathCollision } from '@/src/System/Engine/Core/C/Areas/A/AdventurePathCollision';
 import { checkSocaPathCollision } from '@/src/System/Engine/Core/C/Areas/S/SocaPathCollision';
@@ -47,7 +47,7 @@ import { handleWesternWarpCourseCollision } from '@/src/System/Engine/Core/C/Are
 import { handleBarnCollision } from '@/src/System/Engine/Core/C/Areas/B/BarnCollision';
 import { handleExteriorCollision } from '@/src/System/Engine/Core/C/Areas/E/ExteriorCollision';
 import { handlePinkHouseCollision } from '@/src/Courses/Poodle_Ride_Story_Book/Pink_House/PinkHouseCollision';
-import { handleMezzanineCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine/MezzanineCollision';
+import { handleMezzanineCollision } from '@/src/Arena/Manorsville/Rasta-Manor/Mezzanine_For_1st_Floor/Southwest_Stairway_And_Ramps_Mezzanine';
 import { handleLevel0ExternalCollision } from '@/src/Main_Game/World/0/Levels/Level_0/Collision/Collision_Logic';
 import { handleWandaCollision } from '@/src/Warp_Houses/Wandas_Warp_House/WandaCollision';
 import { handleMariaCollision } from '@/src/Warp_Houses/Marias_Warp_Castle/MariaCollision';

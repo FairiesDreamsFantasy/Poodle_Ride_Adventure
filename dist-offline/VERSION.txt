@@ -1,0 +1,4 @@
+Poodle Ride Adventure
+Version: 0.9.9.9.3
+Target: offline-html
+License: GPL-3.0-or-later / CC-BY-SA-4.0

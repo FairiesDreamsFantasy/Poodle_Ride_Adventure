@@ -5,7 +5,7 @@
 import { Direction, GameState } from '@/src/System/Engine/Core/Types';
 import { AREA_DIMENSIONS } from '@/src/System/Engine/Core/Constants';
 import { TransitionResult } from '@/src/System/Engine/Transitions';
-import { WEST_ARCH_Y_MIN, WEST_ARCH_Y_MAX, EAST_ARCH_Y_MIN, EAST_ARCH_Y_MAX } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Halls_Library/LibraryConstants';
+import { WEST_ARCH_Y_MIN, WEST_ARCH_Y_MAX, EAST_ARCH_Y_MIN, EAST_ARCH_Y_MAX } from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Meditation_Halls_Library';
 
 export const handleMeditationHallLibraryTransitions = (
   gridX: number,

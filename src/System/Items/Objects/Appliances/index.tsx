@@ -111,3 +111,56 @@ export const drawFrontLoadingWasher3D = (
   ctx.stroke();
   ctx.restore();
 };
+
+export const drawVendingMachineRow = (
+  ctx: CanvasRenderingContext2D,
+  startX: number,
+  topY: number,
+  count: number = 3
+): void => {
+  const palette = ['#dc2626', '#2563eb', '#16a34a'];
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const vx = startX + i * 40;
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.fillRect(vx, topY, 30, 60);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(vx + 5, topY + 5, 20, 20);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(vx + 6, topY + 42, 18, 10);
+  }
+  ctx.restore();
+};
+
+export const drawLibraryWorkstationCluster = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  kind: 'printers' | 'monitors',
+  time: number = 0
+): void => {
+  ctx.save();
+  ctx.fillStyle = '#5c4033';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#3e2723';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, y, w, h);
+
+  if (kind === 'printers') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(x + w * 0.12, y + h * 0.22, w * 0.34, h * 0.56);
+    ctx.fillRect(x + w * 0.54, y + h * 0.22, w * 0.34, h * 0.56);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(x + w * 0.4, y + h * 0.3, 4, 4);
+  } else {
+    const glow = 0.72 + 0.28 * Math.sin(time * 0.004);
+    for (let m = 0; m < 3; m++) {
+      ctx.fillStyle = `rgba(56, 189, 248, ${glow.toFixed(2)})`;
+      ctx.fillRect(x + w * (0.1 + m * 0.28), y + h * 0.24, w * 0.22, h * 0.48);
+    }
+  }
+  ctx.restore();
+};
+

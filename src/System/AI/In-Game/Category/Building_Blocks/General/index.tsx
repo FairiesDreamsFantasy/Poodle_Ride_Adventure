@@ -11,3 +11,5 @@ export * from '@/src/System/AI/In-Game/Category/Building_Blocks/Lighting';
 export * from '@/src/System/AI/In-Game/Category/Building_Blocks/Skylights';
 export * from '@/src/System/AI/In-Game/Category/Building_Blocks/Windows';
 export * from '@/src/System/AI/In-Game/Category/Building_Blocks/Walls_and_Barriers';
+export * from '@/src/System/AI/In-Game/Category/Building_Blocks/Flooring';
+

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 export { FLOORING_REGISTRY } from './Flooring';
+export * from './Flooring/Carpet';
+export * from './Flooring/Rugs';
 export * from './Ceiling';
 export * from './Obstacles/ObstacleManager';
 export * from './Obstacles/ObstacleRenderer';

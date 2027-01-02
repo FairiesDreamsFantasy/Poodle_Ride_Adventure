@@ -8,7 +8,7 @@ import {
   TO_GYM_Y_MAX,
   TO_WEST_Y_MIN,
   TO_WEST_Y_MAX,
-} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym/DressageConstants';
+} from '@/src/Arena/Manorsville/Rasta-Manor/1st_Floor/Narrow_Dressage_Gym';
 
 export function handleDressageCollision(
   gridX: number,

@@ -374,3 +374,158 @@ export const drawWritingDesk3D = (
   ctx.fillRect(cx + w * 0.31, baseY - h * 0.35, w * 0.08, 3);
   ctx.restore();
 };
+
+export const drawOutdoorBenchAndPicnicFurniture = (
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  openingW: number,
+  width: number,
+  height: number
+): void => {
+  ctx.save();
+  // Benches flanking porch opening
+  const benchW = 60;
+  const benchH = 30;
+  ctx.fillStyle = '#8B4513';
+  ctx.fillRect(centerX - openingW / 2 - benchW - 10, height - benchH - 5, benchW, benchH);
+  ctx.fillRect(centerX + openingW / 2 + 10, height - benchH - 5, benchW, benchH);
+
+  // East picnic table
+  const picnicX = width * 0.8;
+  const picnicY = height - 60;
+  ctx.fillStyle = '#4b2e19';
+  ctx.fillRect(picnicX, picnicY, 80, 40);
+  ctx.fillRect(picnicX + 5, picnicY + 40, 5, 20);
+  ctx.fillRect(picnicX + 70, picnicY + 40, 5, 20);
+
+  // Flanking patio tables
+  ctx.fillRect(width * 0.2, height - 50, 40, 30);
+  ctx.fillRect(width * 0.65, height - 50, 40, 30);
+  ctx.restore();
+};
+
+export const drawSpectatorBench2D = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fillColor: string = '#1e3a5f'
+): void => {
+  ctx.save();
+  ctx.fillStyle = fillColor;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+};
+
+export const drawCommunalStoreBooth = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  title: string,
+  primaryColor: string,
+  accentColor: string
+): void => {
+  ctx.save();
+  // Booth back board
+  ctx.fillStyle = primaryColor;
+  ctx.fillRect(x, y - 60, w, 60);
+
+  // Rosy-brown counter table
+  ctx.fillStyle = '#bc8f8f';
+  ctx.fillRect(x - 10, y, w + 20, 15);
+  ctx.strokeStyle = '#222222';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x - 10, y, w + 20, 15);
+
+  // Awning timber posts
+  ctx.fillStyle = '#8b4513';
+  ctx.fillRect(x + 5, y - 60, 8, 60);
+  ctx.fillRect(x + w - 13, y - 60, 8, 60);
+
+  // Striped awning + scallops
+  const numStripes = 6;
+  const stripeW = w / numStripes;
+  for (let s = 0; s < numStripes; s++) {
+    ctx.fillStyle = s % 2 === 0 ? primaryColor : accentColor;
+    ctx.fillRect(x + s * stripeW, y - 80, stripeW, 20);
+  }
+  ctx.beginPath();
+  for (let s = 0; s <= numStripes; s++) {
+    ctx.arc(x + s * stripeW, y - 60, 4, 0, Math.PI);
+  }
+  ctx.fillStyle = primaryColor;
+  ctx.fill();
+
+  // Booth title banner
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, x + w / 2, y - 65);
+  ctx.textAlign = 'start';
+
+  // Shelf goods
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(x + 20, y - 20, 10, 15);
+  ctx.fillStyle = '#cd7f32';
+  ctx.beginPath();
+  ctx.arc(x + 50, y - 15, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(x + 80, y - 25, 8, 20);
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.arc(x + 110, y - 10, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Friendly Rastafarian clerk behind counter
+  const cx = x + w / 2;
+  const cy = y + 15;
+  ctx.fillStyle = '#ffe0bd';
+  ctx.beginPath();
+  ctx.arc(cx, cy - 25, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#2b1a0a';
+  ctx.lineWidth = 2.5;
+  for (let lock = -5; lock <= 5; lock += 2) {
+    ctx.beginPath();
+    ctx.moveTo(cx + lock, cy - 23);
+    ctx.bezierCurveTo(cx + lock * 1.5, cy - 10, cx + lock * 0.5, cy - 5, cx + lock * 1.2, cy + 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#ffcc00';
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, cy);
+  ctx.lineTo(cx + 10, cy);
+  ctx.lineTo(cx + 13, cy + 25);
+  ctx.lineTo(cx - 13, cy + 25);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#1e5a1c';
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, cy);
+  ctx.lineTo(cx, cy + 5);
+  ctx.lineTo(cx + 5, cy);
+  ctx.fill();
+
+  ctx.fillStyle = '#000000';
+  ctx.beginPath();
+  ctx.arc(cx - 2.5, cy - 26, 1, 0, Math.PI * 2);
+  ctx.arc(cx + 2.5, cy - 26, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 23, 3, 0.1, Math.PI - 0.1);
+  ctx.stroke();
+  ctx.restore();
+};
+

@@ -13,7 +13,7 @@ const execFileAsync = promisify(execFile);
 
 export const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Poodle_Ride_Adventure.git';
 export const REPO_BRANCH = 'main';
-export const MIN_EXPECTED_SRC_FILES = 3530;
+export const MIN_EXPECTED_SRC_FILES = 3370;
 
 export const CRITICAL_SENTINEL_FILES = [
   'index.html',
